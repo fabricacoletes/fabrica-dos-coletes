@@ -43,5 +43,23 @@ export async function ensureWhatsappSchema() {
     ON CONFLICT (id) DO NOTHING;
   `);
 
+  const pixChave=process.env.PIX_CHAVE;
+  const pixTitular=process.env.PIX_TITULAR;
+  const pixCnpj=process.env.PIX_CNPJ;
+  const pixBanco=process.env.PIX_BANCO;
+
+  if(pixChave || pixTitular || pixCnpj || pixBanco){
+    await db.query(
+      `UPDATE whatsapp_configuracao SET
+        pix_chave=COALESCE($1,pix_chave),
+        pix_titular=COALESCE($2,pix_titular),
+        pix_cnpj=COALESCE($3,pix_cnpj),
+        pix_banco=COALESCE($4,pix_banco),
+        atualizado_em=now()
+       WHERE id=1`,
+      [pixChave||null,pixTitular||null,pixCnpj||null,pixBanco||null]
+    );
+  }
+
   ready = true;
 }
