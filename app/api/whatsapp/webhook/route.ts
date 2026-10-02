@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
 import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
 import { montarRespostaAutomatica } from "@/lib/whatsapp-auto-reply";
@@ -167,7 +168,20 @@ async function processMessage(message:any,contact:any){
 
 export async function POST(request:Request){
   await ensureWhatsappInboxSchema();
-  const payload=await request.json().catch(()=>null);
+
+  const raw=await request.text();
+  const appSecret=process.env.META_APP_SECRET;
+  const signature=request.headers.get("x-hub-signature-256");
+
+  if(appSecret){
+    if(!signature?.startsWith("sha256="))return new Response("Unauthorized",{status:401});
+    const expected="sha256="+createHmac("sha256",appSecret).update(raw).digest("hex");
+    const a=Buffer.from(signature);
+    const b=Buffer.from(expected);
+    if(a.length!==b.length||!timingSafeEqual(a,b))return new Response("Unauthorized",{status:401});
+  }
+
+  const payload=(()=>{try{return JSON.parse(raw)}catch{return null}})();
   if(!payload)return Response.json({ok:false},{status:400});
 
   const event=await db.query(`
