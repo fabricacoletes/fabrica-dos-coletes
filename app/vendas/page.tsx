@@ -49,9 +49,26 @@ export default function VendasPage(){
   },[vendas,busca]);
 
   async function alterarStatus(v:Venda,status:string){
-    const r=await fetch("/api/processos/"+v.id+"/status",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({status})});
+    const payload:any={status};
+
+    if(
+      status==="PRENSA" &&
+      v.forma_pagamento==="PIX" &&
+      !v.reposicao &&
+      Number(v.valor_pago||0)>0 &&
+      Number(v.valor_pago||0)+0.005<Number(v.valor_total||0)*0.6
+    ){
+      const confirmar=confirm("O PIX está abaixo de 60%. Deseja liberar manualmente para produção?");
+      if(!confirmar){await carregar();return}
+      const motivo=prompt("Informe o motivo da liberação manual:");
+      if(!motivo?.trim()){alert("A liberação manual exige um motivo.");await carregar();return}
+      payload.liberacao_financeira_manual=true;
+      payload.liberacao_financeira_motivo=motivo.trim();
+    }
+
+    const r=await fetch("/api/processos/"+v.id+"/status",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
     const d=await r.json().catch(()=>({}));
-    if(!r.ok){alert(d.erro??"Não foi possível alterar o status.");return}
+    if(!r.ok){alert(d.erro??"Não foi possível alterar o status.");await carregar();return}
     await carregar();
   }
 
