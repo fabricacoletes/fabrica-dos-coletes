@@ -1,6 +1,8 @@
+import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
 import { db } from "@/lib/db";
 
 export async function GET() {
+  await ensureProcessLifecycleSchema();
   const result = await db.query(`
     SELECT
       p.id, p.numero, p.data_fechamento, p.data_prevista_entrega, p.data_aprovacao_layout, p.status,
