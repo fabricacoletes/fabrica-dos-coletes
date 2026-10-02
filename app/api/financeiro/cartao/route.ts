@@ -13,8 +13,8 @@ export async function GET() {
       SELECT
         p.id, p.numero, p.valor_total, p.parcelas_cartao, p.data_fechamento,
         c.nome AS cliente_nome,
-        COALESCE(SUM(rc.valor),0) AS repassado,
-        GREATEST(p.valor_total-COALESCE(SUM(rc.valor),0),0) AS saldo_repasse
+        COALESCE(SUM(COALESCE(rc.valor_bruto, rc.valor)),0) AS repassado,
+        GREATEST(p.valor_total-COALESCE(SUM(COALESCE(rc.valor_bruto, rc.valor)),0),0) AS saldo_repasse
       FROM processos p
       LEFT JOIN clientes c ON c.id=p.cliente_id
       LEFT JOIN repasses_cartao rc ON rc.processo_id=p.id
@@ -23,12 +23,17 @@ export async function GET() {
         AND p.status <> 'CANCELADA'
         AND p.forma_pagamento='CARTAO'
       GROUP BY p.id, c.nome
-      HAVING GREATEST(p.valor_total-COALESCE(SUM(rc.valor),0),0) > 0
+      HAVING GREATEST(p.valor_total-COALESCE(SUM(COALESCE(rc.valor_bruto, rc.valor)),0),0) > 0
       ORDER BY p.numero DESC
     `),
     db.query(`
       SELECT
-        rc.id, rc.processo_id, rc.valor, rc.data_repasse, rc.observacao, rc.criado_em,
+        rc.id, rc.processo_id,
+        COALESCE(rc.valor_bruto, rc.valor) AS valor_bruto,
+        COALESCE(rc.valor_liquido, rc.valor) AS valor_liquido,
+        COALESCE(rc.taxa,0) AS taxa,
+        COALESCE(rc.modo_taxa,'LIQUIDO') AS modo_taxa,
+        rc.data_repasse, rc.observacao, rc.criado_em,
         p.numero AS processo_numero, c.nome AS cliente_nome, v.nome AS registrado_por_nome
       FROM repasses_cartao rc
       LEFT JOIN processos p ON p.id=rc.processo_id
@@ -50,11 +55,33 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(()=>null);
   const processoId = String(body?.processo_id ?? "");
-  const valor = Number(body?.valor);
+  const modoTaxa = String(body?.modo_taxa ?? "LIQUIDO").toUpperCase();
+  const valorBruto = Number(body?.valor_bruto);
   const dataRepasse = String(body?.data_repasse ?? "");
 
-  if (!processoId || !Number.isFinite(valor) || valor <= 0 || !dataRepasse) {
-    return Response.json({ ok:false, erro:"Pedido, valor e data do repasse são obrigatórios." }, { status:400 });
+  if (!["LIQUIDO","SEPARAR"].includes(modoTaxa)) {
+    return Response.json({ ok:false, erro:"Modo de taxa inválido." }, { status:400 });
+  }
+
+  if (!processoId || !Number.isFinite(valorBruto) || valorBruto <= 0 || !dataRepasse) {
+    return Response.json({ ok:false, erro:"Pedido, valor bruto e data do repasse são obrigatórios." }, { status:400 });
+  }
+
+  let taxa = 0;
+  let valorLiquido = valorBruto;
+
+  if (modoTaxa === "LIQUIDO") {
+    valorLiquido = Number(body?.valor_liquido);
+    if (!Number.isFinite(valorLiquido) || valorLiquido <= 0 || valorLiquido > valorBruto) {
+      return Response.json({ ok:false, erro:"Informe o valor líquido efetivamente recebido." }, { status:400 });
+    }
+    taxa = Math.max(0, valorBruto - valorLiquido);
+  } else {
+    taxa = Number(body?.taxa ?? 0);
+    if (!Number.isFinite(taxa) || taxa < 0 || taxa >= valorBruto) {
+      return Response.json({ ok:false, erro:"Informe uma taxa válida, menor que o valor bruto." }, { status:400 });
+    }
+    valorLiquido = valorBruto - taxa;
   }
 
   const client = await db.connect();
@@ -73,7 +100,7 @@ export async function POST(request: Request) {
     if (!processo.rowCount) throw new Error("Venda no cartão não encontrada.");
 
     const soma = await client.query(
-      "SELECT COALESCE(SUM(valor),0) AS total FROM repasses_cartao WHERE processo_id=$1",
+      "SELECT COALESCE(SUM(COALESCE(valor_bruto, valor)),0) AS total FROM repasses_cartao WHERE processo_id=$1",
       [processoId]
     );
 
@@ -81,23 +108,37 @@ export async function POST(request: Request) {
     const repassado = Number(soma.rows[0].total ?? 0);
     const saldo = Math.max(0,total-repassado);
 
-    if (valor > saldo + 0.005) {
-      throw new Error("O valor do repasse é maior que o saldo ainda não recebido da operadora.");
+    if (valorBruto > saldo + 0.005) {
+      throw new Error("O valor bruto liquidado é maior que o saldo ainda não repassado da venda.");
     }
 
     await client.query(
       `INSERT INTO repasses_cartao
-        (processo_id, valor, data_repasse, observacao, registrado_por)
-       VALUES ($1,$2,$3,$4,$5)`,
-      [processoId,valor,dataRepasse,body.observacao || null,session.userId]
+        (processo_id, valor, valor_bruto, valor_liquido, taxa, modo_taxa,
+         data_repasse, observacao, registrado_por)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+      [
+        processoId,
+        valorLiquido,
+        valorBruto,
+        valorLiquido,
+        taxa,
+        modoTaxa,
+        dataRepasse,
+        body.observacao || null,
+        session.userId
+      ]
     );
 
     await client.query("COMMIT");
 
     return Response.json({
       ok:true,
-      repassado:repassado+valor,
-      saldo:Math.max(0,total-repassado-valor)
+      valor_bruto:valorBruto,
+      valor_liquido:valorLiquido,
+      taxa,
+      repassado:repassado+valorBruto,
+      saldo:Math.max(0,total-repassado-valorBruto)
     });
   } catch (error:any) {
     await client.query("ROLLBACK");
