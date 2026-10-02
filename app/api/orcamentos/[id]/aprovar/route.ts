@@ -1,6 +1,5 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
-import { calcularDataPrevistaEntrega } from "@/lib/prazo";
 
 export async function POST(
   request: Request,
@@ -37,9 +36,7 @@ export async function POST(
     if (atual.rows[0].fase !== "ORCAMENTO") throw new Error("Este orçamento já foi convertido.");
 
     const valorTotal = Number(atual.rows[0].valor_total ?? 0);
-    const prazoDiasUteis = Number(atual.rows[0].prazo_dias_uteis ?? 0);
     const fechamento = new Date();
-    const dataPrevistaEntrega = calcularDataPrevistaEntrega(fechamento, prazoDiasUteis);
     const cartaoPago = formaPagamento === "CARTAO";
 
     await client.query(
@@ -47,17 +44,16 @@ export async function POST(
           SET fase='VENDA',
               status='LAYOUT_APROVACAO',
               data_fechamento=$1,
-              data_prevista_entrega=$2,
-              forma_pagamento=$3,
-              parcelas_cartao=$4,
-              reposicao=$5,
-              valor_pago=$6,
-              status_financeiro=$7,
+              data_prevista_entrega=NULL,
+              forma_pagamento=$2,
+              parcelas_cartao=$3,
+              reposicao=$4,
+              valor_pago=$5,
+              status_financeiro=$6,
               atualizado_em=now()
-        WHERE id=$8`,
+        WHERE id=$7`,
       [
         fechamento,
-        dataPrevistaEntrega,
         formaPagamento,
         cartaoPago ? parcelas : null,
         reposicao,
