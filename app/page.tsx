@@ -18,7 +18,7 @@ const menu = [
   { label: "Produção", href: "/producao" },
   { label: "Financeiro", href: "/financeiro" },
   { label: "Fiscal", href: "/fiscal" },
-  { label: "Relatórios", href: "#" },
+  { label: "Relatórios", href: "/relatorios" },
   { label: "Configurações", href: "/configuracoes" },
 ];
 
