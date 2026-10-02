@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import AppShell from "@/components/ui/AppShell";
 
 type EstoqueItem = {
   produto_id:string; codigo:string; nome:string; unidade:string|null; ativo:boolean;
@@ -65,8 +66,8 @@ export default function EstoquePage(){
     return tipo;
   }
 
-  return <main className="content standalone">
-    <div className="page-head">
+  return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
+    <div className="page-head bs-page-head">
       <div>
         <h1>Estoque</h1>
         <p className="muted">Saldo atual e movimentações de produtos.</p>
@@ -81,7 +82,7 @@ export default function EstoquePage(){
       <input className="search" placeholder="Buscar produto ou código..." value={busca} onChange={e=>setBusca(e.target.value)}/>
     </div>
 
-    <div className="table-wrap"><table className="data-table"><thead><tr>
+    <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Código</th><th>Produto</th><th>Unidade</th><th>Estoque atual</th><th>Última atualização</th><th>Ações</th>
     </tr></thead><tbody>
       {filtrados.map(i=><tr key={i.produto_id}>
@@ -99,7 +100,7 @@ export default function EstoquePage(){
     </tbody></table></div>
 
     <h2 style={{marginTop:32}}>Últimas movimentações</h2>
-    <div className="table-wrap"><table className="data-table"><thead><tr>
+    <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Data</th><th>Produto</th><th>Tipo</th><th>Quantidade</th><th>Fornecedor</th><th>Usuário</th><th>Observação</th>
     </tr></thead><tbody>
       {movimentos.map(m=><tr key={m.id}>
@@ -155,5 +156,5 @@ export default function EstoquePage(){
         </form>
       </div>
     </div>}
-  </main>
+  </main></AppShell>
 }
