@@ -1,8 +1,9 @@
 "use client";
+import AppShell from "@/components/ui/AppShell";
 
 export default function FinanceiroPage(){
-  return <main className="content standalone">
-    <div className="page-head">
+  return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
+    <div className="page-head bs-page-head">
       <div><h1>Financeiro</h1><p className="muted">Contas a receber, contas a pagar e fluxo de caixa.</p></div>
     </div>
 
@@ -31,5 +32,5 @@ export default function FinanceiroPage(){
         <p className="muted">Visão consolidada do movimento financeiro.</p>
       </a>
     </div>
-  </main>
+  </main></AppShell>
 }
