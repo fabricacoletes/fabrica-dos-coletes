@@ -13,7 +13,7 @@ const menu = [
   { label: "Produtos", href: "/produtos" },
   { label: "Estoque", href: "/estoque" },
   { label: "Produção", href: "/producao" },
-  { label: "Financeiro", href: "#" },
+  { label: "Financeiro", href: "/financeiro" },
   { label: "Fiscal", href: "#" },
   { label: "Relatórios", href: "#" },
   { label: "Configurações", href: "#" },
