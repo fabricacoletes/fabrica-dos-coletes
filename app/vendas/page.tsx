@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import AppShell from "@/components/ui/AppShell";
 
 type Venda = {
   id:string; numero:number; data_fechamento:string|null; data_prevista_entrega:string|null; data_aprovacao_layout:string|null;
@@ -26,6 +27,7 @@ const statusLabel:Record<string,string>={
 export default function VendasPage(){
   const [vendas,setVendas]=useState<Venda[]>([]);
   const [busca,setBusca]=useState("");
+  const [filtroStatus,setFiltroStatus]=useState("");
   const [selecionada,setSelecionada]=useState<Venda|null>(null);
   const [pagamentos,setPagamentos]=useState<Pagamento[]>([]);
   const [modal,setModal]=useState<"pagamento"|null>(null);
@@ -44,9 +46,13 @@ export default function VendasPage(){
   const filtradas=useMemo(()=>{
     const q=busca.trim().toLowerCase();
     if(!q)return vendas;
-    return vendas.filter(v=>[v.numero,v.cliente_nome,v.equipe_empresa,v.vendedor_nome,statusLabel[v.status||""],v.status_financeiro]
-      .filter(Boolean).some(x=>String(x).toLowerCase().includes(q)));
-  },[vendas,busca]);
+    return vendas.filter(v=>{
+      if(filtroStatus && v.status!==filtroStatus)return false;
+      if(!q)return true;
+      return [v.numero,v.cliente_nome,v.equipe_empresa,v.vendedor_nome,statusLabel[v.status||""],v.status_financeiro]
+        .filter(Boolean).some(x=>String(x).toLowerCase().includes(q));
+    });
+  },[vendas,busca,filtroStatus]);
 
   async function aprovarLayout(v:Venda){
     if(v.data_aprovacao_layout)return;
@@ -127,12 +133,33 @@ export default function VendasPage(){
     return <span className={s==="PAGO"?"badge ok":s==="PARCIAL"?"badge partial":"badge off"}>{s==="PAGO"?"Pago":s==="PARCIAL"?"Parcial":"Pendente"}</span>;
   }
 
-  return <main className="content standalone">
-    <div className="page-head">
-      <div><h1>Vendas</h1><p className="muted">Pedidos aprovados, pagamentos e andamento da produção.</p></div>
+  return <AppShell title="Vendas"><main className="content standalone bs-page">
+    <div className="page-head bs-page-head">
+      <div><div className="page-kicker">COMERCIAL</div><h1>Vendas</h1><p className="muted">Pedidos aprovados, pagamentos e andamento da produção.</p></div>
+      <div className="page-head-actions">
+        <a className="button-secondary" href="/orcamentos">Ver orçamentos</a>
+      </div>
     </div>
 
-    <div className="toolbar"><input className="search" placeholder="Buscar por número, cliente, equipe, vendedor..." value={busca} onChange={e=>setBusca(e.target.value)}/></div>
+    <div className="summary-strip">
+      <div><span>Total de vendas</span><strong>{vendas.length}</strong></div>
+      <div><span>Em produção</span><strong>{vendas.filter(v=>["PRENSA","COSTURA"].includes(v.status||"")).length}</strong></div>
+      <div><span>Material em loja</span><strong>{vendas.filter(v=>v.status==="MATERIAL_EM_LOJA").length}</strong></div>
+      <div><span>Entregues</span><strong>{vendas.filter(v=>v.status==="ENTREGUE").length}</strong></div>
+    </div>
+
+    <div className="toolbar bs-toolbar">
+      <div className="search-wrap"><span>⌕</span><input className="search" placeholder="Buscar por número, cliente, equipe ou vendedor..." value={busca} onChange={e=>setBusca(e.target.value)}/></div>
+      <select value={filtroStatus} onChange={e=>setFiltroStatus(e.target.value)}>
+        <option value="">Todos os status</option>
+        <option value="LAYOUT_APROVACAO">Layout aprovação</option>
+        <option value="PRENSA">Prensa</option>
+        <option value="COSTURA">Costura</option>
+        <option value="MATERIAL_EM_LOJA">Material em loja</option>
+        <option value="ENTREGUE">Entregue</option>
+        <option value="CANCELADA">Cancelada</option>
+      </select>
+    </div>
 
     <div className="table-wrap"><table className="data-table"><thead><tr>
       <th>Nº</th><th>Cliente</th><th>Equipe</th><th>Fechamento</th><th>Entrega prevista</th>
@@ -206,5 +233,5 @@ export default function VendasPage(){
         </tbody></table></div>
       </div>
     </div>}
-  </main>
+  </main></AppShell>
 }
