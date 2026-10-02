@@ -1,5 +1,6 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
+import { db } from "@/lib/db";
 
 const SESSION_COOKIE = "fdc_session";
 
@@ -38,7 +39,22 @@ export async function getSession() {
 
   try {
     const { payload } = await jwtVerify(token, getSecret());
-    return payload as { userId: string; usuario: string; nome: string };
+    const session = payload as { userId: string; usuario: string; nome: string };
+
+    const usuario = await db.query(
+      "SELECT id, nome, usuario, ativo FROM vendedores WHERE id=$1 LIMIT 1",
+      [session.userId]
+    );
+
+    if (!usuario.rowCount || !usuario.rows[0].ativo) {
+      return null;
+    }
+
+    return {
+      userId: usuario.rows[0].id as string,
+      nome: usuario.rows[0].nome as string,
+      usuario: usuario.rows[0].usuario as string,
+    };
   } catch {
     return null;
   }
