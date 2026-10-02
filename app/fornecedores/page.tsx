@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import AppShell from "@/components/ui/AppShell";
 
 type Fornecedor = {
   id:string; nome_razao_social:string; nome_fantasia:string|null; cpf_cnpj:string|null;
@@ -79,15 +80,15 @@ export default function FornecedoresPage() {
     }catch{}
   }
 
-  return <main className="content standalone">
-    <div className="page-head">
+  return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
+    <div className="page-head bs-page-head">
       <div><h1>Fornecedores</h1><p className="muted">Cadastro de fornecedores da fábrica.</p></div>
       <button className="primary" onClick={novo}>+ Novo fornecedor</button>
     </div>
 
     <div className="toolbar"><input className="search" placeholder="Buscar fornecedor..." value={busca} onChange={e=>setBusca(e.target.value)}/></div>
 
-    <div className="table-wrap"><table className="data-table"><thead><tr>
+    <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Nome / Razão social</th><th>Fantasia</th><th>Documento</th><th>WhatsApp</th><th>Tipo</th><th>Situação</th><th>Ações</th>
     </tr></thead><tbody>
       {filtrados.map(f=><tr key={f.id}>
@@ -154,5 +155,5 @@ export default function FornecedoresPage() {
         <div className="modal-footer"><button onClick={()=>setModal(null)}>Fechar</button></div>
       </div>
     </div>}
-  </main>
+  </main></AppShell>
 }
