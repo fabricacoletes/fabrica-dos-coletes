@@ -5,12 +5,19 @@ import AppShell from "@/components/ui/AppShell";
 
 export default function WhatsappPage(){
   const [config,setConfig]=useState<any>(null);
+  const [respostas,setRespostas]=useState<any[]>([]);
 
   useEffect(()=>{
-    fetch("/api/whatsapp/configuracao",{cache:"no-store"})
-      .then(r=>r.json())
-      .then(setConfig)
-      .catch(()=>setConfig(null));
+    Promise.all([
+      fetch("/api/whatsapp/configuracao",{cache:"no-store"}).then(r=>r.json()),
+      fetch("/api/whatsapp/respostas",{cache:"no-store"}).then(r=>r.json())
+    ]).then(([cfg,resp])=>{
+      setConfig(cfg);
+      setRespostas(resp.respostas??[]);
+    }).catch(()=>{
+      setConfig(null);
+      setRespostas([]);
+    });
   },[]);
 
   return <AppShell title="Painel de Controle">
@@ -45,6 +52,34 @@ export default function WhatsappPage(){
           <h3>Conexão Meta</h3>
           <strong>{config?.conectado ? "Conectado" : "Aguardando credenciais"}</strong>
           <p className="muted">A estrutura está preparada para WhatsApp Cloud API.</p>
+        </div>
+      </div>
+
+      <div className="dashboard-grid" style={{marginTop:18}}>
+        <div className="bp-panel">
+          <div className="bp-panel-head"><h2>Automação da IA</h2></div>
+          <div style={{padding:16,display:"grid",gap:12}}>
+            <div>
+              <strong>Coleta de informações</strong>
+              <p className="muted">A IA mantém a conversa ativa 24h, coleta dados do pedido e organiza as informações para o atendimento humano.</p>
+            </div>
+            <div>
+              <strong>Arquivos recebidos</strong>
+              <p className="muted">Comprovantes são classificados como pagamento; artes, logos e layouts são classificados como layout e vinculados ao pedido.</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="bp-panel">
+          <div className="bp-panel-head"><h2>Respostas automáticas</h2></div>
+          <div style={{padding:16,display:"grid",gap:12}}>
+            {respostas.map(r=><div key={r.id} className="card" style={{boxShadow:"none",margin:0}}>
+              <strong>{r.nome}</strong>
+              <p className="muted" style={{whiteSpace:"pre-line"}}>{r.texto}</p>
+              <div className="muted">Gatilhos: {(r.gatilhos??[]).join(", ")}</div>
+            </div>)}
+            {!respostas.length?<div className="dashboard-empty">Nenhuma resposta automática cadastrada.</div>:null}
+          </div>
         </div>
       </div>
 
