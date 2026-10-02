@@ -161,18 +161,18 @@ export default function VendasPage(){
       </select>
     </div>
 
-    <div className="table-wrap"><table className="data-table"><thead><tr>
+    <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Nº</th><th>Cliente</th><th>Equipe</th><th>Fechamento</th><th>Entrega prevista</th>
       <th>Vendedor</th><th>Status</th><th>Financeiro</th><th>Valor</th><th>Pago</th><th>Peças</th><th>Ações</th>
     </tr></thead><tbody>
       {filtradas.map(v=><tr key={v.id}>
-        <td><strong>#{v.numero}</strong></td>
-        <td>{v.cliente_nome||"-"}</td>
-        <td>{v.equipe_empresa||"-"}</td>
-        <td>{v.data_fechamento?new Date(v.data_fechamento).toLocaleDateString("pt-BR"):"-"}</td>
-        <td>{v.data_prevista_entrega?new Date(v.data_prevista_entrega+"T12:00:00").toLocaleDateString("pt-BR"):v.data_aprovacao_layout?"Calculando":"Aguardando layout"}</td>
-        <td>{v.vendedor_nome||"-"}</td>
-        <td>
+        <td data-label="Nº"><strong>#{v.numero}</strong></td>
+        <td data-label="Cliente">{v.cliente_nome||"-"}</td>
+        <td data-label="Equipe">{v.equipe_empresa||"-"}</td>
+        <td data-label="Fechamento">{v.data_fechamento?new Date(v.data_fechamento).toLocaleDateString("pt-BR"):"-"}</td>
+        <td data-label="Entrega prevista">{v.data_prevista_entrega?new Date(v.data_prevista_entrega+"T12:00:00").toLocaleDateString("pt-BR"):v.data_aprovacao_layout?"Calculando":"Aguardando layout"}</td>
+        <td data-label="Vendedor">{v.vendedor_nome||"-"}</td>
+        <td data-label="Status">
           <select value={v.status||"LAYOUT_APROVACAO"} onChange={e=>alterarStatus(v,e.target.value)}>
             <option value="LAYOUT_APROVACAO">Layout aprovação</option>
             <option value="PRENSA">Prensa</option>
@@ -182,11 +182,11 @@ export default function VendasPage(){
             <option value="CANCELADA">Cancelada</option>
           </select>
         </td>
-        <td>{badgeFinanceiro(v.status_financeiro)}</td>
-        <td>{Number(v.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
-        <td>{Number(v.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
-        <td>{Number(v.quantidade_pecas||0).toLocaleString("pt-BR")}</td>
-        <td className="actions">
+        <td data-label="Financeiro">{badgeFinanceiro(v.status_financeiro)}</td>
+        <td data-label="Valor">{Number(v.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
+        <td data-label="Pago">{Number(v.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
+        <td data-label="Peças">{Number(v.quantidade_pecas||0).toLocaleString("pt-BR")}</td>
+        <td className="actions" data-label="Ações">
           {v.status==="LAYOUT_APROVACAO"&&!v.data_aprovacao_layout?<button onClick={()=>aprovarLayout(v)}>Aprovar layout</button>:null}
           <button onClick={()=>abrirPagamento(v)}>Pagamentos</button>
         </td>
