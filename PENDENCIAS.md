@@ -13,7 +13,7 @@
 **Status:** Pendente  
 **Área:** WhatsApp / Atendimentos  
 **Descrição:** Obter e configurar as credenciais da Meta WhatsApp Cloud API para conectar o número +55 71 98831-3337 ao sistema.  
-**Dados necessários:** Phone Number ID, WhatsApp Business Account ID (WABA ID), token de acesso e configuração do webhook.  
+**Dados necessários:** Phone Number ID, WhatsApp Business Account ID (WABA ID), token de acesso, token de verificação do webhook e App Secret da Meta.  
 **Impacto:** Sem essas credenciais o módulo pode ser desenvolvido e testado internamente, mas ainda não envia nem recebe mensagens reais pelo WhatsApp.
 
 ---
