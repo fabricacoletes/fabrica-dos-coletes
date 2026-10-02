@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 
 type Venda = {
-  id:string; numero:number; data_fechamento:string|null; data_prevista_entrega:string|null;
+  id:string; numero:number; data_fechamento:string|null; data_prevista_entrega:string|null; data_aprovacao_layout:string|null;
   status:string|null; valor_total:string|number; valor_pago:string|number; status_financeiro:string|null;
   forma_pagamento:string|null; parcelas_cartao:number|null; reposicao:boolean; equipe_empresa:string|null;
   cliente_nome:string|null; vendedor_nome:string|null; quantidade_pecas:string|number;
@@ -47,6 +47,15 @@ export default function VendasPage(){
     return vendas.filter(v=>[v.numero,v.cliente_nome,v.equipe_empresa,v.vendedor_nome,statusLabel[v.status||""],v.status_financeiro]
       .filter(Boolean).some(x=>String(x).toLowerCase().includes(q)));
   },[vendas,busca]);
+
+  async function aprovarLayout(v:Venda){
+    if(v.data_aprovacao_layout)return;
+    if(!confirm("Confirmar que o layout foi aprovado pelo cliente? A partir de agora começa o prazo de entrega."))return;
+    const r=await fetch("/api/processos/"+v.id+"/aprovar-layout",{method:"POST"});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){alert(d.erro??"Não foi possível aprovar o layout.");return}
+    await carregar();
+  }
 
   async function alterarStatus(v:Venda,status:string){
     const payload:any={status};
@@ -134,7 +143,7 @@ export default function VendasPage(){
         <td>{v.cliente_nome||"-"}</td>
         <td>{v.equipe_empresa||"-"}</td>
         <td>{v.data_fechamento?new Date(v.data_fechamento).toLocaleDateString("pt-BR"):"-"}</td>
-        <td>{v.data_prevista_entrega?new Date(v.data_prevista_entrega+"T12:00:00").toLocaleDateString("pt-BR"):"-"}</td>
+        <td>{v.data_prevista_entrega?new Date(v.data_prevista_entrega+"T12:00:00").toLocaleDateString("pt-BR"):v.data_aprovacao_layout?"Calculando":"Aguardando layout"}</td>
         <td>{v.vendedor_nome||"-"}</td>
         <td>
           <select value={v.status||"LAYOUT_APROVACAO"} onChange={e=>alterarStatus(v,e.target.value)}>
@@ -150,7 +159,10 @@ export default function VendasPage(){
         <td>{Number(v.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td>{Number(v.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td>{Number(v.quantidade_pecas||0).toLocaleString("pt-BR")}</td>
-        <td className="actions"><button onClick={()=>abrirPagamento(v)}>Pagamentos</button></td>
+        <td className="actions">
+          {v.status==="LAYOUT_APROVACAO"&&!v.data_aprovacao_layout?<button onClick={()=>aprovarLayout(v)}>Aprovar layout</button>:null}
+          <button onClick={()=>abrirPagamento(v)}>Pagamentos</button>
+        </td>
       </tr>)}
       {!filtradas.length&&<tr><td colSpan={12} className="empty">Nenhuma venda encontrada.</td></tr>}
     </tbody></table></div>
