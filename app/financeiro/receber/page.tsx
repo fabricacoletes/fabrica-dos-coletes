@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import AppShell from "@/components/ui/AppShell";
 
 type Conta = {
   origem:"VENDA"|"MANUAL"; id:string; processo_numero:number|null; cliente_nome:string|null;
@@ -78,8 +79,8 @@ export default function ContasReceberPage(){
     </span>;
   }
 
-  return <main className="content standalone">
-    <div className="page-head">
+  return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
+    <div className="page-head bs-page-head">
       <div><h1>Contas a receber</h1><p className="muted">Vendas entram automaticamente e também é possível lançar recebimentos manuais.</p></div>
       <button className="primary" onClick={abrirNova}>+ Nova conta manual</button>
     </div>
@@ -94,7 +95,7 @@ export default function ContasReceberPage(){
       <input className="search" placeholder="Buscar por cliente, pedido ou status..." value={busca} onChange={e=>setBusca(e.target.value)}/>
     </div>
 
-    <div className="table-wrap"><table className="data-table"><thead><tr>
+    <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Origem</th><th>Pedido</th><th>Cliente</th><th>Valor</th><th>Recebido</th><th>Saldo</th><th>Vencimento</th><th>Status</th><th>Ações</th>
     </tr></thead><tbody>
       {filtradas.map(c=><tr key={c.origem+"-"+c.id}>
@@ -149,5 +150,5 @@ export default function ContasReceberPage(){
         </form>
       </div>
     </div>}
-  </main>
+  </main></AppShell>
 }
