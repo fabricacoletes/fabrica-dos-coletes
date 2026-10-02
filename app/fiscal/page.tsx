@@ -88,6 +88,11 @@ export default function FiscalPage(){
     </div>
 
     <div className="cards">
+      <a className="card" href="/fiscal/compras">
+        <h3>Notas de compras / XML</h3>
+        <strong>Importar e conferir</strong>
+        <p className="muted">Sugestão automática de produtos com confirmação antes da entrada no estoque.</p>
+      </a>
       <div className="card">
         <h3>Provedor</h3>
         <strong>{config.provedor||"GENERIC"}</strong>
