@@ -26,7 +26,7 @@ const menu:{label:string;href:string;icon:IconName}[] = [
 ];
 
 function Icon({name}:{name:IconName}){
-  const common={width:18,height:18,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.9,strokeLinecap:"round" as const,strokeLinejoin:"round" as const};
+  const common={width:16,height:16,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.9,strokeLinecap:"round" as const,strokeLinejoin:"round" as const};
   const paths:Record<IconName,ReactNode>={
     home:<><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/><path d="M9 20v-6h6v6"/></>,
     chat:<><path d="M5 18.5 3.5 21l.7-4A8 8 0 1 1 7 19.2"/><path d="M8 11h8M8 14h5"/></>,
@@ -53,34 +53,39 @@ export default function AppShell({children,title}:{children:ReactNode;title?:str
 
   return <div className="app-frame">
     <aside className={"app-sidebar "+(open?"is-open":"")}>
+      <div className="sidebar-close-row">
+        <button type="button" className="sidebar-close" onClick={()=>setOpen(false)} aria-label="Fechar menu">×</button>
+      </div>
+
       <div className="sidebar-brand">
-        <div className="brand-mark">FC</div>
-        <div><strong>Fábrica</strong><span>dos Coletes</span></div>
+        <div className="brand-logo">FÁBRICA<br/><span>DOS COLETES</span></div>
       </div>
 
       <nav className="sidebar-nav">
         {menu.map(item=>{
-          const active=item.href!== "#" && (pathname===item.href || (item.href!=="/" && pathname.startsWith(item.href+"/")));
+          const active=item.href!=="#" && (pathname===item.href || (item.href!=="/" && pathname.startsWith(item.href+"/")));
           return <a key={item.label} href={item.href} className={active?"active":""} onClick={()=>setOpen(false)}>
             <Icon name={item.icon}/><span>{item.label}</span>
           </a>
         })}
       </nav>
-
-      <div className="sidebar-footer">
-        <div className="sidebar-profile"><div className="profile-avatar">FC</div><div><strong>Fábrica dos Coletes</strong><span>Sistema de gestão</span></div></div>
-      </div>
     </aside>
 
     {open?<button className="sidebar-overlay" aria-label="Fechar menu" onClick={()=>setOpen(false)}/>:null}
 
     <div className="app-main">
       <header className="app-topbar">
-        <button className="mobile-menu" aria-label="Abrir menu" onClick={()=>setOpen(true)}>☰</button>
-        <div className="topbar-title">{title||"Fábrica dos Coletes"}</div>
+        <div className="topbar-left">
+          <button className="mobile-menu" aria-label="Abrir menu" onClick={()=>setOpen(true)}>☰</button>
+          <span className="topbar-title">{title||"Painel de Controle"}</span>
+        </div>
+
         <div className="topbar-actions">
-          <button className="icon-button" title="Notificações" aria-label="Notificações">♡</button>
-          <div className="topbar-avatar">FC</div>
+          <button className="topbar-icon" type="button" aria-label="Notificações" title="Notificações">♟</button>
+          <span className="topbar-user">Olá, <strong>Equipe</strong></span>
+          <form action="/api/auth/logout" method="post">
+            <button className="topbar-pill danger" type="submit">Sair</button>
+          </form>
         </div>
       </header>
       {children}
