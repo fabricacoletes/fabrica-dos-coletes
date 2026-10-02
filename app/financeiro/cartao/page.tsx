@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 
+import AppShell from "@/components/ui/AppShell";
 type Pendente = {
   id:string; numero:number; valor_total:string|number; parcelas_cartao:number|null;
   data_fechamento:string|null; cliente_nome:string|null; repassado:string|number;
@@ -76,8 +77,8 @@ export default function CartaoPage(){
 
   const totalPendente=pendentes.reduce((s,p)=>s+Number(p.saldo_repasse||0),0);
 
-  return <main className="content standalone">
-    <div className="page-head">
+  return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
+    <div className="page-head bs-page-head">
       <div>
         <h1>Recebimentos de cartão</h1>
         <p className="muted">A venda fica paga para o cliente, mas o caixa só recebe quando a operadora repassa.</p>
@@ -97,7 +98,7 @@ export default function CartaoPage(){
     </div>
 
     <h2 style={{marginTop:28}}>Aguardando repasse</h2>
-    <div className="table-wrap"><table className="data-table"><thead><tr>
+    <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Pedido</th><th>Cliente</th><th>Venda</th><th>Parcelas</th><th>Liquidado</th><th>Falta liquidar</th><th>Ações</th>
     </tr></thead><tbody>
       {pendentes.map(p=><tr key={p.id}>
@@ -113,7 +114,7 @@ export default function CartaoPage(){
     </tbody></table></div>
 
     <h2 style={{marginTop:28}}>Histórico de repasses</h2>
-    <div className="table-wrap"><table className="data-table"><thead><tr>
+    <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Data</th><th>Pedido</th><th>Cliente</th><th>Modo</th><th>Bruto</th><th>Taxa</th><th>Líquido</th><th>Registrado por</th>
     </tr></thead><tbody>
       {repasses.map(r=><tr key={r.id}>
@@ -187,5 +188,5 @@ export default function CartaoPage(){
         </form>
       </div>
     </div>}
-  </main>
+  </main></AppShell>
 }
