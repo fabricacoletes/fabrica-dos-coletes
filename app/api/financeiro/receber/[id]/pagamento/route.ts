@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { ensureFinanceSchema } from "@/lib/ensure-finance-schema";
 
 export async function POST(
   request: Request,
@@ -7,6 +8,8 @@ export async function POST(
 ) {
   const session = await getSession();
   if (!session) return Response.json({ ok:false, erro:"Não autorizado." }, { status:401 });
+
+  await ensureFinanceSchema();
 
   const { id } = await context.params;
   const body = await request.json().catch(() => null);
