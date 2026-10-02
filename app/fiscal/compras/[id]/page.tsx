@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 
 type Item={
@@ -24,6 +24,14 @@ export default function CompraXmlDetalhe(){
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
 
+  const [modalProduto,setModalProduto]=useState(false);
+  const [itemProduto,setItemProduto]=useState<Item|null>(null);
+  const [salvandoProduto,setSalvandoProduto]=useState(false);
+  const [erroProduto,setErroProduto]=useState("");
+  const [formProduto,setFormProduto]=useState<any>({
+    codigo:"",nome:"",unidade:"UN",ncm:"",cfop_padrao:"",cst_csosn:"",preco:""
+  });
+
   async function carregar(){
     const r=await fetch("/api/fiscal/compras-xml/"+id,{cache:"no-store"});
     const d=await r.json();
@@ -39,6 +47,69 @@ export default function CompraXmlDetalhe(){
   }
 
   useEffect(()=>{if(id)carregar()},[id]);
+
+  async function abrirCriarProduto(item:Item){
+    setItemProduto(item);
+    setErroProduto("");
+
+    let codigo="";
+    try{
+      const r=await fetch("/api/produtos?suggest=1",{cache:"no-store"});
+      const d=await r.json();
+      codigo=d.codigo??"";
+    }catch{}
+
+    setFormProduto({
+      codigo,
+      nome:item.descricao_fornecedor||"",
+      unidade:item.unidade||"UN",
+      ncm:item.ncm||"",
+      cfop_padrao:"",
+      cst_csosn:"",
+      preco:""
+    });
+    setModalProduto(true);
+  }
+
+  async function criarProduto(e:FormEvent){
+    e.preventDefault();
+    if(!itemProduto)return;
+
+    setSalvandoProduto(true);setErroProduto("");
+
+    const r=await fetch("/api/produtos",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        codigo:formProduto.codigo,
+        nome:formProduto.nome,
+        unidade:formProduto.unidade||"UN",
+        ncm:formProduto.ncm||null,
+        cfop_padrao:formProduto.cfop_padrao||null,
+        cst_csosn:formProduto.cst_csosn||null,
+        preco:formProduto.preco,
+        ativo:true
+      })
+    });
+
+    const d=await r.json().catch(()=>({}));
+
+    if(!r.ok){
+      setErroProduto(d.erro??"Não foi possível criar o produto.");
+      setSalvandoProduto(false);
+      return;
+    }
+
+    const novoId=String(d.id);
+    setVinculos(v=>({...v,[itemProduto.id]:novoId}));
+    setModalProduto(false);
+    setItemProduto(null);
+    setSalvandoProduto(false);
+
+    const produtosResp=await fetch("/api/produtos",{cache:"no-store"});
+    const produtosJson=await produtosResp.json();
+    setProdutos(produtosJson.produtos??[]);
+  }
 
   async function confirmar(){
     if(!compra||compra.status==="CONFIRMADA")return;
@@ -105,14 +176,61 @@ export default function CompraXmlDetalhe(){
         <td>
           {compra.status==="CONFIRMADA"
             ? <strong>{i.confirmado_codigo} — {i.confirmado_nome}</strong>
-            : <select value={vinculos[i.id]||""} onChange={e=>setVinculos({...vinculos,[i.id]:e.target.value})}>
-                <option value="">Selecione</option>
-                {produtos.map(p=><option key={p.id} value={p.id}>{p.codigo} — {p.nome}</option>)}
-              </select>}
+            : <div style={{display:"grid",gap:6}}>
+                <select value={vinculos[i.id]||""} onChange={e=>setVinculos({...vinculos,[i.id]:e.target.value})}>
+                  <option value="">Selecione</option>
+                  {produtos.map(p=><option key={p.id} value={p.id}>{p.codigo} — {p.nome}</option>)}
+                </select>
+                <button type="button" onClick={()=>abrirCriarProduto(i)}>+ Criar produto</button>
+              </div>}
         </td>
       </tr>)}
     </tbody></table></div>
 
     {erro&&<div className="login-error" style={{marginTop:14}}>{erro}</div>}
+
+    {modalProduto&&itemProduto&&<div className="modal-backdrop" onMouseDown={()=>setModalProduto(false)}>
+      <div className="modal" onMouseDown={e=>e.stopPropagation()}>
+        <div className="modal-head">
+          <h2>Criar produto pelo XML</h2>
+          <button onClick={()=>setModalProduto(false)}>✕</button>
+        </div>
+
+        <form onSubmit={criarProduto}>
+          <p className="muted">Revise os dados antes de criar. O novo produto será vinculado automaticamente a este item.</p>
+
+          <div className="form-grid">
+            <label>Código
+              <input required value={formProduto.codigo} onChange={e=>setFormProduto({...formProduto,codigo:e.target.value.toUpperCase()})}/>
+            </label>
+            <label className="span2">Nome *
+              <input required value={formProduto.nome} onChange={e=>setFormProduto({...formProduto,nome:e.target.value})}/>
+            </label>
+            <label>Unidade
+              <input value={formProduto.unidade} onChange={e=>setFormProduto({...formProduto,unidade:e.target.value.toUpperCase()})}/>
+            </label>
+            <label>NCM
+              <input value={formProduto.ncm} onChange={e=>setFormProduto({...formProduto,ncm:e.target.value})}/>
+            </label>
+            <label>CFOP padrão
+              <input value={formProduto.cfop_padrao} onChange={e=>setFormProduto({...formProduto,cfop_padrao:e.target.value})}/>
+            </label>
+            <label>CST/CSOSN
+              <input value={formProduto.cst_csosn} onChange={e=>setFormProduto({...formProduto,cst_csosn:e.target.value})}/>
+            </label>
+            <label>Preço de venda
+              <input type="number" min="0" step="0.01" value={formProduto.preco} onChange={e=>setFormProduto({...formProduto,preco:e.target.value})}/>
+            </label>
+          </div>
+
+          {erroProduto&&<div className="login-error">{erroProduto}</div>}
+
+          <div className="modal-footer">
+            <button type="button" onClick={()=>setModalProduto(false)}>Cancelar</button>
+            <button className="primary" type="submit" disabled={salvandoProduto}>{salvandoProduto?"Criando...":"Criar e vincular"}</button>
+          </div>
+        </form>
+      </div>
+    </div>}
   </main>
 }
