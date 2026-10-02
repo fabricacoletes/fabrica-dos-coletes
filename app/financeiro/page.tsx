@@ -19,6 +19,12 @@ export default function FinanceiroPage(){
         <p className="muted">Controle vencimentos e pagamentos.</p>
       </a>
 
+      <a className="card" href="/financeiro/cartao">
+        <h3>Recebimentos de cartão</h3>
+        <strong>Repasses da operadora</strong>
+        <p className="muted">O caixa só recebe quando o valor for efetivamente repassado.</p>
+      </a>
+
       <a className="card" href="/financeiro/fluxo-caixa">
         <h3>Fluxo de caixa</h3>
         <strong>Entradas e saídas</strong>
