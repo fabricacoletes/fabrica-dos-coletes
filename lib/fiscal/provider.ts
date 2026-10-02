@@ -37,7 +37,11 @@ class GenericFiscalProvider implements FiscalProvider {
     throw new Error("Nenhum provedor fiscal está conectado. Configure uma integração antes de transmitir a NF-e.");
   }
 
-  async cancel() {
+  async cancel(_args: {
+    chaveAcesso: string;
+    protocolo?: string | null;
+    justificativa: string;
+  }): Promise<{ ok: boolean; mensagem?: string | null }> {
     throw new Error("Nenhum provedor fiscal está conectado. Configure uma integração antes de cancelar a NF-e.");
   }
 }
