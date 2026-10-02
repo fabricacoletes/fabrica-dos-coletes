@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 
+import AppShell from "@/components/ui/AppShell";
 type Item={
   id:string;codigo_fornecedor:string|null;descricao_fornecedor:string;ncm:string|null;
   unidade:string|null;quantidade:string|number;valor_unitario:string|number;valor_total:string|number;
@@ -196,10 +197,10 @@ export default function CompraXmlDetalhe(){
     setSalvando(false);await carregar();
   }
 
-  if(!compra)return <main className="content standalone"><p>{erro||"Carregando..."}</p></main>;
+  if(!compra)return <AppShell title="Painel de Controle"><main className="content standalone bs-page"><p>{erro||"Carregando..."}</p></main>;
 
   return <main className="content standalone">
-    <div className="page-head">
+    <div className="page-head bs-page-head">
       <div>
         <a href="/fiscal/compras">← Voltar aos XMLs</a>
         <h1 style={{marginTop:10}}>Conferência da NF-e {compra.numero_nfe||""}</h1>
@@ -221,7 +222,7 @@ export default function CompraXmlDetalhe(){
       </div>}
     </div>
 
-    <div className="table-wrap"><table className="data-table"><thead><tr>
+    <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Cód. fornecedor</th><th>Item do XML</th><th>NCM</th><th>Qtd.</th><th>V. unit.</th><th>Total</th><th>Sugestão</th><th>Produto confirmado</th>
     </tr></thead><tbody>
       {itens.map(i=><tr key={i.id}>
@@ -363,5 +364,5 @@ export default function CompraXmlDetalhe(){
         </form>
       </div>
     </div>}
-  </main>
+  </main></AppShell>
 }
