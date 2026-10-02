@@ -1,0 +1,64 @@
+import { db } from "@/lib/db";
+
+export async function GET() {
+  const [clientes, vendedores] = await Promise.all([
+    db.query(`
+      SELECT c.*, v.nome AS vendedor_nome
+      FROM clientes c
+      LEFT JOIN vendedores v ON v.id = c.vendedor_padrao_id
+      ORDER BY c.criado_em DESC
+    `),
+    db.query(`
+      SELECT id, nome
+      FROM vendedores
+      WHERE ativo = true
+      ORDER BY nome
+    `)
+  ]);
+
+  return Response.json({
+    clientes: clientes.rows,
+    vendedores: vendedores.rows,
+  });
+}
+
+export async function POST(request: Request) {
+  const body = await request.json().catch(() => null);
+
+  if (!body?.nome?.trim()) {
+    return Response.json({ ok: false, erro: "Nome é obrigatório." }, { status: 400 });
+  }
+
+  const result = await db.query(
+    `INSERT INTO clientes (
+      tipo_pessoa, nome, cpf_cnpj, email, telefone, whatsapp, equipe_empresa,
+      vendedor_padrao_id, endereco_tipo, cep, logradouro, numero, complemento,
+      bairro, cidade, uf, observacoes, recebe_campanhas, ativo
+    ) VALUES (
+      $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19
+    ) RETURNING id`,
+    [
+      body.tipo_pessoa || null,
+      body.nome.trim(),
+      body.cpf_cnpj || null,
+      body.email || null,
+      body.telefone || null,
+      body.whatsapp || null,
+      body.equipe_empresa || null,
+      body.vendedor_padrao_id || null,
+      body.endereco_tipo || null,
+      body.cep || null,
+      body.logradouro || null,
+      body.numero || null,
+      body.complemento || null,
+      body.bairro || null,
+      body.cidade || null,
+      body.uf || null,
+      body.observacoes || null,
+      body.recebe_campanhas !== false,
+      body.ativo !== false,
+    ]
+  );
+
+  return Response.json({ ok: true, id: result.rows[0].id }, { status: 201 });
+}
