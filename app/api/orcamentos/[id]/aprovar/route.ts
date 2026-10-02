@@ -28,12 +28,15 @@ export async function POST(
     await client.query("BEGIN");
 
     const atual = await client.query(
-      "SELECT fase, numero FROM processos WHERE id=$1 FOR UPDATE",
+      "SELECT fase, numero, valor_total FROM processos WHERE id=$1 FOR UPDATE",
       [id]
     );
 
     if (!atual.rowCount) throw new Error("Orçamento não encontrado.");
     if (atual.rows[0].fase !== "ORCAMENTO") throw new Error("Este orçamento já foi convertido.");
+
+    const valorTotal = Number(atual.rows[0].valor_total ?? 0);
+    const cartaoPago = formaPagamento === "CARTAO";
 
     await client.query(
       `UPDATE processos
@@ -43,15 +46,34 @@ export async function POST(
               forma_pagamento=$1,
               parcelas_cartao=$2,
               reposicao=$3,
+              valor_pago=$4,
+              status_financeiro=$5,
               atualizado_em=now()
-        WHERE id=$4`,
+        WHERE id=$6`,
       [
         formaPagamento,
-        formaPagamento === "CARTAO" ? parcelas : null,
+        cartaoPago ? parcelas : null,
         reposicao,
+        cartaoPago ? valorTotal : 0,
+        cartaoPago ? "PAGO" : "PENDENTE",
         id,
       ]
     );
+
+    if (cartaoPago && valorTotal > 0) {
+      await client.query(
+        `INSERT INTO pagamentos
+          (processo_id, forma, valor, parcelas, observacao, registrado_por)
+         VALUES ($1,'CARTAO',$2,$3,$4,$5)`,
+        [
+          id,
+          valorTotal,
+          parcelas,
+          "Pagamento no cartão considerado quitado após autorização.",
+          session.userId,
+        ]
+      );
+    }
 
     await client.query(
       `INSERT INTO processo_historico
