@@ -23,10 +23,15 @@ export async function ensureWhatsappAutomationSchema(){
       'PIX_DADOS',
       'Enviar dados do PIX',
       ARRAY['manda o pix','me manda o pix','qual o pix','chave pix','pix por favor','manda a chave pix'],
-      'Claro! Seguem os dados para pagamento via PIX:\n\nChave PIX: {chave_pix}\nTitular: {titular_pix}\n\nApós o pagamento, envie o comprovante por aqui para anexarmos ao seu pedido.',
+      'Claro! Seguem os dados para pagamento via PIX:\n\nChave PIX: {chave_pix}\nNome: {titular_pix}\nCNPJ: {cnpj_pix}\nBanco: {banco_pix}\n\nApós o pagamento, envie o comprovante por aqui para anexarmos ao seu pedido.',
       true
     )
-    ON CONFLICT (codigo) DO NOTHING;
+    ON CONFLICT (codigo) DO UPDATE SET
+      nome=EXCLUDED.nome,
+      gatilhos=EXCLUDED.gatilhos,
+      texto=EXCLUDED.texto,
+      ativo=true,
+      atualizado_em=now();
 
     CREATE TABLE IF NOT EXISTS whatsapp_arquivos_classificados (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
