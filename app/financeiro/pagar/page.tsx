@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import AppShell from "@/components/ui/AppShell";
 
 type Conta = {
   id:string; descricao:string; valor:string|number; valor_pago:string|number;
@@ -132,8 +133,8 @@ export default function ContasPagarPage(){
     </span>;
   }
 
-  return <main className="content standalone">
-    <div className="page-head">
+  return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
+    <div className="page-head bs-page-head">
       <div><h1>Contas a pagar</h1><p className="muted">Controle de despesas, fornecedores e pagamentos parciais.</p></div>
       <button className="primary" onClick={nova}>+ Nova conta</button>
     </div>
@@ -148,7 +149,7 @@ export default function ContasPagarPage(){
       <input className="search" placeholder="Buscar por descrição, fornecedor ou status..." value={busca} onChange={e=>setBusca(e.target.value)}/>
     </div>
 
-    <div className="table-wrap"><table className="data-table"><thead><tr>
+    <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Fornecedor</th><th>Descrição</th><th>Valor</th><th>Pago</th><th>Saldo</th>
       <th>Vencimento</th><th>Status</th><th>Ações</th>
     </tr></thead><tbody>
@@ -211,5 +212,5 @@ export default function ContasPagarPage(){
         </form>
       </div>
     </div>}
-  </main>
+  </main></AppShell>
 }
