@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jwtVerify } from "jose";
 
-export function middleware(request: NextRequest) {
+function secret() {
+  const value = process.env.AUTH_SECRET;
+  if (!value) throw new Error("AUTH_SECRET não configurado");
+  return new TextEncoder().encode(value);
+}
+
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (
@@ -15,14 +22,30 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const session = request.cookies.get("fdc_session")?.value;
-  if (!session) {
+  const token = request.cookies.get("fdc_session")?.value;
+
+  if (!token) {
+    if (pathname.startsWith("/api/")) {
+      return Response.json({ ok:false, erro:"Não autorizado." }, { status:401 });
+    }
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
   }
 
-  return NextResponse.next();
+  try {
+    await jwtVerify(token, secret());
+    return NextResponse.next();
+  } catch {
+    if (pathname.startsWith("/api/")) {
+      return Response.json({ ok:false, erro:"Sessão inválida ou expirada." }, { status:401 });
+    }
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    const response = NextResponse.redirect(url);
+    response.cookies.delete("fdc_session");
+    return response;
+  }
 }
 
 export const config = {
