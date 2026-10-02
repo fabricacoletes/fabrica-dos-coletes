@@ -1,9 +1,15 @@
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/auth";
+
 const menu = [
   "Dashboard","WhatsApp / Atendimentos","Calendário","Orçamentos","Vendas",
   "Cadastros","Produtos","Estoque","Produção","Financeiro","Fiscal","Relatórios","Configurações"
 ];
 
-export default function Home() {
+export default async function Home() {
+  const session = await getSession();
+  if (!session) redirect("/login");
+
   return (
     <main className="shell">
       <aside className="sidebar">
@@ -13,8 +19,18 @@ export default function Home() {
         </nav>
       </aside>
       <section className="content">
-        <h1>Dashboard</h1>
-        <p className="muted">Visão geral operacional da Fábrica dos Coletes.</p>
+        <div className="topbar">
+          <div>
+            <h1>Dashboard</h1>
+            <p className="muted">Visão geral operacional da Fábrica dos Coletes.</p>
+          </div>
+          <div className="userbox">
+            <span>{session.nome}</span>
+            <form action="/api/auth/logout" method="post">
+              <button className="logout" type="submit">Sair</button>
+            </form>
+          </div>
+        </div>
         <div className="cards">
           <div className="card"><h3>Valor do Caixa</h3><strong>R$ 0,00</strong></div>
           <div className="card"><h3>A receber hoje</h3><strong>R$ 0,00</strong></div>
