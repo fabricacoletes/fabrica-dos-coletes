@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import AppShell from "@/components/ui/AppShell";
 function csvEscape(v:any){
   const s=String(v??"");
   return '"' + s.replaceAll('"','""') + '"';
@@ -41,8 +42,8 @@ export default function RelatoriosPage(){
     return {vendas:vendas.length,faturamento,recebido};
   },[dados]);
 
-  return <main className="content standalone">
-    <div className="page-head">
+  return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
+    <div className="page-head bs-page-head">
       <div><h1>Relatórios</h1><p className="muted">Vendas, produtos, estoque, financeiro e fiscal.</p></div>
     </div>
 
@@ -60,7 +61,7 @@ export default function RelatoriosPage(){
       <div className="card"><h3>Saídas do caixa</h3><strong>{Number(dados.financeiro?.saidas||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
     </div>
 
-    <div className="page-head" style={{marginTop:30}}>
+    <div className="page-head bs-page-head" style={{marginTop:30}}>
       <h2>Vendas e orçamentos</h2>
       <button onClick={()=>baixarCsv("relatorio-vendas.csv",dados.vendas??[],[
         {key:"numero",label:"Numero"},{key:"fase",label:"Fase"},{key:"cliente_nome",label:"Cliente"},
@@ -70,7 +71,7 @@ export default function RelatoriosPage(){
         {key:"data_fechamento",label:"Fechamento"},{key:"data_prevista_entrega",label:"Entrega prevista"}
       ])}>Exportar CSV</button>
     </div>
-    <div className="table-wrap"><table className="data-table"><thead><tr>
+    <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Nº</th><th>Fase</th><th>Cliente</th><th>Equipe</th><th>Vendedor</th><th>Status</th><th>Financeiro</th><th>Valor</th>
     </tr></thead><tbody>
       {(dados.vendas??[]).map((v:any)=><tr key={v.numero}>
@@ -80,14 +81,14 @@ export default function RelatoriosPage(){
       </tr>)}
     </tbody></table></div>
 
-    <div className="page-head" style={{marginTop:30}}>
+    <div className="page-head bs-page-head" style={{marginTop:30}}>
       <h2>Produtos vendidos</h2>
       <button onClick={()=>baixarCsv("relatorio-produtos.csv",dados.produtos??[],[
         {key:"codigo",label:"Codigo"},{key:"nome",label:"Produto"},
         {key:"quantidade_vendida",label:"Quantidade"},{key:"valor_vendido",label:"Valor vendido"}
       ])}>Exportar CSV</button>
     </div>
-    <div className="table-wrap"><table className="data-table"><thead><tr>
+    <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Código</th><th>Produto</th><th>Quantidade</th><th>Valor vendido</th>
     </tr></thead><tbody>
       {(dados.produtos??[]).map((p:any)=><tr key={(p.codigo||"")+"-"+p.nome}>
@@ -96,14 +97,14 @@ export default function RelatoriosPage(){
       </tr>)}
     </tbody></table></div>
 
-    <div className="page-head" style={{marginTop:30}}>
+    <div className="page-head bs-page-head" style={{marginTop:30}}>
       <h2>Estoque atual</h2>
       <button onClick={()=>baixarCsv("relatorio-estoque.csv",dados.estoque??[],[
         {key:"codigo",label:"Codigo"},{key:"nome",label:"Produto"},{key:"unidade",label:"Unidade"},
         {key:"quantidade_atual",label:"Estoque atual"},{key:"atualizado_em",label:"Ultima atualizacao"}
       ])}>Exportar CSV</button>
     </div>
-    <div className="table-wrap"><table className="data-table"><thead><tr>
+    <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Código</th><th>Produto</th><th>Unidade</th><th>Estoque atual</th>
     </tr></thead><tbody>
       {(dados.estoque??[]).map((p:any)=><tr key={p.codigo}>
@@ -118,5 +119,5 @@ export default function RelatoriosPage(){
       <div className="card"><h3>Autorizadas</h3><strong>{dados.fiscal?.autorizadas??0}</strong></div>
       <div className="card"><h3>Erros / rejeições</h3><strong>{dados.fiscal?.erros??0}</strong></div>
     </div>
-  </main>
+  </main></AppShell>
 }
