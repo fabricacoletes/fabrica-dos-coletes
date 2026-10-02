@@ -1,0 +1,42 @@
+import { db } from "@/lib/db";
+
+export async function resolverProcessoParaMensagem(clienteId:string){
+  const result=await db.query(`
+    SELECT id,numero,equipe_empresa,status,data_fechamento,data_criacao
+    FROM processos
+    WHERE cliente_id=$1
+      AND ativo=true
+      AND fase='VENDA'
+      AND status <> 'CANCELADA'
+      AND status <> 'ENTREGUE'
+    ORDER BY COALESCE(data_fechamento,data_criacao) DESC
+  `,[clienteId]);
+
+  if(result.rowCount===0){
+    return {
+      tipo:"SEM_PEDIDO" as const,
+      processoId:null,
+      mensagem:"Não encontrei um pedido ativo para vincular este arquivo. Vou deixar registrado para a equipe conferir."
+    };
+  }
+
+  if(result.rowCount===1){
+    return {
+      tipo:"UNICO" as const,
+      processoId:result.rows[0].id as string,
+      processo:result.rows[0]
+    };
+  }
+
+  const opcoes=result.rows.map((p:any,i:number)=>{
+    const nome=p.equipe_empresa?(" — "+p.equipe_empresa):"";
+    return (i+1)+". Pedido #"+p.numero+nome;
+  }).join("\n");
+
+  return {
+    tipo:"MULTIPLOS" as const,
+    processoId:null,
+    processos:result.rows,
+    mensagem:"Você tem mais de um pedido ativo. A qual deles este arquivo pertence?\n\n"+opcoes+"\n\nResponda com o número da opção ou com o número do pedido."
+  };
+}
