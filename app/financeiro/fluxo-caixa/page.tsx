@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import AppShell from "@/components/ui/AppShell";
 type Movimento = {
   id:string; data:string; natureza:"ENTRADA"|"SAIDA"; origem:string;
   valor:string|number; forma:string|null; processo_numero:number|null;
@@ -30,8 +31,8 @@ export default function FluxoCaixaPage(){
 
   useEffect(()=>{carregar()},[inicio,fim]);
 
-  return <main className="content standalone">
-    <div className="page-head">
+  return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
+    <div className="page-head bs-page-head">
       <div><h1>Fluxo de caixa</h1><p className="muted">Entradas recebidas e pagamentos efetivamente realizados.</p></div>
     </div>
 
@@ -46,7 +47,7 @@ export default function FluxoCaixaPage(){
       <div className="card"><h3>Saldo do período</h3><strong>{Number(resumo.saldo||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
     </div>
 
-    <div className="table-wrap" style={{marginTop:24}}><table className="data-table"><thead><tr>
+    <div className="table-wrap mobile-cards-table" style={{marginTop:24}}><table className="data-table"><thead><tr>
       <th>Data</th><th>Tipo</th><th>Origem</th><th>Pedido</th><th>Cliente / Fornecedor</th><th>Forma</th><th>Descrição</th><th>Valor</th>
     </tr></thead><tbody>
       {movimentos.map(m=><tr key={m.origem+"-"+m.id}>
@@ -61,5 +62,5 @@ export default function FluxoCaixaPage(){
       </tr>)}
       {!movimentos.length&&<tr><td colSpan={8} className="empty">Nenhum movimento neste período.</td></tr>}
     </tbody></table></div>
-  </main>
+  </main></AppShell>
 }
