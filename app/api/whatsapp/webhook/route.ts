@@ -1,0 +1,173 @@
+import { db } from "@/lib/db";
+import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
+import { montarRespostaAutomatica } from "@/lib/whatsapp-auto-reply";
+import { enviarTextoWhatsapp, metaWhatsappConfigured } from "@/lib/meta-whatsapp";
+import { baixarMidiaWhatsapp } from "@/lib/meta-whatsapp-media";
+import { resolverProcessoParaMensagem } from "@/lib/whatsapp-process-resolver";
+import { registrarArquivoWhatsapp } from "@/lib/whatsapp-file-router";
+
+export async function GET(request:Request){
+  const url=new URL(request.url);
+  const mode=url.searchParams.get("hub.mode");
+  const token=url.searchParams.get("hub.verify_token");
+  const challenge=url.searchParams.get("hub.challenge");
+
+  if(mode==="subscribe" && token && token===process.env.META_WEBHOOK_VERIFY_TOKEN){
+    return new Response(challenge??"",{status:200});
+  }
+  return new Response("Forbidden",{status:403});
+}
+
+function normalizePhone(v:string){
+  return v.replace(/\D/g,"");
+}
+
+async function findClient(waId:string){
+  const digits=normalizePhone(waId);
+  const r=await db.query(`
+    SELECT id,nome
+    FROM clientes
+    WHERE ativo=true
+      AND NULLIF(regexp_replace(COALESCE(whatsapp,''),'\\D','','g'),'') IS NOT NULL
+      AND RIGHT(regexp_replace(COALESCE(whatsapp,''),'\\D','','g'),11)=RIGHT($1,11)
+    ORDER BY criado_em DESC
+    LIMIT 1
+  `,[digits]);
+  return r.rows[0]??null;
+}
+
+async function processMessage(message:any,contact:any){
+  const waId=String(message?.from??contact?.wa_id??"");
+  if(!waId)return;
+  const nome=String(contact?.profile?.name??"").trim()||null;
+  const cliente=await findClient(waId);
+
+  const threadResult=await db.query(`
+    INSERT INTO whatsapp_threads
+      (wa_id,nome,cliente_id,ultima_mensagem_em,atualizado_em)
+    VALUES ($1,$2,$3,now(),now())
+    ON CONFLICT (wa_id) DO UPDATE SET
+      nome=COALESCE(EXCLUDED.nome,whatsapp_threads.nome),
+      cliente_id=COALESCE(EXCLUDED.cliente_id,whatsapp_threads.cliente_id),
+      atualizado_em=now()
+    RETURNING *
+  `,[waId,nome,cliente?.id??null]);
+  const thread=threadResult.rows[0];
+
+  const type=String(message?.type??"text").toUpperCase();
+  let texto:string|null=null;
+  let mediaId:string|null=null;
+  let nomeArquivo:string|null=null;
+  let mimeType:string|null=null;
+  let legenda:string|null=null;
+
+  if(message?.type==="text")texto=String(message?.text?.body??"");
+  else if(["image","document","audio","video"].includes(message?.type)){
+    const obj=message[message.type]??{};
+    mediaId=obj.id??null;
+    nomeArquivo=obj.filename??null;
+    mimeType=obj.mime_type??null;
+    legenda=obj.caption??null;
+    texto=legenda;
+  }
+
+  const inserted=await db.query(`
+    INSERT INTO whatsapp_thread_mensagens
+      (thread_id,meta_message_id,direcao,tipo,texto,media_id,mime_type,nome_arquivo,status,raw_json)
+    VALUES ($1,$2,'ENTRADA',$3,$4,$5,$6,$7,'RECEBIDA',$8)
+    ON CONFLICT (meta_message_id) DO NOTHING
+    RETURNING id
+  `,[thread.id,message.id??null,type,texto,mediaId,mimeType,nomeArquivo,message]);
+
+  if(!inserted.rowCount)return;
+
+  await db.query(`
+    UPDATE whatsapp_threads
+       SET ultima_mensagem=$1,ultima_mensagem_em=now(),nao_lidas=nao_lidas+1,atualizado_em=now()
+     WHERE id=$2
+  `,[texto||("["+type+"]"),thread.id]);
+
+  if(message?.type==="text" && texto){
+    const auto=await montarRespostaAutomatica(texto);
+    if(auto?.pronta_para_envio && metaWhatsappConfigured()){
+      const result=await enviarTextoWhatsapp(waId,auto.texto!);
+      await db.query(`
+        INSERT INTO whatsapp_thread_mensagens
+          (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
+        VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
+      `,[thread.id,result?.messages?.[0]?.id??null,auto.texto,result]);
+      await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[auto.texto,thread.id]);
+    }
+  }
+
+  if(mediaId && cliente?.id && metaWhatsappConfigured()){
+    try{
+      const media=await baixarMidiaWhatsapp(mediaId);
+      await db.query(`
+        UPDATE whatsapp_thread_mensagens
+           SET media_path=$1,mime_type=COALESCE(mime_type,$2),nome_arquivo=COALESCE(nome_arquivo,$3)
+         WHERE id=$4
+      `,[media.path,media.mimeType,nomeArquivo||media.filename,inserted.rows[0].id]);
+
+      const resolved=await resolverProcessoParaMensagem(cliente.id);
+
+      if(resolved.tipo==="UNICO" && resolved.processoId){
+        await db.query("UPDATE whatsapp_threads SET processo_id=$1 WHERE id=$2",[resolved.processoId,thread.id]);
+        await registrarArquivoWhatsapp({
+          processoId:resolved.processoId,
+          nomeArquivo:nomeArquivo||media.filename,
+          mimeType:media.mimeType,
+          arquivoPath:media.path,
+          legenda
+        });
+      }else if(resolved.tipo==="MULTIPLOS"){
+        await db.query(`
+          UPDATE whatsapp_threads
+             SET status_atendimento='AGUARDANDO_PEDIDO',
+                 dados_coletados=jsonb_set(dados_coletados,'{arquivo_pendente}',to_jsonb($1::text),true)
+           WHERE id=$2
+        `,[inserted.rows[0].id,thread.id]);
+
+        const result=await enviarTextoWhatsapp(waId,resolved.mensagem);
+        await db.query(`
+          INSERT INTO whatsapp_thread_mensagens
+            (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
+          VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
+        `,[thread.id,result?.messages?.[0]?.id??null,resolved.mensagem,result]);
+      }
+    }catch(error:any){
+      await db.query("UPDATE whatsapp_thread_mensagens SET status='ERRO_MIDIA' WHERE id=$1",[inserted.rows[0].id]);
+    }
+  }
+}
+
+export async function POST(request:Request){
+  await ensureWhatsappInboxSchema();
+  const payload=await request.json().catch(()=>null);
+  if(!payload)return Response.json({ok:false},{status:400});
+
+  const event=await db.query(`
+    INSERT INTO whatsapp_webhook_eventos(payload)
+    VALUES ($1)
+    RETURNING id
+  `,[payload]);
+
+  try{
+    for(const entry of payload.entry??[]){
+      for(const change of entry.changes??[]){
+        const value=change.value??{};
+        const contacts=value.contacts??[];
+        for(const message of value.messages??[]){
+          const contact=contacts.find((c:any)=>String(c.wa_id)===String(message.from))??contacts[0]??null;
+          await processMessage(message,contact);
+        }
+      }
+    }
+
+    await db.query("UPDATE whatsapp_webhook_eventos SET processado=true,processado_em=now() WHERE id=$1",[event.rows[0].id]);
+  }catch(error:any){
+    await db.query("UPDATE whatsapp_webhook_eventos SET erro=$1,processado_em=now() WHERE id=$2",[String(error?.message??error),event.rows[0].id]);
+  }
+
+  return Response.json({ok:true});
+}
