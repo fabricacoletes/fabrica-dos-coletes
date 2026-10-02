@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 
+import AppShell from "@/components/ui/AppShell";
 type Item = {
   id:string; descricao:string; quantidade:string|number; valor_unitario:string|number;
   subtotal:string|number; ncm:string|null; cfop:string|null; cst_csosn:string|null;
@@ -69,10 +70,10 @@ export default function FiscalDetalhePage(){
     await carregar();
   }
 
-  if(!doc)return <main className="content standalone"><p>{erro||"Carregando..."}</p></main>;
+  if(!doc)return <AppShell title="Painel de Controle"><main className="content standalone bs-page"><p>{erro||"Carregando..."}</p></main>;
 
   return <main className="content standalone">
-    <div className="page-head">
+    <div className="page-head bs-page-head">
       <div>
         <a href="/fiscal">← Voltar ao Fiscal</a>
         <h1 style={{marginTop:10}}>NF-e — Pedido #{doc.processo_numero}</h1>
@@ -126,7 +127,7 @@ export default function FiscalDetalhePage(){
       </div>
 
       <h2 style={{marginTop:28}}>Itens fiscais</h2>
-      <div className="table-wrap"><table className="data-table"><thead><tr>
+      <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
         <th>Descrição</th><th>Qtd.</th><th>V. unit.</th><th>Subtotal</th><th>NCM</th><th>CFOP</th><th>CST/CSOSN</th>
       </tr></thead><tbody>
         {itens.map((i,index)=><tr key={i.id}>
@@ -147,5 +148,5 @@ export default function FiscalDetalhePage(){
         <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Salvar revisão"}</button>
       </div>:null}
     </form>
-  </main>
+  </main></AppShell>
 }
