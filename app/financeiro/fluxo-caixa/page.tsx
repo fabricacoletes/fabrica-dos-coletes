@@ -52,7 +52,7 @@ export default function FluxoCaixaPage(){
       {movimentos.map(m=><tr key={m.origem+"-"+m.id}>
         <td>{new Date(m.data).toLocaleString("pt-BR")}</td>
         <td><span className={m.natureza==="ENTRADA"?"badge ok":"badge danger"}>{m.natureza==="ENTRADA"?"Entrada":"Saída"}</span></td>
-        <td>{m.origem==="VENDA"?"Venda":m.origem==="MANUAL"?"Recebimento manual":"Conta a pagar"}</td>
+        <td>{m.origem==="VENDA"?"Venda":m.origem==="MANUAL"?"Recebimento manual":m.origem==="CARTAO"?"Repasse do cartão":m.origem==="TAXA_CARTAO"?"Taxa do cartão":"Conta a pagar"}</td>
         <td>{m.processo_numero?"#"+m.processo_numero:"-"}</td>
         <td>{m.nome||"-"}</td>
         <td>{m.forma||"-"}</td>
