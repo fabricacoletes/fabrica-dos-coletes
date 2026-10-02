@@ -1,5 +1,19 @@
 import { podeEntrarProducao, podeEntregar } from "@/lib/financeiro";
 
+const ORDEM: Record<string, number> = {
+  LAYOUT_APROVACAO: 0,
+  PRENSA: 1,
+  COSTURA: 2,
+  MATERIAL_EM_LOJA: 3,
+  ENTREGUE: 4,
+};
+
+export function entrouEmProducao(statusAtual: string | null, novoStatus: string) {
+  const atual = ORDEM[statusAtual ?? ""] ?? 0;
+  const novo = ORDEM[novoStatus] ?? 0;
+  return atual < ORDEM.PRENSA && novo >= ORDEM.PRENSA;
+}
+
 export function validarAvancoStatus(args: {
   statusAtual: string | null;
   novoStatus: string;
@@ -10,6 +24,7 @@ export function validarAvancoStatus(args: {
   liberacaoFinanceiraManual?: boolean;
 }) {
   const {
+    statusAtual,
     novoStatus,
     formaPagamento,
     valorTotal,
@@ -18,7 +33,7 @@ export function validarAvancoStatus(args: {
     liberacaoFinanceiraManual = false,
   } = args;
 
-  if (novoStatus === "PRENSA") {
+  if (entrouEmProducao(statusAtual, novoStatus)) {
     const liberado = podeEntrarProducao({
       formaPagamento,
       valorTotal,
