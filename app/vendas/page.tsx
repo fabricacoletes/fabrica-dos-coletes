@@ -1,0 +1,174 @@
+"use client";
+
+import { FormEvent, useEffect, useMemo, useState } from "react";
+
+type Venda = {
+  id:string; numero:number; data_fechamento:string|null; data_prevista_entrega:string|null;
+  status:string|null; valor_total:string|number; valor_pago:string|number; status_financeiro:string|null;
+  forma_pagamento:string|null; parcelas_cartao:number|null; reposicao:boolean; equipe_empresa:string|null;
+  cliente_nome:string|null; vendedor_nome:string|null; quantidade_pecas:string|number;
+};
+
+type Pagamento = {
+  id:string; forma:string; valor:string|number; parcelas:number|null; comprovante_nome:string|null;
+  observacao:string|null; criado_em:string; registrado_por_nome:string|null;
+};
+
+const statusLabel:Record<string,string>={
+  LAYOUT_APROVACAO:"Layout aprovação",
+  PRENSA:"Prensa",
+  COSTURA:"Costura",
+  MATERIAL_EM_LOJA:"Material em loja",
+  ENTREGUE:"Entregue",
+  CANCELADA:"Cancelada",
+};
+
+export default function VendasPage(){
+  const [vendas,setVendas]=useState<Venda[]>([]);
+  const [busca,setBusca]=useState("");
+  const [selecionada,setSelecionada]=useState<Venda|null>(null);
+  const [pagamentos,setPagamentos]=useState<Pagamento[]>([]);
+  const [modal,setModal]=useState<"pagamento"|null>(null);
+  const [erro,setErro]=useState("");
+  const [salvando,setSalvando]=useState(false);
+  const [form,setForm]=useState<any>({forma:"PIX",valor:"",parcelas:"1",observacao:"",comprovante:null});
+
+  async function carregar(){
+    const r=await fetch("/api/vendas",{cache:"no-store"});
+    const d=await r.json();
+    setVendas(d.vendas??[]);
+  }
+
+  useEffect(()=>{carregar()},[]);
+
+  const filtradas=useMemo(()=>{
+    const q=busca.trim().toLowerCase();
+    if(!q)return vendas;
+    return vendas.filter(v=>[v.numero,v.cliente_nome,v.equipe_empresa,v.vendedor_nome,statusLabel[v.status||""],v.status_financeiro]
+      .filter(Boolean).some(x=>String(x).toLowerCase().includes(q)));
+  },[vendas,busca]);
+
+  async function alterarStatus(v:Venda,status:string){
+    const r=await fetch("/api/processos/"+v.id+"/status",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({status})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){alert(d.erro??"Não foi possível alterar o status.");return}
+    await carregar();
+  }
+
+  async function abrirPagamento(v:Venda){
+    setSelecionada(v);setErro("");
+    const r=await fetch("/api/processos/"+v.id+"/pagamentos",{cache:"no-store"});
+    const d=await r.json();
+    setPagamentos(d.pagamentos??[]);
+    const saldo=Math.max(0,Number(v.valor_total||0)-Number(v.valor_pago||0));
+    setForm({forma:"PIX",valor:saldo?String(saldo):"",parcelas:"1",observacao:"",comprovante:null});
+    setModal("pagamento");
+  }
+
+  async function registrarPagamento(e:FormEvent){
+    e.preventDefault();
+    if(!selecionada)return;
+    setSalvando(true);setErro("");
+
+    const fd=new FormData();
+    fd.set("forma",form.forma);
+    fd.set("valor",form.valor);
+    fd.set("parcelas",form.parcelas);
+    fd.set("observacao",form.observacao);
+    if(form.comprovante)fd.set("comprovante",form.comprovante);
+
+    const r=await fetch("/api/processos/"+selecionada.id+"/pagamentos",{method:"POST",body:fd});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){setErro(d.erro??"Não foi possível registrar o pagamento.");setSalvando(false);return}
+
+    const detail=await fetch("/api/processos/"+selecionada.id+"/pagamentos",{cache:"no-store"});
+    const dd=await detail.json();
+    setPagamentos(dd.pagamentos??[]);
+    setForm((f:any)=>({...f,valor:String(dd.processo?.saldo??""),comprovante:null,observacao:""}));
+    setSalvando(false);
+    await carregar();
+  }
+
+  function badgeFinanceiro(status:string|null){
+    const s=status||"PENDENTE";
+    return <span className={s==="PAGO"?"badge ok":s==="PARCIAL"?"badge partial":"badge off"}>{s==="PAGO"?"Pago":s==="PARCIAL"?"Parcial":"Pendente"}</span>;
+  }
+
+  return <main className="content standalone">
+    <div className="page-head">
+      <div><h1>Vendas</h1><p className="muted">Pedidos aprovados, pagamentos e andamento da produção.</p></div>
+    </div>
+
+    <div className="toolbar"><input className="search" placeholder="Buscar por número, cliente, equipe, vendedor..." value={busca} onChange={e=>setBusca(e.target.value)}/></div>
+
+    <div className="table-wrap"><table className="data-table"><thead><tr>
+      <th>Nº</th><th>Cliente</th><th>Equipe</th><th>Fechamento</th><th>Entrega prevista</th>
+      <th>Vendedor</th><th>Status</th><th>Financeiro</th><th>Valor</th><th>Pago</th><th>Peças</th><th>Ações</th>
+    </tr></thead><tbody>
+      {filtradas.map(v=><tr key={v.id}>
+        <td><strong>#{v.numero}</strong></td>
+        <td>{v.cliente_nome||"-"}</td>
+        <td>{v.equipe_empresa||"-"}</td>
+        <td>{v.data_fechamento?new Date(v.data_fechamento).toLocaleDateString("pt-BR"):"-"}</td>
+        <td>{v.data_prevista_entrega?new Date(v.data_prevista_entrega+"T12:00:00").toLocaleDateString("pt-BR"):"-"}</td>
+        <td>{v.vendedor_nome||"-"}</td>
+        <td>
+          <select value={v.status||"LAYOUT_APROVACAO"} onChange={e=>alterarStatus(v,e.target.value)}>
+            <option value="LAYOUT_APROVACAO">Layout aprovação</option>
+            <option value="PRENSA">Prensa</option>
+            <option value="COSTURA">Costura</option>
+            <option value="MATERIAL_EM_LOJA">Material em loja</option>
+            <option value="ENTREGUE">Entregue</option>
+            <option value="CANCELADA">Cancelada</option>
+          </select>
+        </td>
+        <td>{badgeFinanceiro(v.status_financeiro)}</td>
+        <td>{Number(v.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
+        <td>{Number(v.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
+        <td>{Number(v.quantidade_pecas||0).toLocaleString("pt-BR")}</td>
+        <td className="actions"><button onClick={()=>abrirPagamento(v)}>Pagamentos</button></td>
+      </tr>)}
+      {!filtradas.length&&<tr><td colSpan={12} className="empty">Nenhuma venda encontrada.</td></tr>}
+    </tbody></table></div>
+
+    {modal==="pagamento"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
+      <div className="modal large" onMouseDown={e=>e.stopPropagation()}>
+        <div className="modal-head"><h2>Pagamentos — Pedido #{selecionada.numero}</h2><button onClick={()=>setModal(null)}>✕</button></div>
+
+        <div className="detail-grid">
+          <div><span>Valor total</span><strong>{Number(selecionada.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+          <div><span>Valor pago</span><strong>{Number(selecionada.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+          <div><span>Saldo</span><strong>{Math.max(0,Number(selecionada.valor_total||0)-Number(selecionada.valor_pago||0)).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+          <div><span>Status financeiro</span><strong>{selecionada.status_financeiro||"PENDENTE"}</strong></div>
+        </div>
+
+        <form onSubmit={registrarPagamento}>
+          <h3>Registrar pagamento</h3>
+          <div className="form-grid">
+            <label>Forma<select value={form.forma} onChange={e=>setForm({...form,forma:e.target.value})}><option value="PIX">PIX</option><option value="CARTAO">Cartão</option></select></label>
+            {form.forma==="PIX"?<label>Valor recebido<input required type="number" step="0.01" min="0.01" value={form.valor} onChange={e=>setForm({...form,valor:e.target.value})}/></label>:<label>Parcelas<select value={form.parcelas} onChange={e=>setForm({...form,parcelas:e.target.value})}><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option></select></label>}
+            <label>Comprovante<input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e=>setForm({...form,comprovante:e.target.files?.[0]??null})}/></label>
+          </div>
+          <h3>Observação</h3><textarea rows={2} value={form.observacao} onChange={e=>setForm({...form,observacao:e.target.value})}/>
+          {erro&&<div className="login-error">{erro}</div>}
+          <div className="modal-footer"><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Registrar pagamento"}</button></div>
+        </form>
+
+        <h3>Histórico</h3>
+        <div className="table-wrap"><table className="data-table"><thead><tr>
+          <th>Data</th><th>Forma</th><th>Valor</th><th>Parcelas</th><th>Comprovante</th><th>Registrado por</th>
+        </tr></thead><tbody>
+          {pagamentos.map(p=><tr key={p.id}>
+            <td>{new Date(p.criado_em).toLocaleString("pt-BR")}</td>
+            <td>{p.forma}</td>
+            <td>{Number(p.valor).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
+            <td>{p.parcelas?String(p.parcelas)+"x":"-"}</td>
+            <td>{p.comprovante_nome?<a href={"/api/processos/"+selecionada.id+"/pagamentos/"+p.id+"/comprovante"} target="_blank">{p.comprovante_nome}</a>:"-"}</td>
+            <td>{p.registrado_por_nome||"-"}</td>
+          </tr>)}
+          {!pagamentos.length&&<tr><td colSpan={6} className="empty">Nenhum pagamento registrado.</td></tr>}
+        </tbody></table></div>
+      </div>
+    </div>}
+  </main>
+}
