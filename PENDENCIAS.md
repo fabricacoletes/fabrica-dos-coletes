@@ -29,3 +29,12 @@
 **Impacto:** A resposta automática de PIX já pode ser montada com todos os dados.
 
 ---
+
+## PEND-04 — Credencial da IA do WhatsApp
+**Status:** Pendente  
+**Área:** WhatsApp / IA  
+**Descrição:** Configurar no Railway a chave da OpenAI e o modelo que serão usados pela IA para coletar e organizar as informações dos clientes.  
+**Variáveis necessárias:** OPENAI_API_KEY e OPENAI_MODEL.  
+**Impacto:** Sem essas variáveis, o WhatsApp continua recebendo mensagens e usando respostas fixas, mas a coleta inteligente da IA fica desativada.
+
+---
