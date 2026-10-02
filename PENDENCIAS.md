@@ -19,10 +19,13 @@
 ---
 
 ## PEND-03 — Dados oficiais do PIX
-**Status:** Pendente  
+**Status:** Resolvida  
 **Área:** WhatsApp / Financeiro  
-**Descrição:** Informar a chave PIX e o nome do titular que devem ser enviados automaticamente quando o cliente pedir o PIX.  
-**Texto padrão já preparado:** “Claro! Seguem os dados para pagamento via PIX...”.  
-**Impacto:** O gatilho automático já está estruturado, mas a mensagem real só deve entrar em produção depois de preencher {chave_pix} e {titular_pix}.
+**Descrição:** Dados oficiais do PIX informados e incorporados à resposta automática.  
+**Chave PIX:** 71 98831-3337  
+**Nome:** Stagg Sport - Fábrica dos Coletes  
+**CNPJ:** 52.261.915-0001-54  
+**Banco:** Bradesco  
+**Impacto:** A resposta automática de PIX já pode ser montada com todos os dados.
 
 ---
