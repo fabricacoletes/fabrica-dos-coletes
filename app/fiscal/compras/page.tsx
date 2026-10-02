@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 
+import AppShell from "@/components/ui/AppShell";
 type Compra={
   id:string;numero_nfe:string|null;serie:string|null;data_emissao:string|null;
   fornecedor_nome:string|null;fornecedor_cnpj:string|null;fornecedor_cadastrado:string|null;
@@ -41,8 +42,8 @@ export default function ComprasXmlPage(){
     setFile(null);setEnviando(false);await carregar();
   }
 
-  return <main className="content standalone">
-    <div className="page-head">
+  return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
+    <div className="page-head bs-page-head">
       <div>
         <a href="/fiscal">← Voltar ao Fiscal</a>
         <h1 style={{marginTop:10}}>Notas de compras / XML</h1>
@@ -65,7 +66,7 @@ export default function ComprasXmlPage(){
     </div>
 
     <h2 style={{marginTop:28}}>XMLs importados</h2>
-    <div className="table-wrap"><table className="data-table"><thead><tr>
+    <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>NF-e</th><th>Emissão</th><th>Fornecedor</th><th>Valor</th><th>Status</th><th>Importado em</th><th>Ações</th>
     </tr></thead><tbody>
       {compras.map(c=><tr key={c.id}>
@@ -79,5 +80,5 @@ export default function ComprasXmlPage(){
       </tr>)}
       {!compras.length&&<tr><td colSpan={7} className="empty">Nenhum XML importado.</td></tr>}
     </tbody></table></div>
-  </main>
+  </main></AppShell>
 }
