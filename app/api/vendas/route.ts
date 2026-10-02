@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 export async function GET() {
   const result = await db.query(`
     SELECT
-      p.id, p.numero, p.data_fechamento, p.data_prevista_entrega, p.status,
+      p.id, p.numero, p.data_fechamento, p.data_prevista_entrega, p.data_aprovacao_layout, p.status,
       p.valor_total, p.valor_pago, p.status_financeiro, p.forma_pagamento,
       p.parcelas_cartao, p.reposicao, p.equipe_empresa,
       c.nome AS cliente_nome,
