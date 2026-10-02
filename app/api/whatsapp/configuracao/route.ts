@@ -44,7 +44,9 @@ export async function PUT(request: Request) {
       humano_sab_fim=$6,
       humano_domingo=$7,
       timezone=$8,
-      atualizado_por=$9,
+      pix_chave=$9,
+      pix_titular=$10,
+      atualizado_por=$11,
       atualizado_em=now()
      WHERE id=1`,
     [
@@ -56,6 +58,8 @@ export async function PUT(request: Request) {
       body?.humano_sab_fim || "14:00",
       Boolean(body?.humano_domingo),
       body?.timezone || "America/Bahia",
+      body?.pix_chave || null,
+      body?.pix_titular || null,
       session.userId,
     ]
   );
