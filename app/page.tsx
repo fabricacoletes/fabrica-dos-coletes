@@ -4,7 +4,7 @@ import { getSession } from "@/lib/auth";
 const menu = [
   { label: "Dashboard", href: "/" },
   { label: "WhatsApp / Atendimentos", href: "#" },
-  { label: "Calendário", href: "#" },
+  { label: "Calendário", href: "/calendario" },
   { label: "Orçamentos", href: "/orcamentos" },
   { label: "Vendas", href: "/vendas" },
   { label: "Clientes", href: "/clientes" },
