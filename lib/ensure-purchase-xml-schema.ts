@@ -25,6 +25,8 @@ export async function ensurePurchaseXmlSchema(){
       confirmado_em TIMESTAMPTZ
     );
 
+    ALTER TABLE compras_xml ADD COLUMN IF NOT EXISTS fornecedor_dados JSONB NOT NULL DEFAULT '{}'::jsonb;
+
     CREATE TABLE IF NOT EXISTS compras_xml_itens (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       compra_xml_id UUID NOT NULL REFERENCES compras_xml(id) ON DELETE CASCADE,
