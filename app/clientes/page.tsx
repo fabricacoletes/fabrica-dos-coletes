@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import AppShell from "@/components/ui/AppShell";
 
 type Cliente = {
   id: string;
@@ -177,7 +178,7 @@ export default function ClientesPage() {
 
   return (
     <main className="content standalone">
-      <div className="page-head">
+      <div className="page-head bs-page-head">
         <div>
           <h1>Clientes</h1>
           <p className="muted">Cadastro e consulta de clientes.</p>
@@ -194,7 +195,7 @@ export default function ClientesPage() {
         />
       </div>
 
-      <div className="table-wrap">
+      <div className="table-wrap mobile-cards-table">
         <table className="data-table">
           <thead>
             <tr>
