@@ -1,0 +1,22 @@
+import { db } from "@/lib/db";
+
+export async function GET() {
+  const result = await db.query(`
+    SELECT
+      p.id, p.numero, p.data_fechamento, p.data_prevista_entrega, p.status,
+      p.valor_total, p.valor_pago, p.status_financeiro, p.forma_pagamento,
+      p.parcelas_cartao, p.reposicao, p.equipe_empresa,
+      c.nome AS cliente_nome,
+      v.nome AS vendedor_nome,
+      COALESCE(SUM(pi.quantidade),0) AS quantidade_pecas
+    FROM processos p
+    LEFT JOIN clientes c ON c.id=p.cliente_id
+    LEFT JOIN vendedores v ON v.id=p.vendedor_id
+    LEFT JOIN processo_itens pi ON pi.processo_id=p.id
+    WHERE p.fase='VENDA' AND p.ativo=true
+    GROUP BY p.id, c.nome, v.nome
+    ORDER BY p.numero DESC
+  `);
+
+  return Response.json({ vendas: result.rows });
+}
