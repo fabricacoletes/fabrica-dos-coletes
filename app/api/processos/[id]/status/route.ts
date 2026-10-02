@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { movimentarEstoque } from "@/lib/estoque";
-import { validarAvancoStatus } from "@/lib/processo";
+import { entrouEmProducao, validarAvancoStatus } from "@/lib/processo";
 
 const STATUS_VALIDOS = new Set([
   "LAYOUT_APROVACAO",
@@ -61,13 +61,15 @@ export async function POST(
       liberacaoFinanceiraManual: liberarFinanceiroManual || Boolean(processo.liberacao_financeira_manual),
     });
 
+    const cruzandoParaProducao = entrouEmProducao(processo.status, novoStatus);
+
     const entradaPadrao =
       processo.forma_pagamento === "PIX" &&
       !processo.reposicao &&
       Number(processo.valor_pago ?? 0) + 0.005 >= Number(processo.valor_total ?? 0) * 0.6;
 
     const precisaRegistrarExcecao =
-      novoStatus === "PRENSA" &&
+      cruzandoParaProducao &&
       processo.forma_pagamento === "PIX" &&
       !processo.reposicao &&
       !entradaPadrao &&
@@ -105,7 +107,7 @@ export async function POST(
       );
     }
 
-    if (novoStatus === "PRENSA" && !processo.estoque_baixado_em) {
+    if (cruzandoParaProducao && !processo.estoque_baixado_em) {
       const itens = await client.query(
         `SELECT produto_id, SUM(quantidade)::numeric AS quantidade
            FROM processo_itens
@@ -121,7 +123,7 @@ export async function POST(
           tipo: "SAIDA_AUTOMATICA",
           quantidade: Number(item.quantidade),
           usuarioId: session.userId,
-          observacao: `Saída automática ao liberar processo #${processo.numero} para Prensa`,
+          observacao: `Saída automática ao liberar processo #${processo.numero} para produção`,
         });
       }
 
