@@ -1,0 +1,188 @@
+"use client";
+
+import { FormEvent, useEffect, useMemo, useState } from "react";
+
+type Orcamento = {
+  id:string; numero:number; data_criacao:string; prazo_dias_uteis:number|null; status:string|null;
+  valor_total:string|number; desconto_total:string|number; equipe_empresa:string|null;
+  cliente_nome:string|null; vendedor_nome:string|null;
+};
+type Cliente = { id:string; nome:string; equipe_empresa:string|null };
+type Vendedor = { id:string; nome:string };
+type Produto = { id:string; codigo:string; nome:string; preco:string|number|null; tecido:string|null; tamanho:string|null; manga:string|null; publico:string|null };
+type ItemForm = { produto_id:string; descricao:string; quantidade:string; valor_unitario:string; desconto:string };
+
+const statusLabel:Record<string,string>={
+  EM_ABERTO:"Em aberto",
+  PROPOSTA_ENVIADA:"Proposta enviada",
+  AGUARDANDO_CLIENTE:"Aguardando cliente",
+  EM_NEGOCIACAO:"Em negociação",
+};
+
+export default function OrcamentosPage(){
+  const [orcamentos,setOrcamentos]=useState<Orcamento[]>([]);
+  const [clientes,setClientes]=useState<Cliente[]>([]);
+  const [vendedores,setVendedores]=useState<Vendedor[]>([]);
+  const [produtos,setProdutos]=useState<Produto[]>([]);
+  const [busca,setBusca]=useState("");
+  const [modal,setModal]=useState<"novo"|"aprovar"|null>(null);
+  const [selecionado,setSelecionado]=useState<Orcamento|null>(null);
+  const [erro,setErro]=useState("");
+  const [salvando,setSalvando]=useState(false);
+  const [form,setForm]=useState<any>({
+    cliente_id:"",vendedor_id:"",equipe_empresa:"",prazo_dias_uteis:"7",observacoes:"",itens:[]
+  });
+  const [aprovacao,setAprovacao]=useState<any>({forma_pagamento:"PIX",parcelas_cartao:"1",reposicao:false});
+
+  async function carregar(){
+    const r=await fetch("/api/orcamentos",{cache:"no-store"});
+    const d=await r.json();
+    setOrcamentos(d.orcamentos??[]);
+    setClientes(d.clientes??[]);
+    setVendedores(d.vendedores??[]);
+    setProdutos(d.produtos??[]);
+  }
+  useEffect(()=>{carregar()},[]);
+
+  const filtrados=useMemo(()=>{
+    const q=busca.trim().toLowerCase();
+    if(!q)return orcamentos;
+    return orcamentos.filter(o=>[o.numero,o.cliente_nome,o.equipe_empresa,o.vendedor_nome,statusLabel[o.status||""]]
+      .filter(Boolean).some(v=>String(v).toLowerCase().includes(q)));
+  },[orcamentos,busca]);
+
+  function novo(){
+    setErro("");
+    setForm({cliente_id:"",vendedor_id:"",equipe_empresa:"",prazo_dias_uteis:"7",observacoes:"",itens:[]});
+    setModal("novo");
+  }
+
+  function escolherCliente(id:string){
+    const c=clientes.find(x=>x.id===id);
+    setForm((f:any)=>({...f,cliente_id:id,equipe_empresa:c?.equipe_empresa??f.equipe_empresa}));
+  }
+
+  function addItem(){
+    const item:ItemForm={produto_id:"",descricao:"",quantidade:"1",valor_unitario:"",desconto:"0"};
+    setForm((f:any)=>({...f,itens:[...f.itens,item]}));
+  }
+
+  function alterarItem(index:number,campo:keyof ItemForm,valor:string){
+    setForm((f:any)=>{
+      const itens=[...f.itens];
+      itens[index]={...itens[index],[campo]:valor};
+      if(campo==="produto_id"){
+        const p=produtos.find(x=>x.id===valor);
+        if(p){
+          itens[index].descricao=p.nome;
+          itens[index].valor_unitario=p.preco==null?"":String(p.preco);
+        }
+      }
+      return {...f,itens};
+    });
+  }
+
+  function removerItem(index:number){
+    setForm((f:any)=>({...f,itens:f.itens.filter((_:any,i:number)=>i!==index)}));
+  }
+
+  const total=useMemo(()=>form.itens.reduce((s:number,i:ItemForm)=>{
+    const q=Number(i.quantidade||0),v=Number(i.valor_unitario||0),d=Number(i.desconto||0);
+    return s+Math.max(0,q*v-d);
+  },0),[form.itens]);
+
+  async function salvar(e:FormEvent){
+    e.preventDefault();setSalvando(true);setErro("");
+    const r=await fetch("/api/orcamentos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(form)});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){setErro(d.erro??"Não foi possível criar o orçamento.");setSalvando(false);return}
+    setModal(null);setSalvando(false);await carregar();
+  }
+
+  function abrirAprovar(o:Orcamento){
+    setSelecionado(o);setErro("");setAprovacao({forma_pagamento:"PIX",parcelas_cartao:"1",reposicao:false});setModal("aprovar");
+  }
+
+  async function aprovar(e:FormEvent){
+    e.preventDefault();
+    if(!selecionado)return;
+    setSalvando(true);setErro("");
+    const r=await fetch("/api/orcamentos/"+selecionado.id+"/aprovar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(aprovacao)});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){setErro(d.erro??"Não foi possível aprovar.");setSalvando(false);return}
+    setModal(null);setSalvando(false);await carregar();
+  }
+
+  return <main className="content standalone">
+    <div className="page-head">
+      <div><h1>Orçamentos</h1><p className="muted">Propostas ainda não convertidas em venda.</p></div>
+      <button className="primary" onClick={novo}>+ Novo orçamento</button>
+    </div>
+    <div className="toolbar"><input className="search" placeholder="Buscar por número, cliente, equipe ou vendedor..." value={busca} onChange={e=>setBusca(e.target.value)}/></div>
+
+    <div className="table-wrap"><table className="data-table"><thead><tr>
+      <th>Nº</th><th>Cliente</th><th>Equipe</th><th>Data</th><th>Prazo</th><th>Vendedor</th><th>Status</th><th>Valor</th><th>Ações</th>
+    </tr></thead><tbody>
+      {filtrados.map(o=><tr key={o.id}>
+        <td><strong>#{o.numero}</strong></td>
+        <td>{o.cliente_nome||"-"}</td>
+        <td>{o.equipe_empresa||"-"}</td>
+        <td>{new Date(o.data_criacao).toLocaleDateString("pt-BR")}</td>
+        <td>{o.prazo_dias_uteis?o.prazo_dias_uteis+" dias úteis":"-"}</td>
+        <td>{o.vendedor_nome||"-"}</td>
+        <td>{statusLabel[o.status||""]||o.status||"-"}</td>
+        <td>{Number(o.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
+        <td className="actions"><button className="primary" onClick={()=>abrirAprovar(o)}>Aprovar / Converter</button></td>
+      </tr>)}
+      {!filtrados.length&&<tr><td colSpan={9} className="empty">Nenhum orçamento encontrado.</td></tr>}
+    </tbody></table></div>
+
+    {modal==="novo"&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
+      <div className="modal large" onMouseDown={e=>e.stopPropagation()}>
+        <div className="modal-head"><h2>Novo orçamento</h2><button onClick={()=>setModal(null)}>✕</button></div>
+        <form onSubmit={salvar}>
+          <div className="form-grid">
+            <label className="span2">Cliente *<select required value={form.cliente_id} onChange={e=>escolherCliente(e.target.value)}><option value="">Selecione</option>{clientes.map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
+            <label>Vendedor *<select required value={form.vendedor_id} onChange={e=>setForm({...form,vendedor_id:e.target.value})}><option value="">Selecione</option>{vendedores.map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}</select></label>
+            <label>Equipe / Empresa<input value={form.equipe_empresa} onChange={e=>setForm({...form,equipe_empresa:e.target.value})}/></label>
+            <label>Prazo em dias úteis<input type="number" min="1" value={form.prazo_dias_uteis} onChange={e=>setForm({...form,prazo_dias_uteis:e.target.value})}/></label>
+          </div>
+
+          <div className="page-head" style={{marginTop:22,marginBottom:10}}><h3 style={{margin:0}}>Produtos</h3><button type="button" onClick={addItem}>+ Adicionar produto</button></div>
+          {form.itens.map((i:ItemForm,index:number)=><div key={index} className="form-grid" style={{marginBottom:12}}>
+            <label className="span2">Produto<select value={i.produto_id} onChange={e=>alterarItem(index,"produto_id",e.target.value)}><option value="">Selecione</option>{produtos.map(p=><option key={p.id} value={p.id}>{p.codigo} — {p.nome}</option>)}</select></label>
+            <label>Quantidade<input type="number" step="0.001" min="0.001" value={i.quantidade} onChange={e=>alterarItem(index,"quantidade",e.target.value)}/></label>
+            <label className="span2">Descrição<input value={i.descricao} onChange={e=>alterarItem(index,"descricao",e.target.value)}/></label>
+            <label>Valor unitário<input type="number" step="0.01" min="0" value={i.valor_unitario} onChange={e=>alterarItem(index,"valor_unitario",e.target.value)}/></label>
+            <label>Desconto<input type="number" step="0.01" min="0" value={i.desconto} onChange={e=>alterarItem(index,"desconto",e.target.value)}/></label>
+            <div style={{display:"flex",alignItems:"end"}}><button type="button" className="danger-link" onClick={()=>removerItem(index)}>Remover</button></div>
+          </div>)}
+
+          {!form.itens.length&&<p className="muted">Adicione pelo menos um produto.</p>}
+
+          <h3>Total: {total.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</h3>
+          <label>Observações<textarea rows={4} value={form.observacoes} onChange={e=>setForm({...form,observacoes:e.target.value})}/></label>
+          {erro&&<div className="login-error">{erro}</div>}
+          <div className="modal-footer"><button type="button" onClick={()=>setModal(null)}>Cancelar</button><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Criar orçamento"}</button></div>
+        </form>
+      </div>
+    </div>}
+
+    {modal==="aprovar"&&selecionado&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
+      <div className="modal" onMouseDown={e=>e.stopPropagation()}>
+        <div className="modal-head"><h2>Aprovar orçamento #{selecionado.numero}</h2><button onClick={()=>setModal(null)}>✕</button></div>
+        <form onSubmit={aprovar}>
+          <p>Ao aprovar, o mesmo processo será convertido em venda e ficará em <strong>Layout aprovação</strong>.</p>
+          <div className="form-grid">
+            <label>Pagamento<select value={aprovacao.forma_pagamento} onChange={e=>setAprovacao({...aprovacao,forma_pagamento:e.target.value})}><option value="PIX">PIX</option><option value="CARTAO">Cartão de crédito</option></select></label>
+            {aprovacao.forma_pagamento==="CARTAO"&&<label>Parcelas<select value={aprovacao.parcelas_cartao} onChange={e=>setAprovacao({...aprovacao,parcelas_cartao:e.target.value})}><option value="1">1x sem juros</option><option value="2">2x sem juros</option><option value="3">3x sem juros</option></select></label>}
+            <label><span>Reposição</span><div className="checks"><label><input type="checkbox" checked={aprovacao.reposicao} onChange={e=>setAprovacao({...aprovacao,reposicao:e.target.checked})}/> Este pedido é reposição</label></div></label>
+          </div>
+          <p className="muted">PIX permanece em Layout aprovação até atingir a entrada mínima. Reposição exige pagamento integral para liberar produção.</p>
+          {erro&&<div className="login-error">{erro}</div>}
+          <div className="modal-footer"><button type="button" onClick={()=>setModal(null)}>Cancelar</button><button className="primary" type="submit" disabled={salvando}>{salvando?"Convertendo...":"Aprovar e converter"}</button></div>
+        </form>
+      </div>
+    </div>}
+  </main>
+}
