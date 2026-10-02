@@ -10,7 +10,7 @@ type Evento = {
 };
 type Cliente = {id:string;nome:string};
 type Processo = {id:string;numero:number;equipe_empresa:string|null};
-type ViewMode = "semana"|"mes"|"lista";
+type ViewMode = "mes"|"lista";
 
 function pad(n:number){return String(n).padStart(2,"0")}
 function keyDate(d:Date){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
@@ -19,9 +19,16 @@ function localInputValue(iso:string|null){
   const d=new Date(iso);
   return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes());
 }
-function mondayOf(d:Date){
-  const x=new Date(d);x.setHours(0,0,0,0);
-  const day=x.getDay()||7;x.setDate(x.getDate()-day+1);return x;
+function eventColor(tipo:string|null){
+  switch(tipo){
+    case "ENTREGA": return "#198754";
+    case "PAGAR": return "#dc3545";
+    case "RECEBER": return "#0d6efd";
+    case "COMPRA_MATERIAL": return "#ffc107";
+    case "ARTE": return "#6f42c1";
+    case "FOLLOW_UP": return "#fd7e14";
+    default: return "#0f7fb1";
+  }
 }
 
 export default function CalendarioPage(){
@@ -29,23 +36,20 @@ export default function CalendarioPage(){
   const [clientes,setClientes]=useState<Cliente[]>([]);
   const [processos,setProcessos]=useState<Processo[]>([]);
   const [referencia,setReferencia]=useState(()=>new Date());
-  const [view,setView]=useState<ViewMode>("semana");
+  const [view,setView]=useState<ViewMode>("mes");
   const [modal,setModal]=useState<"novo"|"editar"|null>(null);
   const [selecionado,setSelecionado]=useState<Evento|null>(null);
+  const [dayModal,setDayModal]=useState<{data:Date;eventos:Evento[]}|null>(null);
   const [form,setForm]=useState<any>({titulo:"",tipo:"MANUAL",data_inicio:"",data_fim:"",descricao:"",cliente_id:"",processo_id:"",concluido:false});
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
+  const [maxEventos,setMaxEventos]=useState(99);
 
   const periodo=useMemo(()=>{
-    if(view==="semana"){
-      const inicio=mondayOf(referencia);
-      const fim=new Date(inicio);fim.setDate(fim.getDate()+7);
-      return {inicio,fim};
-    }
     const inicio=new Date(referencia.getFullYear(),referencia.getMonth(),1);
     const fim=new Date(referencia.getFullYear(),referencia.getMonth()+1,1);
     return {inicio,fim};
-  },[referencia,view]);
+  },[referencia]);
 
   async function carregar(){
     const q=new URLSearchParams({inicio:periodo.inicio.toISOString(),fim:periodo.fim.toISOString()});
@@ -53,7 +57,18 @@ export default function CalendarioPage(){
     const d=await r.json();
     setEventos(d.eventos??[]);setClientes(d.clientes??[]);setProcessos(d.processos??[]);
   }
+
   useEffect(()=>{carregar()},[periodo.inicio.getTime(),periodo.fim.getTime()]);
+
+  useEffect(()=>{
+    function ajustar(){
+      const w=window.innerWidth;
+      setMaxEventos(w<576?2:w<992?3:99);
+    }
+    ajustar();
+    window.addEventListener("resize",ajustar);
+    return ()=>window.removeEventListener("resize",ajustar);
+  },[]);
 
   const mapa=useMemo(()=>{
     const m:Record<string,Evento[]>={};
@@ -61,20 +76,21 @@ export default function CalendarioPage(){
       const k=keyDate(new Date(e.data_inicio));
       (m[k]??=[]).push(e);
     }
+    for(const k of Object.keys(m))m[k].sort((a,b)=>+new Date(a.data_inicio)-+new Date(b.data_inicio));
     return m;
   },[eventos]);
 
-  const weekDays=useMemo(()=>{
-    const first=mondayOf(referencia);
-    return Array.from({length:7},(_,i)=>{const d=new Date(first);d.setDate(first.getDate()+i);return d});
-  },[referencia]);
+  const gruposLista=useMemo(()=>{
+    const keys=Object.keys(mapa).sort();
+    return keys.map(k=>({data:new Date(k+"T12:00:00"),eventos:mapa[k]}));
+  },[mapa]);
 
   const monthDays=useMemo(()=>{
     const first=new Date(referencia.getFullYear(),referencia.getMonth(),1);
-    const firstDay=first.getDay();
+    const mondayIndex=(first.getDay()+6)%7;
     const total=new Date(referencia.getFullYear(),referencia.getMonth()+1,0).getDate();
     const arr:(number|null)[]=[];
-    for(let i=0;i<firstDay;i++)arr.push(null);
+    for(let i=0;i<mondayIndex;i++)arr.push(null);
     for(let d=1;d<=total;d++)arr.push(d);
     while(arr.length%7)arr.push(null);
     return arr;
@@ -89,6 +105,7 @@ export default function CalendarioPage(){
   }
 
   function editar(e:Evento){
+    setDayModal(null);
     setSelecionado(e);setErro("");
     setForm({titulo:e.titulo,tipo:e.tipo??"MANUAL",data_inicio:localInputValue(e.data_inicio),data_fim:localInputValue(e.data_fim),descricao:e.descricao??"",cliente_id:e.cliente_id??"",processo_id:e.processo_id??"",concluido:e.concluido});
     setModal("editar");
@@ -110,24 +127,14 @@ export default function CalendarioPage(){
     setModal(null);await carregar();
   }
 
-  function anterior(){
-    const d=new Date(referencia);
-    if(view==="semana")d.setDate(d.getDate()-7);else d.setMonth(d.getMonth()-1);
-    setReferencia(d);
-  }
-  function proximo(){
-    const d=new Date(referencia);
-    if(view==="semana")d.setDate(d.getDate()+7);else d.setMonth(d.getMonth()+1);
-    setReferencia(d);
-  }
+  function anterior(){const d=new Date(referencia);d.setMonth(d.getMonth()-1);setReferencia(d)}
+  function proximo(){const d=new Date(referencia);d.setMonth(d.getMonth()+1);setReferencia(d)}
 
-  const tituloPeriodo=view==="semana"
-    ? weekDays[0].toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})+" — "+weekDays[6].toLocaleDateString("pt-BR",{day:"2-digit",month:"short",year:"numeric"})
-    : referencia.toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
+  const tituloPeriodo=referencia.toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
 
-  return <AppShell title="Calendário"><main className="content standalone bs-page calendar-page">
+  return <AppShell title="Painel de Controle"><main className="content standalone bs-page calendar-page">
     <div className="page-head bs-page-head">
-      <div><div className="page-kicker">AGENDA</div><h1>Calendário</h1><p className="muted">Entregas, pagamentos, arte, compras e compromissos da equipe.</p></div>
+      <div><h1>Agenda da Fábrica</h1><p className="muted">Entregas, pagamentos, arte, compras e compromissos da equipe.</p></div>
       <button className="primary bs-primary" onClick={()=>novo()}>＋ Novo compromisso</button>
     </div>
 
@@ -140,52 +147,32 @@ export default function CalendarioPage(){
           <strong className="calendar-period">{tituloPeriodo}</strong>
         </div>
         <div className="segmented">
-          <button className={view==="semana"?"active":""} onClick={()=>setView("semana")}>Semana</button>
           <button className={view==="mes"?"active":""} onClick={()=>setView("mes")}>Mês</button>
           <button className={view==="lista"?"active":""} onClick={()=>setView("lista")}>Lista</button>
         </div>
       </div>
 
-      {view==="semana"&&<div className="week-calendar">
-        <div className="week-head-spacer"/>
-        {weekDays.map(d=><div key={d.toISOString()} className={"week-day-head "+(keyDate(d)===keyDate(new Date())?"today":"")}>
-          <span>{d.toLocaleDateString("pt-BR",{weekday:"short"}).replace(".","")}</span>
-          <strong>{d.getDate()}</strong>
-        </div>)}
-        <div className="week-time-col">
-          {[8,9,10,11,12,13,14,15,16,17,18,19,20].map(h=><div key={h}>{pad(h)}:00</div>)}
-        </div>
-        {weekDays.map(d=><div key={keyDate(d)} className="week-day-col" onDoubleClick={()=>novo(d)}>
-          {Array.from({length:13},(_,i)=><div key={i} className="week-hour-line"/>)}
-          {(mapa[keyDate(d)]??[]).map(e=>{
-            const dt=new Date(e.data_inicio);
-            const hour=dt.getHours()+dt.getMinutes()/60;
-            const top=Math.max(0,(hour-8)*56);
-            return <button key={e.id} className={"week-event "+(e.concluido?"done":"")} style={{top}} onClick={()=>editar(e)}>
-              <strong>{new Date(e.data_inicio).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</strong>
-              <span>{e.titulo}</span>
-              {e.cliente_nome?<small>{e.cliente_nome}</small>:null}
-            </button>
-          })}
-        </div>)}
-      </div>}
-
       {view==="mes"&&<>
         <div className="calendar-grid calendar-head">
-          {["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map(x=><div key={x}>{x}</div>)}
+          {["SEG.","TER.","QUA.","QUI.","SEX.","SÁB.","DOM."].map(x=><div key={x}>{x}</div>)}
         </div>
         <div className="calendar-grid month-grid">
           {monthDays.map((dia,idx)=>{
             if(!dia)return <div key={idx} className="calendar-cell empty-cell"/>;
             const d=new Date(referencia.getFullYear(),referencia.getMonth(),dia);
             const lista=mapa[keyDate(d)]??[];
-            return <div key={idx} className={"calendar-cell "+(keyDate(d)===keyDate(new Date())?"today":"")} onDoubleClick={()=>novo(d)}>
-              <div className="calendar-day">{dia}</div>
+            const visiveis=lista.slice(0,maxEventos);
+            return <div key={idx} className={"calendar-cell "+(keyDate(d)===keyDate(new Date())?"today":"")}>
+              <button className="calendar-day" onClick={()=>novo(d)} title="Novo compromisso neste dia">{dia}</button>
               <div className="calendar-events">
-                {lista.slice(0,4).map(e=><button key={e.id} className={e.concluido?"calendar-event done":"calendar-event"} onClick={()=>editar(e)}>
-                  <span>{new Date(e.data_inicio).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</span> {e.titulo}
-                </button>)}
-                {lista.length>4?<div className="more-events">+{lista.length-4} eventos</div>:null}
+                {visiveis.map(e=><button
+                  key={e.id}
+                  className={e.concluido?"calendar-event done":"calendar-event"}
+                  style={{backgroundColor:eventColor(e.tipo),color:e.tipo==="COMPRA_MATERIAL"?"#212529":"#fff"}}
+                  onClick={()=>editar(e)}
+                  title={e.titulo}
+                >{e.titulo}</button>)}
+                {lista.length>visiveis.length?<button className="more-events" onClick={()=>setDayModal({data:d,eventos:lista})}>+{lista.length-visiveis.length} eventos</button>:null}
               </div>
             </div>
           })}
@@ -193,18 +180,48 @@ export default function CalendarioPage(){
       </>}
 
       {view==="lista"&&<div className="agenda-list">
-        {eventos.map(e=><button key={e.id} className="agenda-row" onClick={()=>editar(e)}>
-          <div className="agenda-date"><strong>{new Date(e.data_inicio).getDate()}</strong><span>{new Date(e.data_inicio).toLocaleDateString("pt-BR",{month:"short"})}</span></div>
-          <div><strong>{e.titulo}</strong><span>{new Date(e.data_inicio).toLocaleString("pt-BR")} · {e.cliente_nome||e.tipo||"Compromisso"}</span></div>
-          <span className={e.concluido?"badge ok":"badge off"}>{e.concluido?"Concluído":"Aberto"}</span>
-        </button>)}
+        {gruposLista.map(g=><div className="agenda-day-group" key={keyDate(g.data)}>
+          <div className="agenda-day-title">{g.data.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"})}</div>
+          {g.eventos.map(e=><button key={e.id} className="agenda-row" onClick={()=>editar(e)}>
+            <div className="agenda-row-main">
+              <strong>{e.titulo}</strong>
+              <span>
+                {new Date(e.data_inicio).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}
+                {" · "}{e.cliente_nome||e.tipo||"Compromisso"}
+                {e.processo_numero?" · Pedido #"+e.processo_numero:""}
+              </span>
+            </div>
+            <span className={e.concluido?"badge ok":"badge off"}>{e.concluido?"Concluído":"Aberto"}</span>
+          </button>)}
+        </div>)}
         {!eventos.length?<div className="empty">Nenhum evento neste período.</div>:null}
       </div>}
     </div>
 
+    {dayModal&&<div className="modal-backdrop" onMouseDown={()=>setDayModal(null)}>
+      <div className="modal" onMouseDown={e=>e.stopPropagation()}>
+        <div className="modal-head">
+          <h2>Eventos de {dayModal.data.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}</h2>
+          <button onClick={()=>setDayModal(null)}>✕</button>
+        </div>
+        <div style={{display:"grid",gap:10}}>
+          {dayModal.eventos.map(e=><button key={e.id} className="agenda-row" onClick={()=>editar(e)}>
+            <div style={{display:"flex",alignItems:"center",gap:10}}>
+              <span style={{width:12,height:12,borderRadius:"50%",background:eventColor(e.tipo),flex:"0 0 auto"}}/>
+              <div className="agenda-row-main">
+                <strong>{e.titulo}</strong>
+                <span>{new Date(e.data_inicio).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · {e.cliente_nome||e.tipo||"Compromisso"}</span>
+              </div>
+            </div>
+            <span>›</span>
+          </button>)}
+        </div>
+      </div>
+    </div>}
+
     {modal&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><div><div className="page-kicker">CALENDÁRIO</div><h2>{modal==="novo"?"Novo compromisso":"Editar compromisso"}</h2></div><button onClick={()=>setModal(null)}>✕</button></div>
+        <div className="modal-head"><h2>{modal==="novo"?"Novo compromisso":"Editar compromisso"}</h2><button onClick={()=>setModal(null)}>✕</button></div>
         <form onSubmit={salvar}>
           <div className="form-grid">
             <label className="span2">Título *<input required value={form.titulo} onChange={e=>setForm({...form,titulo:e.target.value})}/></label>
