@@ -2,8 +2,19 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 
 const menu = [
-  "Dashboard","WhatsApp / Atendimentos","Calendário","Orçamentos","Vendas",
-  "Cadastros","Produtos","Estoque","Produção","Financeiro","Fiscal","Relatórios","Configurações"
+  { label: "Dashboard", href: "/" },
+  { label: "WhatsApp / Atendimentos", href: "#" },
+  { label: "Calendário", href: "#" },
+  { label: "Orçamentos", href: "#" },
+  { label: "Vendas", href: "#" },
+  { label: "Clientes", href: "/clientes" },
+  { label: "Produtos", href: "#" },
+  { label: "Estoque", href: "#" },
+  { label: "Produção", href: "#" },
+  { label: "Financeiro", href: "#" },
+  { label: "Fiscal", href: "#" },
+  { label: "Relatórios", href: "#" },
+  { label: "Configurações", href: "#" },
 ];
 
 export default async function Home() {
@@ -15,7 +26,7 @@ export default async function Home() {
       <aside className="sidebar">
         <div className="brand">Fábrica dos Coletes</div>
         <nav className="nav">
-          {menu.map((item) => <a key={item} href="#">{item}</a>)}
+          {menu.map((item) => <a key={item.label} href={item.href}>{item.label}</a>)}
         </nav>
       </aside>
       <section className="content">
