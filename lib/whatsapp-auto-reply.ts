@@ -16,7 +16,7 @@ export async function montarRespostaAutomatica(textoRecebido:string){
       LIMIT 1
     `),
     db.query(`
-      SELECT pix_chave,pix_titular,pix_cnpj,pix_banco
+      SELECT pix_chave,pix_titular,pix_cnpj,pix_banco,pix_cnpj,pix_banco
       FROM whatsapp_configuracao
       WHERE id=1
     `)
@@ -24,6 +24,9 @@ export async function montarRespostaAutomatica(textoRecebido:string){
 
   const chave=String(config.rows[0]?.pix_chave??"").trim();
   const titular=String(config.rows[0]?.pix_titular??"").trim();
+
+  const cnpj=String(config.rows[0]?.pix_cnpj??"").trim();
+  const banco=String(config.rows[0]?.pix_banco??"").trim();
 
   const cnpj=String(config.rows[0]?.pix_cnpj??"").trim();
   const banco=String(config.rows[0]?.pix_banco??"").trim();
