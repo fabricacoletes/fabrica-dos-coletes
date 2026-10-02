@@ -53,6 +53,21 @@ export async function ensureFinanceSchema() {
 
     CREATE INDEX IF NOT EXISTS idx_repasses_cartao_data_repasse
       ON repasses_cartao(data_repasse);
+
+    ALTER TABLE repasses_cartao ADD COLUMN IF NOT EXISTS valor_bruto NUMERIC(12,2);
+    ALTER TABLE repasses_cartao ADD COLUMN IF NOT EXISTS valor_liquido NUMERIC(12,2);
+    ALTER TABLE repasses_cartao ADD COLUMN IF NOT EXISTS taxa NUMERIC(12,2) DEFAULT 0;
+    ALTER TABLE repasses_cartao ADD COLUMN IF NOT EXISTS modo_taxa TEXT DEFAULT 'LIQUIDO';
+
+    UPDATE repasses_cartao
+       SET valor_bruto = COALESCE(valor_bruto, valor),
+           valor_liquido = COALESCE(valor_liquido, valor),
+           taxa = COALESCE(taxa, 0),
+           modo_taxa = COALESCE(modo_taxa, 'LIQUIDO')
+     WHERE valor_bruto IS NULL
+        OR valor_liquido IS NULL
+        OR taxa IS NULL
+        OR modo_taxa IS NULL;
   `);
 
   ready = true;
