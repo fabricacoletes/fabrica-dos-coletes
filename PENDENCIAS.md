@@ -17,3 +17,12 @@
 **Impacto:** Sem essas credenciais o módulo pode ser desenvolvido e testado internamente, mas ainda não envia nem recebe mensagens reais pelo WhatsApp.
 
 ---
+
+## PEND-03 — Dados oficiais do PIX
+**Status:** Pendente  
+**Área:** WhatsApp / Financeiro  
+**Descrição:** Informar a chave PIX e o nome do titular que devem ser enviados automaticamente quando o cliente pedir o PIX.  
+**Texto padrão já preparado:** “Claro! Seguem os dados para pagamento via PIX...”.  
+**Impacto:** O gatilho automático já está estruturado, mas a mensagem real só deve entrar em produção depois de preencher {chave_pix} e {titular_pix}.
+
+---
