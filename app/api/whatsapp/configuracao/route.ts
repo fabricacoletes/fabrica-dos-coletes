@@ -46,7 +46,9 @@ export async function PUT(request: Request) {
       timezone=$8,
       pix_chave=$9,
       pix_titular=$10,
-      atualizado_por=$11,
+      pix_cnpj=$11,
+      pix_banco=$12,
+      atualizado_por=$13,
       atualizado_em=now()
      WHERE id=1`,
     [
@@ -60,6 +62,8 @@ export async function PUT(request: Request) {
       body?.timezone || "America/Bahia",
       body?.pix_chave || null,
       body?.pix_titular || null,
+      body?.pix_cnpj || null,
+      body?.pix_banco || null,
       session.userId,
     ]
   );
