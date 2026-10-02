@@ -1,6 +1,8 @@
+import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
 import { db } from "@/lib/db";
 
 export async function GET(request: Request) {
+  await ensureProcessLifecycleSchema();
   const url = new URL(request.url);
   const status = url.searchParams.get("status");
   const atrasados = url.searchParams.get("atrasados") === "1";
