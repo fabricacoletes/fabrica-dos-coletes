@@ -37,6 +37,22 @@ export async function ensureFinanceSchema() {
 
     CREATE INDEX IF NOT EXISTS idx_pagamentos_contas_pagar_conta_id
       ON pagamentos_contas_pagar(conta_pagar_id);
+
+    CREATE TABLE IF NOT EXISTS repasses_cartao (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      processo_id UUID REFERENCES processos(id) ON DELETE SET NULL,
+      valor NUMERIC(12,2) NOT NULL,
+      data_repasse DATE NOT NULL,
+      observacao TEXT,
+      registrado_por UUID REFERENCES vendedores(id) ON DELETE SET NULL,
+      criado_em TIMESTAMPTZ DEFAULT now()
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_repasses_cartao_processo_id
+      ON repasses_cartao(processo_id);
+
+    CREATE INDEX IF NOT EXISTS idx_repasses_cartao_data_repasse
+      ON repasses_cartao(data_repasse);
   `);
 
   ready = true;
