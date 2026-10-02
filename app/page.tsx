@@ -179,7 +179,7 @@ export default async function Home() {
             <h1>Dashboard</h1>
             <p className="muted">Visão geral operacional da Fábrica dos Coletes.</p>
           </div>
-          <div className="dashboard-welcome">Bem-vindo(a), <strong>${session.nome}</strong></div>
+          <div className="dashboard-welcome">Bem-vindo(a), <strong>{session.nome}</strong></div>
         </div>
 
         <div className="bp-kpi-grid">
