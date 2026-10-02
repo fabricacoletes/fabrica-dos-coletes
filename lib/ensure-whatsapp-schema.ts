@@ -20,6 +20,8 @@ export async function ensureWhatsappSchema() {
       conectado BOOLEAN NOT NULL DEFAULT false,
       phone_number_id TEXT,
       waba_id TEXT,
+      pix_chave TEXT,
+      pix_titular TEXT,
       atualizado_por UUID REFERENCES vendedores(id) ON DELETE SET NULL,
       atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
     );
