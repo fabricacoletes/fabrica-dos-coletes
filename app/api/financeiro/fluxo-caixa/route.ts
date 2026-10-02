@@ -8,32 +8,41 @@ export async function GET(request: Request) {
   const inicio = url.searchParams.get("inicio");
   const fim = url.searchParams.get("fim");
 
-  const filtrosVenda:string[] = [];
+  const filtrosPix:string[] = [];
   const filtrosManual:string[] = [];
+  const filtrosCartao:string[] = [];
   const filtrosPagar:string[] = [];
-  const paramsVenda:any[] = [];
+
+  const paramsPix:any[] = [];
   const paramsManual:any[] = [];
+  const paramsCartao:any[] = [];
   const paramsPagar:any[] = [];
 
   if (inicio) {
-    paramsVenda.push(inicio);
+    paramsPix.push(inicio);
     paramsManual.push(inicio);
+    paramsCartao.push(inicio);
     paramsPagar.push(inicio);
-    filtrosVenda.push(`pg.criado_em >= $${paramsVenda.length}::timestamptz`);
+
+    filtrosPix.push(`pg.criado_em >= $${paramsPix.length}::timestamptz`);
     filtrosManual.push(`rm.criado_em >= $${paramsManual.length}::timestamptz`);
+    filtrosCartao.push(`rc.data_repasse >= $${paramsCartao.length}::date`);
     filtrosPagar.push(`pp.criado_em >= $${paramsPagar.length}::timestamptz`);
   }
 
   if (fim) {
-    paramsVenda.push(fim);
+    paramsPix.push(fim);
     paramsManual.push(fim);
+    paramsCartao.push(fim);
     paramsPagar.push(fim);
-    filtrosVenda.push(`pg.criado_em < $${paramsVenda.length}::timestamptz`);
+
+    filtrosPix.push(`pg.criado_em < $${paramsPix.length}::timestamptz`);
     filtrosManual.push(`rm.criado_em < $${paramsManual.length}::timestamptz`);
+    filtrosCartao.push(`rc.data_repasse < $${paramsCartao.length}::date`);
     filtrosPagar.push(`pp.criado_em < $${paramsPagar.length}::timestamptz`);
   }
 
-  const [vendas, manuais, saidas] = await Promise.all([
+  const [pix, manuais, cartao, saidas] = await Promise.all([
     db.query(
       `SELECT
         pg.id::text AS id,
@@ -48,9 +57,10 @@ export async function GET(request: Request) {
       FROM pagamentos pg
       JOIN processos p ON p.id=pg.processo_id
       LEFT JOIN clientes c ON c.id=p.cliente_id
-      ${filtrosVenda.length ? "WHERE "+filtrosVenda.join(" AND ") : ""}
+      WHERE pg.forma <> 'CARTAO'
+      ${filtrosPix.length ? "AND "+filtrosPix.join(" AND ") : ""}
       ORDER BY pg.criado_em DESC`,
-      paramsVenda
+      paramsPix
     ),
     db.query(
       `SELECT
@@ -72,6 +82,24 @@ export async function GET(request: Request) {
     ),
     db.query(
       `SELECT
+        rc.id::text AS id,
+        rc.data_repasse::timestamptz AS data,
+        'ENTRADA'::text AS natureza,
+        'CARTAO'::text AS origem,
+        rc.valor,
+        'CARTAO'::text AS forma,
+        p.numero AS processo_numero,
+        c.nome AS nome,
+        rc.observacao
+      FROM repasses_cartao rc
+      LEFT JOIN processos p ON p.id=rc.processo_id
+      LEFT JOIN clientes c ON c.id=p.cliente_id
+      ${filtrosCartao.length ? "WHERE "+filtrosCartao.join(" AND ") : ""}
+      ORDER BY rc.data_repasse DESC`,
+      paramsCartao
+    ),
+    db.query(
+      `SELECT
         pp.id::text AS id,
         pp.criado_em AS data,
         'SAIDA'::text AS natureza,
@@ -90,7 +118,7 @@ export async function GET(request: Request) {
     )
   ]);
 
-  const movimentos = [...vendas.rows, ...manuais.rows, ...saidas.rows]
+  const movimentos = [...pix.rows, ...manuais.rows, ...cartao.rows, ...saidas.rows]
     .sort((a:any,b:any)=>new Date(b.data).getTime()-new Date(a.data).getTime());
 
   const entradas = movimentos
