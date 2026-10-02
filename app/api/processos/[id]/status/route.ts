@@ -24,6 +24,8 @@ export async function POST(
   const { id } = await context.params;
   const body = await request.json().catch(() => null);
   const novoStatus = String(body?.status ?? "").toUpperCase();
+  const liberarFinanceiroManual = Boolean(body?.liberacao_financeira_manual);
+  const motivoLiberacao = String(body?.liberacao_financeira_motivo ?? "").trim();
 
   if (!STATUS_VALIDOS.has(novoStatus)) {
     return Response.json({ ok:false, erro:"Status inválido." }, { status:400 });
@@ -36,7 +38,7 @@ export async function POST(
 
     const processoResult = await client.query(
       `SELECT id, numero, status, valor_total, valor_pago, forma_pagamento,
-              reposicao, estoque_baixado_em
+              reposicao, estoque_baixado_em, liberacao_financeira_manual
          FROM processos
         WHERE id=$1
         FOR UPDATE`,
@@ -56,7 +58,52 @@ export async function POST(
       valorTotal: Number(processo.valor_total ?? 0),
       valorPago: Number(processo.valor_pago ?? 0),
       reposicao: Boolean(processo.reposicao),
+      liberacaoFinanceiraManual: liberarFinanceiroManual || Boolean(processo.liberacao_financeira_manual),
     });
+
+    const entradaPadrao =
+      processo.forma_pagamento === "PIX" &&
+      !processo.reposicao &&
+      Number(processo.valor_pago ?? 0) + 0.005 >= Number(processo.valor_total ?? 0) * 0.6;
+
+    const precisaRegistrarExcecao =
+      novoStatus === "PRENSA" &&
+      processo.forma_pagamento === "PIX" &&
+      !processo.reposicao &&
+      !entradaPadrao &&
+      liberarFinanceiroManual;
+
+    if (precisaRegistrarExcecao) {
+      if (!motivoLiberacao) {
+        throw new Error("Informe o motivo da liberação financeira manual.");
+      }
+
+      await client.query(
+        `UPDATE processos
+            SET liberacao_financeira_manual=true,
+                liberacao_financeira_motivo=$1,
+                liberacao_financeira_por=$2,
+                liberacao_financeira_em=now()
+          WHERE id=$3`,
+        [motivoLiberacao, session.userId, id]
+      );
+
+      await client.query(
+        `INSERT INTO processo_historico
+          (processo_id, tipo_evento, descricao, usuario_id, dados_novos)
+         VALUES ($1,'LIBERACAO_FINANCEIRA',$2,$3,$4)`,
+        [
+          id,
+          "Produção liberada manualmente com PIX abaixo de 60%",
+          session.userId,
+          {
+            valor_total: Number(processo.valor_total ?? 0),
+            valor_pago: Number(processo.valor_pago ?? 0),
+            motivo: motivoLiberacao,
+          },
+        ]
+      );
+    }
 
     if (novoStatus === "PRENSA" && !processo.estoque_baixado_em) {
       const itens = await client.query(
