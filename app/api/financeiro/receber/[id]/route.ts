@@ -1,9 +1,12 @@
 import { db } from "@/lib/db";
+import { ensureFinanceSchema } from "@/lib/ensure-finance-schema";
 
 export async function PUT(
   request: Request,
   context: { params: Promise<{ id:string }> }
 ) {
+  await ensureFinanceSchema();
+
   const { id } = await context.params;
   const body = await request.json().catch(() => null);
   const descricao = String(body?.descricao ?? "").trim();
@@ -52,6 +55,8 @@ export async function DELETE(
   _request: Request,
   context: { params: Promise<{ id:string }> }
 ) {
+  await ensureFinanceSchema();
+
   const { id } = await context.params;
 
   const pagamentos = await db.query(
