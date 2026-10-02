@@ -51,6 +51,12 @@ export async function ensureWhatsappAutomationSchema(){
     CREATE INDEX IF NOT EXISTS idx_whatsapp_arquivos_tipo
       ON whatsapp_arquivos_classificados(tipo);
 
+    ALTER TABLE conversas ADD COLUMN IF NOT EXISTS modo_atendimento TEXT NOT NULL DEFAULT 'IA';
+    ALTER TABLE conversas ADD COLUMN IF NOT EXISTS resumo_ia TEXT;
+    ALTER TABLE conversas ADD COLUMN IF NOT EXISTS dados_coletados JSONB NOT NULL DEFAULT '{}'::jsonb;
+    ALTER TABLE conversas ADD COLUMN IF NOT EXISTS aguardando_humano BOOLEAN NOT NULL DEFAULT false;
+    ALTER TABLE conversas ADD COLUMN IF NOT EXISTS atualizado_ia_em TIMESTAMPTZ;
+
     ALTER TABLE processo_arquivos ADD COLUMN IF NOT EXISTS categoria TEXT;
     ALTER TABLE processo_arquivos ADD COLUMN IF NOT EXISTS origem TEXT DEFAULT 'MANUAL';
     ALTER TABLE processo_arquivos ADD COLUMN IF NOT EXISTS mensagem_id UUID REFERENCES mensagens(id) ON DELETE SET NULL;
