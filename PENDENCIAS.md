@@ -8,3 +8,12 @@
 **Impacto:** Definição correta de CST/CSOSN e demais parâmetros fiscais da NF-e.
 
 ---
+
+## PEND-02 — Credenciais da API oficial do WhatsApp
+**Status:** Pendente  
+**Área:** WhatsApp / Atendimentos  
+**Descrição:** Obter e configurar as credenciais da Meta WhatsApp Cloud API para conectar o número +55 71 98831-3337 ao sistema.  
+**Dados necessários:** Phone Number ID, WhatsApp Business Account ID (WABA ID), token de acesso e configuração do webhook.  
+**Impacto:** Sem essas credenciais o módulo pode ser desenvolvido e testado internamente, mas ainda não envia nem recebe mensagens reais pelo WhatsApp.
+
+---
