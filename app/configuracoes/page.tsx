@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 
+import AppShell from "@/components/ui/AppShell";
 export default function ConfiguracoesPage(){
   const [saldo,setSaldo]=useState("0");
   const [salvando,setSalvando]=useState(false);
@@ -37,8 +38,8 @@ export default function ConfiguracoesPage(){
     setSalvando(false);
   }
 
-  return <main className="content standalone">
-    <div className="page-head">
+  return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
+    <div className="page-head bs-page-head">
       <div>
         <h1>Configurações</h1>
         <p className="muted">Parâmetros gerais do sistema.</p>
@@ -73,5 +74,5 @@ export default function ConfiguracoesPage(){
         </div>
       </form>
     </div>
-  </main>
+  </main></AppShell>
 }
