@@ -36,6 +36,7 @@ export default async function Home() {
     saldoInicial,
     entradasVendas,
     entradasManuais,
+    entradasCartao,
     saidas,
     receberHojeVendas,
     receberHojeManual,
@@ -49,6 +50,7 @@ export default async function Home() {
     db.query("SELECT saldo_inicial FROM caixa_configuracoes WHERE id=1"),
     db.query("SELECT COALESCE(SUM(valor),0) AS total FROM pagamentos"),
     db.query("SELECT COALESCE(SUM(valor),0) AS total FROM recebimentos_manuais"),
+    db.query("SELECT COALESCE(SUM(valor),0) AS total FROM repasses_cartao"),
     db.query("SELECT COALESCE(SUM(valor),0) AS total FROM pagamentos_contas_pagar"),
     db.query(`
       SELECT COALESCE(SUM(GREATEST(valor_total-COALESCE(valor_pago,0),0)),0) AS total
@@ -74,7 +76,8 @@ export default async function Home() {
     db.query(`
       SELECT COALESCE(SUM(valor),0) AS total
       FROM pagamentos
-      WHERE date_trunc('month', criado_em AT TIME ZONE 'America/Bahia')
+      WHERE forma <> 'CARTAO'
+        AND date_trunc('month', criado_em AT TIME ZONE 'America/Bahia')
             = date_trunc('month', now() AT TIME ZONE 'America/Bahia')
     `),
     db.query(`
@@ -116,16 +119,25 @@ export default async function Home() {
   const caixa =
     Number(saldoInicial.rows[0]?.saldo_inicial ?? 0) +
     Number(entradasVendas.rows[0]?.total ?? 0) +
-    Number(entradasManuais.rows[0]?.total ?? 0) -
+    Number(entradasManuais.rows[0]?.total ?? 0) +
+    Number(entradasCartao.rows[0]?.total ?? 0) -
     Number(saidas.rows[0]?.total ?? 0);
 
   const aReceberHoje =
     Number(receberHojeVendas.rows[0]?.total ?? 0) +
     Number(receberHojeManual.rows[0]?.total ?? 0);
 
+  const recebidoMesCartao = await db.query(`
+    SELECT COALESCE(SUM(valor),0) AS total
+    FROM repasses_cartao
+    WHERE date_trunc('month', data_repasse::timestamp)
+          = date_trunc('month', now() AT TIME ZONE 'America/Bahia')
+  `);
+
   const recebidoMes =
     Number(recebidoMesVendas.rows[0]?.total ?? 0) +
-    Number(recebidoMesManual.rows[0]?.total ?? 0);
+    Number(recebidoMesManual.rows[0]?.total ?? 0) +
+    Number(recebidoMesCartao.rows[0]?.total ?? 0);
 
   const p = producao.rows[0] ?? {};
 
