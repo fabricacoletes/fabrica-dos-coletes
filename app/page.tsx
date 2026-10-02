@@ -11,7 +11,7 @@ const menu = [
   { label: "Fornecedores", href: "/fornecedores" },
   { label: "Vendedores", href: "/vendedores" },
   { label: "Produtos", href: "/produtos" },
-  { label: "Estoque", href: "#" },
+  { label: "Estoque", href: "/estoque" },
   { label: "Produção", href: "#" },
   { label: "Financeiro", href: "#" },
   { label: "Fiscal", href: "#" },
