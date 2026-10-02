@@ -24,6 +24,15 @@ export default function CompraXmlDetalhe(){
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
 
+  const [modalFornecedor,setModalFornecedor]=useState(false);
+  const [salvandoFornecedor,setSalvandoFornecedor]=useState(false);
+  const [erroFornecedor,setErroFornecedor]=useState("");
+  const [formFornecedor,setFormFornecedor]=useState<any>({
+    nome_razao_social:"",nome_fantasia:"",cpf_cnpj:"",telefone:"",whatsapp:"",
+    email:"",contato:"",cep:"",logradouro:"",numero:"",complemento:"",
+    bairro:"",cidade:"",uf:"",tipo:"FORNECEDOR_XML",observacoes:""
+  });
+
   const [modalProduto,setModalProduto]=useState(false);
   const [itemProduto,setItemProduto]=useState<Item|null>(null);
   const [salvandoProduto,setSalvandoProduto]=useState(false);
@@ -47,6 +56,57 @@ export default function CompraXmlDetalhe(){
   }
 
   useEffect(()=>{if(id)carregar()},[id]);
+
+  function abrirCriarFornecedor(){
+    const f=compra?.fornecedor_dados??{};
+    setErroFornecedor("");
+    setFormFornecedor({
+      nome_razao_social:f.nome_razao_social||compra?.fornecedor_nome||"",
+      nome_fantasia:f.nome_fantasia||"",
+      cpf_cnpj:f.cpf_cnpj||compra?.fornecedor_cnpj||"",
+      telefone:f.telefone||"",
+      whatsapp:"",
+      email:"",
+      contato:"",
+      cep:f.cep||"",
+      logradouro:f.logradouro||"",
+      numero:f.numero||"",
+      complemento:f.complemento||"",
+      bairro:f.bairro||"",
+      cidade:f.cidade||"",
+      uf:f.uf||"",
+      tipo:f.tipo||"FORNECEDOR_XML",
+      observacoes:"Criado a partir de XML de NF-e de compra."
+    });
+    setModalFornecedor(true);
+  }
+
+  async function criarFornecedor(e:FormEvent){
+    e.preventDefault();
+    setSalvandoFornecedor(true);setErroFornecedor("");
+
+    const r=await fetch("/api/fornecedores",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({...formFornecedor,ativo:true})
+    });
+    const d=await r.json().catch(()=>({}));
+
+    if(!r.ok){
+      setErroFornecedor(d.erro??"Não foi possível criar o fornecedor.");
+      setSalvandoFornecedor(false);
+      return;
+    }
+
+    const novoId=String(d.id);
+    setFornecedorId(novoId);
+    setModalFornecedor(false);
+    setSalvandoFornecedor(false);
+
+    const fornecedoresResp=await fetch("/api/fornecedores",{cache:"no-store"});
+    const fornecedoresJson=await fornecedoresResp.json();
+    setFornecedores(fornecedoresJson.fornecedores??[]);
+  }
 
   async function abrirCriarProduto(item:Item){
     setItemProduto(item);
@@ -155,7 +215,10 @@ export default function CompraXmlDetalhe(){
           {fornecedores.map(f=><option key={f.id} value={f.id}>{f.nome_razao_social}{f.cpf_cnpj?" — "+f.cpf_cnpj:""}</option>)}
         </select>
       </label>
-      {!compra.fornecedor_id&&<p className="muted">O CNPJ do XML não foi encontrado automaticamente no cadastro de fornecedores.</p>}
+      {!compra.fornecedor_id&&<div style={{marginTop:10}}>
+        <p className="muted">O CNPJ do XML não foi encontrado automaticamente no cadastro de fornecedores.</p>
+        {compra.status!=="CONFIRMADA"?<button type="button" onClick={abrirCriarFornecedor}>+ Criar fornecedor</button>:null}
+      </div>}
     </div>
 
     <div className="table-wrap"><table className="data-table"><thead><tr>
@@ -188,6 +251,74 @@ export default function CompraXmlDetalhe(){
     </tbody></table></div>
 
     {erro&&<div className="login-error" style={{marginTop:14}}>{erro}</div>}
+
+    {modalFornecedor&&<div className="modal-backdrop" onMouseDown={()=>setModalFornecedor(false)}>
+      <div className="modal" onMouseDown={e=>e.stopPropagation()}>
+        <div className="modal-head">
+          <h2>Criar fornecedor pelo XML</h2>
+          <button onClick={()=>setModalFornecedor(false)}>✕</button>
+        </div>
+
+        <form onSubmit={criarFornecedor}>
+          <p className="muted">Revise os dados extraídos da NF-e antes de salvar. O fornecedor será vinculado automaticamente a esta compra.</p>
+
+          <div className="form-grid">
+            <label className="span2">Razão social *
+              <input required value={formFornecedor.nome_razao_social} onChange={e=>setFormFornecedor({...formFornecedor,nome_razao_social:e.target.value})}/>
+            </label>
+            <label>Nome fantasia
+              <input value={formFornecedor.nome_fantasia} onChange={e=>setFormFornecedor({...formFornecedor,nome_fantasia:e.target.value})}/>
+            </label>
+            <label>CNPJ / CPF
+              <input value={formFornecedor.cpf_cnpj} onChange={e=>setFormFornecedor({...formFornecedor,cpf_cnpj:e.target.value})}/>
+            </label>
+            <label>Telefone
+              <input value={formFornecedor.telefone} onChange={e=>setFormFornecedor({...formFornecedor,telefone:e.target.value})}/>
+            </label>
+            <label>WhatsApp
+              <input value={formFornecedor.whatsapp} onChange={e=>setFormFornecedor({...formFornecedor,whatsapp:e.target.value})}/>
+            </label>
+            <label>E-mail
+              <input value={formFornecedor.email} onChange={e=>setFormFornecedor({...formFornecedor,email:e.target.value})}/>
+            </label>
+            <label>Contato
+              <input value={formFornecedor.contato} onChange={e=>setFormFornecedor({...formFornecedor,contato:e.target.value})}/>
+            </label>
+            <label>CEP
+              <input value={formFornecedor.cep} onChange={e=>setFormFornecedor({...formFornecedor,cep:e.target.value})}/>
+            </label>
+            <label className="span2">Logradouro
+              <input value={formFornecedor.logradouro} onChange={e=>setFormFornecedor({...formFornecedor,logradouro:e.target.value})}/>
+            </label>
+            <label>Número
+              <input value={formFornecedor.numero} onChange={e=>setFormFornecedor({...formFornecedor,numero:e.target.value})}/>
+            </label>
+            <label>Complemento
+              <input value={formFornecedor.complemento} onChange={e=>setFormFornecedor({...formFornecedor,complemento:e.target.value})}/>
+            </label>
+            <label>Bairro
+              <input value={formFornecedor.bairro} onChange={e=>setFormFornecedor({...formFornecedor,bairro:e.target.value})}/>
+            </label>
+            <label>Cidade
+              <input value={formFornecedor.cidade} onChange={e=>setFormFornecedor({...formFornecedor,cidade:e.target.value})}/>
+            </label>
+            <label>UF
+              <input maxLength={2} value={formFornecedor.uf} onChange={e=>setFormFornecedor({...formFornecedor,uf:e.target.value.toUpperCase()})}/>
+            </label>
+          </div>
+
+          <h3>Observações</h3>
+          <textarea rows={3} value={formFornecedor.observacoes} onChange={e=>setFormFornecedor({...formFornecedor,observacoes:e.target.value})}/>
+
+          {erroFornecedor&&<div className="login-error">{erroFornecedor}</div>}
+
+          <div className="modal-footer">
+            <button type="button" onClick={()=>setModalFornecedor(false)}>Cancelar</button>
+            <button className="primary" type="submit" disabled={salvandoFornecedor}>{salvandoFornecedor?"Criando...":"Criar e vincular"}</button>
+          </div>
+        </form>
+      </div>
+    </div>}
 
     {modalProduto&&itemProduto&&<div className="modal-backdrop" onMouseDown={()=>setModalProduto(false)}>
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
