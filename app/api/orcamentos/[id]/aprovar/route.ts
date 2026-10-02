@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { calcularDataPrevistaEntrega } from "@/lib/prazo";
 
 export async function POST(
   request: Request,
@@ -28,7 +29,7 @@ export async function POST(
     await client.query("BEGIN");
 
     const atual = await client.query(
-      "SELECT fase, numero, valor_total FROM processos WHERE id=$1 FOR UPDATE",
+      "SELECT fase, numero, valor_total, prazo_dias_uteis FROM processos WHERE id=$1 FOR UPDATE",
       [id]
     );
 
@@ -36,21 +37,27 @@ export async function POST(
     if (atual.rows[0].fase !== "ORCAMENTO") throw new Error("Este orçamento já foi convertido.");
 
     const valorTotal = Number(atual.rows[0].valor_total ?? 0);
+    const prazoDiasUteis = Number(atual.rows[0].prazo_dias_uteis ?? 0);
+    const fechamento = new Date();
+    const dataPrevistaEntrega = calcularDataPrevistaEntrega(fechamento, prazoDiasUteis);
     const cartaoPago = formaPagamento === "CARTAO";
 
     await client.query(
       `UPDATE processos
           SET fase='VENDA',
               status='LAYOUT_APROVACAO',
-              data_fechamento=now(),
-              forma_pagamento=$1,
-              parcelas_cartao=$2,
-              reposicao=$3,
-              valor_pago=$4,
-              status_financeiro=$5,
+              data_fechamento=$1,
+              data_prevista_entrega=$2,
+              forma_pagamento=$3,
+              parcelas_cartao=$4,
+              reposicao=$5,
+              valor_pago=$6,
+              status_financeiro=$7,
               atualizado_em=now()
-        WHERE id=$6`,
+        WHERE id=$8`,
       [
+        fechamento,
+        dataPrevistaEntrega,
         formaPagamento,
         cartaoPago ? parcelas : null,
         reposicao,
