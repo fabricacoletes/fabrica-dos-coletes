@@ -1,0 +1,60 @@
+import { db } from "@/lib/db";
+
+let ready=false;
+
+export async function ensureWhatsappAutomationSchema(){
+  if(ready)return;
+
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS whatsapp_respostas_automaticas (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      codigo TEXT UNIQUE NOT NULL,
+      nome TEXT NOT NULL,
+      gatilhos TEXT[] NOT NULL DEFAULT '{}',
+      texto TEXT NOT NULL,
+      ativo BOOLEAN NOT NULL DEFAULT true,
+      criado_em TIMESTAMPTZ NOT NULL DEFAULT now(),
+      atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+
+    INSERT INTO whatsapp_respostas_automaticas
+      (codigo,nome,gatilhos,texto,ativo)
+    VALUES (
+      'PIX_DADOS',
+      'Enviar dados do PIX',
+      ARRAY['manda o pix','me manda o pix','qual o pix','chave pix','pix por favor','manda a chave pix'],
+      'Claro! Seguem os dados para pagamento via PIX:\n\nChave PIX: {chave_pix}\nTitular: {titular_pix}\n\nApós o pagamento, envie o comprovante por aqui para anexarmos ao seu pedido.',
+      true
+    )
+    ON CONFLICT (codigo) DO NOTHING;
+
+    CREATE TABLE IF NOT EXISTS whatsapp_arquivos_classificados (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      conversa_id UUID REFERENCES conversas(id) ON DELETE SET NULL,
+      mensagem_id UUID REFERENCES mensagens(id) ON DELETE SET NULL,
+      processo_id UUID REFERENCES processos(id) ON DELETE SET NULL,
+      pagamento_id UUID REFERENCES pagamentos(id) ON DELETE SET NULL,
+      tipo TEXT NOT NULL DEFAULT 'OUTRO',
+      nome_arquivo TEXT,
+      mime_type TEXT,
+      arquivo_path TEXT NOT NULL,
+      legenda TEXT,
+      classificacao_origem TEXT NOT NULL DEFAULT 'HEURISTICA',
+      confianca NUMERIC(5,2),
+      anexado_automaticamente BOOLEAN NOT NULL DEFAULT false,
+      criado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_whatsapp_arquivos_processo
+      ON whatsapp_arquivos_classificados(processo_id);
+
+    CREATE INDEX IF NOT EXISTS idx_whatsapp_arquivos_tipo
+      ON whatsapp_arquivos_classificados(tipo);
+
+    ALTER TABLE processo_arquivos ADD COLUMN IF NOT EXISTS categoria TEXT;
+    ALTER TABLE processo_arquivos ADD COLUMN IF NOT EXISTS origem TEXT DEFAULT 'MANUAL';
+    ALTER TABLE processo_arquivos ADD COLUMN IF NOT EXISTS mensagem_id UUID REFERENCES mensagens(id) ON DELETE SET NULL;
+  `);
+
+  ready=true;
+}
