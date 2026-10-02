@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import AppShell from "@/components/ui/AppShell";
 type Documento = {
   id:string; processo_id:string; tipo:string; status:string; provedor:string;
   numero_externo:string|null; chave_acesso:string|null; protocolo:string|null;
@@ -78,8 +79,8 @@ export default function FiscalPage(){
     return "badge off";
   }
 
-  return <main className="content standalone">
-    <div className="page-head">
+  return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
+    <div className="page-head bs-page-head">
       <div>
         <h1>Fiscal</h1>
         <p className="muted">NF-e desacoplada do provedor. O documento é preparado e revisado antes da transmissão.</p>
@@ -113,7 +114,7 @@ export default function FiscalPage(){
       <p className="muted">Você já pode preparar os rascunhos. A transmissão ficará bloqueada até conectarmos um provedor pela camada genérica.</p>
     </div>}
 
-    <div className="table-wrap" style={{marginTop:24}}>
+    <div className="table-wrap mobile-cards-table" style={{marginTop:24}}>
       <table className="data-table"><thead><tr>
         <th>Pedido</th><th>Cliente</th><th>Tipo</th><th>Valor</th><th>Status</th>
         <th>Provedor</th><th>Chave</th><th>Criado em</th><th>Ações</th>
@@ -161,5 +162,5 @@ export default function FiscalPage(){
         </div>
       </div>
     </div>}
-  </main>
+  </main></AppShell>
 }
