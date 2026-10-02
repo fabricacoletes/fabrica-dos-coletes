@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { ensureFinanceSchema } from "@/lib/ensure-finance-schema";
 import { ensureCaixaSchema } from "@/lib/ensure-caixa-schema";
+import AppShell from "@/components/ui/AppShell";
 
 const menu = [
   { label: "Dashboard", href: "/" },
@@ -171,68 +172,78 @@ export default async function Home() {
   const p = producao.rows[0] ?? {};
 
   return (
-    <main className="shell">
-      <aside className="sidebar">
-        <div className="brand">Fábrica dos Coletes</div>
-        <nav className="nav">
-          {menu.map((item) => <a key={item.label} href={item.href}>{item.label}</a>)}
-        </nav>
-      </aside>
-
-      <section className="content">
-        <div className="topbar">
+    <AppShell title="Painel de Controle">
+      <main className="content standalone bs-page dashboard-page">
+        <div className="page-head bs-page-head">
           <div>
             <h1>Dashboard</h1>
             <p className="muted">Visão geral operacional da Fábrica dos Coletes.</p>
           </div>
+          <div className="dashboard-welcome">Bem-vindo(a), <strong>${session.nome}</strong></div>
+        </div>
 
-          <div className="userbox">
-            <span>{session.nome}</span>
-            <form action="/api/auth/logout" method="post">
-              <button className="logout" type="submit">Sair</button>
-            </form>
+        <div className="bp-kpi-grid">
+          <div className="bp-kpi-card primary">
+            <div><span>Valor do Caixa</span><strong>{moeda(caixa)}</strong></div>
+            <div className="bp-kpi-icon">R$</div>
+          </div>
+          <div className="bp-kpi-card success">
+            <div><span>A receber hoje</span><strong>{moeda(aReceberHoje)}</strong></div>
+            <div className="bp-kpi-icon">↓</div>
+          </div>
+          <div className="bp-kpi-card warning">
+            <div><span>A pagar hoje</span><strong>{moeda(Number(pagarHoje.rows[0]?.total ?? 0))}</strong></div>
+            <div className="bp-kpi-icon">↑</div>
+          </div>
+          <div className="bp-kpi-card primary">
+            <div><span>Recebido no mês</span><strong>{moeda(recebidoMes)}</strong></div>
+            <div className="bp-kpi-icon">R$</div>
+          </div>
+          <div className="bp-kpi-card danger">
+            <div><span>Pago no mês</span><strong>{moeda(Number(pagoMes.rows[0]?.total ?? 0) + Number(taxaCartaoMes.rows[0]?.total ?? 0))}</strong></div>
+            <div className="bp-kpi-icon">R$</div>
           </div>
         </div>
 
-        <div className="cards">
-          <div className="card"><h3>Valor do Caixa</h3><strong>{moeda(caixa)}</strong></div>
-          <div className="card"><h3>A receber hoje</h3><strong>{moeda(aReceberHoje)}</strong></div>
-          <div className="card"><h3>A pagar hoje</h3><strong>{moeda(Number(pagarHoje.rows[0]?.total ?? 0))}</strong></div>
-          <div className="card"><h3>Recebido no mês</h3><strong>{moeda(recebidoMes)}</strong></div>
-          <div className="card"><h3>Pago no mês</h3><strong>{moeda(Number(pagoMes.rows[0]?.total ?? 0) + Number(taxaCartaoMes.rows[0]?.total ?? 0))}</strong></div>
-          <div className="card"><h3>Layout aprovação</h3><strong>{p.layout_aprovacao ?? 0}</strong></div>
-          <div className="card"><h3>Prensa</h3><strong>{p.prensa ?? 0}</strong></div>
-          <div className="card"><h3>Costura</h3><strong>{p.costura ?? 0}</strong></div>
-          <div className="card"><h3>Material em loja</h3><strong>{p.material_em_loja ?? 0}</strong></div>
-          <div className="card"><h3>Atrasados</h3><strong>{p.atrasados ?? 0}</strong></div>
-        </div>
+        <div className="dashboard-grid">
+          <section className="bp-panel">
+            <div className="bp-panel-head">
+              <h2>Produção</h2>
+              <a className="primary" href="/producao">Abrir produção</a>
+            </div>
+            <div className="production-status-grid">
+              <div><span>Layout aprovação</span><strong>{p.layout_aprovacao ?? 0}</strong></div>
+              <div><span>Prensa</span><strong>{p.prensa ?? 0}</strong></div>
+              <div><span>Costura</span><strong>{p.costura ?? 0}</strong></div>
+              <div><span>Material em loja</span><strong>{p.material_em_loja ?? 0}</strong></div>
+              <div className="danger"><span>Atrasados</span><strong>{p.atrasados ?? 0}</strong></div>
+            </div>
+          </section>
 
-        <div className="card" style={{marginTop:24}}>
-          <div className="page-head" style={{marginBottom:10}}>
-            <div>
+          <section className="bp-panel">
+            <div className="bp-panel-head">
               <h2>Próximos compromissos</h2>
-              <p className="muted">Eventos abertos do calendário.</p>
+              <a className="primary" href="/calendario">+ Adicionar</a>
             </div>
-            <a href="/calendario">Abrir calendário</a>
-          </div>
-
-          {compromissos.rows.length ? (
-            <div className="table-wrap">
-              <table className="data-table">
-                <thead><tr><th>Data</th><th>Compromisso</th></tr></thead>
-                <tbody>
-                  {compromissos.rows.map((e:any)=>(
-                    <tr key={e.titulo+"-"+e.data_inicio}>
-                      <td>{new Date(e.data_inicio).toLocaleString("pt-BR",{timeZone:"America/Bahia"})}</td>
-                      <td>{e.titulo}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : <p className="muted">Nenhum compromisso futuro cadastrado.</p>}
+            {compromissos.rows.length ? (
+              <div className="dashboard-events">
+                {compromissos.rows.map((e:any)=>(
+                  <div className="dashboard-event" key={e.titulo+"-"+e.data_inicio}>
+                    <div className="dashboard-event-date">
+                      <strong>{new Date(e.data_inicio).toLocaleDateString("pt-BR",{timeZone:"America/Bahia",day:"2-digit"})}</strong>
+                      <span>{new Date(e.data_inicio).toLocaleDateString("pt-BR",{timeZone:"America/Bahia",month:"short"})}</span>
+                    </div>
+                    <div>
+                      <strong>{e.titulo}</strong>
+                      <span>{new Date(e.data_inicio).toLocaleString("pt-BR",{timeZone:"America/Bahia"})}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : <div className="dashboard-empty">Nenhum compromisso futuro cadastrado.</div>}
+          </section>
         </div>
-      </section>
-    </main>
+      </main>
+    </AppShell>
   );
 }
