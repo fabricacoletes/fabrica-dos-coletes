@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import AppShell from "@/components/ui/AppShell";
 
 type Vendedor = {
   id:string; usuario:string; nome:string; telefone:string|null; whatsapp:string|null;
@@ -47,13 +48,13 @@ export default function VendedoresPage(){
     setModal(null);setSalvando(false);await carregar();
   }
 
-  return <main className="content standalone">
-    <div className="page-head">
+  return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
+    <div className="page-head bs-page-head">
       <div><h1>Vendedores</h1><p className="muted">Usuários com acesso ao sistema.</p></div>
       <button className="primary" onClick={novo}>+ Novo vendedor</button>
     </div>
     <div className="toolbar"><input className="search" placeholder="Buscar por nome, usuário, WhatsApp ou e-mail..." value={busca} onChange={e=>setBusca(e.target.value)}/></div>
-    <div className="table-wrap"><table className="data-table"><thead><tr>
+    <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Nome</th><th>Usuário</th><th>WhatsApp</th><th>E-mail</th><th>Situação</th><th>Ações</th>
     </tr></thead><tbody>
       {filtrados.map(v=><tr key={v.id}>
@@ -84,5 +85,5 @@ export default function VendedoresPage(){
         </form>
       </div>
     </div>}
-  </main>
+  </main></AppShell>
 }
