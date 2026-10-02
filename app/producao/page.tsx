@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 type Item = {
-  id:string; numero:number; equipe_empresa:string|null; data_prevista_entrega:string|null;
+  id:string; numero:number; equipe_empresa:string|null; data_prevista_entrega:string|null; data_aprovacao_layout:string|null;
   status:string|null; valor_total:string|number; valor_pago:string|number;
   status_financeiro:string|null; forma_pagamento:string|null; reposicao:boolean;
   liberacao_financeira_manual:boolean; liberacao_financeira_motivo:string|null;
@@ -44,6 +44,15 @@ export default function ProducaoPage(){
     return itens.filter(i=>[i.numero,i.cliente_nome,i.equipe_empresa,i.vendedor_nome,labels[i.status||""]]
       .filter(Boolean).some(v=>String(v).toLowerCase().includes(q)));
   },[itens,busca]);
+
+  async function aprovarLayout(i:Item){
+    if(i.data_aprovacao_layout)return;
+    if(!confirm("Confirmar que o layout foi aprovado pelo cliente? A partir de agora começa o prazo de entrega."))return;
+    const r=await fetch("/api/processos/"+i.id+"/aprovar-layout",{method:"POST"});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){alert(d.erro??"Não foi possível aprovar o layout.");return}
+    await carregar();
+  }
 
   async function alterarStatus(i:Item,status:string){
     const payload:any={status};
@@ -117,7 +126,7 @@ export default function ProducaoPage(){
         <td><strong>#{i.numero}</strong>{atraso(i)?<div><span className="badge danger">Atrasado</span></div>:null}</td>
         <td>{i.cliente_nome||"-"}</td>
         <td>{i.equipe_empresa||"-"}</td>
-        <td>{i.data_prevista_entrega?new Date(i.data_prevista_entrega+"T12:00:00").toLocaleDateString("pt-BR"):"-"}</td>
+        <td>{i.data_prevista_entrega?new Date(i.data_prevista_entrega+"T12:00:00").toLocaleDateString("pt-BR"):i.data_aprovacao_layout?"Calculando":"Aguardando layout"}</td>
         <td>{i.vendedor_nome||"-"}</td>
         <td>
           <select value={i.status||"LAYOUT_APROVACAO"} onChange={e=>alterarStatus(i,e.target.value)}>
@@ -127,6 +136,7 @@ export default function ProducaoPage(){
             <option value="MATERIAL_EM_LOJA">Material em loja</option>
             <option value="ENTREGUE">Entregue</option>
           </select>
+          {i.status==="LAYOUT_APROVACAO"&&!i.data_aprovacao_layout?<div style={{marginTop:6}}><button type="button" onClick={()=>aprovarLayout(i)}>Aprovar layout</button></div>:null}
           {i.liberacao_financeira_manual?<div className="muted" style={{fontSize:12,marginTop:4}}>Liberação financeira manual</div>:null}
         </td>
         <td>{Number(i.quantidade_pecas||0).toLocaleString("pt-BR")}</td>
