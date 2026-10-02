@@ -101,6 +101,13 @@ export default function VendasPage(){
     const detail=await fetch("/api/processos/"+selecionada.id+"/pagamentos",{cache:"no-store"});
     const dd=await detail.json();
     setPagamentos(dd.pagamentos??[]);
+    if(dd.processo){
+      setSelecionada((atual)=>atual?{
+        ...atual,
+        valor_pago:dd.processo.valor_pago ?? atual.valor_pago,
+        status_financeiro:dd.processo.status_financeiro ?? atual.status_financeiro,
+      }:atual);
+    }
     setForm((f:any)=>({...f,valor:String(dd.processo?.saldo??""),comprovante:null,observacao:""}));
     setSalvando(false);
     await carregar();
