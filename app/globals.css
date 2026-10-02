@@ -412,3 +412,47 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(max-width:1180px){.bp-kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.dashboard-grid{grid-template-columns:1fr}.production-status-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:767.98px){.dashboard-welcome{display:none}.bp-kpi-grid{grid-template-columns:1fr 1fr;gap:10px}.bp-kpi-card{padding:12px;min-height:76px}.bp-kpi-card strong{font-size:17px}.bp-kpi-icon{width:36px;height:36px;flex-basis:36px}.production-status-grid{grid-template-columns:1fr 1fr}.bp-panel-head .primary{height:30px!important;font-size:11px!important}}
 @media(max-width:480px){.bp-kpi-grid{grid-template-columns:1fr}.production-status-grid{grid-template-columns:1fr 1fr}}
+
+
+/* Remaining modules — Backstage Pro visual consistency */
+.bs-page>.cards,
+.bs-page .cards{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:14px;
+  margin-top:16px;
+}
+.bs-page .card{
+  background:#fff;
+  border:1px solid #e9ecef;
+  border-radius:12px;
+  padding:16px;
+  box-shadow:0 2px 4px rgba(0,0,0,.06);
+}
+.bs-page a.card{transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+.bs-page a.card:hover{transform:translateY(-1px);box-shadow:0 5px 12px rgba(0,0,0,.08);border-color:#ced4da}
+.bs-page .card h2{font-size:17px;margin:0 0 10px;color:#212529}
+.bs-page .card h3{font-size:12px;color:#6c757d;font-weight:700;text-transform:uppercase;letter-spacing:.03em;margin:0 0 6px}
+.bs-page .card strong{font-size:20px;color:#212529}
+.bs-page .card p{font-size:12.5px;line-height:1.45}
+.bs-page h2{font-size:18px;color:#212529}
+.bs-page .toolbar{display:flex;align-items:end;gap:10px;margin:14px 0 16px}
+.bs-page .toolbar label{font-size:12px;font-weight:600;color:#6c757d;display:grid;gap:5px}
+.bs-page .toolbar input{height:35px;border:1px solid #ced4da;border-radius:6px;padding:0 10px;background:#fff}
+.bs-page input[type="file"]{padding:7px 8px;height:auto}
+.bs-page .detail-grid>div{border:1px solid #e9ecef;border-radius:8px;background:#fff}
+.bs-page .login-error{font-size:13px;border-radius:8px}
+.bs-page a:not(.card):not(.sidebar-nav a):not(.button-secondary):not(.primary){color:#0d6efd}
+.bs-page a:not(.card):hover{text-decoration:underline}
+.bs-page .danger-link{color:#dc3545!important;border-color:#dc3545!important}
+.bs-page .danger-link:hover{background:#dc3545!important;color:#fff!important}
+.bs-page textarea{resize:vertical}
+
+@media(max-width:1100px){
+  .bs-page>.cards,.bs-page .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:767.98px){
+  .bs-page>.cards,.bs-page .cards{grid-template-columns:1fr}
+  .bs-page .toolbar{align-items:stretch;flex-direction:column}
+  .bs-page .toolbar label,.bs-page .toolbar input,.bs-page .toolbar select{width:100%}
+}
