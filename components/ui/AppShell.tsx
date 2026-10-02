@@ -81,7 +81,7 @@ export default function AppShell({children,title}:{children:ReactNode;title?:str
         </div>
 
         <div className="topbar-actions">
-          <button className="topbar-icon" type="button" aria-label="Notificações" title="Notificações">♟</button>
+          <button className="topbar-icon" type="button" aria-label="Notificações" title="Notificações">🔔</button>
           <span className="topbar-user">Olá, <strong>Equipe</strong></span>
           <form action="/api/auth/logout" method="post">
             <button className="topbar-pill danger" type="submit">Sair</button>
