@@ -5,6 +5,7 @@ import { enviarTextoWhatsapp, metaWhatsappConfigured } from "@/lib/meta-whatsapp
 import { baixarMidiaWhatsapp } from "@/lib/meta-whatsapp-media";
 import { resolverProcessoParaMensagem } from "@/lib/whatsapp-process-resolver";
 import { registrarArquivoWhatsapp } from "@/lib/whatsapp-file-router";
+import { processarMensagemIA } from "@/lib/whatsapp-ai";
 
 export async function GET(request:Request){
   const url=new URL(request.url);
@@ -97,6 +98,29 @@ async function processMessage(message:any,contact:any){
         VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
       `,[thread.id,result?.messages?.[0]?.id??null,auto.texto,result]);
       await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[auto.texto,thread.id]);
+    }else{
+      const ai=await processarMensagemIA(thread.id,texto).catch(()=>null);
+      if(ai){
+        await db.query(`
+          UPDATE whatsapp_threads
+             SET resumo_ia=$1,
+                 dados_coletados=$2,
+                 aguardando_humano=$3,
+                 status_atendimento=CASE WHEN $3 THEN 'AGUARDANDO_HUMANO' ELSE status_atendimento END,
+                 atualizado_em=now()
+           WHERE id=$4
+        `,[ai.resumo,ai.dados_coletados,ai.precisa_humano,thread.id]);
+
+        if(ai.resposta && metaWhatsappConfigured()){
+          const result=await enviarTextoWhatsapp(waId,ai.resposta);
+          await db.query(`
+            INSERT INTO whatsapp_thread_mensagens
+              (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
+            VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
+          `,[thread.id,result?.messages?.[0]?.id??null,ai.resposta,result]);
+          await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[ai.resposta,thread.id]);
+        }
+      }
     }
   }
 
