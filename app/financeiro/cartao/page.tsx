@@ -8,16 +8,19 @@ type Pendente = {
   saldo_repasse:string|number;
 };
 type Repasse = {
-  id:string; processo_id:string|null; valor:string|number; data_repasse:string;
-  observacao:string|null; processo_numero:number|null; cliente_nome:string|null;
-  registrado_por_nome:string|null;
+  id:string; processo_id:string|null; valor_bruto:string|number; valor_liquido:string|number;
+  taxa:string|number; modo_taxa:string; data_repasse:string; observacao:string|null;
+  processo_numero:number|null; cliente_nome:string|null; registrado_por_nome:string|null;
 };
 
 export default function CartaoPage(){
   const [pendentes,setPendentes]=useState<Pendente[]>([]);
   const [repasses,setRepasses]=useState<Repasse[]>([]);
   const [modal,setModal]=useState(false);
-  const [form,setForm]=useState<any>({processo_id:"",valor:"",data_repasse:"",observacao:""});
+  const [form,setForm]=useState<any>({
+    processo_id:"",modo_taxa:"LIQUIDO",valor_bruto:"",valor_liquido:"",
+    taxa:"0",data_repasse:"",observacao:""
+  });
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
 
@@ -32,10 +35,14 @@ export default function CartaoPage(){
 
   function abrir(p?:Pendente){
     const hoje=new Date().toISOString().slice(0,10);
+    const bruto=p?String(Number(p.saldo_repasse||0)):"";
     setErro("");
     setForm({
       processo_id:p?.id??"",
-      valor:p?String(Number(p.saldo_repasse||0)):"",
+      modo_taxa:"LIQUIDO",
+      valor_bruto:bruto,
+      valor_liquido:bruto,
+      taxa:"0",
       data_repasse:hoje,
       observacao:""
     });
@@ -44,11 +51,8 @@ export default function CartaoPage(){
 
   function selecionar(id:string){
     const p=pendentes.find(x=>x.id===id);
-    setForm((f:any)=>({
-      ...f,
-      processo_id:id,
-      valor:p?String(Number(p.saldo_repasse||0)):f.valor
-    }));
+    const bruto=p?String(Number(p.saldo_repasse||0)):"";
+    setForm((f:any)=>({...f,processo_id:id,valor_bruto:bruto,valor_liquido:bruto,taxa:"0"}));
   }
 
   async function salvar(e:FormEvent){
@@ -94,7 +98,7 @@ export default function CartaoPage(){
 
     <h2 style={{marginTop:28}}>Aguardando repasse</h2>
     <div className="table-wrap"><table className="data-table"><thead><tr>
-      <th>Pedido</th><th>Cliente</th><th>Venda</th><th>Parcelas</th><th>Repassado</th><th>Falta receber</th><th>Ações</th>
+      <th>Pedido</th><th>Cliente</th><th>Venda</th><th>Parcelas</th><th>Liquidado</th><th>Falta liquidar</th><th>Ações</th>
     </tr></thead><tbody>
       {pendentes.map(p=><tr key={p.id}>
         <td><strong>#{p.numero}</strong></td>
@@ -110,17 +114,19 @@ export default function CartaoPage(){
 
     <h2 style={{marginTop:28}}>Histórico de repasses</h2>
     <div className="table-wrap"><table className="data-table"><thead><tr>
-      <th>Data do repasse</th><th>Pedido</th><th>Cliente</th><th>Valor</th><th>Registrado por</th><th>Observação</th>
+      <th>Data</th><th>Pedido</th><th>Cliente</th><th>Modo</th><th>Bruto</th><th>Taxa</th><th>Líquido</th><th>Registrado por</th>
     </tr></thead><tbody>
       {repasses.map(r=><tr key={r.id}>
         <td>{new Date(r.data_repasse+"T12:00:00").toLocaleDateString("pt-BR")}</td>
         <td>{r.processo_numero?"#"+r.processo_numero:"-"}</td>
         <td>{r.cliente_nome||"-"}</td>
-        <td><strong>{Number(r.valor||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></td>
+        <td>{r.modo_taxa==="SEPARAR"?"Taxa separada":"Somente líquido"}</td>
+        <td>{Number(r.valor_bruto||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
+        <td>{Number(r.taxa||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
+        <td><strong>{Number(r.valor_liquido||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></td>
         <td>{r.registrado_por_nome||"-"}</td>
-        <td>{r.observacao||"-"}</td>
       </tr>)}
-      {!repasses.length&&<tr><td colSpan={6} className="empty">Nenhum repasse registrado.</td></tr>}
+      {!repasses.length&&<tr><td colSpan={8} className="empty">Nenhum repasse registrado.</td></tr>}
     </tbody></table></div>
 
     {modal&&<div className="modal-backdrop" onMouseDown={()=>setModal(false)}>
@@ -134,12 +140,46 @@ export default function CartaoPage(){
                 {pendentes.map(p=><option key={p.id} value={p.id}>#{p.numero} — {p.cliente_nome||"Cliente"} — saldo {Number(p.saldo_repasse||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</option>)}
               </select>
             </label>
-            <label>Valor recebido *<input required type="number" min="0.01" step="0.01" value={form.valor} onChange={e=>setForm({...form,valor:e.target.value})}/></label>
-            <label>Data do repasse *<input required type="date" value={form.data_repasse} onChange={e=>setForm({...form,data_repasse:e.target.value})}/></label>
+
+            <label>Como tratar a taxa?
+              <select value={form.modo_taxa} onChange={e=>setForm({...form,modo_taxa:e.target.value})}>
+                <option value="LIQUIDO">Registrar somente o líquido</option>
+                <option value="SEPARAR">Separar taxa como despesa</option>
+              </select>
+            </label>
+
+            <label>Valor bruto liquidado *
+              <input required type="number" min="0.01" step="0.01" value={form.valor_bruto}
+                onChange={e=>setForm({...form,valor_bruto:e.target.value})}/>
+            </label>
+
+            {form.modo_taxa==="LIQUIDO"
+              ? <label>Valor líquido recebido *
+                  <input required type="number" min="0.01" step="0.01" value={form.valor_liquido}
+                    onChange={e=>setForm({...form,valor_liquido:e.target.value})}/>
+                </label>
+              : <label>Taxa do cartão *
+                  <input required type="number" min="0" step="0.01" value={form.taxa}
+                    onChange={e=>setForm({...form,taxa:e.target.value})}/>
+                </label>
+            }
+
+            <label>Data do repasse *
+              <input required type="date" value={form.data_repasse}
+                onChange={e=>setForm({...form,data_repasse:e.target.value})}/>
+            </label>
           </div>
+
+          {form.modo_taxa==="LIQUIDO"
+            ? <p className="muted">No Fluxo de Caixa aparecerá somente o valor líquido recebido.</p>
+            : <p className="muted">No Fluxo de Caixa aparecerão o valor bruto como entrada e a taxa como saída separada.</p>
+          }
+
           <h3>Observação</h3>
           <textarea rows={3} value={form.observacao} onChange={e=>setForm({...form,observacao:e.target.value})}/>
+
           {erro&&<div className="login-error">{erro}</div>}
+
           <div className="modal-footer">
             <button type="button" onClick={()=>setModal(false)}>Cancelar</button>
             <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Registrar repasse"}</button>
