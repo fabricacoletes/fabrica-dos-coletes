@@ -1,0 +1,88 @@
+"use client";
+
+import { FormEvent, useEffect, useMemo, useState } from "react";
+
+type Vendedor = {
+  id:string; usuario:string; nome:string; telefone:string|null; whatsapp:string|null;
+  email:string|null; foto_url:string|null; ativo:boolean;
+};
+
+const vazio = {usuario:"",nome:"",telefone:"",whatsapp:"",email:"",senha:"",ativo:true};
+
+export default function VendedoresPage(){
+  const [itens,setItens]=useState<Vendedor[]>([]);
+  const [busca,setBusca]=useState("");
+  const [modal,setModal]=useState<"novo"|"editar"|null>(null);
+  const [form,setForm]=useState<any>(vazio);
+  const [selecionado,setSelecionado]=useState<Vendedor|null>(null);
+  const [erro,setErro]=useState("");
+  const [salvando,setSalvando]=useState(false);
+
+  async function carregar(){
+    const r=await fetch("/api/vendedores",{cache:"no-store"});
+    const d=await r.json();
+    setItens(d.vendedores??[]);
+  }
+  useEffect(()=>{carregar()},[]);
+
+  const filtrados=useMemo(()=>{
+    const q=busca.trim().toLowerCase();
+    if(!q)return itens;
+    return itens.filter(v=>[v.nome,v.usuario,v.whatsapp,v.email].filter(Boolean).some(x=>String(x).toLowerCase().includes(q)));
+  },[itens,busca]);
+
+  function novo(){setForm(vazio);setSelecionado(null);setErro("");setModal("novo")}
+  function editar(v:Vendedor){
+    setSelecionado(v);setErro("");
+    setForm({usuario:v.usuario,nome:v.nome,telefone:v.telefone??"",whatsapp:v.whatsapp??"",email:v.email??"",senha:"",ativo:v.ativo});
+    setModal("editar");
+  }
+
+  async function salvar(e:FormEvent){
+    e.preventDefault();setSalvando(true);setErro("");
+    const url=modal==="editar"&&selecionado?"/api/vendedores/"+selecionado.id:"/api/vendedores";
+    const r=await fetch(url,{method:modal==="editar"?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(form)});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){setErro(d.erro??"Não foi possível salvar.");setSalvando(false);return}
+    setModal(null);setSalvando(false);await carregar();
+  }
+
+  return <main className="content standalone">
+    <div className="page-head">
+      <div><h1>Vendedores</h1><p className="muted">Usuários com acesso ao sistema.</p></div>
+      <button className="primary" onClick={novo}>+ Novo vendedor</button>
+    </div>
+    <div className="toolbar"><input className="search" placeholder="Buscar por nome, usuário, WhatsApp ou e-mail..." value={busca} onChange={e=>setBusca(e.target.value)}/></div>
+    <div className="table-wrap"><table className="data-table"><thead><tr>
+      <th>Nome</th><th>Usuário</th><th>WhatsApp</th><th>E-mail</th><th>Situação</th><th>Ações</th>
+    </tr></thead><tbody>
+      {filtrados.map(v=><tr key={v.id}>
+        <td><strong>{v.nome}</strong></td><td>{v.usuario}</td><td>{v.whatsapp||"-"}</td><td>{v.email||"-"}</td>
+        <td><span className={v.ativo?"badge ok":"badge off"}>{v.ativo?"Ativo":"Inativo"}</span></td>
+        <td className="actions"><button onClick={()=>editar(v)}>Editar</button></td>
+      </tr>)}
+      {!filtrados.length&&<tr><td colSpan={6} className="empty">Nenhum vendedor encontrado.</td></tr>}
+    </tbody></table></div>
+
+    {modal&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
+      <div className="modal" onMouseDown={e=>e.stopPropagation()}>
+        <div className="modal-head"><h2>{modal==="novo"?"Cadastrar vendedor":"Editar vendedor"}</h2><button onClick={()=>setModal(null)}>✕</button></div>
+        <form onSubmit={salvar}>
+          <div className="form-grid">
+            <label className="span2">Nome *<input required value={form.nome} onChange={e=>setForm({...form,nome:e.target.value})}/></label>
+            <label>Usuário *<input required value={form.usuario} onChange={e=>setForm({...form,usuario:e.target.value.toLowerCase()})}/></label>
+            <label>Telefone<input value={form.telefone} onChange={e=>setForm({...form,telefone:e.target.value})}/></label>
+            <label>WhatsApp<input value={form.whatsapp} onChange={e=>setForm({...form,whatsapp:e.target.value})}/></label>
+            <label>E-mail<input type="email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/></label>
+            <label className="span2">{modal==="novo"?"Senha *":"Nova senha (opcional)"}
+              <input type="password" required={modal==="novo"} value={form.senha} onChange={e=>setForm({...form,senha:e.target.value})}/>
+            </label>
+          </div>
+          <div className="checks"><label><input type="checkbox" checked={form.ativo} onChange={e=>setForm({...form,ativo:e.target.checked})}/> Ativo</label></div>
+          {erro&&<div className="login-error">{erro}</div>}
+          <div className="modal-footer"><button type="button" onClick={()=>setModal(null)}>Cancelar</button><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Salvar"}</button></div>
+        </form>
+      </div>
+    </div>}
+  </main>
+}
