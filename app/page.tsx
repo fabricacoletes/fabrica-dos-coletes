@@ -48,10 +48,24 @@ export default async function Home() {
     compromissos,
   ] = await Promise.all([
     db.query("SELECT saldo_inicial FROM caixa_configuracoes WHERE id=1"),
-    db.query("SELECT COALESCE(SUM(valor),0) AS total FROM pagamentos"),
+    db.query("SELECT COALESCE(SUM(valor),0) AS total FROM pagamentos WHERE forma <> 'CARTAO'"),
     db.query("SELECT COALESCE(SUM(valor),0) AS total FROM recebimentos_manuais"),
-    db.query("SELECT COALESCE(SUM(valor),0) AS total FROM repasses_cartao"),
-    db.query("SELECT COALESCE(SUM(valor),0) AS total FROM pagamentos_contas_pagar"),
+    db.query(`
+      SELECT COALESCE(SUM(
+        CASE
+          WHEN COALESCE(modo_taxa,'LIQUIDO')='SEPARAR'
+            THEN COALESCE(valor_bruto,valor)
+          ELSE COALESCE(valor_liquido,valor)
+        END
+      ),0) AS total
+      FROM repasses_cartao
+    `),
+    db.query(`
+      SELECT
+        COALESCE((SELECT SUM(valor) FROM pagamentos_contas_pagar),0) +
+        COALESCE((SELECT SUM(COALESCE(taxa,0)) FROM repasses_cartao WHERE COALESCE(modo_taxa,'LIQUIDO')='SEPARAR'),0)
+        AS total
+    `),
     db.query(`
       SELECT COALESCE(SUM(GREATEST(valor_total-COALESCE(valor_pago,0),0)),0) AS total
       FROM processos
@@ -127,12 +141,27 @@ export default async function Home() {
     Number(receberHojeVendas.rows[0]?.total ?? 0) +
     Number(receberHojeManual.rows[0]?.total ?? 0);
 
-  const recebidoMesCartao = await db.query(`
-    SELECT COALESCE(SUM(valor),0) AS total
-    FROM repasses_cartao
-    WHERE date_trunc('month', data_repasse::timestamp)
-          = date_trunc('month', now() AT TIME ZONE 'America/Bahia')
-  `);
+  const [recebidoMesCartao, taxaCartaoMes] = await Promise.all([
+    db.query(`
+      SELECT COALESCE(SUM(
+        CASE
+          WHEN COALESCE(modo_taxa,'LIQUIDO')='SEPARAR'
+            THEN COALESCE(valor_bruto,valor)
+          ELSE COALESCE(valor_liquido,valor)
+        END
+      ),0) AS total
+      FROM repasses_cartao
+      WHERE date_trunc('month', data_repasse::timestamp)
+            = date_trunc('month', now() AT TIME ZONE 'America/Bahia')
+    `),
+    db.query(`
+      SELECT COALESCE(SUM(COALESCE(taxa,0)),0) AS total
+      FROM repasses_cartao
+      WHERE COALESCE(modo_taxa,'LIQUIDO')='SEPARAR'
+        AND date_trunc('month', data_repasse::timestamp)
+            = date_trunc('month', now() AT TIME ZONE 'America/Bahia')
+    `)
+  ]);
 
   const recebidoMes =
     Number(recebidoMesVendas.rows[0]?.total ?? 0) +
@@ -170,7 +199,7 @@ export default async function Home() {
           <div className="card"><h3>A receber hoje</h3><strong>{moeda(aReceberHoje)}</strong></div>
           <div className="card"><h3>A pagar hoje</h3><strong>{moeda(Number(pagarHoje.rows[0]?.total ?? 0))}</strong></div>
           <div className="card"><h3>Recebido no mês</h3><strong>{moeda(recebidoMes)}</strong></div>
-          <div className="card"><h3>Pago no mês</h3><strong>{moeda(Number(pagoMes.rows[0]?.total ?? 0))}</strong></div>
+          <div className="card"><h3>Pago no mês</h3><strong>{moeda(Number(pagoMes.rows[0]?.total ?? 0) + Number(taxaCartaoMes.rows[0]?.total ?? 0))}</strong></div>
           <div className="card"><h3>Layout aprovação</h3><strong>{p.layout_aprovacao ?? 0}</strong></div>
           <div className="card"><h3>Prensa</h3><strong>{p.prensa ?? 0}</strong></div>
           <div className="card"><h3>Costura</h3><strong>{p.costura ?? 0}</strong></div>
