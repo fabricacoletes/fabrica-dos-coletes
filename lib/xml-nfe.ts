@@ -25,6 +25,7 @@ export function parseNfeXml(xml:string){
   const ide=inf.ide ?? {};
   const emit=inf.emit ?? {};
   const total=inf.total?.ICMSTot ?? {};
+  const ender=emit.enderEmit ?? {};
   const dets=arr(inf.det);
 
   const chave=String(inf.Id??"").replace(/^NFe/,"") || String(proc.protNFe?.infProt?.chNFe??"");
@@ -36,6 +37,20 @@ export function parseNfeXml(xml:string){
     data_emissao:ide.dhEmi ?? ide.dEmi ?? null,
     fornecedor_cnpj:onlyDigits(emit.CNPJ ?? emit.CPF),
     fornecedor_nome:String(emit.xNome??""),
+    fornecedor_dados:{
+      nome_razao_social:String(emit.xNome??""),
+      nome_fantasia:String(emit.xFant??""),
+      cpf_cnpj:onlyDigits(emit.CNPJ ?? emit.CPF),
+      telefone:String(ender.fone??""),
+      cep:onlyDigits(ender.CEP),
+      logradouro:String(ender.xLgr??""),
+      numero:String(ender.nro??""),
+      complemento:String(ender.xCpl??""),
+      bairro:String(ender.xBairro??""),
+      cidade:String(ender.xMun??""),
+      uf:String(ender.UF??""),
+      tipo:"FORNECEDOR_XML"
+    },
     valor_total:Number(total.vNF??0),
     itens:dets.map((d:any)=>{
       const p=d.prod??{};
