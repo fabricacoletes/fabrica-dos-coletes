@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import AppShell from "@/components/ui/AppShell";
 
 type Produto = {
   id:string; codigo:string; nome:string; tipo:string|null; tecido:string|null; publico:string|null;
@@ -73,8 +74,8 @@ export default function ProdutosPage(){
     await carregar();
   }
 
-  return <main className="content standalone">
-    <div className="page-head">
+  return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
+    <div className="page-head bs-page-head">
       <div><h1>Produtos</h1><p className="muted">Tabela de produtos, variações e preços.</p></div>
       <button className="primary" onClick={novo}>+ Novo produto</button>
     </div>
@@ -83,7 +84,7 @@ export default function ProdutosPage(){
       <input className="search" placeholder="Buscar por código, nome, tecido, tamanho..." value={busca} onChange={e=>setBusca(e.target.value)}/>
     </div>
 
-    <div className="table-wrap"><table className="data-table"><thead><tr>
+    <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Código</th><th>Produto</th><th>Tipo</th><th>Tecido</th><th>Público</th>
       <th>Manga</th><th>Tamanho</th><th>Preço</th><th>Unidade</th><th>Situação</th><th>Ações</th>
     </tr></thead><tbody>
@@ -163,5 +164,5 @@ export default function ProdutosPage(){
         <div className="modal-footer"><button onClick={()=>setModal(null)}>Fechar</button></div>
       </div>
     </div>}
-  </main>
+  </main></AppShell>
 }
