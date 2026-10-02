@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import AppShell from "@/components/ui/AppShell";
 
 type Item = {
   id:string; numero:number; equipe_empresa:string|null; data_prevista_entrega:string|null; data_aprovacao_layout:string|null;
@@ -92,8 +93,8 @@ export default function ProducaoPage(){
     return <span className={s==="PAGO"?"badge ok":s==="PARCIAL"?"badge partial":"badge off"}>{s==="PAGO"?"Pago":s==="PARCIAL"?"Parcial":"Pendente"}</span>;
   }
 
-  return <main className="content standalone">
-    <div className="page-head">
+  return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
+    <div className="page-head bs-page-head">
       <div><h1>Produção</h1><p className="muted">Acompanhamento dos pedidos em fabricação.</p></div>
     </div>
 
@@ -118,7 +119,7 @@ export default function ProducaoPage(){
       <label className="checks"><input type="checkbox" checked={somenteAtrasados} onChange={e=>setSomenteAtrasados(e.target.checked)}/> Somente atrasados</label>
     </div>
 
-    <div className="table-wrap"><table className="data-table"><thead><tr>
+    <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Nº</th><th>Cliente</th><th>Equipe</th><th>Entrega</th><th>Vendedor</th>
       <th>Status</th><th>Peças</th><th>Financeiro</th><th>Última atualização</th>
     </tr></thead><tbody>
@@ -145,5 +146,5 @@ export default function ProducaoPage(){
       </tr>)}
       {!filtrados.length&&<tr><td colSpan={9} className="empty">Nenhum pedido encontrado.</td></tr>}
     </tbody></table></div>
-  </main>
+  </main></AppShell>
 }
