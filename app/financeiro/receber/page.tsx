@@ -1,0 +1,153 @@
+"use client";
+
+import { FormEvent, useEffect, useMemo, useState } from "react";
+
+type Conta = {
+  origem:"VENDA"|"MANUAL"; id:string; processo_numero:number|null; cliente_nome:string|null;
+  valor:string|number; valor_pago:string|number; saldo:string|number; vencimento:string|null;
+  status:string|null; criado_em:string|null; observacoes:string|null;
+};
+type Cliente = {id:string;nome:string};
+
+const vazio={cliente_id:"",cliente_nome_manual:"",descricao:"",valor:"",vencimento:"",observacoes:""};
+
+export default function ContasReceberPage(){
+  const [contas,setContas]=useState<Conta[]>([]);
+  const [clientes,setClientes]=useState<Cliente[]>([]);
+  const [busca,setBusca]=useState("");
+  const [modal,setModal]=useState<"nova"|"pagamento"|null>(null);
+  const [selecionada,setSelecionada]=useState<Conta|null>(null);
+  const [form,setForm]=useState<any>(vazio);
+  const [pagamento,setPagamento]=useState<any>({valor:"",observacao:""});
+  const [erro,setErro]=useState("");
+  const [salvando,setSalvando]=useState(false);
+
+  async function carregar(){
+    const r=await fetch("/api/financeiro/receber",{cache:"no-store"});
+    const d=await r.json();
+    setContas(d.contas??[]);
+    setClientes(d.clientes??[]);
+  }
+  useEffect(()=>{carregar()},[]);
+
+  const filtradas=useMemo(()=>{
+    const q=busca.trim().toLowerCase();
+    if(!q)return contas;
+    return contas.filter(c=>[c.processo_numero,c.cliente_nome,c.status,c.origem]
+      .filter(Boolean).some(v=>String(v).toLowerCase().includes(q)));
+  },[contas,busca]);
+
+  const totais=useMemo(()=>{
+    let total=0,pago=0,saldo=0;
+    for(const c of contas){
+      total+=Number(c.valor||0);pago+=Number(c.valor_pago||0);saldo+=Number(c.saldo||0);
+    }
+    return {total,pago,saldo};
+  },[contas]);
+
+  function abrirNova(){setErro("");setForm(vazio);setModal("nova")}
+  function abrirPagamento(c:Conta){
+    if(c.origem!=="MANUAL")return;
+    setSelecionada(c);setErro("");
+    setPagamento({valor:String(Number(c.saldo||0)),observacao:""});
+    setModal("pagamento");
+  }
+
+  async function criar(e:FormEvent){
+    e.preventDefault();setSalvando(true);setErro("");
+    const r=await fetch("/api/financeiro/receber",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(form)});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){setErro(d.erro??"Não foi possível salvar.");setSalvando(false);return}
+    setModal(null);setSalvando(false);await carregar();
+  }
+
+  async function receber(e:FormEvent){
+    e.preventDefault();
+    if(!selecionada)return;
+    setSalvando(true);setErro("");
+    const r=await fetch("/api/financeiro/receber/"+selecionada.id+"/pagamento",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(pagamento)});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){setErro(d.erro??"Não foi possível registrar o recebimento.");setSalvando(false);return}
+    setModal(null);setSalvando(false);await carregar();
+  }
+
+  function statusBadge(c:Conta){
+    const s=(c.status||"PENDENTE").toUpperCase();
+    return <span className={s==="PAGO"?"badge ok":s==="PARCIAL"?"badge partial":"badge off"}>
+      {s==="PAGO"?"Pago":s==="PARCIAL"?"Parcial":"Pendente"}
+    </span>;
+  }
+
+  return <main className="content standalone">
+    <div className="page-head">
+      <div><h1>Contas a receber</h1><p className="muted">Vendas entram automaticamente e também é possível lançar recebimentos manuais.</p></div>
+      <button className="primary" onClick={abrirNova}>+ Nova conta manual</button>
+    </div>
+
+    <div className="cards">
+      <div className="card"><h3>Total</h3><strong>{totais.total.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+      <div className="card"><h3>Recebido</h3><strong>{totais.pago.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+      <div className="card"><h3>Em aberto</h3><strong>{totais.saldo.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+    </div>
+
+    <div className="toolbar" style={{marginTop:24}}>
+      <input className="search" placeholder="Buscar por cliente, pedido ou status..." value={busca} onChange={e=>setBusca(e.target.value)}/>
+    </div>
+
+    <div className="table-wrap"><table className="data-table"><thead><tr>
+      <th>Origem</th><th>Pedido</th><th>Cliente</th><th>Valor</th><th>Recebido</th><th>Saldo</th><th>Vencimento</th><th>Status</th><th>Ações</th>
+    </tr></thead><tbody>
+      {filtradas.map(c=><tr key={c.origem+"-"+c.id}>
+        <td>{c.origem==="VENDA"?"Venda":"Manual"}</td>
+        <td>{c.processo_numero?"#"+c.processo_numero:"-"}</td>
+        <td>{c.cliente_nome||"-"}</td>
+        <td>{Number(c.valor||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
+        <td>{Number(c.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
+        <td><strong>{Number(c.saldo||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></td>
+        <td>{c.vencimento?new Date(c.vencimento+"T12:00:00").toLocaleDateString("pt-BR"):"-"}</td>
+        <td>{statusBadge(c)}</td>
+        <td className="actions">
+          {c.origem==="MANUAL"&&Number(c.saldo||0)>0?<button onClick={()=>abrirPagamento(c)}>Registrar recebimento</button>:null}
+          {c.origem==="VENDA"?<a href="/vendas">Ver venda</a>:null}
+        </td>
+      </tr>)}
+      {!filtradas.length&&<tr><td colSpan={9} className="empty">Nenhuma conta encontrada.</td></tr>}
+    </tbody></table></div>
+
+    {modal==="nova"&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
+      <div className="modal" onMouseDown={e=>e.stopPropagation()}>
+        <div className="modal-head"><h2>Nova conta a receber</h2><button onClick={()=>setModal(null)}>✕</button></div>
+        <form onSubmit={criar}>
+          <div className="form-grid">
+            <label className="span2">Cliente cadastrado
+              <select value={form.cliente_id} onChange={e=>setForm({...form,cliente_id:e.target.value,cliente_nome_manual:""})}>
+                <option value="">Outro / não cadastrado</option>
+                {clientes.map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}
+              </select>
+            </label>
+            {!form.cliente_id?<label>Nome do cliente<input required value={form.cliente_nome_manual} onChange={e=>setForm({...form,cliente_nome_manual:e.target.value})}/></label>:null}
+            <label className="span2">Descrição *<input required value={form.descricao} onChange={e=>setForm({...form,descricao:e.target.value})}/></label>
+            <label>Valor *<input required type="number" min="0.01" step="0.01" value={form.valor} onChange={e=>setForm({...form,valor:e.target.value})}/></label>
+            <label>Vencimento<input type="date" value={form.vencimento} onChange={e=>setForm({...form,vencimento:e.target.value})}/></label>
+          </div>
+          <h3>Observações</h3><textarea rows={3} value={form.observacoes} onChange={e=>setForm({...form,observacoes:e.target.value})}/>
+          {erro&&<div className="login-error">{erro}</div>}
+          <div className="modal-footer"><button type="button" onClick={()=>setModal(null)}>Cancelar</button><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Salvar"}</button></div>
+        </form>
+      </div>
+    </div>}
+
+    {modal==="pagamento"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
+      <div className="modal" onMouseDown={e=>e.stopPropagation()}>
+        <div className="modal-head"><h2>Registrar recebimento</h2><button onClick={()=>setModal(null)}>✕</button></div>
+        <form onSubmit={receber}>
+          <p><strong>{selecionada.cliente_nome}</strong> · saldo {Number(selecionada.saldo||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p>
+          <label>Valor recebido *<input required type="number" min="0.01" step="0.01" value={pagamento.valor} onChange={e=>setPagamento({...pagamento,valor:e.target.value})}/></label>
+          <h3>Observação</h3><textarea rows={3} value={pagamento.observacao} onChange={e=>setPagamento({...pagamento,observacao:e.target.value})}/>
+          {erro&&<div className="login-error">{erro}</div>}
+          <div className="modal-footer"><button type="button" onClick={()=>setModal(null)}>Cancelar</button><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Confirmar"}</button></div>
+        </form>
+      </div>
+    </div>}
+  </main>
+}
