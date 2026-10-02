@@ -1,0 +1,215 @@
+"use client";
+
+import { FormEvent, useEffect, useMemo, useState } from "react";
+
+type Conta = {
+  id:string; descricao:string; valor:string|number; valor_pago:string|number;
+  saldo:string|number; vencimento:string|null; status:string|null;
+  observacoes:string|null; criado_em:string; fornecedor_id:string|null;
+  fornecedor_nome:string|null;
+};
+type Fornecedor = {id:string;nome_razao_social:string};
+
+const vazio={fornecedor_id:"",descricao:"",valor:"",vencimento:"",observacoes:""};
+
+export default function ContasPagarPage(){
+  const [contas,setContas]=useState<Conta[]>([]);
+  const [fornecedores,setFornecedores]=useState<Fornecedor[]>([]);
+  const [busca,setBusca]=useState("");
+  const [modal,setModal]=useState<"nova"|"editar"|"pagamento"|null>(null);
+  const [selecionada,setSelecionada]=useState<Conta|null>(null);
+  const [form,setForm]=useState<any>(vazio);
+  const [pagamento,setPagamento]=useState<any>({valor:"",observacao:""});
+  const [erro,setErro]=useState("");
+  const [salvando,setSalvando]=useState(false);
+
+  async function carregar(){
+    const r=await fetch("/api/financeiro/pagar",{cache:"no-store"});
+    const d=await r.json();
+    setContas(d.contas??[]);
+    setFornecedores(d.fornecedores??[]);
+  }
+  useEffect(()=>{carregar()},[]);
+
+  const filtradas=useMemo(()=>{
+    const q=busca.trim().toLowerCase();
+    if(!q)return contas;
+    return contas.filter(c=>[c.descricao,c.fornecedor_nome,c.status]
+      .filter(Boolean).some(v=>String(v).toLowerCase().includes(q)));
+  },[contas,busca]);
+
+  const totais=useMemo(()=>{
+    let total=0,pago=0,saldo=0;
+    for(const c of contas){
+      total+=Number(c.valor||0);
+      pago+=Number(c.valor_pago||0);
+      saldo+=Number(c.saldo||0);
+    }
+    return {total,pago,saldo};
+  },[contas]);
+
+  function nova(){
+    setSelecionada(null);setErro("");setForm(vazio);setModal("nova");
+  }
+
+  function editar(c:Conta){
+    setSelecionada(c);setErro("");
+    setForm({
+      fornecedor_id:c.fornecedor_id??"",
+      descricao:c.descricao??"",
+      valor:String(c.valor??""),
+      vencimento:c.vencimento??"",
+      observacoes:c.observacoes??"",
+    });
+    setModal("editar");
+  }
+
+  function abrirPagamento(c:Conta){
+    setSelecionada(c);setErro("");
+    setPagamento({valor:String(Number(c.saldo||0)),observacao:""});
+    setModal("pagamento");
+  }
+
+  async function salvar(e:FormEvent){
+    e.preventDefault();setSalvando(true);setErro("");
+
+    const url=modal==="editar"&&selecionada?"/api/financeiro/pagar/"+selecionada.id:"/api/financeiro/pagar";
+    const r=await fetch(url,{
+      method:modal==="editar"?"PUT":"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(form)
+    });
+    const d=await r.json().catch(()=>({}));
+
+    if(!r.ok){
+      setErro(d.erro??"Não foi possível salvar.");
+      setSalvando(false);
+      return;
+    }
+
+    setModal(null);setSalvando(false);await carregar();
+  }
+
+  async function pagar(e:FormEvent){
+    e.preventDefault();
+    if(!selecionada)return;
+    setSalvando(true);setErro("");
+
+    const r=await fetch("/api/financeiro/pagar/"+selecionada.id+"/pagamento",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(pagamento)
+    });
+    const d=await r.json().catch(()=>({}));
+
+    if(!r.ok){
+      setErro(d.erro??"Não foi possível registrar o pagamento.");
+      setSalvando(false);
+      return;
+    }
+
+    setModal(null);setSalvando(false);await carregar();
+  }
+
+  async function excluir(c:Conta){
+    if(!confirm('Excluir a conta "'+c.descricao+'"?'))return;
+
+    const r=await fetch("/api/financeiro/pagar/"+c.id,{method:"DELETE"});
+    const d=await r.json().catch(()=>({}));
+
+    if(!r.ok){
+      alert(d.erro??"Não foi possível excluir.");
+      return;
+    }
+
+    await carregar();
+  }
+
+  function statusBadge(c:Conta){
+    const s=(c.status||"PENDENTE").toUpperCase();
+    return <span className={s==="PAGO"?"badge ok":s==="PARCIAL"?"badge partial":"badge off"}>
+      {s==="PAGO"?"Pago":s==="PARCIAL"?"Parcial":"Pendente"}
+    </span>;
+  }
+
+  return <main className="content standalone">
+    <div className="page-head">
+      <div><h1>Contas a pagar</h1><p className="muted">Controle de despesas, fornecedores e pagamentos parciais.</p></div>
+      <button className="primary" onClick={nova}>+ Nova conta</button>
+    </div>
+
+    <div className="cards">
+      <div className="card"><h3>Total</h3><strong>{totais.total.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+      <div className="card"><h3>Pago</h3><strong>{totais.pago.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+      <div className="card"><h3>Em aberto</h3><strong>{totais.saldo.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+    </div>
+
+    <div className="toolbar" style={{marginTop:24}}>
+      <input className="search" placeholder="Buscar por descrição, fornecedor ou status..." value={busca} onChange={e=>setBusca(e.target.value)}/>
+    </div>
+
+    <div className="table-wrap"><table className="data-table"><thead><tr>
+      <th>Fornecedor</th><th>Descrição</th><th>Valor</th><th>Pago</th><th>Saldo</th>
+      <th>Vencimento</th><th>Status</th><th>Ações</th>
+    </tr></thead><tbody>
+      {filtradas.map(c=><tr key={c.id}>
+        <td>{c.fornecedor_nome||"-"}</td>
+        <td><strong>{c.descricao}</strong></td>
+        <td>{Number(c.valor||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
+        <td>{Number(c.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
+        <td><strong>{Number(c.saldo||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></td>
+        <td>{c.vencimento?new Date(c.vencimento+"T12:00:00").toLocaleDateString("pt-BR"):"-"}</td>
+        <td>{statusBadge(c)}</td>
+        <td className="actions">
+          {Number(c.saldo||0)>0?<button onClick={()=>abrirPagamento(c)}>Registrar pagamento</button>:null}
+          <button onClick={()=>editar(c)}>Editar</button>
+          <button className="danger-link" onClick={()=>excluir(c)}>Excluir</button>
+        </td>
+      </tr>)}
+      {!filtradas.length&&<tr><td colSpan={8} className="empty">Nenhuma conta encontrada.</td></tr>}
+    </tbody></table></div>
+
+    {(modal==="nova"||modal==="editar")&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
+      <div className="modal" onMouseDown={e=>e.stopPropagation()}>
+        <div className="modal-head"><h2>{modal==="nova"?"Nova conta a pagar":"Editar conta"}</h2><button onClick={()=>setModal(null)}>✕</button></div>
+        <form onSubmit={salvar}>
+          <div className="form-grid">
+            <label className="span2">Fornecedor
+              <select value={form.fornecedor_id} onChange={e=>setForm({...form,fornecedor_id:e.target.value})}>
+                <option value="">Sem fornecedor</option>
+                {fornecedores.map(f=><option key={f.id} value={f.id}>{f.nome_razao_social}</option>)}
+              </select>
+            </label>
+            <label className="span2">Descrição *<input required value={form.descricao} onChange={e=>setForm({...form,descricao:e.target.value})}/></label>
+            <label>Valor *<input required type="number" min="0.01" step="0.01" value={form.valor} onChange={e=>setForm({...form,valor:e.target.value})}/></label>
+            <label>Vencimento<input type="date" value={form.vencimento} onChange={e=>setForm({...form,vencimento:e.target.value})}/></label>
+          </div>
+          <h3>Observações</h3>
+          <textarea rows={3} value={form.observacoes} onChange={e=>setForm({...form,observacoes:e.target.value})}/>
+          {erro&&<div className="login-error">{erro}</div>}
+          <div className="modal-footer">
+            <button type="button" onClick={()=>setModal(null)}>Cancelar</button>
+            <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Salvar"}</button>
+          </div>
+        </form>
+      </div>
+    </div>}
+
+    {modal==="pagamento"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
+      <div className="modal" onMouseDown={e=>e.stopPropagation()}>
+        <div className="modal-head"><h2>Registrar pagamento</h2><button onClick={()=>setModal(null)}>✕</button></div>
+        <form onSubmit={pagar}>
+          <p><strong>{selecionada.descricao}</strong> · saldo {Number(selecionada.saldo||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p>
+          <label>Valor pago *<input required type="number" min="0.01" step="0.01" value={pagamento.valor} onChange={e=>setPagamento({...pagamento,valor:e.target.value})}/></label>
+          <h3>Observação</h3>
+          <textarea rows={3} value={pagamento.observacao} onChange={e=>setPagamento({...pagamento,observacao:e.target.value})}/>
+          {erro&&<div className="login-error">{erro}</div>}
+          <div className="modal-footer">
+            <button type="button" onClick={()=>setModal(null)}>Cancelar</button>
+            <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Confirmar pagamento"}</button>
+          </div>
+        </form>
+      </div>
+    </div>}
+  </main>
+}
