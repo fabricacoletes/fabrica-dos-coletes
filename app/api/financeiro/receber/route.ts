@@ -1,6 +1,9 @@
 import { db } from "@/lib/db";
+import { ensureFinanceSchema } from "@/lib/ensure-finance-schema";
 
 export async function GET() {
+  await ensureFinanceSchema();
+
   const [vendas, manuais, clientes] = await Promise.all([
     db.query(`
       SELECT
@@ -49,6 +52,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  await ensureFinanceSchema();
+
   const body = await request.json().catch(() => null);
   const descricao = String(body?.descricao ?? "").trim();
   const valor = Number(body?.valor);
