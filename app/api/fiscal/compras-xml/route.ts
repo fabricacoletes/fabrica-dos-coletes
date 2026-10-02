@@ -22,7 +22,7 @@ export async function GET(){
     db.query(`
       SELECT
         cx.id,cx.chave_acesso,cx.numero_nfe,cx.serie,cx.data_emissao,
-        cx.fornecedor_nome,cx.fornecedor_cnpj,cx.valor_total,cx.status,
+        cx.fornecedor_nome,cx.fornecedor_cnpj,cx.fornecedor_dados,cx.valor_total,cx.status,
         cx.importado_em,cx.confirmado_em,f.nome_razao_social AS fornecedor_cadastrado
       FROM compras_xml cx
       LEFT JOIN fornecedores f ON f.id=cx.fornecedor_id
@@ -89,11 +89,11 @@ export async function POST(request:Request){
     await client.query(
       `INSERT INTO compras_xml
         (id,chave_acesso,numero_nfe,serie,data_emissao,fornecedor_cnpj,fornecedor_nome,
-         fornecedor_id,valor_total,xml_nome,xml_path,status,importado_por)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'AGUARDANDO_CONFERENCIA',$12)`,
+         fornecedor_dados,fornecedor_id,valor_total,xml_nome,xml_path,status,importado_por)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'AGUARDANDO_CONFERENCIA',$13)`,
       [
         id,dados.chave_acesso,dados.numero_nfe,dados.serie,dados.data_emissao,
-        dados.fornecedor_cnpj,dados.fornecedor_nome,fornecedor?.id??null,
+        dados.fornecedor_cnpj,dados.fornecedor_nome,dados.fornecedor_dados,fornecedor?.id??null,
         dados.valor_total,file.name,xmlPath,session.userId
       ]
     );
