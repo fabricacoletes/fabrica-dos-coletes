@@ -16,10 +16,10 @@ type Pagamento = {
 };
 
 const statusLabel:Record<string,string>={
-  LAYOUT_APROVACAO:"Layout aprovação",
+  LAYOUT_APROVACAO:"Layout Aprovação",
   PRENSA:"Prensa",
   COSTURA:"Costura",
-  MATERIAL_EM_LOJA:"Material em loja",
+  MATERIAL_EM_LOJA:"Material em Loja",
   ENTREGUE:"Entregue",
   CANCELADA:"Cancelada",
 };
@@ -142,9 +142,9 @@ export default function VendasPage(){
     </div>
 
     <div className="summary-strip">
-      <div><span>Total de vendas</span><strong>{vendas.length}</strong></div>
-      <div><span>Em produção</span><strong>{vendas.filter(v=>["PRENSA","COSTURA"].includes(v.status||"")).length}</strong></div>
-      <div><span>Material em loja</span><strong>{vendas.filter(v=>v.status==="MATERIAL_EM_LOJA").length}</strong></div>
+      <div><span>Total de Vendas</span><strong>{vendas.length}</strong></div>
+      <div><span>Em Produção</span><strong>{vendas.filter(v=>["PRENSA","COSTURA"].includes(v.status||"")).length}</strong></div>
+      <div><span>Material em Loja</span><strong>{vendas.filter(v=>v.status==="MATERIAL_EM_LOJA").length}</strong></div>
       <div><span>Entregues</span><strong>{vendas.filter(v=>v.status==="ENTREGUE").length}</strong></div>
     </div>
 
@@ -152,17 +152,17 @@ export default function VendasPage(){
       <div className="search-wrap"><span>⌕</span><input className="search" placeholder="Buscar por número, cliente, equipe ou vendedor..." value={busca} onChange={e=>setBusca(e.target.value)}/></div>
       <select value={filtroStatus} onChange={e=>setFiltroStatus(e.target.value)}>
         <option value="">Todos os status</option>
-        <option value="LAYOUT_APROVACAO">Layout aprovação</option>
+        <option value="LAYOUT_APROVACAO">Layout Aprovação</option>
         <option value="PRENSA">Prensa</option>
         <option value="COSTURA">Costura</option>
-        <option value="MATERIAL_EM_LOJA">Material em loja</option>
+        <option value="MATERIAL_EM_LOJA">Material em Loja</option>
         <option value="ENTREGUE">Entregue</option>
         <option value="CANCELADA">Cancelada</option>
       </select>
     </div>
 
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
-      <th>Nº</th><th>Cliente</th><th>Equipe</th><th>Fechamento</th><th>Entrega prevista</th>
+      <th>Nº</th><th>Cliente</th><th>Equipe</th><th>Fechamento</th><th>Entrega Prevista</th>
       <th>Vendedor</th><th>Status</th><th>Financeiro</th><th>Valor</th><th>Pago</th><th>Peças</th><th>Ações</th>
     </tr></thead><tbody>
       {filtradas.map(v=><tr key={v.id}>
@@ -170,14 +170,14 @@ export default function VendasPage(){
         <td data-label="Cliente">{v.cliente_nome||"-"}</td>
         <td data-label="Equipe">{v.equipe_empresa||"-"}</td>
         <td data-label="Fechamento">{v.data_fechamento?new Date(v.data_fechamento).toLocaleDateString("pt-BR"):"-"}</td>
-        <td data-label="Entrega prevista">{v.data_prevista_entrega?new Date(v.data_prevista_entrega+"T12:00:00").toLocaleDateString("pt-BR"):v.data_aprovacao_layout?"Calculando":"Aguardando layout"}</td>
+        <td data-label="Entrega Prevista">{v.data_prevista_entrega?new Date(v.data_prevista_entrega+"T12:00:00").toLocaleDateString("pt-BR"):v.data_aprovacao_layout?"Calculando":"Aguardando layout"}</td>
         <td data-label="Vendedor">{v.vendedor_nome||"-"}</td>
         <td data-label="Status">
           <select value={v.status||"LAYOUT_APROVACAO"} onChange={e=>alterarStatus(v,e.target.value)}>
-            <option value="LAYOUT_APROVACAO">Layout aprovação</option>
+            <option value="LAYOUT_APROVACAO">Layout Aprovação</option>
             <option value="PRENSA">Prensa</option>
             <option value="COSTURA">Costura</option>
-            <option value="MATERIAL_EM_LOJA">Material em loja</option>
+            <option value="MATERIAL_EM_LOJA">Material em Loja</option>
             <option value="ENTREGUE">Entregue</option>
             <option value="CANCELADA">Cancelada</option>
           </select>
@@ -199,10 +199,10 @@ export default function VendasPage(){
         <div className="modal-head"><h2>Pagamentos — Pedido #{selecionada.numero}</h2><button onClick={()=>setModal(null)}>✕</button></div>
 
         <div className="detail-grid">
-          <div><span>Valor total</span><strong>{Number(selecionada.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-          <div><span>Valor pago</span><strong>{Number(selecionada.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+          <div><span>Valor Total</span><strong>{Number(selecionada.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+          <div><span>Valor Pago</span><strong>{Number(selecionada.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
           <div><span>Saldo</span><strong>{Math.max(0,Number(selecionada.valor_total||0)-Number(selecionada.valor_pago||0)).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-          <div><span>Status financeiro</span><strong>{selecionada.status_financeiro||"PENDENTE"}</strong></div>
+          <div><span>Status Financeiro</span><strong>{selecionada.status_financeiro||"PENDENTE"}</strong></div>
         </div>
 
         <form onSubmit={registrarPagamento}>
