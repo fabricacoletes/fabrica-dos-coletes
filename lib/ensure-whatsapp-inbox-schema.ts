@@ -14,6 +14,8 @@ export async function ensureWhatsappInboxSchema(){
       processo_id UUID REFERENCES processos(id) ON DELETE SET NULL,
       modo_atendimento TEXT NOT NULL DEFAULT 'IA',
       status_atendimento TEXT NOT NULL DEFAULT 'ABERTO',
+      aguardando_humano BOOLEAN NOT NULL DEFAULT false,
+      motivo_humano TEXT,
       resumo_ia TEXT,
       dados_coletados JSONB NOT NULL DEFAULT '{}'::jsonb,
       ultima_mensagem TEXT,
@@ -23,6 +25,9 @@ export async function ensureWhatsappInboxSchema(){
       criado_em TIMESTAMPTZ NOT NULL DEFAULT now(),
       atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+
+    ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS aguardando_humano BOOLEAN NOT NULL DEFAULT false;
+    ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS motivo_humano TEXT;
 
     CREATE INDEX IF NOT EXISTS idx_whatsapp_threads_ultima
       ON whatsapp_threads(ultima_mensagem_em DESC);
