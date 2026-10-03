@@ -4,9 +4,10 @@ import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
 import { montarRespostaAutomatica } from "@/lib/whatsapp-auto-reply";
 import { enviarTextoWhatsapp, metaWhatsappConfigured } from "@/lib/meta-whatsapp";
 import { baixarMidiaWhatsapp } from "@/lib/meta-whatsapp-media";
-import { resolverProcessoParaMensagem } from "@/lib/whatsapp-process-resolver";
+import { resolverProcessoParaMensagem, resolverSelecaoPedido } from "@/lib/whatsapp-process-resolver";
 import { registrarArquivoWhatsapp } from "@/lib/whatsapp-file-router";
 import { processarMensagemIA } from "@/lib/whatsapp-ai";
+import { atendimentoHumanoDisponivel } from "@/lib/whatsapp-hours";
 
 export async function GET(request:Request){
   const url=new URL(request.url);
@@ -89,6 +90,60 @@ async function processMessage(message:any,contact:any){
      WHERE id=$2
   `,[texto||("["+type+"]"),thread.id]);
 
+  if(message?.type==="text" && texto && thread.status_atendimento==="AGUARDANDO_PEDIDO" && cliente?.id){
+    const escolhido=await resolverSelecaoPedido(cliente.id,texto);
+    if(escolhido){
+      const pendingId=thread.dados_coletados?.arquivo_pendente??null;
+      if(pendingId){
+        const pending=await db.query(`
+          SELECT id,media_path,mime_type,nome_arquivo,texto
+          FROM whatsapp_thread_mensagens
+          WHERE id=$1 AND thread_id=$2
+        `,[pendingId,thread.id]);
+
+        const arq=pending.rows[0];
+        if(arq?.media_path){
+          await registrarArquivoWhatsapp({
+            processoId:escolhido.id,
+            nomeArquivo:arq.nome_arquivo,
+            mimeType:arq.mime_type,
+            arquivoPath:arq.media_path,
+            legenda:arq.texto
+          });
+        }
+      }
+
+      await db.query(`
+        UPDATE whatsapp_threads
+           SET processo_id=$1,
+               status_atendimento='ABERTO',
+               dados_coletados=dados_coletados - 'arquivo_pendente',
+               atualizado_em=now()
+         WHERE id=$2
+      `,[escolhido.id,thread.id]);
+
+      if(metaWhatsappConfigured()){
+        const confirmacao="Perfeito! Vou vincular o arquivo ao pedido #"+escolhido.numero+".";
+        const result=await enviarTextoWhatsapp(waId,confirmacao);
+        await db.query(`
+          INSERT INTO whatsapp_thread_mensagens
+            (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
+          VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
+        `,[thread.id,result?.messages?.[0]?.id??null,confirmacao,result]);
+      }
+      return;
+    }else if(metaWhatsappConfigured()){
+      const aviso="Não consegui identificar o pedido. Responda com o número da opção da lista ou com o número do pedido.";
+      const result=await enviarTextoWhatsapp(waId,aviso);
+      await db.query(`
+        INSERT INTO whatsapp_thread_mensagens
+          (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
+        VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
+      `,[thread.id,result?.messages?.[0]?.id??null,aviso,result]);
+      return;
+    }
+  }
+
   if(message?.type==="text" && texto){
     const auto=await montarRespostaAutomatica(texto);
     if(auto?.pronta_para_envio && metaWhatsappConfigured()){
@@ -107,19 +162,40 @@ async function processMessage(message:any,contact:any){
              SET resumo_ia=$1,
                  dados_coletados=$2,
                  aguardando_humano=$3,
+                 motivo_humano=$4,
+                 modo_atendimento=CASE WHEN $3 THEN 'AGUARDANDO' ELSE modo_atendimento END,
                  status_atendimento=CASE WHEN $3 THEN 'AGUARDANDO_HUMANO' ELSE status_atendimento END,
                  atualizado_em=now()
-           WHERE id=$4
-        `,[ai.resumo,ai.dados_coletados,ai.precisa_humano,thread.id]);
+           WHERE id=$5
+        `,[ai.resumo,ai.dados_coletados,ai.precisa_humano,ai.motivo_humano,thread.id]);
 
-        if(ai.resposta && metaWhatsappConfigured()){
-          const result=await enviarTextoWhatsapp(waId,ai.resposta);
+        let respostaFinal=ai.resposta;
+        if(ai.precisa_humano){
+          const conf=await db.query("SELECT * FROM whatsapp_configuracao WHERE id=1");
+          const w=conf.rows[0];
+          const humanoAgora=w?atendimentoHumanoDisponivel(new Date(),{
+            segSexInicio:String(w.humano_seg_sex_inicio).slice(0,5),
+            segSexFim:String(w.humano_seg_sex_fim).slice(0,5),
+            sabInicio:String(w.humano_sab_inicio).slice(0,5),
+            sabFim:String(w.humano_sab_fim).slice(0,5),
+            domingo:Boolean(w.humano_domingo),
+          },w.timezone):false;
+
+          const handoff=humanoAgora
+            ?"Vou encaminhar seu atendimento para nossa equipe. Um atendente dará continuidade por aqui."
+            :"Olá! Recebemos sua mensagem.\nNo momento nosso atendimento humano está indisponível. Sua mensagem ficou registrada e nossa equipe dará continuidade assim que o atendimento estiver disponível.\nFábrica dos Coletes";
+
+          respostaFinal=[ai.resposta,handoff].filter(Boolean).join("\n\n");
+        }
+
+        if(respostaFinal && metaWhatsappConfigured()){
+          const result=await enviarTextoWhatsapp(waId,respostaFinal);
           await db.query(`
             INSERT INTO whatsapp_thread_mensagens
               (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
             VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
-          `,[thread.id,result?.messages?.[0]?.id??null,ai.resposta,result]);
-          await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[ai.resposta,thread.id]);
+          `,[thread.id,result?.messages?.[0]?.id??null,respostaFinal,result]);
+          await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[respostaFinal,thread.id]);
         }
       }
     }
