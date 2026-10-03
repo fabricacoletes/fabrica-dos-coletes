@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useRef, useState } from "react";
 
 type ActionIcon="edit"|"delete"|"view"|"approve"|"payment"|"enter"|"adjust"|"open";
 
@@ -34,55 +33,52 @@ function Icon({name}:{name:ActionIcon}){
 export default function ActionsMenu({items}:{items:ActionItem[]}){
   const triggerRef=useRef<HTMLButtonElement>(null);
   const menuRef=useRef<HTMLDivElement>(null);
-  const [open,setOpen]=useState(false);
-  const [pos,setPos]=useState({top:0,left:0});
   const [confirming,setConfirming]=useState<ActionItem|null>(null);
 
   function positionMenu(){
-    const el=triggerRef.current;
-    if(!el)return;
-    const r=el.getBoundingClientRect();
+    const trigger=triggerRef.current;
+    const menu=menuRef.current;
+    if(!trigger||!menu)return;
+    const r=trigger.getBoundingClientRect();
     const width=168;
-    const estimated=Math.max(54,items.length*40+16);
+    const height=Math.max(54,items.length*40+16);
+    let left=Math.max(8,Math.min(r.right-width,window.innerWidth-width-8));
     let top=r.bottom+6;
-    if(top+estimated>window.innerHeight-8)top=Math.max(8,r.top-estimated-6);
-    let left=r.right-width;
-    left=Math.max(8,Math.min(left,window.innerWidth-width-8));
-    setPos({top,left});
+    if(top+height>window.innerHeight-8)top=Math.max(8,r.top-height-6);
+    menu.style.left=left+"px";
+    menu.style.top=top+"px";
   }
 
   function toggle(){
-    setOpen(v=>{
-      const next=!v;
-      if(next)setTimeout(positionMenu,0);
-      return next;
-    });
+    const menu=menuRef.current as any;
+    if(!menu)return;
+    try{
+      if(menu.matches(":popover-open")){
+        menu.hidePopover();
+      }else{
+        positionMenu();
+        menu.showPopover();
+        requestAnimationFrame(positionMenu);
+      }
+    }catch{
+      // fallback para navegadores sem Popover API
+      menu.toggleAttribute("data-open");
+      positionMenu();
+    }
   }
 
-  useLayoutEffect(()=>{
-    if(open)positionMenu();
-  },[open,items.length]);
-
-  useEffect(()=>{
-    if(!open)return;
-    const close=(e:PointerEvent)=>{
-      const n=e.target as Node;
-      if(triggerRef.current?.contains(n)||menuRef.current?.contains(n))return;
-      setOpen(false);
-    };
-    const reposition=()=>positionMenu();
-    document.addEventListener("pointerdown",close);
-    window.addEventListener("resize",reposition);
-    window.addEventListener("scroll",reposition,true);
-    return ()=>{
-      document.removeEventListener("pointerdown",close);
-      window.removeEventListener("resize",reposition);
-      window.removeEventListener("scroll",reposition,true);
-    };
-  },[open]);
+  function hide(){
+    const menu=menuRef.current as any;
+    if(!menu)return;
+    try{
+      if(menu.matches(":popover-open"))menu.hidePopover();
+    }catch{
+      menu.removeAttribute("data-open");
+    }
+  }
 
   function execute(item:ActionItem){
-    setOpen(false);
+    hide();
     if(item.confirmMessage){
       setConfirming(item);
       return;
@@ -94,57 +90,58 @@ export default function ActionsMenu({items}:{items:ActionItem[]}){
     item.onClick?.();
   }
 
+  useEffect(()=>{
+    const reposition=()=>positionMenu();
+    window.addEventListener("resize",reposition);
+    window.addEventListener("scroll",reposition,true);
+    return ()=>{
+      window.removeEventListener("resize",reposition);
+      window.removeEventListener("scroll",reposition,true);
+    };
+  },[items.length]);
+
   return <>
     <button
       ref={triggerRef}
       type="button"
       className="bp-actions-trigger"
-      aria-haspopup="menu"
-      aria-expanded={open}
+      aria-label="Abrir ações"
       onClick={toggle}
     >
       <GearIcon/><span>Ações</span><span className="bp-actions-caret">▾</span>
     </button>
 
-    {open&&typeof document!=="undefined"&&createPortal(
-      <div
-        ref={menuRef}
-        className="bp-actions-menu bp-actions-menu-portal"
-        role="menu"
-        style={{top:pos.top,left:pos.left}}
-      >
-        {items.map((item,index)=>
-          <button
-            key={index}
-            type="button"
-            role="menuitem"
-            className={"bp-action-item "+(item.tone==="danger"?"danger":item.tone==="primary"?"primary":"")}
-            onClick={()=>execute(item)}
-          >
-            <Icon name={item.icon||"open"}/><span>{item.label}</span>
-          </button>
-        )}
-      </div>,
-      document.body
-    )}
+    <div
+      ref={menuRef}
+      className="bp-actions-menu bp-actions-popover"
+      {...({popover:"auto"} as any)}
+    >
+      {items.map((item,index)=>
+        <button
+          key={index}
+          type="button"
+          className={"bp-action-item "+(item.tone==="danger"?"danger":item.tone==="primary"?"primary":"")}
+          onClick={()=>execute(item)}
+        >
+          <Icon name={item.icon||"open"}/><span>{item.label}</span>
+        </button>
+      )}
+    </div>
 
-    {confirming&&createPortal(
-      <div className="modal-backdrop bp-confirm-backdrop" onMouseDown={()=>setConfirming(null)}>
-        <div className="modal bp-confirm-modal" onMouseDown={e=>e.stopPropagation()}>
-          <h2>{confirming.confirmTitle||"Confirmar Exclusão"}</h2>
-          <p>{confirming.confirmMessage}</p>
-          <small className="bp-confirm-warning">Esta ação não pode ser desfeita.</small>
-          <div className="modal-footer">
-            <button type="button" onClick={()=>setConfirming(null)}>Cancelar</button>
-            <button type="button" className="bp-danger-button" onClick={()=>{
-              const fn=confirming.onClick;
-              setConfirming(null);
-              setTimeout(()=>fn?.(),0);
-            }}>Excluir</button>
-          </div>
+    {confirming?<div className="modal-backdrop bp-confirm-backdrop" onMouseDown={()=>setConfirming(null)}>
+      <div className="modal bp-confirm-modal" onMouseDown={e=>e.stopPropagation()}>
+        <h2>{confirming.confirmTitle||"Confirmar Exclusão"}</h2>
+        <p>{confirming.confirmMessage}</p>
+        <small className="bp-confirm-warning">Esta ação não pode ser desfeita.</small>
+        <div className="modal-footer">
+          <button type="button" onClick={()=>setConfirming(null)}>Cancelar</button>
+          <button type="button" className="bp-danger-button" onClick={()=>{
+            const fn=confirming.onClick;
+            setConfirming(null);
+            setTimeout(()=>fn?.(),0);
+          }}>Excluir</button>
         </div>
-      </div>,
-      document.body
-    )}
+      </div>
+    </div>:null}
   </>;
 }
