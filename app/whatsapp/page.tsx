@@ -182,7 +182,7 @@ export default function WhatsappPage(){
         <div style={{display:"flex",gap:8,alignItems:"center"}}>
           <button className="button-secondary" onClick={()=>setModalComandos(true)}>Comandos</button>
           <button className="button-secondary" onClick={testarIntegracao} disabled={testando}>
-            {testando?"Testando...":"Testar integração"}
+            {testando?"Testando...":"Testar Integração"}
           </button>
           <div className={config?.conectado?"badge ok":"badge partial"}>
             {config?.conectado?"Meta Conectada":"Aguardando Meta"}
