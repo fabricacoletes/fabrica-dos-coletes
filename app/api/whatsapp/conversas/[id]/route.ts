@@ -1,12 +1,11 @@
 import { db } from "@/lib/db";
-import { ensureClientPhotoSchema } from "@/lib/ensure-client-photo-schema";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
 
 export async function GET(_request:Request,context:{params:Promise<{id:string}>}){
   const session=await getSession();
   if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
-  await Promise.all([ensureWhatsappInboxSchema(),ensureClientPhotoSchema()]);
+  await ensureWhatsappInboxSchema();
 
   const {id}=await context.params;
 
@@ -14,7 +13,7 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
     db.query(`
       SELECT
         t.*,
-        c.nome AS cliente_nome,c.whatsapp,c.telefone,c.email,c.foto_url,
+        c.nome AS cliente_nome,c.whatsapp,c.telefone,c.email,
         p.numero AS processo_numero,p.equipe_empresa,p.status AS processo_status,
         p.status_financeiro,p.valor_total,p.valor_pago,p.data_prevista_entrega,
         v.nome AS vendedor_nome,
