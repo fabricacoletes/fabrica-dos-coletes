@@ -208,7 +208,7 @@ export default function WhatsappPage(){
           <p className="muted">IA 24h · humano Seg–Sex 08:00–18:00 · Sáb 08:00–14:00</p>
         </div>
         <div style={{display:"flex",gap:8,alignItems:"center"}}>
-          <button className="button-secondary" onClick={()=>setModalComandos(true)}>Editar Comandos</button>
+          <button className="button-secondary" onClick={()=>setModalComandos(true)}>Comandos do WhatsApp</button>
           <button className="button-secondary" onClick={testarIntegracao} disabled={testando}>
             {testando?"Testando...":"Testar Integração"}
           </button>
@@ -268,7 +268,7 @@ export default function WhatsappPage(){
             <header className="wa-chat-head">
               <div>
                 <strong>{nomeConversa(selecionada)}</strong>
-                <span>{selecionada.wa_id}{selecionada.processo_numero?" · Pedido #"+selecionada.processo_numero:""}</span>
+                <span>{selecionada.wa_id}{selecionada.processo_numero?" · "+(selecionada.processo_fase==="ORCAMENTO"?"Orçamento #":"Pedido #")+selecionada.processo_numero:""}</span>
               </div>
               <div className="wa-mode">
                 <button className={selecionada.modo_atendimento==="IA"?"active":""} onClick={()=>modo("IA")}>IA</button>
@@ -310,7 +310,7 @@ export default function WhatsappPage(){
               </div>
               <button type="button" className="button-secondary wa-edit-name" onClick={editarNomeCliente}>Editar Nome</button>
               {selecionada.cliente_id?<label className="button-secondary wa-photo-upload">
-                {selecionada.foto_url?"Alterar Foto":"Adicionar Foto"}
+                {selecionada.foto_url?"Alterar Foto":"Adicionar Foto do Cliente"}
                 <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={e=>enviarFotoCliente(e.target.files?.[0]??null)}/>
               </label>:null}
               <span>{selecionada.whatsapp||selecionada.wa_id}</span>
@@ -330,7 +330,7 @@ export default function WhatsappPage(){
             </div>
 
             <div className="wa-context-block">
-              <h3>Pedido</h3>
+              <h3>{selecionada.processo_fase==="ORCAMENTO"?"Orçamento":"Pedido"}</h3>
               {selecionada.processo_numero?<>
                 <strong>#{selecionada.processo_numero}</strong>
                 <span>{selecionada.equipe_empresa||"Sem equipe"}</span>
