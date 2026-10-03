@@ -138,6 +138,15 @@ async function startSocket(){
           ?? update?.lastDisconnect?.error?.statusCode
           ?? null;
         const loggedOut=statusCode===DisconnectReason.loggedOut;
+        const registered=Boolean(sock?.authState?.creds?.registered);
+
+        // Durante um pareamento novo, o Baileys pode fechar/reabrir o transporte
+        // antes de as credenciais estarem registradas. Não descartamos o socket
+        // enquanto o código de pareamento está sendo solicitado.
+        if(!registered && ["INICIALIZANDO","AGUARDANDO_PAREAMENTO"].includes(rt.state)){
+          console.log("[whatsapp-photo] transporte fechou durante pareamento; mantendo contexto",statusCode);
+          return;
+        }
 
         rt.sock=null;
         if(loggedOut){
@@ -215,14 +224,19 @@ export async function requestWhatsappPairingCode(phoneNumber:string){
   }
 
   try{
-    const {delay}=await loadBaileys();
-    await delay(8000);
-
     if(rt.state==="CONECTADO"){
       return {code:null,ready:true};
     }
 
-    const code=await rt.sock.requestPairingCode(numero);
+    const sock=rt.sock;
+    if(!sock||typeof sock.requestPairingCode!=="function"){
+      throw new Error("O mecanismo de pareamento ainda não está disponível.");
+    }
+
+    // O fluxo oficial do Baileys solicita o código imediatamente após criar o
+    // socket, antes de creds.registered=true. O próprio método aguarda o
+    // transporte ficar pronto internamente.
+    const code=await sock.requestPairingCode(numero);
     rt.pairingCode=String(code||"").trim()||null;
     rt.state="AGUARDANDO_PAREAMENTO";
     rt.error=null;
