@@ -241,6 +241,10 @@ export default function WhatsappPage(){
                 {etiquetas.map(e=><option key={e.id} value={e.id}>{e.nome}</option>)}
               </select>
               <button type="button" onClick={criarEtiqueta}>+ Etiqueta</button>
+              <div className="wa-filter-actions">
+                <button type="button" className="button-secondary" onClick={()=>{setBusca("");setFiltroEtiqueta("");setSomenteNaoLidas(false)}}>Limpar</button>
+                <button type="button" className="primary" onClick={()=>setBusca(busca.trim())}>Buscar</button>
+              </div>
             </div>
           </div>
           <div className="wa-thread-list">
