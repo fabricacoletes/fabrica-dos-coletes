@@ -197,7 +197,10 @@ export default function ClientesPage() {
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
         />
-      </div>
+      
+      <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")}>Limpar</button>
+      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
+    </div>
 
       <div className="table-wrap mobile-cards-table">
         <table className="data-table">
