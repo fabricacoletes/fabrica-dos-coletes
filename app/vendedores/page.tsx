@@ -51,7 +51,7 @@ export default function VendedoresPage(){
   return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
     <div className="page-head bs-page-head">
       <div><h1>Vendedores</h1><p className="muted">Usuários com acesso ao sistema.</p></div>
-      <button className="primary" onClick={novo}>+ Novo vendedor</button>
+      <button className="primary" onClick={novo}>+ Novo Vendedor</button>
     </div>
     <div className="toolbar"><input className="search" placeholder="Buscar por nome, usuário, WhatsApp ou e-mail..." value={busca} onChange={e=>setBusca(e.target.value)}/></div>
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
