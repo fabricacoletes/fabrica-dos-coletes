@@ -548,3 +548,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 .wa-ai-error{margin:8px 12px;padding:9px 11px;border:1px solid #f1aeb5;background:#f8d7da;color:#842029;border-radius:8px;display:flex;gap:8px;align-items:center;font-size:12px}
 .wa-ai-error span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.wa-filters{display:flex;gap:6px;margin-top:8px;align-items:center}
+.wa-filters button,.wa-filters select{height:32px;border:1px solid #d0d7de;background:#fff;border-radius:7px;padding:0 9px;font-size:12px;color:#344054}
+.wa-filters button{cursor:pointer}
+.wa-filters button.active{background:#0d6efd;color:#fff;border-color:#0d6efd}
+.wa-filters select{min-width:130px;max-width:155px}
+.wa-avatar{overflow:hidden;display:flex;align-items:center;justify-content:center}
+.wa-avatar img{width:100%;height:100%;object-fit:cover}
+.wa-avatar.large{width:48px;height:48px;flex:0 0 48px}
+.wa-client-card{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.wa-tag-row{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.wa-tag{font-size:10px;line-height:1;border:1px solid #cfd7e3;border-radius:999px;padding:4px 6px;background:#f8fafc;color:#475467;font-weight:600}
+.wa-tag-picker{display:flex;flex-wrap:wrap;gap:6px}
+.wa-tag-picker button{border:1px solid #cfd7e3;background:#fff;border-radius:999px;padding:5px 8px;font-size:11px;cursor:pointer;color:#475467}
+.wa-tag-picker button.active{background:#e7f1ff;border-color:#0d6efd;color:#0d6efd;font-weight:700}
+.wa-new-tag{margin-top:8px;width:100%}
