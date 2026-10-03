@@ -181,7 +181,7 @@ export default function ClientesPage() {
 
   return (
     <AppShell title="Painel de Controle">
-    <main className="content standalone">
+    <main className="content standalone bs-page">
       <div className="page-head bs-page-head">
         <div>
           <h1>Clientes</h1>
