@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
+import ActionsMenu from "@/components/ui/ActionsMenu";
 
 type Vendedor = {
   id:string; usuario:string; nome:string; telefone:string|null; whatsapp:string|null;
@@ -71,7 +72,9 @@ export default function VendedoresPage(){
       {filtrados.map(v=><tr key={v.id}>
         <td><strong>{v.nome}</strong></td><td>{v.usuario}</td><td>{v.whatsapp||"-"}</td><td>{v.email||"-"}</td>
         <td><span className={v.ativo?"badge ok":"badge off"}>{v.ativo?"Ativo":"Inativo"}</span></td>
-        <td className="actions"><button onClick={()=>editar(v)}>Editar</button></td>
+        <td className="actions"><ActionsMenu items={[
+          {label:"Editar",icon:"edit",tone:"primary",onClick:()=>editar(v)}
+        ]}/></td>
       </tr>)}
       {!filtrados.length&&<tr><td colSpan={6} className="empty">Nenhum vendedor encontrado.</td></tr>}
     </tbody></table></div>
