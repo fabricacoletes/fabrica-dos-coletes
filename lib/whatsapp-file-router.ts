@@ -20,6 +20,16 @@ export async function registrarArquivoWhatsapp(args:{
     mimeType:args.mimeType
   });
 
+  if(classificacao.tipo!=="PAGAMENTO"){
+    return {
+      id:null,
+      ...classificacao,
+      pagamentoId:null,
+      anexadoAutomaticamente:false,
+      armazenado:false
+    };
+  }
+
   const client=await db.connect();
 
   try{
@@ -75,7 +85,7 @@ export async function registrarArquivoWhatsapp(args:{
       args.arquivoPath,
       args.legenda??null,
       classificacao.confianca,
-      anexadoAutomaticamente || classificacao.tipo==="LAYOUT"
+      anexadoAutomaticamente
     ]);
 
     await client.query("COMMIT");
@@ -84,7 +94,8 @@ export async function registrarArquivoWhatsapp(args:{
       id:inserted.rows[0].id,
       ...classificacao,
       pagamentoId,
-      anexadoAutomaticamente
+      anexadoAutomaticamente,
+      armazenado:true
     };
   }catch(error){
     await client.query("ROLLBACK");
