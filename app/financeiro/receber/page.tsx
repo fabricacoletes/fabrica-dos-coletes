@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
+import ActionsMenu from "@/components/ui/ActionsMenu";
 
 type Conta = {
   origem:"VENDA"|"MANUAL"; id:string; processo_numero:number|null; cliente_nome:string|null;
@@ -111,8 +112,10 @@ export default function ContasReceberPage(){
         <td>{c.vencimento?new Date(c.vencimento+"T12:00:00").toLocaleDateString("pt-BR"):"-"}</td>
         <td>{statusBadge(c)}</td>
         <td className="actions">
-          {c.origem==="MANUAL"&&Number(c.saldo||0)>0?<button onClick={()=>abrirPagamento(c)}>Registrar Recebimento</button>:null}
-          {c.origem==="VENDA"?<a href="/vendas">Ver Venda</a>:null}
+          <ActionsMenu items={[
+            ...(c.origem==="MANUAL"&&Number(c.saldo||0)>0?[{label:"Registrar Recebimento",icon:"payment" as const,onClick:()=>abrirPagamento(c)}]:[]),
+            ...(c.origem==="VENDA"?[{label:"Ver Venda",icon:"open" as const,href:"/vendas"}]:[])
+          ]}/>
         </td>
       </tr>)}
       {!filtradas.length&&<tr><td colSpan={9} className="empty">Nenhuma conta encontrada.</td></tr>}
