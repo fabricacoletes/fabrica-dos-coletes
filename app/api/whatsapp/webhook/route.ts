@@ -9,6 +9,7 @@ import { registrarArquivoWhatsapp } from "@/lib/whatsapp-file-router";
 import { processarMensagemIA } from "@/lib/whatsapp-ai";
 import { atendimentoHumanoDisponivel } from "@/lib/whatsapp-hours";
 import { classificarArquivoWhatsapp } from "@/lib/whatsapp-automation";
+import { garantirClienteWhatsapp, criarOuAtualizarOrcamentoWhatsapp } from "@/lib/whatsapp-customer-flow";
 
 export async function GET(request:Request){
   const url=new URL(request.url);
@@ -44,7 +45,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   const waId=String(message?.from??contact?.wa_id??"");
   if(!waId)return;
   const nome=String(contact?.profile?.name??"").trim()||null;
-  const cliente=await findClient(waId);
+  const clienteExistente=await findClient(waId);
 
   const threadResult=await db.query(`
     INSERT INTO whatsapp_threads
@@ -56,8 +57,10 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
       cliente_id=COALESCE(EXCLUDED.cliente_id,whatsapp_threads.cliente_id),
       atualizado_em=now()
     RETURNING *
-  `,[waId,phoneNumberId??null,nome,cliente?.id??null]);
+  `,[waId,phoneNumberId??null,nome,clienteExistente?.id??null]);
   const thread=threadResult.rows[0];
+  const cliente=clienteExistente??await garantirClienteWhatsapp({waId,nome,threadId:thread.id});
+  if(!thread.cliente_id&&cliente?.id)thread.cliente_id=cliente.id;
 
   const type=String(message?.type??"text").toUpperCase();
   let texto:string|null=null;
@@ -85,6 +88,11 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   `,[thread.id,message.id??null,type,texto,mediaId,mimeType,nomeArquivo,message]);
 
   if(!inserted.rowCount)return;
+
+  const primeiraEntrada=await db.query(
+    "SELECT count(*)::int AS total FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND direcao=\'ENTRADA\'",
+    [thread.id]
+  );
 
   await db.query(`
     UPDATE whatsapp_threads
@@ -147,6 +155,17 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   }
 
   if(message?.type==="text" && texto){
+    if(Number(primeiraEntrada.rows[0]?.total??0)===1 && metaWhatsappConfigured()){
+      const boasVindas="Olá"+(nome?", "+nome:"")+"! 👋 Seja bem-vindo(a) à Fábrica dos Coletes. Temos atendimento automatizado 24 horas por aqui. Me conte o que você precisa e eu vou organizar seu atendimento.";
+      try{
+        const welcome=await enviarTextoWhatsapp(waId,boasVindas,phoneNumberId);
+        await db.query(`
+          INSERT INTO whatsapp_thread_mensagens
+            (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
+          VALUES ($1,$2,\'SAIDA\',\'TEXT\',$3,\'ENVIADA\',$4)
+        `,[thread.id,welcome?.messages?.[0]?.id??null,boasVindas,welcome]);
+      }catch{}
+    }
     const auto=await montarRespostaAutomatica(texto);
     if(auto?.pronta_para_envio && metaWhatsappConfigured()){
       const result=await enviarTextoWhatsapp(waId,auto.texto!,phoneNumberId);
@@ -180,7 +199,18 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
            WHERE id=$5
         `,[ai.resumo,ai.dados_coletados,ai.precisa_humano,ai.motivo_humano,thread.id]);
 
+        const orcamento=cliente?.id?await criarOuAtualizarOrcamentoWhatsapp({
+          threadId:thread.id,
+          clienteId:cliente.id,
+          solicitouOrcamento:ai.solicitou_orcamento,
+          dados:ai.dados_coletados as Record<string,any>,
+          resumo:ai.resumo
+        }):null;
+
         let respostaFinal=ai.resposta;
+        if(orcamento?.criado){
+          respostaFinal=[respostaFinal,"Seu orçamento foi iniciado com o número #"+orcamento.numero+". Vou continuar coletando os dados que faltarem por aqui."].filter(Boolean).join("\n\n");
+        }
         if(ai.precisa_humano){
           const conf=await db.query("SELECT * FROM whatsapp_configuracao WHERE id=1");
           const w=conf.rows[0];
