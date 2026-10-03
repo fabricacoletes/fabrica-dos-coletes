@@ -6,6 +6,25 @@ export async function ensureFinanceSchema() {
   if (ready) return;
 
   await db.query(`
+    CREATE TABLE IF NOT EXISTS pagamentos (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      processo_id UUID NOT NULL REFERENCES processos(id) ON DELETE CASCADE,
+      forma TEXT NOT NULL CHECK (forma IN ('PIX','CARTAO')),
+      valor NUMERIC(12,2) NOT NULL,
+      parcelas INTEGER,
+      comprovante_nome TEXT,
+      comprovante_path TEXT,
+      observacao TEXT,
+      registrado_por UUID REFERENCES vendedores(id) ON DELETE SET NULL,
+      criado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_pagamentos_processo_id
+      ON pagamentos(processo_id);
+
+    CREATE INDEX IF NOT EXISTS idx_pagamentos_criado_em
+      ON pagamentos(criado_em DESC);
+
     ALTER TABLE contas_receber ADD COLUMN IF NOT EXISTS origem TEXT DEFAULT 'MANUAL';
     ALTER TABLE contas_receber ADD COLUMN IF NOT EXISTS valor_pago NUMERIC(12,2) DEFAULT 0;
     ALTER TABLE contas_receber ADD COLUMN IF NOT EXISTS observacoes TEXT;
