@@ -20,8 +20,25 @@ export async function GET() {
     domingo:Boolean(c.humano_domingo),
   }, c.timezone);
 
+  const meta = {
+    app_id_configurado:Boolean(process.env.META_APP_ID),
+    phone_number_id_configurado:Boolean(process.env.META_PHONE_NUMBER_ID),
+    waba_id_configurado:Boolean(process.env.META_WABA_ID),
+    access_token_configurado:Boolean(process.env.META_ACCESS_TOKEN),
+    webhook_token_configurado:Boolean(process.env.META_WEBHOOK_VERIFY_TOKEN),
+    app_secret_configurado:Boolean(process.env.META_APP_SECRET),
+    graph_version_configurada:Boolean(process.env.META_GRAPH_VERSION),
+  };
+
+  const conectado = meta.phone_number_id_configurado &&
+    meta.waba_id_configurado &&
+    meta.access_token_configurado &&
+    meta.webhook_token_configurado;
+
   return Response.json({
     ...c,
+    conectado,
+    meta,
     atendimento_humano_disponivel:humanoDisponivel,
   });
 }
