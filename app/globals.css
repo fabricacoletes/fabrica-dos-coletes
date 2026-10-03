@@ -782,3 +782,113 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .wa-command-field{display:grid!important;gap:7px!important;margin-top:16px!important}
 .wa-command-field>span{font-size:12px!important;color:var(--bs-muted)!important}
 
+
+
+/* WHATSAPP-LAYOUT-FIX-2026-10-03 */
+.whatsapp-page .page-head{align-items:center!important}
+.whatsapp-page .page-head>div:last-child{flex-wrap:wrap!important;justify-content:flex-end!important}
+
+.whatsapp-shell{
+  grid-template-columns:340px minmax(520px,1fr) 300px!important;
+  min-height:680px!important;
+}
+.wa-search{padding:12px!important}
+.wa-filters{
+  display:grid!important;
+  grid-template-columns:1fr!important;
+  gap:8px!important;
+  margin-top:10px!important;
+}
+.wa-filter-row{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.65fr)!important;
+  gap:8px!important;
+  align-items:center!important;
+}
+.wa-filter-row-actions{
+  grid-template-columns:1fr 1fr 1fr!important;
+}
+.wa-filters button,.wa-filters select{
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  height:36px!important;
+  padding:0 9px!important;
+  border-radius:8px!important;
+  font-size:11.5px!important;
+  white-space:nowrap!important;
+}
+.wa-filter-row-actions .primary{
+  background:#2563eb!important;
+  border-color:#2563eb!important;
+  color:#fff!important;
+}
+.wa-thread-list{max-height:640px!important}
+.wa-context{padding:0 16px!important}
+.wa-client-card{margin-bottom:10px!important}
+.wa-edit-name{margin:0 0 8px!important}
+.wa-photo-note{
+  display:block!important;
+  margin:0 0 8px!important;
+  font-size:10.5px!important;
+  line-height:1.4!important;
+  color:#8a9099!important;
+}
+.wa-compose{padding:10px 12px!important}
+
+@media(max-width:1280px){
+  .whatsapp-shell{grid-template-columns:320px minmax(440px,1fr) 270px!important}
+}
+@media(max-width:1080px){
+  .whatsapp-shell{grid-template-columns:300px minmax(0,1fr)!important}
+  .wa-context{display:none!important}
+}
+@media(max-width:760px){
+  .whatsapp-shell{display:block!important}
+  .wa-list{border-right:0!important}
+  .wa-chat{min-height:560px!important}
+  .wa-filter-row,.wa-filter-row-actions{grid-template-columns:1fr!important}
+}
+
+/* Dashboard: todos os cards de indicadores com exatamente o mesmo formato */
+.bp-kpi-grid{
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  gap:14px!important;
+  align-items:stretch!important;
+}
+.bp-kpi-card,
+.bp-kpi-card.primary,
+.bp-kpi-card.success,
+.bp-kpi-card.warning,
+.bp-kpi-card.danger{
+  min-height:96px!important;
+  height:100%!important;
+  padding:16px!important;
+  background:#fff!important;
+  border:1px solid var(--bs-border)!important;
+  border-left:1px solid var(--bs-border)!important;
+  border-radius:12px!important;
+  box-shadow:0 3px 12px rgba(23,25,35,.05)!important;
+}
+.bp-kpi-card .bp-kpi-icon,
+.bp-kpi-card.primary .bp-kpi-icon,
+.bp-kpi-card.success .bp-kpi-icon,
+.bp-kpi-card.warning .bp-kpi-icon,
+.bp-kpi-card.danger .bp-kpi-icon{
+  width:42px!important;
+  height:42px!important;
+  flex:0 0 42px!important;
+  border-radius:10px!important;
+  background:#f3f4f8!important;
+  color:#4f46e5!important;
+  border:1px solid #e6e7ef!important;
+}
+.bp-kpi-card span{color:#6c757d!important}
+.bp-kpi-card strong{color:#212529!important}
+@media(max-width:1200px){
+  .bp-kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(max-width:760px){
+  .bp-kpi-grid{grid-template-columns:1fr!important}
+}
+
