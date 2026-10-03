@@ -2,6 +2,23 @@ import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import { createSession } from "@/lib/auth";
 
+async function ensureSystemUserFromEnv(prefix:string){
+  const user=String(process.env[prefix+"_USER"]??"").trim().toLowerCase();
+  const name=String(process.env[prefix+"_NAME"]??"").trim();
+  const password=String(process.env[prefix+"_PASSWORD"]??"");
+  if(!user||!name||!password)return;
+
+  const exists=await db.query("SELECT id FROM vendedores WHERE lower(usuario)=$1 LIMIT 1",[user]);
+  if(exists.rowCount)return;
+
+  const senhaHash=await bcrypt.hash(password,12);
+  await db.query(
+    `INSERT INTO vendedores (usuario,senha_hash,nome,ativo)
+     VALUES ($1,$2,$3,true)`,
+    [user,senhaHash,name]
+  );
+}
+
 async function ensureMetaReviewer(){
   const reviewerUser=String(process.env.META_REVIEWER_USER??"").trim().toLowerCase();
   const reviewerName=String(process.env.META_REVIEWER_NAME??"").trim();
@@ -20,7 +37,10 @@ async function ensureMetaReviewer(){
 }
 
 export async function POST(request: Request) {
-  await ensureMetaReviewer();
+  await Promise.all([
+    ensureMetaReviewer(),
+    ensureSystemUserFromEnv("VINICIUS")
+  ]);
   const body = await request.json().catch(() => null);
   const usuario = String(body?.usuario ?? "").trim().toLowerCase();
   const senha = String(body?.senha ?? "");
