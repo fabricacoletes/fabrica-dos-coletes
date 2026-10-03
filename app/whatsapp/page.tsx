@@ -3,6 +3,11 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
 
+function nomeConversa(c:any){
+  const nome=c?.cliente_nome||c?.nome||c?.wa_id||"Cliente";
+  return c?.processo_numero?nome+" - "+c.processo_numero:nome;
+}
+
 export default function WhatsappPage(){
   const [config,setConfig]=useState<any>(null);
   const [conversas,setConversas]=useState<any[]>([]);
@@ -173,6 +178,19 @@ export default function WhatsappPage(){
     await abrir(selecionada.id);
   }
 
+  async function editarNomeCliente(){
+    if(!selecionada)return;
+    const atual=selecionada.cliente_nome||selecionada.nome||"";
+    const nome=window.prompt("Nome do cliente:",atual);
+    if(!nome?.trim())return;
+    const r=await fetch("/api/whatsapp/conversas/"+selecionada.id,{
+      method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({cliente_nome:nome.trim()})
+    });
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){alert(d.erro??"Não foi possível alterar o nome.");return}
+    await abrir(selecionada.id);
+  }
+
   async function modo(modo_atendimento:string){
     if(!selecionada)return;
     await fetch("/api/whatsapp/conversas/"+selecionada.id,{
@@ -231,7 +249,7 @@ export default function WhatsappPage(){
                 {c.foto_url?<img src={c.foto_url} alt=""/>:String(c.nome||c.cliente_nome||"C").slice(0,1).toUpperCase()}
               </div>
               <div className="wa-thread-main">
-                <div><strong>{c.cliente_nome||c.nome||c.wa_id}</strong><small>{c.ultima_mensagem_em?new Date(c.ultima_mensagem_em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):""}</small></div>
+                <div><strong>{nomeConversa(c)}</strong><small>{c.ultima_mensagem_em?new Date(c.ultima_mensagem_em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):""}</small></div>
                 <span>{c.processo_numero?"#"+c.processo_numero+" · ":""}{c.ultima_mensagem||"Sem mensagens"}</span>
                 {(c.etiquetas??[]).length?<div className="wa-tag-row">{c.etiquetas.map((e:any)=><b key={e.id} className="wa-tag">{e.nome}</b>)}</div>:null}
               </div>
@@ -245,7 +263,7 @@ export default function WhatsappPage(){
           {selecionada?<>
             <header className="wa-chat-head">
               <div>
-                <strong>{selecionada.cliente_nome||selecionada.nome||selecionada.wa_id}</strong>
+                <strong>{nomeConversa(selecionada)}</strong>
                 <span>{selecionada.wa_id}{selecionada.processo_numero?" · Pedido #"+selecionada.processo_numero:""}</span>
               </div>
               <div className="wa-mode">
@@ -284,8 +302,9 @@ export default function WhatsappPage(){
                 <div className="wa-avatar large">
                   {selecionada.foto_url?<img src={selecionada.foto_url} alt=""/>:String(selecionada.cliente_nome||selecionada.nome||"C").slice(0,1).toUpperCase()}
                 </div>
-                <strong>{selecionada.cliente_nome||selecionada.nome||"Não identificado"}</strong>
+                <strong>{nomeConversa(selecionada)}</strong>
               </div>
+              <button type="button" className="button-secondary wa-edit-name" onClick={editarNomeCliente}>Editar Nome</button>
               {selecionada.cliente_id?<label className="button-secondary wa-photo-upload">
                 {selecionada.foto_url?"Alterar Foto":"Adicionar Foto"}
                 <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={e=>enviarFotoCliente(e.target.files?.[0]??null)}/>
