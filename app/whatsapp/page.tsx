@@ -13,6 +13,9 @@ export default function WhatsappPage(){
   const [enviando,setEnviando]=useState(false);
   const [diagnostico,setDiagnostico]=useState<any>(null);
   const [testando,setTestando]=useState(false);
+  const [etiquetas,setEtiquetas]=useState<any[]>([]);
+  const [filtroEtiqueta,setFiltroEtiqueta]=useState("");
+  const [somenteNaoLidas,setSomenteNaoLidas]=useState(false);
 
   async function carregarConversas(){
     const r=await fetch("/api/whatsapp/conversas",{cache:"no-store"});
@@ -40,6 +43,7 @@ export default function WhatsappPage(){
       if(!ativo)return;
       setConfig(cfg);
       setConversas(conv.conversas??[]);
+      setEtiquetas(tags.etiquetas??[]);
 
       if(selecionada?.id){
         const r=await fetch("/api/whatsapp/conversas/"+selecionada.id,{cache:"no-store"});
@@ -59,10 +63,16 @@ export default function WhatsappPage(){
   const filtradas=useMemo(()=>{
     const q=busca.trim().toLowerCase();
     if(!q)return conversas;
-    return conversas.filter(c=>[
-      c.nome,c.cliente_nome,c.wa_id,c.equipe_empresa,c.processo_numero,c.ultima_mensagem
-    ].filter(Boolean).some(x=>String(x).toLowerCase().includes(q)));
-  },[busca,conversas]);
+    return conversas.filter(c=>{
+      if(somenteNaoLidas && Number(c.nao_lidas||0)<=0)return false;
+      if(filtroEtiqueta && !(c.etiquetas??[]).some((e:any)=>e.id===filtroEtiqueta))return false;
+      if(!q)return true;
+      return [
+        c.nome,c.cliente_nome,c.wa_id,c.equipe_empresa,c.processo_numero,c.ultima_mensagem,
+        ...(c.etiquetas??[]).map((e:any)=>e.nome)
+      ].filter(Boolean).some(x=>String(x).toLowerCase().includes(q));
+    });
+  },[busca,conversas,somenteNaoLidas,filtroEtiqueta]);
 
   async function enviar(e:FormEvent){
     e.preventDefault();
@@ -84,6 +94,30 @@ export default function WhatsappPage(){
     const d=await r.json().catch(()=>({ok:false,erro:"Falha ao testar integração."}));
     setDiagnostico(d);
     setTestando(false);
+  }
+
+  async function criarEtiqueta(){
+    const nome=window.prompt("Nome da nova etiqueta:");
+    if(!nome?.trim())return;
+    const r=await fetch("/api/whatsapp/etiquetas",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({nome:nome.trim()})
+    });
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){alert(d.erro??"Não foi possível criar a etiqueta.");return}
+    const e=d.etiqueta;
+    setEtiquetas(prev=>prev.some(x=>x.id===e.id)?prev:[...prev,e].sort((a,b)=>a.nome.localeCompare(b.nome)));
+  }
+
+  async function alternarEtiqueta(etiquetaId:string){
+    if(!selecionada)return;
+    const atuais=(selecionada.etiquetas??[]).map((e:any)=>e.id);
+    const ids=atuais.includes(etiquetaId)?atuais.filter((id:string)=>id!==etiquetaId):[...atuais,etiquetaId];
+    await fetch("/api/whatsapp/conversas/"+selecionada.id,{
+      method:"PUT",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({etiqueta_ids:ids})
+    });
+    await abrir(selecionada.id);
   }
 
   async function modo(modo_atendimento:string){
@@ -128,13 +162,24 @@ export default function WhatsappPage(){
           </div>
           <div className="wa-search">
             <input value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar cliente, pedido ou telefone..."/>
+            <div className="wa-filters">
+              <button type="button" className={somenteNaoLidas?"active":""} onClick={()=>setSomenteNaoLidas(v=>!v)}>Não lidas</button>
+              <select value={filtroEtiqueta} onChange={e=>setFiltroEtiqueta(e.target.value)}>
+                <option value="">Todas as etiquetas</option>
+                {etiquetas.map(e=><option key={e.id} value={e.id}>{e.nome}</option>)}
+              </select>
+              <button type="button" onClick={criarEtiqueta}>+ Etiqueta</button>
+            </div>
           </div>
           <div className="wa-thread-list">
             {filtradas.map(c=><button key={c.id} className={"wa-thread "+(selecionada?.id===c.id?"active":"")} onClick={()=>abrir(c.id)}>
-              <div className="wa-avatar">{String(c.nome||c.cliente_nome||"C").slice(0,1).toUpperCase()}</div>
+              <div className="wa-avatar">
+                {c.foto_url?<img src={c.foto_url} alt=""/>:String(c.nome||c.cliente_nome||"C").slice(0,1).toUpperCase()}
+              </div>
               <div className="wa-thread-main">
                 <div><strong>{c.cliente_nome||c.nome||c.wa_id}</strong><small>{c.ultima_mensagem_em?new Date(c.ultima_mensagem_em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):""}</small></div>
                 <span>{c.processo_numero?"#"+c.processo_numero+" · ":""}{c.ultima_mensagem||"Sem mensagens"}</span>
+                {(c.etiquetas??[]).length?<div className="wa-tag-row">{c.etiquetas.map((e:any)=><b key={e.id} className="wa-tag">{e.nome}</b>)}</div>:null}
               </div>
               {Number(c.nao_lidas||0)>0?<b className="wa-unread">{c.nao_lidas}</b>:null}
             </button>)}
@@ -181,9 +226,26 @@ export default function WhatsappPage(){
           {selecionada?<>
             <div className="wa-context-block">
               <h3>Cliente</h3>
-              <strong>{selecionada.cliente_nome||selecionada.nome||"Não identificado"}</strong>
+              <div className="wa-client-card">
+                <div className="wa-avatar large">
+                  {selecionada.foto_url?<img src={selecionada.foto_url} alt=""/>:String(selecionada.cliente_nome||selecionada.nome||"C").slice(0,1).toUpperCase()}
+                </div>
+                <strong>{selecionada.cliente_nome||selecionada.nome||"Não identificado"}</strong>
+              </div>
               <span>{selecionada.whatsapp||selecionada.wa_id}</span>
               {selecionada.email?<span>{selecionada.email}</span>:null}
+            </div>
+
+            <div className="wa-context-block">
+              <h3>Etiquetas</h3>
+              <div className="wa-tag-picker">
+                {etiquetas.map(e=>{
+                  const ativa=(selecionada.etiquetas??[]).some((x:any)=>x.id===e.id);
+                  return <button key={e.id} type="button" className={ativa?"active":""} onClick={()=>alternarEtiqueta(e.id)}>{e.nome}</button>
+                })}
+                {!etiquetas.length?<span>Nenhuma etiqueta criada.</span>:null}
+              </div>
+              <button type="button" className="button-secondary wa-new-tag" onClick={criarEtiqueta}>+ Criar etiqueta</button>
             </div>
 
             <div className="wa-context-block">
