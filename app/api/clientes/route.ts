@@ -23,7 +23,6 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  await ensureClientPhotoSchema();
   const body = await request.json().catch(() => null);
 
   if (!body?.nome?.trim()) {
