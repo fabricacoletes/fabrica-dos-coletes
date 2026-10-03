@@ -1283,3 +1283,116 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 }
 .bp-danger-button:hover{background:#bb2d3b!important;border-color:#b02a37!important}
 
+
+
+/* RESPONSIVE-SIDEBAR-AND-CONFIG-2026-10-03 */
+/* Configurações no mesmo padrão visual dos KPIs */
+.config-summary{
+  max-width:430px!important;
+}
+.config-summary>div{
+  position:relative!important;
+  padding-right:92px!important;
+}
+.config-kpi-edit{
+  position:absolute!important;
+  right:14px!important;
+  top:50%!important;
+  transform:translateY(-50%)!important;
+  height:32px!important;
+}
+.config-info-panel{
+  max-width:720px!important;
+  margin-top:18px!important;
+  padding:18px!important;
+}
+.config-info-panel h2{
+  margin:0 0 8px!important;
+  font-size:16px!important;
+}
+.config-info-panel p{
+  margin:0 0 12px!important;
+  line-height:1.55!important;
+}
+.config-edit-modal{
+  width:min(480px,94vw)!important;
+}
+.config-edit-modal label{
+  display:grid!important;
+  gap:7px!important;
+}
+.config-edit-modal input{
+  width:100%!important;
+}
+
+/* Em telas menores a barra lateral vira menu expansível.
+   Nunca esconder os nomes e deixar apenas os ícones. */
+@media(max-width:1100px){
+  .app-frame{
+    display:block!important;
+  }
+  .app-sidebar{
+    position:fixed!important;
+    left:-280px!important;
+    top:0!important;
+    width:260px!important;
+    height:100vh!important;
+    transition:left .22s ease!important;
+    box-shadow:18px 0 50px rgba(10,12,18,.18)!important;
+    z-index:80!important;
+  }
+  .app-sidebar.is-open{
+    left:0!important;
+  }
+  .app-sidebar .sidebar-brand{
+    justify-content:flex-start!important;
+    padding:20px 18px 12px!important;
+  }
+  .app-sidebar .sidebar-nav a{
+    justify-content:flex-start!important;
+    padding:0 12px!important;
+  }
+  .app-sidebar .sidebar-nav a span{
+    display:inline!important;
+  }
+  .sidebar-overlay{
+    display:block!important;
+    position:fixed!important;
+    inset:0!important;
+    z-index:70!important;
+    border:0!important;
+    background:rgba(10,12,18,.46)!important;
+  }
+  .mobile-menu{
+    display:inline-grid!important;
+    place-items:center!important;
+    width:34px!important;
+    height:34px!important;
+    border:1px solid var(--bs-border)!important;
+    background:#fff!important;
+    border-radius:8px!important;
+    color:#555b68!important;
+  }
+  .app-topbar{
+    padding-left:16px!important;
+  }
+}
+
+@media(max-width:520px){
+  .config-summary{
+    max-width:none!important;
+  }
+  .config-summary>div{
+    padding-right:14px!important;
+    padding-bottom:58px!important;
+  }
+  .config-kpi-edit{
+    top:auto!important;
+    bottom:12px!important;
+    left:14px!important;
+    right:14px!important;
+    transform:none!important;
+    width:calc(100% - 28px)!important;
+  }
+}
+
