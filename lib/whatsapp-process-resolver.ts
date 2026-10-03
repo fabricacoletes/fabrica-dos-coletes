@@ -40,3 +40,33 @@ export async function resolverProcessoParaMensagem(clienteId:string){
     mensagem:"Você tem mais de um pedido ativo. A qual deles este arquivo pertence?\n\n"+opcoes+"\n\nResponda com o número da opção ou com o número do pedido."
   };
 }
+
+
+export async function resolverSelecaoPedido(clienteId:string,resposta:string){
+  const result=await db.query(`
+    SELECT id,numero,equipe_empresa,status,data_fechamento,data_criacao
+    FROM processos
+    WHERE cliente_id=$1
+      AND ativo=true
+      AND fase='VENDA'
+      AND status NOT IN ('CANCELADA','ENTREGUE')
+    ORDER BY COALESCE(data_fechamento,data_criacao) DESC
+  `,[clienteId]);
+
+  if(!result.rowCount)return null;
+
+  const texto=String(resposta||"").trim();
+  const numeros=(texto.match(/\d+/g)||[]).map(Number);
+
+  for(const n of numeros){
+    const porNumero=result.rows.find((p:any)=>Number(p.numero)===n);
+    if(porNumero)return porNumero;
+  }
+
+  if(numeros.length){
+    const opcao=numeros[0];
+    if(opcao>=1&&opcao<=result.rows.length)return result.rows[opcao-1];
+  }
+
+  return null;
+}
