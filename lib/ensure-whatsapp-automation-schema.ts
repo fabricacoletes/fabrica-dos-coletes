@@ -65,6 +65,26 @@ export async function ensureWhatsappAutomationSchema(){
       ativo=true,
       atualizado_em=now();
 
+    INSERT INTO whatsapp_respostas_automaticas
+      (codigo,comando,nome,gatilhos,texto,automatico,ativo)
+    VALUES (
+      'HORARIO',
+      '/horario',
+      'Horário de Atendimento',
+      ARRAY['horário de atendimento','horario de atendimento','qual o horário','qual o horario','vocês estão abertos','voces estao abertos','atendimento humano','que horas atendem'],
+      'Nós temos um atendimento automatizado 24 horas. Nosso atendimento humanizado é de: Segunda e Sexta, das **08:00 às 18:00**, e os Sábado, das **08:00 às 14:00**. Aos Domingos, o atendimento humano fica indisponível.',
+      true,
+      true
+    )
+    ON CONFLICT (codigo) DO UPDATE SET
+      comando=EXCLUDED.comando,
+      nome=EXCLUDED.nome,
+      gatilhos=EXCLUDED.gatilhos,
+      texto=EXCLUDED.texto,
+      automatico=EXCLUDED.automatico,
+      ativo=true,
+      atualizado_em=now();
+
     CREATE TABLE IF NOT EXISTS whatsapp_arquivos_classificados (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       conversa_id UUID REFERENCES conversas(id) ON DELETE SET NULL,
