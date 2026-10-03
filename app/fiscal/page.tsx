@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import AppShell from "@/components/ui/AppShell";
 type Documento = {
@@ -18,6 +18,7 @@ type Venda = {
 export default function FiscalPage(){
   const [documentos,setDocumentos]=useState<Documento[]>([]);
   const [vendas,setVendas]=useState<Venda[]>([]);
+  const [busca,setBusca]=useState("");
   const [config,setConfig]=useState<any>({provedor:"GENERIC",ambiente:"HOMOLOGACAO",conectado:false});
   const [modal,setModal]=useState(false);
   const [processoId,setProcessoId]=useState("");
@@ -72,6 +73,12 @@ export default function FiscalPage(){
     await carregar();
   }
 
+  const documentosFiltrados=useMemo(()=>{
+    const q=busca.trim().toLowerCase();
+    if(!q)return documentos;
+    return documentos.filter(d=>[d.processo_numero,d.cliente_nome,d.status,d.provedor,d.chave_acesso].filter(Boolean).some(v=>String(v).toLowerCase().includes(q)));
+  },[documentos,busca]);
+
   function badge(status:string){
     if(status==="AUTORIZADA")return "badge ok";
     if(["REJEITADA","ERRO"].includes(status))return "badge danger";
@@ -114,12 +121,18 @@ export default function FiscalPage(){
       <p className="muted">Você já pode preparar os rascunhos. A transmissão ficará bloqueada até conectarmos um provedor pela camada genérica.</p>
     </div>}
 
-    <div className="table-wrap mobile-cards-table" style={{marginTop:24}}>
+    <div className="toolbar" style={{marginTop:24}}>
+      <input className="search" placeholder="Buscar por pedido, cliente, status ou chave..." value={busca} onChange={e=>setBusca(e.target.value)}/>
+      <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")}>Limpar</button>
+      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
+    </div>
+
+    <div className="table-wrap mobile-cards-table">
       <table className="data-table"><thead><tr>
         <th>Pedido</th><th>Cliente</th><th>Tipo</th><th>Valor</th><th>Status</th>
         <th>Provedor</th><th>Chave</th><th>Criado em</th><th>Ações</th>
       </tr></thead><tbody>
-        {documentos.map(d=><tr key={d.id}>
+        {documentosFiltrados.map(d=><tr key={d.id}>
           <td><strong>#{d.processo_numero}</strong></td>
           <td>{d.cliente_nome||"-"}</td>
           <td>NF-e</td>
