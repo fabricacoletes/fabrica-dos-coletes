@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
+import ActionsMenu from "@/components/ui/ActionsMenu";
 
 type Produto = {
   id:string; codigo:string; nome:string; tipo:string|null; tecido:string|null; publico:string|null;
@@ -67,7 +68,6 @@ export default function ProdutosPage(){
   }
 
   async function excluir(p:Produto){
-    if(!confirm('Excluir o produto "'+p.nome+'"?'))return;
     const r=await fetch("/api/produtos/"+p.id,{method:"DELETE"});
     const d=await r.json().catch(()=>({}));
     if(!r.ok){alert(d.erro??"Não foi possível excluir.");return}
@@ -105,9 +105,11 @@ export default function ProdutosPage(){
         <td>{p.unidade||"UN"}</td>
         <td><span className={p.ativo?"badge ok":"badge off"}>{p.ativo?"Ativo":"Inativo"}</span></td>
         <td className="actions">
-          <button onClick={()=>{setSelecionado(p);setModal("visualizar")}}>Ver</button>
-          <button onClick={()=>editar(p)}>Editar</button>
-          <button className="danger-link" onClick={()=>excluir(p)}>Excluir</button>
+          <ActionsMenu items={[
+            {label:"Ver",icon:"view",onClick:()=>{setSelecionado(p);setModal("visualizar")}},
+            {label:"Editar",icon:"edit",tone:"primary",onClick:()=>editar(p)},
+            {label:"Excluir",icon:"delete",tone:"danger",confirmTitle:"Excluir produto",confirmMessage:'Deseja realmente excluir o produto "'+p.nome+'"?',onClick:()=>excluir(p)}
+          ]}/>
         </td>
       </tr>)}
       {!filtrados.length&&<tr><td colSpan={11} className="empty">Nenhum produto encontrado.</td></tr>}
