@@ -303,7 +303,9 @@ export async function POST(request:Request){
 
     await db.query("UPDATE whatsapp_webhook_eventos SET processado=true,processado_em=now() WHERE id=$1",[event.rows[0].id]);
   }catch(error:any){
-    await db.query("UPDATE whatsapp_webhook_eventos SET erro=$1,processado_em=now() WHERE id=$2",[String(error?.message??error),event.rows[0].id]);
+    const erro=String(error?.message??error);
+    console.error("[whatsapp-webhook]",erro);
+    await db.query("UPDATE whatsapp_webhook_eventos SET erro=$1,processado_em=now() WHERE id=$2",[erro,event.rows[0].id]);
   }
 
   return Response.json({ok:true});
