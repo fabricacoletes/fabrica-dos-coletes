@@ -9,6 +9,7 @@ export async function ensureWhatsappInboxSchema(){
     CREATE TABLE IF NOT EXISTS whatsapp_threads (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       wa_id TEXT UNIQUE NOT NULL,
+      phone_number_id TEXT,
       nome TEXT,
       cliente_id UUID REFERENCES clientes(id) ON DELETE SET NULL,
       processo_id UUID REFERENCES processos(id) ON DELETE SET NULL,
@@ -27,6 +28,7 @@ export async function ensureWhatsappInboxSchema(){
       atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
     );
 
+    ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS phone_number_id TEXT;
     ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS aguardando_humano BOOLEAN NOT NULL DEFAULT false;
     ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS motivo_humano TEXT;
     ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS erro_ia TEXT;
