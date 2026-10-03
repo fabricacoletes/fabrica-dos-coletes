@@ -82,7 +82,7 @@ export default function AppShell({children,title}:{children:ReactNode;title?:str
         </div>
 
         <div className="topbar-actions">
-          {pathname!=="/"?<button className="topbar-back" type="button" onClick={()=>router.back()}>← Voltar</button>:null}
+          {pathname!=="/"?<button className="topbar-back bp-back-button" type="button" onClick={()=>router.back()} aria-label="Voltar"><span className="bp-back-arrow">←</span><span>Voltar</span></button>:null}
           <button className="topbar-icon" type="button" aria-label="Notificações" title="Notificações">🔔</button>
           <span className="topbar-user">Olá, <strong>Equipe</strong></span>
           <form action="/api/auth/logout" method="post">
