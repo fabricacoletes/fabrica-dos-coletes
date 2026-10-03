@@ -43,10 +43,10 @@ export default function FluxoCaixaPage(){
       <button type="button" className="primary filter-search" onClick={carregar}>Buscar</button>
     </div>
 
-    <div className="cards">
-      <div className="card"><h3>Entradas</h3><strong>{Number(resumo.entradas||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-      <div className="card"><h3>Saídas</h3><strong>{Number(resumo.saidas||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-      <div className="card"><h3>Saldo do período</h3><strong>{Number(resumo.saldo||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+    <div className="summary-strip">
+      <div><span>Entradas</span><strong>{Number(resumo.entradas||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+      <div><span>Saídas</span><strong>{Number(resumo.saidas||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+      <div><span>Saldo do período</span><strong>{Number(resumo.saldo||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
     </div>
 
     <div className="table-wrap mobile-cards-table" style={{marginTop:24}}><table className="data-table"><thead><tr>
