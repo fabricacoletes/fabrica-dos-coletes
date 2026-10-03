@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { ensureClientPhotoSchema } from "@/lib/ensure-client-photo-schema";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
+import { garantirClienteWhatsapp } from "@/lib/whatsapp-customer-flow";
 
 export async function GET(_request:Request,context:{params:Promise<{id:string}>}){
   const session=await getSession();
@@ -9,6 +10,12 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
   await Promise.all([ensureWhatsappInboxSchema(),ensureClientPhotoSchema()]);
 
   const {id}=await context.params;
+
+  const base=await db.query("SELECT id,wa_id,nome,cliente_id FROM whatsapp_threads WHERE id=$1",[id]);
+  if(!base.rowCount)return Response.json({ok:false,erro:"Conversa não encontrada."},{status:404});
+  if(!base.rows[0].cliente_id){
+    await garantirClienteWhatsapp({waId:base.rows[0].wa_id,nome:base.rows[0].nome,threadId:id});
+  }
 
   const [thread,msgs]=await Promise.all([
     db.query(`
@@ -57,6 +64,16 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
   const client=await db.connect();
   try{
     await client.query("BEGIN");
+
+    if(typeof body.cliente_nome==="string"&&body.cliente_nome.trim()){
+      const atual=await client.query("SELECT cliente_id FROM whatsapp_threads WHERE id=$1",[id]);
+      const clienteId=atual.rows[0]?.cliente_id;
+      if(clienteId){
+        await client.query("UPDATE clientes SET nome=$1,atualizado_em=now() WHERE id=$2",[body.cliente_nome.trim(),clienteId]);
+      }
+      await client.query("UPDATE whatsapp_threads SET nome=$1,atualizado_em=now() WHERE id=$2",[body.cliente_nome.trim(),id]);
+    }
+
     await client.query(`
       UPDATE whatsapp_threads
          SET modo_atendimento=COALESCE($1,modo_atendimento),
