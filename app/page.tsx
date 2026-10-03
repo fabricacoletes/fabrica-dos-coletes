@@ -189,19 +189,19 @@ export default async function Home() {
             <div className="bp-kpi-icon">R$</div>
           </div>
           <div className="bp-kpi-card success">
-            <div><span>A receber hoje</span><strong>{moeda(aReceberHoje)}</strong></div>
+            <div><span>A Receber Hoje</span><strong>{moeda(aReceberHoje)}</strong></div>
             <div className="bp-kpi-icon">↓</div>
           </div>
           <div className="bp-kpi-card warning">
-            <div><span>A pagar hoje</span><strong>{moeda(Number(pagarHoje.rows[0]?.total ?? 0))}</strong></div>
+            <div><span>A Pagar Hoje</span><strong>{moeda(Number(pagarHoje.rows[0]?.total ?? 0))}</strong></div>
             <div className="bp-kpi-icon">↑</div>
           </div>
           <div className="bp-kpi-card primary">
-            <div><span>Recebido no mês</span><strong>{moeda(recebidoMes)}</strong></div>
+            <div><span>Recebido no Mês</span><strong>{moeda(recebidoMes)}</strong></div>
             <div className="bp-kpi-icon">R$</div>
           </div>
           <div className="bp-kpi-card danger">
-            <div><span>Pago no mês</span><strong>{moeda(Number(pagoMes.rows[0]?.total ?? 0) + Number(taxaCartaoMes.rows[0]?.total ?? 0))}</strong></div>
+            <div><span>Pago no Mês</span><strong>{moeda(Number(pagoMes.rows[0]?.total ?? 0) + Number(taxaCartaoMes.rows[0]?.total ?? 0))}</strong></div>
             <div className="bp-kpi-icon">R$</div>
           </div>
         </div>
@@ -210,7 +210,7 @@ export default async function Home() {
           <section className="bp-panel">
             <div className="bp-panel-head">
               <h2>Produção</h2>
-              <a className="primary" href="/producao">Abrir produção</a>
+              <a className="primary" href="/producao">Abrir Produção</a>
             </div>
             <div className="production-status-grid">
               <div><span>Layout aprovação</span><strong>{p.layout_aprovacao ?? 0}</strong></div>
@@ -223,7 +223,7 @@ export default async function Home() {
 
           <section className="bp-panel">
             <div className="bp-panel-head">
-              <h2>Próximos compromissos</h2>
+              <h2>Próximos Compromissos</h2>
               <a className="primary" href="/calendario">+ Adicionar</a>
             </div>
             {compromissos.rows.length ? (
