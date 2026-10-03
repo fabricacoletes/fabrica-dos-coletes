@@ -1,41 +1,48 @@
 import fs from "fs";
 import path from "path";
 
-const { Client, LocalAuth } = require("whatsapp-web.js");
-const QRCode = require("qrcode");
-
-type ProfileRuntime = {
-  client:any;
+type BaileysRuntime={
+  sock:any;
   state:string;
-  qr:string|null;
   error:string|null;
   pairingCode:string|null;
-  initializing:boolean;
-  initPromise:Promise<void>|null;
+  starting:boolean;
+  reconnectTimer:any;
   cache:Map<string,{url:string;at:number}>;
 };
 
 const globalRef=globalThis as any;
 const CACHE_MS=6*60*60*1000;
 
-function runtime():ProfileRuntime{
-  if(!globalRef.__whatsappProfileRuntime){
-    globalRef.__whatsappProfileRuntime={
-      client:null,
+function runtime():BaileysRuntime{
+  if(!globalRef.__whatsappPhotoRuntime){
+    globalRef.__whatsappPhotoRuntime={
+      sock:null,
       state:"INATIVO",
-      qr:null,
       error:null,
       pairingCode:null,
-      initializing:false,
-      initPromise:null,
+      starting:false,
+      reconnectTimer:null,
       cache:new Map()
-    } satisfies ProfileRuntime;
+    } satisfies BaileysRuntime;
   }
-  return globalRef.__whatsappProfileRuntime as ProfileRuntime;
+  return globalRef.__whatsappPhotoRuntime as BaileysRuntime;
 }
 
 function digits(v:string){
   return String(v??"").replace(/\D/g,"");
+}
+
+function authDir(){
+  return process.env.BAILEYS_AUTH_PATH||"/data/uploads/.baileys_auth/fabrica-dos-coletes";
+}
+
+function hasSavedSession(){
+  try{
+    return fs.existsSync(path.join(authDir(),"creds.json"));
+  }catch{
+    return false;
+  }
 }
 
 function phoneCandidates(waId:string){
@@ -43,13 +50,9 @@ function phoneCandidates(waId:string){
   if(!d)return [] as string[];
   const out=[d];
 
-  // A Cloud API pode entregar alguns números móveis brasileiros sem o nono
-  // dígito, enquanto o WhatsApp Web usa o identificador completo.
   if(d.startsWith("55")&&d.length===12){
     out.push(d.slice(0,4)+"9"+d.slice(4));
   }
-
-  // Também tentamos o inverso para cadastros antigos já gravados com o 9.
   if(d.startsWith("55")&&d.length===13&&d.charAt(4)==="9"){
     out.push(d.slice(0,4)+d.slice(5));
   }
@@ -57,255 +60,138 @@ function phoneCandidates(waId:string){
   return [...new Set(out)];
 }
 
-async function resolveContactId(client:any,waId:string){
-  for(const phone of phoneCandidates(waId)){
-    try{
-      const numberId=await client.getNumberId(phone);
-      const serialized=numberId?._serialized||numberId?.id?._serialized||null;
-      if(serialized)return serialized;
-    }catch{}
-  }
-
-  // Fallback compatível com versões antigas do whatsapp-web.js.
-  const first=phoneCandidates(waId)[0];
-  return first?first+"@c.us":"";
-}
-
-function authPath(){
-  return process.env.WWEBJS_AUTH_PATH||"/data/uploads/.wwebjs_auth";
-}
-
-function sessionDir(){
-  return path.join(authPath(),"session-fabrica-dos-coletes");
-}
-
-function hasSavedSession(){
-  try{
-    return fs.existsSync(sessionDir()) && fs.readdirSync(sessionDir()).length>0;
-  }catch{
-    return false;
-  }
-}
-
-function clearChromiumLocks(){
-  for(const name of ["SingletonLock","SingletonSocket","SingletonCookie"]){
-    try{fs.rmSync(path.join(sessionDir(),name),{force:true,recursive:true})}catch{}
-  }
-}
-
-async function destroyCurrentClient(){
-  const rt=runtime();
-  const client=rt.client;
-  rt.client=null;
-  rt.initPromise=null;
-  rt.initializing=false;
-  if(client){
-    try{await client.destroy()}catch{}
-  }
-  clearChromiumLocks();
-}
-
-function buildClient(pairPhone?:string){
-  const rt=runtime();
-  const options:any={
-    authStrategy:new LocalAuth({
-      clientId:"fabrica-dos-coletes",
-      dataPath:authPath()
-    }),
-    puppeteer:{
-      headless:true,
-      executablePath:process.env.CHROME_PATH||"/usr/bin/chromium",
-      args:[
-        "--no-sandbox",
-        "--disable-setuid-sandbox",
-        "--disable-dev-shm-usage",
-        "--disable-gpu",
-        "--no-first-run",
-        "--no-zygote"
-      ]
-    },
-    authTimeoutMs:60000,
-    takeoverOnConflict:true,
-    takeoverTimeoutMs:0
+async function loadBaileys(){
+  const mod:any=await import("@whiskeysockets/baileys");
+  const pinoMod:any=await import("pino");
+  return {
+    makeWASocket:mod.default,
+    useMultiFileAuthState:mod.useMultiFileAuthState,
+    fetchLatestBaileysVersion:mod.fetchLatestBaileysVersion,
+    Browsers:mod.Browsers,
+    DisconnectReason:mod.DisconnectReason,
+    delay:mod.delay,
+    pino:pinoMod.default
   };
-
-  if(pairPhone){
-    options.pairWithPhoneNumber={
-      phoneNumber:pairPhone,
-      showNotification:true,
-      intervalMs:180000
-    };
-  }
-
-  const client=new Client(options);
-
-  client.on("qr",(qr:string)=>{
-    rt.qr=qr;
-    rt.state="AGUARDANDO_QR";
-    rt.error=null;
-    console.log("[whatsapp-profile] QR recebido");
-  });
-
-  client.on("code",(code:string)=>{
-    rt.pairingCode=String(code||"").trim()||null;
-    rt.state="AGUARDANDO_PAREAMENTO";
-    rt.error=null;
-    console.log("[whatsapp-profile] código de pareamento recebido");
-  });
-
-  client.on("authenticated",()=>{
-    rt.state="AUTENTICADO";
-    rt.qr=null;
-    rt.pairingCode=null;
-    rt.error=null;
-    console.log("[whatsapp-profile] autenticado");
-  });
-
-  client.on("ready",()=>{
-    rt.state="CONECTADO";
-    rt.qr=null;
-    rt.pairingCode=null;
-    rt.error=null;
-    console.log("[whatsapp-profile] conectado");
-  });
-
-  client.on("auth_failure",(msg:any)=>{
-    rt.state="ERRO_AUTENTICACAO";
-    rt.error=String(msg||"Falha de autenticação");
-    console.error("[whatsapp-profile] falha de autenticação",rt.error);
-  });
-
-  client.on("disconnected",(reason:any)=>{
-    rt.state="DESCONECTADO";
-    rt.qr=null;
-    rt.pairingCode=null;
-    rt.error=String(reason||"");
-    console.warn("[whatsapp-profile] desconectado",reason);
-  });
-
-  return client;
 }
 
-export async function ensureWhatsappProfileClient(){
+async function closeSocket(){
   const rt=runtime();
-  if(rt.client||rt.initializing)return rt;
+  if(rt.reconnectTimer){
+    clearTimeout(rt.reconnectTimer);
+    rt.reconnectTimer=null;
+  }
+  const sock=rt.sock;
+  rt.sock=null;
+  if(sock){
+    try{sock.end?.(undefined)}catch{}
+  }
+}
 
-  rt.initializing=true;
+async function startSocket(){
+  const rt=runtime();
+  if(rt.sock||rt.starting)return rt;
+
+  rt.starting=true;
   rt.state="INICIALIZANDO";
   rt.error=null;
 
   try{
-    clearChromiumLocks();
-    const client=buildClient();
-    rt.client=client;
-    rt.initPromise=client.initialize()
-      .then(()=>undefined)
-      .catch((error:any)=>{
-        rt.state="ERRO";
-        rt.error=String(error?.message??error);
-        rt.client=null;
-        console.error("[whatsapp-profile] inicialização",error);
-        throw error;
-      });
+    fs.mkdirSync(authDir(),{recursive:true});
+    const {makeWASocket,useMultiFileAuthState,fetchLatestBaileysVersion,Browsers,DisconnectReason,pino}=await loadBaileys();
+    const {state,saveCreds}=await useMultiFileAuthState(authDir());
+    const {version}=await fetchLatestBaileysVersion();
+
+    const sock=makeWASocket({
+      auth:state,
+      version,
+      logger:pino({level:"silent"}),
+      browser:Browsers.ubuntu("Chrome"),
+      markOnlineOnConnect:false,
+      syncFullHistory:false,
+      generateHighQualityLinkPreview:false,
+      connectTimeoutMs:60000,
+      defaultQueryTimeoutMs:30000,
+      keepAliveIntervalMs:25000
+    });
+
+    rt.sock=sock;
+
+    sock.ev.on("creds.update",saveCreds);
+
+    sock.ev.on("connection.update",(update:any)=>{
+      const connection=update?.connection;
+      const qr=update?.qr;
+
+      if(connection==="connecting"||qr){
+        if(rt.state!=="AGUARDANDO_PAREAMENTO")rt.state="INICIALIZANDO";
+      }
+
+      if(connection==="open"){
+        rt.state="CONECTADO";
+        rt.error=null;
+        rt.pairingCode=null;
+        console.log("[whatsapp-photo] Baileys conectado");
+      }
+
+      if(connection==="close"){
+        const statusCode=update?.lastDisconnect?.error?.output?.statusCode
+          ?? update?.lastDisconnect?.error?.statusCode
+          ?? null;
+        const loggedOut=statusCode===DisconnectReason.loggedOut;
+
+        rt.sock=null;
+        if(loggedOut){
+          rt.state="DESCONECTADO";
+          rt.error="A sessão foi desconectada pelo What's App.";
+          console.warn("[whatsapp-photo] sessão encerrada pelo What's App",statusCode);
+          return;
+        }
+
+        rt.state=hasSavedSession()?"RECONECTANDO":"DESCONECTADO";
+        console.warn("[whatsapp-photo] conexão fechada, tentando restaurar",statusCode);
+
+        if(hasSavedSession()&&!rt.reconnectTimer){
+          rt.reconnectTimer=setTimeout(async()=>{
+            rt.reconnectTimer=null;
+            try{await startSocket()}catch{}
+          },3000);
+        }
+      }
+    });
+
+    rt.state=state?.creds?.registered?"RECONECTANDO":"INICIALIZANDO";
   }catch(error:any){
     rt.state="ERRO";
     rt.error=String(error?.message??error);
-    rt.client=null;
+    rt.sock=null;
+    console.error("[whatsapp-photo] erro ao iniciar Baileys",rt.error);
   }finally{
-    rt.initializing=false;
+    rt.starting=false;
   }
 
   return rt;
 }
 
-async function refreshConnectionState(rt:ProfileRuntime){
-  if(!rt.client)return;
-  try{
-    const current=await rt.client.getState();
-    if(current==="CONNECTED"){
-      if(rt.state!=="CONECTADO")console.log("[whatsapp-profile] conexão confirmada por getState()");
-      rt.state="CONECTADO";
-      rt.qr=null;
-      rt.pairingCode=null;
-      rt.error=null;
-      return;
-    }
-    if(current&&rt.state==="CONECTADO"){
-      rt.state=String(current);
-    }
-  }catch{
-    // Durante a inicialização getState pode não estar disponível ainda.
-  }
-}
-
 export async function getWhatsappProfileStatus(){
-  let rt=runtime();
-  const sessionBefore=hasSavedSession();
+  const rt=runtime();
 
-  // Sem sessão real salva, o endpoint de status não deve iniciar o Chromium.
-  // O navegador só será iniciado quando o usuário solicitar um novo pareamento.
-  if(!rt.client && !rt.initializing && !sessionBefore){
-    return {
-      ok:true,
-      state:"INATIVO",
-      ready:false,
-      restoring:false,
-      savedSession:false,
-      needsPairing:true,
-      hasQr:false,
-      pairingCode:null,
-      error:null
-    };
+  if(!rt.sock&&!rt.starting&&hasSavedSession()){
+    await startSocket();
   }
-
-  if(!rt.client && !rt.initializing && sessionBefore){
-    rt=await ensureWhatsappProfileClient();
-  }
-
-  await refreshConnectionState(rt);
-
-  const savedSession=hasSavedSession();
-  const pairingState=["AGUARDANDO_QR","AGUARDANDO_PAREAMENTO","INICIALIZANDO_PAREAMENTO"].includes(rt.state);
-  const expiredState=["DESCONECTADO","ERRO_PAREAMENTO","ERRO_AUTENTICACAO"].includes(rt.state);
-  const needsPairing=!savedSession || pairingState || expiredState || Boolean(rt.qr);
-  const restoring=
-    savedSession &&
-    !needsPairing &&
-    ["INICIALIZANDO","AUTENTICADO"].includes(rt.state);
 
   return {
-    ok:!["ERRO","ERRO_PAREAMENTO","ERRO_AUTENTICACAO"].includes(rt.state),
+    ok:rt.state!=="ERRO",
     state:rt.state,
     ready:rt.state==="CONECTADO",
-    restoring,
-    savedSession,
-    needsPairing,
-    expired:expiredState || rt.state==="AGUARDANDO_QR",
-    hasQr:Boolean(rt.qr),
+    restoring:["INICIALIZANDO","RECONECTANDO"].includes(rt.state)&&hasSavedSession(),
+    savedSession:hasSavedSession(),
+    needsPairing:!hasSavedSession()||["DESCONECTADO","ERRO"].includes(rt.state),
+    expired:rt.state==="DESCONECTADO",
+    hasQr:false,
     pairingCode:rt.pairingCode,
-    error:rt.error
+    error:rt.error,
+    engine:"BAILEYS"
   };
-}
-
-export async function resetWhatsappProfileSession(){
-  const rt=runtime();
-  await destroyCurrentClient();
-
-  try{
-    fs.rmSync(sessionDir(),{recursive:true,force:true});
-  }catch{}
-
-  rt.state="INATIVO";
-  rt.qr=null;
-  rt.pairingCode=null;
-  rt.error=null;
-  rt.cache.clear();
-  rt.client=null;
-  rt.initPromise=null;
-  rt.initializing=false;
-
-  console.log("[whatsapp-profile] sessão local removida");
-  return {ok:true};
 }
 
 export async function requestWhatsappPairingCode(phoneNumber:string){
@@ -315,136 +201,114 @@ export async function requestWhatsappPairingCode(phoneNumber:string){
   }
 
   const rt=runtime();
-  if(rt.state==="CONECTADO"){
+
+  if(rt.state==="CONECTADO"&&rt.sock){
     return {code:null,ready:true};
   }
 
-  // Reinicia o cliente diretamente no modo de pareamento por telefone.
-  // Esse é o fluxo nativo do whatsapp-web.js e evita chamar requestPairingCode
-  // antes de o Chromium/WhatsApp Web terminarem de injetar os módulos internos.
-  await destroyCurrentClient();
+  if(!rt.sock){
+    await startSocket();
+  }
 
-  rt.state="INICIALIZANDO_PAREAMENTO";
-  rt.error=null;
-  rt.pairingCode=null;
-  rt.qr=null;
-  rt.initializing=true;
-
-  clearChromiumLocks();
-  const client=buildClient(numero);
-  rt.client=client;
-
-  const codePromise=new Promise<string>((resolve,reject)=>{
-    let finished=false;
-
-    const cleanup=()=>{
-      clearTimeout(timer);
-      client.off("code",onCode);
-      client.off("auth_failure",onFailure);
-    };
-
-    const onCode=(code:string)=>{
-      if(finished)return;
-      finished=true;
-      cleanup();
-      resolve(String(code));
-    };
-
-    const onFailure=(msg:any)=>{
-      if(finished)return;
-      finished=true;
-      cleanup();
-      reject(new Error(String(msg||"Falha de autenticação.")));
-    };
-
-    const timer=setTimeout(()=>{
-      if(finished)return;
-      finished=true;
-      cleanup();
-      reject(new Error("O What's App demorou para gerar o código. Aguarde alguns segundos e tente novamente."));
-    },45000);
-
-    client.on("code",onCode);
-    client.on("auth_failure",onFailure);
-  });
-
-  rt.initPromise=client.initialize()
-    .then(()=>undefined)
-    .catch((error:any)=>{
-      rt.state="ERRO";
-      rt.error=String(error?.message??error);
-      console.error("[whatsapp-profile] pareamento initialize",error);
-      throw error;
-    })
-    .finally(()=>{
-      rt.initializing=false;
-    });
+  if(!rt.sock){
+    throw new Error(rt.error||"Não foi possível iniciar a conexão com o What's App.");
+  }
 
   try{
-    const code=await codePromise;
-    rt.pairingCode=code;
-    rt.state="AGUARDANDO_PAREAMENTO";
+    const {delay}=await loadBaileys();
+    await delay(8000);
 
-    // O celular pode concluir o vínculo antes de o evento "ready" chegar.
-    // Fazemos uma confirmação ativa por alguns instantes para refletir o estado real.
-    void (async()=>{
-      for(let i=0;i<60;i++){
-        await new Promise(resolve=>setTimeout(resolve,1000));
-        await refreshConnectionState(rt);
-        if(rt.state==="CONECTADO")break;
-      }
-    })();
-
-    return {code,ready:false};
-  }catch(error:any){
-    let friendly=String(error?.message??error);
-    if(friendly.includes("profile appears to be in use")){
-      friendly="A sessão do navegador ficou bloqueada. O serviço foi reiniciado; tente gerar o código novamente em alguns segundos.";
-    }else if(friendly.includes("reading 'evaluate'")||friendly.includes('reading "evaluate"')){
-      friendly="O What's App Web ainda não terminou de carregar. Aguarde alguns segundos e tente novamente.";
+    if(rt.state==="CONECTADO"){
+      return {code:null,ready:true};
     }
-    rt.state="ERRO_PAREAMENTO";
-    rt.error=friendly;
-    throw new Error(friendly);
+
+    const code=await rt.sock.requestPairingCode(numero);
+    rt.pairingCode=String(code||"").trim()||null;
+    rt.state="AGUARDANDO_PAREAMENTO";
+    rt.error=null;
+    console.log("[whatsapp-photo] código de pareamento gerado");
+    return {code:rt.pairingCode,ready:false};
+  }catch(error:any){
+    const raw=String(error?.message??error);
+    rt.state="ERRO";
+    rt.error=raw;
+    console.error("[whatsapp-photo] falha no pareamento",raw);
+    throw new Error(raw.includes("429")
+      ?"O What's App limitou temporariamente novas tentativas. Aguarde alguns minutos e tente novamente."
+      :"Não foi possível gerar o código de pareamento: "+raw);
   }
+}
+
+export async function resetWhatsappProfileSession(){
+  const rt=runtime();
+  await closeSocket();
+
+  try{
+    fs.rmSync(authDir(),{recursive:true,force:true});
+  }catch{}
+
+  rt.state="INATIVO";
+  rt.error=null;
+  rt.pairingCode=null;
+  rt.cache.clear();
+  console.log("[whatsapp-photo] sessão Baileys removida");
+  return {ok:true};
 }
 
 export async function getWhatsappProfileQr(){
-  const rt=await ensureWhatsappProfileClient();
-  if(!rt.qr)return null;
-  return QRCode.toBuffer(rt.qr,{type:"png",width:360,margin:2});
+  return null;
+}
+
+async function resolveJid(sock:any,waId:string){
+  for(const phone of phoneCandidates(waId)){
+    try{
+      const found=await sock.onWhatsApp(phone);
+      const jid=found?.[0]?.jid;
+      if(jid)return jid;
+    }catch{}
+
+    const fallback=phone+"@s.whatsapp.net";
+    try{
+      const url=await sock.profilePictureUrl(fallback,"preview");
+      if(url)return fallback;
+    }catch{}
+  }
+  return null;
 }
 
 export async function getWhatsappProfilePhoto(waId:string){
-  const rt=await ensureWhatsappProfileClient();
-  await refreshConnectionState(rt);
-  if(rt.state!=="CONECTADO"||!rt.client)return null;
+  const rt=runtime();
+  if(!rt.sock||rt.state!=="CONECTADO"){
+    if(hasSavedSession())await startSocket();
+  }
+  if(!rt.sock||rt.state!=="CONECTADO")return null;
 
-  const id=await resolveContactId(rt.client,waId);
-  if(!id){
-    console.warn("[whatsapp-profile] contato não resolvido para foto",digits(waId));
+  const jid=await resolveJid(rt.sock,waId);
+  if(!jid){
+    console.info("[whatsapp-photo] contato não localizado",digits(waId));
     return null;
   }
 
-  const cached=rt.cache.get(id);
+  const cached=rt.cache.get(jid);
   let url=cached&&Date.now()-cached.at<CACHE_MS?cached.url:null;
 
   if(!url){
     try{
-      url=await rt.client.getProfilePicUrl(id);
-      if(url)rt.cache.set(id,{url,at:Date.now()});
-      else console.info("[whatsapp-profile] contato sem foto pública",id);
+      url=await rt.sock.profilePictureUrl(jid,"image");
+      if(!url)url=await rt.sock.profilePictureUrl(jid,"preview");
+      if(url)rt.cache.set(jid,{url,at:Date.now()});
     }catch(error:any){
-      console.warn("[whatsapp-profile] falha ao consultar foto",id,String(error?.message??error));
+      console.info("[whatsapp-photo] foto indisponível",jid,String(error?.message??error));
       return null;
     }
   }
+
   if(!url)return null;
 
   try{
-    const remote=await fetch(url);
+    const remote=await fetch(url,{cache:"no-store"});
     if(!remote.ok){
-      rt.cache.delete(id);
+      rt.cache.delete(jid);
       return null;
     }
     return {
@@ -452,7 +316,7 @@ export async function getWhatsappProfilePhoto(waId:string){
       body:Buffer.from(await remote.arrayBuffer())
     };
   }catch{
-    rt.cache.delete(id);
+    rt.cache.delete(jid);
     return null;
   }
 }
