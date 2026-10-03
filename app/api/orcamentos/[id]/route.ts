@@ -25,7 +25,7 @@ export async function GET(
       SELECT id,produto_id,descricao,quantidade,valor_unitario,desconto,subtotal
       FROM processo_itens
       WHERE processo_id=$1
-      ORDER BY criado_em,id
+      ORDER BY id
     `,[id])
   ]);
 
