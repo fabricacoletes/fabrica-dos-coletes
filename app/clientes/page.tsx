@@ -180,6 +180,7 @@ export default function ClientesPage() {
   }
 
   return (
+    <AppShell title="Painel de Controle">
     <main className="content standalone">
       <div className="page-head bs-page-head">
         <div>
@@ -346,5 +347,6 @@ export default function ClientesPage() {
         </div>
       )}
     </main>
+    </AppShell>
   );
 }
