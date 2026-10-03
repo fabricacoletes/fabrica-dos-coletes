@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
+import ActionsMenu from "@/components/ui/ActionsMenu";
 
 type Venda = {
   id:string; numero:number; data_fechamento:string|null; data_prevista_entrega:string|null; data_aprovacao_layout:string|null;
@@ -188,8 +189,10 @@ export default function VendasPage(){
         <td data-label="Pago">{Number(v.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td data-label="Peças">{Number(v.quantidade_pecas||0).toLocaleString("pt-BR")}</td>
         <td className="actions" data-label="Ações">
-          {v.status==="LAYOUT_APROVACAO"&&!v.data_aprovacao_layout?<button onClick={()=>aprovarLayout(v)}>Aprovar Layout</button>:null}
-          <button onClick={()=>abrirPagamento(v)}>Pagamentos</button>
+          <ActionsMenu items={[
+            ...(v.status==="LAYOUT_APROVACAO"&&!v.data_aprovacao_layout?[{label:"Aprovar Layout",icon:"approve" as const,onClick:()=>aprovarLayout(v)}]:[]),
+            {label:"Pagamentos",icon:"payment",onClick:()=>abrirPagamento(v)}
+          ]}/>
         </td>
       </tr>)}
       {!filtradas.length&&<tr><td colSpan={12} className="empty">Nenhuma venda encontrada.</td></tr>}
