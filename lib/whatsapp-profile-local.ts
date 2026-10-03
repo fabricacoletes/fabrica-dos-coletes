@@ -116,7 +116,7 @@ async function startSocket(){
       },
       version,
       logger,
-      browser:Browsers.ubuntu("Firefox"),
+      browser:Browsers.windows("Desktop"),
       markOnlineOnConnect:false,
       syncFullHistory:false,
       generateHighQualityLinkPreview:false,
