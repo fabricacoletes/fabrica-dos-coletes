@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 type ActionIcon="edit"|"delete"|"view"|"approve"|"payment"|"enter"|"adjust"|"open";
@@ -107,7 +107,7 @@ export default function ActionsMenu({items}:{items:ActionItem[]}){
         ref={menuRef}
         className="bp-actions-menu bp-actions-menu-portal"
         role="menu"
-        style={{position:"fixed",top:pos.top,left:pos.left,width:168,zIndex:10000}}
+        style={{"--actions-top":pos.top+"px","--actions-left":pos.left+"px"} as React.CSSProperties}
       >
         {items.map((item,index)=>
           <button
