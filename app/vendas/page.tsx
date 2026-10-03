@@ -137,7 +137,7 @@ export default function VendasPage(){
     <div className="page-head bs-page-head">
       <div><div className="page-kicker">COMERCIAL</div><h1>Vendas</h1><p className="muted">Pedidos aprovados, pagamentos e andamento da produção.</p></div>
       <div className="page-head-actions">
-        <a className="button-secondary" href="/orcamentos">Ver orçamentos</a>
+        <a className="button-secondary" href="/orcamentos">Ver Orçamentos</a>
       </div>
     </div>
 
@@ -187,7 +187,7 @@ export default function VendasPage(){
         <td data-label="Pago">{Number(v.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td data-label="Peças">{Number(v.quantidade_pecas||0).toLocaleString("pt-BR")}</td>
         <td className="actions" data-label="Ações">
-          {v.status==="LAYOUT_APROVACAO"&&!v.data_aprovacao_layout?<button onClick={()=>aprovarLayout(v)}>Aprovar layout</button>:null}
+          {v.status==="LAYOUT_APROVACAO"&&!v.data_aprovacao_layout?<button onClick={()=>aprovarLayout(v)}>Aprovar Layout</button>:null}
           <button onClick={()=>abrirPagamento(v)}>Pagamentos</button>
         </td>
       </tr>)}
@@ -206,7 +206,7 @@ export default function VendasPage(){
         </div>
 
         <form onSubmit={registrarPagamento}>
-          <h3>Registrar pagamento</h3>
+          <h3>Registrar Pagamento</h3>
           <div className="form-grid">
             <label>Forma<select value={form.forma} onChange={e=>setForm({...form,forma:e.target.value})}><option value="PIX">PIX</option><option value="CARTAO">Cartão</option></select></label>
             {form.forma==="PIX"?<label>Valor recebido<input required type="number" step="0.01" min="0.01" value={form.valor} onChange={e=>setForm({...form,valor:e.target.value})}/></label>:<label>Parcelas<select value={form.parcelas} onChange={e=>setForm({...form,parcelas:e.target.value})}><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option></select></label>}
@@ -214,7 +214,7 @@ export default function VendasPage(){
           </div>
           <h3>Observação</h3><textarea rows={2} value={form.observacao} onChange={e=>setForm({...form,observacao:e.target.value})}/>
           {erro&&<div className="login-error">{erro}</div>}
-          <div className="modal-footer"><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Registrar pagamento"}</button></div>
+          <div className="modal-footer"><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Registrar Pagamento"}</button></div>
         </form>
 
         <h3>Histórico</h3>
