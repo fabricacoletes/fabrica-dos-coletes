@@ -64,15 +64,48 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
     WHERE t.id=$1
   `,[args.threadId]);
 
+  const nomeCliente=String(args.dados?.nome_cliente??args.dados?.nome??"").trim()||null;
   const equipe=String(args.dados?.equipe_empresa??args.dados?.equipe??args.dados?.time??"").trim()||null;
   const itens=normalizarItens(args.dados?.itens_orcamento);
 
+  if(nomeCliente){
+    await db.query("UPDATE clientes SET nome=$1,atualizado_em=now() WHERE id=$2",[nomeCliente,args.clienteId]);
+    await db.query("UPDATE whatsapp_threads SET nome=$1,atualizado_em=now() WHERE id=$2",[nomeCliente,args.threadId]);
+  }
+
   if(atual.rows[0]?.id&&atual.rows[0]?.fase==="ORCAMENTO"){
+    const processoId=atual.rows[0].id;
     if(equipe){
-      await db.query("UPDATE processos SET equipe_empresa=COALESCE(NULLIF(equipe_empresa,''),$1),atualizado_em=now() WHERE id=$2",[equipe,atual.rows[0].id]);
-      await db.query("UPDATE clientes SET equipe_empresa=COALESCE(NULLIF(equipe_empresa,''),$1),atualizado_em=now() WHERE id=$2",[equipe,args.clienteId]);
+      await db.query("UPDATE processos SET equipe_empresa=$1,atualizado_em=now() WHERE id=$2",[equipe,processoId]);
+      await db.query("UPDATE clientes SET equipe_empresa=$1,atualizado_em=now() WHERE id=$2",[equipe,args.clienteId]);
     }
-    return {id:atual.rows[0].id,numero:atual.rows[0].numero,criado:false};
+    if(itens.length){
+      const client=await db.connect();
+      try{
+        await client.query("BEGIN");
+        await client.query(`
+          DELETE FROM processo_itens
+          WHERE processo_id=$1
+            AND produto_id IS NULL
+            AND COALESCE(valor_unitario,0)=0
+            AND COALESCE(desconto,0)=0
+        `,[processoId]);
+        for(const item of itens){
+          await client.query(`
+            INSERT INTO processo_itens
+              (processo_id,produto_id,descricao,quantidade,valor_unitario,desconto,subtotal)
+            VALUES ($1,NULL,$2,$3,0,0,0)
+          `,[processoId,item.descricao,item.quantidade]);
+        }
+        await client.query("COMMIT");
+      }catch(error){
+        await client.query("ROLLBACK");
+        console.error("[whatsapp-orcamento-itens]",error);
+      }finally{
+        client.release();
+      }
+    }
+    return {id:processoId,numero:atual.rows[0].numero,criado:false};
   }
 
   const cliente=await db.query("SELECT vendedor_padrao_id FROM clientes WHERE id=$1",[args.clienteId]);
