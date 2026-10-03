@@ -30,14 +30,31 @@ export default function WhatsappPage(){
   }
 
   useEffect(()=>{
-    Promise.all([
-      fetch("/api/whatsapp/configuracao",{cache:"no-store"}).then(r=>r.json()),
-      fetch("/api/whatsapp/conversas",{cache:"no-store"}).then(r=>r.json())
-    ]).then(([cfg,conv])=>{
+    let ativo=true;
+
+    async function atualizar(){
+      const [cfg,conv]=await Promise.all([
+        fetch("/api/whatsapp/configuracao",{cache:"no-store"}).then(r=>r.json()),
+        fetch("/api/whatsapp/conversas",{cache:"no-store"}).then(r=>r.json())
+      ]);
+      if(!ativo)return;
       setConfig(cfg);
       setConversas(conv.conversas??[]);
-    });
-  },[]);
+
+      if(selecionada?.id){
+        const r=await fetch("/api/whatsapp/conversas/"+selecionada.id,{cache:"no-store"});
+        const d=await r.json().catch(()=>null);
+        if(ativo&&r.ok&&d){
+          setSelecionada(d.conversa);
+          setMensagens(d.mensagens??[]);
+        }
+      }
+    }
+
+    atualizar();
+    const timer=setInterval(atualizar,3000);
+    return ()=>{ativo=false;clearInterval(timer)};
+  },[selecionada?.id]);
 
   const filtradas=useMemo(()=>{
     const q=busca.trim().toLowerCase();
