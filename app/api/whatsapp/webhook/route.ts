@@ -47,14 +47,15 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
 
   const threadResult=await db.query(`
     INSERT INTO whatsapp_threads
-      (wa_id,nome,cliente_id,ultima_mensagem_em,atualizado_em)
-    VALUES ($1,$2,$3,now(),now())
+      (wa_id,phone_number_id,nome,cliente_id,ultima_mensagem_em,atualizado_em)
+    VALUES ($1,$2,$3,$4,now(),now())
     ON CONFLICT (wa_id) DO UPDATE SET
+      phone_number_id=COALESCE(EXCLUDED.phone_number_id,whatsapp_threads.phone_number_id),
       nome=COALESCE(EXCLUDED.nome,whatsapp_threads.nome),
       cliente_id=COALESCE(EXCLUDED.cliente_id,whatsapp_threads.cliente_id),
       atualizado_em=now()
     RETURNING *
-  `,[waId,nome,cliente?.id??null]);
+  `,[waId,phoneNumberId??null,nome,cliente?.id??null]);
   const thread=threadResult.rows[0];
 
   const type=String(message?.type??"text").toUpperCase();
