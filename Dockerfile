@@ -7,6 +7,7 @@ ENV CHROME_PATH=/usr/bin/chromium
 ENV WWEBJS_AUTH_PATH=/data/uploads/.wwebjs_auth
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    git \
     chromium \
     ca-certificates \
     fonts-liberation \
