@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { ensureFinanceSchema } from "@/lib/ensure-finance-schema";
 import { ensureCaixaSchema } from "@/lib/ensure-caixa-schema";
+import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
 import AppShell from "@/components/ui/AppShell";
 
 const menu = [
@@ -31,7 +32,7 @@ export default async function Home() {
   const session = await getSession();
   if (!session) redirect("/login");
 
-  await Promise.all([ensureFinanceSchema(), ensureCaixaSchema()]);
+  await Promise.all([ensureFinanceSchema(), ensureCaixaSchema(), ensureProcessLifecycleSchema()]);
 
   const [
     saldoInicial,
