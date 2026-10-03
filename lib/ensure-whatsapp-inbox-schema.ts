@@ -36,6 +36,28 @@ export async function ensureWhatsappInboxSchema(){
     CREATE INDEX IF NOT EXISTS idx_whatsapp_threads_ultima
       ON whatsapp_threads(ultima_mensagem_em DESC);
 
+    ALTER TABLE clientes ADD COLUMN IF NOT EXISTS foto_url TEXT;
+
+    CREATE TABLE IF NOT EXISTS whatsapp_etiquetas (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      nome TEXT UNIQUE NOT NULL,
+      ativo BOOLEAN NOT NULL DEFAULT true,
+      criado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+
+    CREATE TABLE IF NOT EXISTS whatsapp_thread_etiquetas (
+      thread_id UUID NOT NULL REFERENCES whatsapp_threads(id) ON DELETE CASCADE,
+      etiqueta_id UUID NOT NULL REFERENCES whatsapp_etiquetas(id) ON DELETE CASCADE,
+      criado_em TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (thread_id,etiqueta_id)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_whatsapp_thread_etiquetas_thread
+      ON whatsapp_thread_etiquetas(thread_id);
+
+    CREATE INDEX IF NOT EXISTS idx_whatsapp_thread_etiquetas_etiqueta
+      ON whatsapp_thread_etiquetas(etiqueta_id);
+
     CREATE TABLE IF NOT EXISTS whatsapp_thread_mensagens (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       thread_id UUID NOT NULL REFERENCES whatsapp_threads(id) ON DELETE CASCADE,
