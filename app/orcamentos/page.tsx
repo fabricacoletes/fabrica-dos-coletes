@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
+import ActionsMenu from "@/components/ui/ActionsMenu";
 
 type Orcamento = {
   id:string; numero:number; data_criacao:string; prazo_dias_uteis:number|null; status:string|null;
@@ -144,7 +145,9 @@ export default function OrcamentosPage(){
         <td>{o.vendedor_nome||"-"}</td>
         <td>{statusLabel[o.status||""]||o.status||"-"}</td>
         <td>{Number(o.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
-        <td className="actions"><button className="primary" onClick={()=>abrirAprovar(o)}>Aprovar / Converter</button></td>
+        <td className="actions"><ActionsMenu items={[
+          {label:"Aprovar / Converter",icon:"approve",tone:"primary",onClick:()=>abrirAprovar(o)}
+        ]}/></td>
       </tr>)}
       {!filtrados.length&&<tr><td colSpan={9} className="empty">Nenhum orçamento encontrado.</td></tr>}
     </tbody></table></div>
