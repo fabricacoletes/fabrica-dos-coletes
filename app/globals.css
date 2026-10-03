@@ -600,3 +600,86 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 .wa-photo-upload{width:100%;margin:7px 0 9px;cursor:pointer;text-align:center}
 .wa-avatar img{width:100%;height:100%;object-fit:cover}
+
+
+/* UX standardization — cards, filters, calendar and WhatsApp commands */
+.bp-kpi-card,
+.bp-kpi-card.primary,
+.bp-kpi-card.success,
+.bp-kpi-card.warning,
+.bp-kpi-card.danger{
+  background:#fff!important;
+  color:var(--bs-text)!important;
+  border:1px solid var(--bs-border)!important;
+  border-left:4px solid #d8dbe5!important;
+  box-shadow:0 3px 10px rgba(23,25,35,.06)!important;
+}
+.bp-kpi-card .bp-kpi-icon,
+.bp-kpi-card.primary .bp-kpi-icon,
+.bp-kpi-card.success .bp-kpi-icon,
+.bp-kpi-card.warning .bp-kpi-icon,
+.bp-kpi-card.danger .bp-kpi-icon{
+  background:#f3f4f8!important;
+  color:#555b6b!important;
+}
+.bp-kpi-card span{color:#6f7584!important}
+
+.calendar-day{
+  border:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  padding:2px 4px!important;
+  margin:0 0 8px auto!important;
+  display:block;
+  color:#0f6fb5!important;
+  text-decoration:none;
+  border-radius:4px!important;
+  font-weight:700;
+}
+.calendar-day:hover{text-decoration:underline;background:#f2f7fb!important}
+.calendar-cell.today .calendar-day{color:#6557ed!important;font-weight:800}
+
+.toolbar,.bs-toolbar{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+  padding:12px;
+  background:#fff;
+  border:1px solid var(--bs-border);
+  border-radius:12px;
+  box-shadow:0 2px 8px rgba(23,25,35,.035);
+}
+.toolbar .search,.bs-toolbar .search{flex:1 1 300px;min-width:220px;margin:0}
+.toolbar select,.bs-toolbar select{min-height:40px}
+.filter-clear,.filter-search{min-height:40px;padding:0 18px!important;white-space:nowrap}
+.filter-clear{order:98}.filter-search{order:99}
+.search-wrap{flex:1 1 340px}
+
+.wa-command-modal{width:min(1180px,96vw)!important}
+.wa-command-layout{grid-template-columns:minmax(300px,360px) minmax(0,1fr)!important;gap:24px!important}
+.wa-command-list{padding:10px;background:#fafbfe!important;border-radius:12px!important}
+.wa-command-list-head{padding:6px 4px 14px!important;margin-bottom:4px;border-bottom:0!important}
+.wa-command-item{
+  margin:0 0 9px!important;
+  padding:13px 14px!important;
+  min-height:64px;
+  border:1px solid var(--bs-border)!important;
+  border-radius:10px!important;
+  background:#fff!important;
+  box-shadow:0 1px 3px rgba(23,25,35,.03);
+}
+.wa-command-item:last-child{margin-bottom:0!important}
+.wa-command-item:hover,.wa-command-item.active{border-color:#b9b3fb!important;background:#f7f6ff!important}
+.wa-command-item>div{gap:4px!important}
+.wa-command-item strong{font-size:14px!important}
+.wa-command-item span{font-size:12px!important}
+.wa-command-item small{font-size:11px!important;text-align:right;line-height:1.35}
+.wa-command-form{padding:20px!important;border-radius:12px!important}
+.wa-edit-name{width:100%;margin:8px 0 4px}
+
+@media(max-width:900px){
+  .wa-command-layout{grid-template-columns:1fr!important}
+  .toolbar,.bs-toolbar{align-items:stretch}
+  .toolbar .search,.bs-toolbar .search,.search-wrap{flex-basis:100%}
+}
