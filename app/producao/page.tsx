@@ -117,6 +117,9 @@ export default function ProducaoPage(){
         <option value="ENTREGUE">Entregue</option>
       </select>
       <label className="checks"><input type="checkbox" checked={somenteAtrasados} onChange={e=>setSomenteAtrasados(e.target.checked)}/> Somente atrasados</label>
+    
+      <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")}>Limpar</button>
+      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
     </div>
 
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
