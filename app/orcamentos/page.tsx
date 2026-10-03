@@ -119,6 +119,14 @@ export default function OrcamentosPage(){
       <div><h1>Orçamentos</h1><p className="muted">Propostas ainda não convertidas em venda.</p></div>
       <button className="primary" onClick={novo}>+ Novo Orçamento</button>
     </div>
+
+    <div className="summary-strip">
+      <div><span>Total de Orçamentos</span><strong>{orcamentos.length}</strong></div>
+      <div><span>Em Aberto</span><strong>{orcamentos.filter(o=>(o.status||"EM_ABERTO")==="EM_ABERTO").length}</strong></div>
+      <div><span>Aguardando Cliente</span><strong>{orcamentos.filter(o=>o.status==="AGUARDANDO_CLIENTE").length}</strong></div>
+      <div><span>Valor em Orçamentos</span><strong>{orcamentos.reduce((s,o)=>s+Number(o.valor_total||0),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+    </div>
+
     <div className="toolbar"><input className="search" placeholder="Buscar por número, cliente, equipe ou vendedor..." value={busca} onChange={e=>setBusca(e.target.value)}/>
       <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")}>Limpar</button>
       <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
