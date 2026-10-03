@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
 import { enviarTextoWhatsapp } from "@/lib/meta-whatsapp";
+import { montarRespostaPorComando } from "@/lib/whatsapp-auto-reply";
 
 export async function POST(request:Request,context:{params:Promise<{id:string}>}){
   const session=await getSession();
@@ -10,8 +11,13 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
 
   const {id}=await context.params;
   const body=await request.json().catch(()=>({}));
-  const texto=String(body.texto??"").trim();
+  let texto=String(body.texto??"").trim();
   if(!texto)return Response.json({ok:false,erro:"Mensagem vazia."},{status:400});
+
+  if(texto.startsWith("/")){
+    const pronta=await montarRespostaPorComando(texto);
+    if(pronta?.texto)texto=pronta.texto;
+  }
 
   const thread=await db.query("SELECT wa_id,phone_number_id FROM whatsapp_threads WHERE id=$1 AND ativo=true",[id]);
   if(!thread.rowCount)return Response.json({ok:false,erro:"Conversa não encontrada."},{status:404});
