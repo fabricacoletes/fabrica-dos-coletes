@@ -18,6 +18,13 @@ export async function enviarTextoWhatsapp(waId:string,texto:string,phoneNumberId
     : process.env.META_ACCESS_TOKEN;
   const version=process.env.META_GRAPH_VERSION;
 
+  console.info("[whatsapp-send]",JSON.stringify({
+    phoneNumberId,
+    isTestNumber,
+    recipientSuffix:String(waId).slice(-4),
+    tokenSource:isTestNumber&&process.env.META_TEST_ACCESS_TOKEN?"TEST":"PRODUCTION"
+  }));
+
   if(!token || !phoneNumberId || !version){
     throw new Error("Credenciais da Meta WhatsApp Cloud API ainda não configuradas.");
   }
