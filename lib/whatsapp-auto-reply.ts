@@ -1,50 +1,100 @@
 import { db } from "@/lib/db";
-import { detectarGatilhoPix } from "@/lib/whatsapp-automation";
 import { ensureWhatsappSchema } from "@/lib/ensure-whatsapp-schema";
 import { ensureWhatsappAutomationSchema } from "@/lib/ensure-whatsapp-automation-schema";
+import { ensureCompanySchema } from "@/lib/ensure-company-schema";
 
-export async function montarRespostaAutomatica(textoRecebido:string){
-  await Promise.all([ensureWhatsappSchema(),ensureWhatsappAutomationSchema()]);
+function normalizar(v:string){
+  return String(v??"").trim().toLocaleLowerCase("pt-BR")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+}
 
-  if(!detectarGatilhoPix(textoRecebido))return null;
-
-  const [template,config]=await Promise.all([
-    db.query(`
-      SELECT texto
-      FROM whatsapp_respostas_automaticas
-      WHERE codigo='PIX_DADOS' AND ativo=true
-      LIMIT 1
-    `),
+async function contextoTemplates(){
+  await ensureCompanySchema();
+  const [config,empresa]=await Promise.all([
     db.query(`
       SELECT pix_chave,pix_titular,pix_cnpj,pix_banco
       FROM whatsapp_configuracao
       WHERE id=1
-    `)
+    `),
+    db.query("SELECT * FROM empresa_configuracao WHERE id=1")
   ]);
 
-  const chave=String(config.rows[0]?.pix_chave??"").trim();
-  const titular=String(config.rows[0]?.pix_titular??"").trim();
-
-  const cnpj=String(config.rows[0]?.pix_cnpj??"").trim();
-  const banco=String(config.rows[0]?.pix_banco??"").trim();
-
-  if(!chave || !titular){
-    return {
-      codigo:"PIX_DADOS",
-      pronta_para_envio:false,
-      motivo:"Dados PIX ainda não configurados."
-    };
-  }
-
-  const texto=String(template.rows[0]?.texto??"")
-    .replaceAll("{chave_pix}",chave)
-    .replaceAll("{titular_pix}",titular)
-    .replaceAll("{cnpj_pix}",cnpj)
-    .replaceAll("{banco_pix}",banco);
+  const w=config.rows[0]??{};
+  const e=empresa.rows[0]??{};
+  const endereco=[
+    e.logradouro,e.numero,e.complemento,e.bairro,e.cidade,e.uf,e.cep?"CEP "+e.cep:null
+  ].filter(Boolean).join(" - ");
+  const mapsUrl="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(
+    [e.logradouro,e.numero,e.bairro,e.cidade,e.uf,e.cep].filter(Boolean).join(", ")
+  );
 
   return {
-    codigo:"PIX_DADOS",
+    chave_pix:String(w.pix_chave??""),
+    titular_pix:String(w.pix_titular??""),
+    cnpj_pix:String(w.pix_cnpj??""),
+    banco_pix:String(w.pix_banco??""),
+    endereco_empresa:endereco,
+    maps_url:mapsUrl,
+    whatsapp_empresa:String(e.whatsapp??""),
+    email_empresa:String(e.email??"")
+  };
+}
+
+async function renderizar(texto:string){
+  const ctx=await contextoTemplates();
+  let out=String(texto??"");
+  for(const [k,v] of Object.entries(ctx))out=out.replaceAll("{"+k+"}",v);
+  return out;
+}
+
+export async function montarRespostaPorComando(comando:string){
+  await Promise.all([ensureWhatsappSchema(),ensureWhatsappAutomationSchema()]);
+  const cmd=String(comando??"").trim().split(/\s+/)[0].toLowerCase();
+  if(!cmd.startsWith("/"))return null;
+
+  const r=await db.query(`
+    SELECT codigo,comando,nome,texto,ativo,automatico
+    FROM whatsapp_respostas_automaticas
+    WHERE ativo=true AND lower(comando)=lower($1)
+    LIMIT 1
+  `,[cmd]);
+  if(!r.rowCount)return null;
+
+  return {
+    codigo:r.rows[0].codigo,
+    comando:r.rows[0].comando,
     pronta_para_envio:true,
-    texto
+    texto:await renderizar(r.rows[0].texto)
+  };
+}
+
+export async function montarRespostaAutomatica(textoRecebido:string){
+  await Promise.all([ensureWhatsappSchema(),ensureWhatsappAutomationSchema()]);
+
+  const direto=await montarRespostaPorComando(textoRecebido);
+  if(direto)return direto;
+
+  const recebido=normalizar(textoRecebido);
+  const r=await db.query(`
+    SELECT codigo,comando,nome,gatilhos,texto
+    FROM whatsapp_respostas_automaticas
+    WHERE ativo=true AND automatico=true
+    ORDER BY nome
+  `);
+
+  const encontrada=r.rows.find((item:any)=>
+    (item.gatilhos??[]).some((g:string)=>{
+      const gatilho=normalizar(g);
+      return gatilho && recebido.includes(gatilho);
+    })
+  );
+
+  if(!encontrada)return null;
+
+  return {
+    codigo:encontrada.codigo,
+    comando:encontrada.comando,
+    pronta_para_envio:true,
+    texto:await renderizar(encontrada.texto)
   };
 }
