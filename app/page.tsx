@@ -213,10 +213,10 @@ export default async function Home() {
               <a className="primary" href="/producao">Abrir Produção</a>
             </div>
             <div className="production-status-grid">
-              <div><span>Layout aprovação</span><strong>{p.layout_aprovacao ?? 0}</strong></div>
+              <div><span>Layout Aprovação</span><strong>{p.layout_aprovacao ?? 0}</strong></div>
               <div><span>Prensa</span><strong>{p.prensa ?? 0}</strong></div>
               <div><span>Costura</span><strong>{p.costura ?? 0}</strong></div>
-              <div><span>Material em loja</span><strong>{p.material_em_loja ?? 0}</strong></div>
+              <div><span>Material em Loja</span><strong>{p.material_em_loja ?? 0}</strong></div>
               <div className="danger"><span>Atrasados</span><strong>{p.atrasados ?? 0}</strong></div>
             </div>
           </section>
