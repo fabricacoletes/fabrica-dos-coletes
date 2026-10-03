@@ -139,10 +139,10 @@ export default function ContasPagarPage(){
       <button className="primary" onClick={nova}>+ Nova Conta</button>
     </div>
 
-    <div className="cards">
-      <div className="card"><h3>Total</h3><strong>{totais.total.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-      <div className="card"><h3>Pago</h3><strong>{totais.pago.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-      <div className="card"><h3>Em aberto</h3><strong>{totais.saldo.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+    <div className="summary-strip">
+      <div><span>Total</span><strong>{totais.total.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+      <div><span>Pago</span><strong>{totais.pago.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+      <div><span>Em aberto</span><strong>{totais.saldo.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
     </div>
 
     <div className="toolbar" style={{marginTop:24}}>
