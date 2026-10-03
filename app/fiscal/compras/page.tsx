@@ -72,6 +72,13 @@ export default function ComprasXmlPage(){
       </form>
     </div>
 
+    <div className="summary-strip" style={{marginTop:18}}>
+      <div><span>XMLs Importados</span><strong>{compras.length}</strong></div>
+      <div><span>Aguardando Conferência</span><strong>{compras.filter(c=>c.status!=="CONFIRMADA").length}</strong></div>
+      <div><span>Confirmadas</span><strong>{compras.filter(c=>c.status==="CONFIRMADA").length}</strong></div>
+      <div><span>Valor Total</span><strong>{compras.reduce((s,c)=>s+Number(c.valor_total||0),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+    </div>
+
     <h2 style={{marginTop:28}}>XMLs Importados</h2>
     <div className="toolbar">
       <input className="search" placeholder="Buscar por NF-e, fornecedor, CNPJ ou status..." value={busca} onChange={e=>setBusca(e.target.value)}/>
