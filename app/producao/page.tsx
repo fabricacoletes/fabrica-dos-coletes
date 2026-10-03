@@ -118,7 +118,7 @@ export default function ProducaoPage(){
       </select>
       <label className="checks"><input type="checkbox" checked={somenteAtrasados} onChange={e=>setSomenteAtrasados(e.target.checked)}/> Somente atrasados</label>
     
-      <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")}>Limpar</button>
+      <button type="button" className="button-secondary filter-clear" onClick={()=>{setBusca("");setFiltro("");setSomenteAtrasados(false)}}>Limpar</button>
       <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
     </div>
 
