@@ -36,9 +36,10 @@ export default function WhatsappPage(){
     let ativo=true;
 
     async function atualizar(){
-      const [cfg,conv]=await Promise.all([
+      const [cfg,conv,tags]=await Promise.all([
         fetch("/api/whatsapp/configuracao",{cache:"no-store"}).then(r=>r.json()),
-        fetch("/api/whatsapp/conversas",{cache:"no-store"}).then(r=>r.json())
+        fetch("/api/whatsapp/conversas",{cache:"no-store"}).then(r=>r.json()),
+        fetch("/api/whatsapp/etiquetas",{cache:"no-store"}).then(r=>r.json())
       ]);
       if(!ativo)return;
       setConfig(cfg);
@@ -62,7 +63,6 @@ export default function WhatsappPage(){
 
   const filtradas=useMemo(()=>{
     const q=busca.trim().toLowerCase();
-    if(!q)return conversas;
     return conversas.filter(c=>{
       if(somenteNaoLidas && Number(c.nao_lidas||0)<=0)return false;
       if(filtroEtiqueta && !(c.etiquetas??[]).some((e:any)=>e.id===filtroEtiqueta))return false;
