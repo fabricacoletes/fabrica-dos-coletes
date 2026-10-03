@@ -53,6 +53,14 @@ export default function VendedoresPage(){
       <div><h1>Vendedores</h1><p className="muted">Usuários com acesso ao sistema.</p></div>
       <button className="primary" onClick={novo}>+ Novo Vendedor</button>
     </div>
+
+    <div className="summary-strip">
+      <div><span>Total de Vendedores</span><strong>{itens.length}</strong></div>
+      <div><span>Ativos</span><strong>{itens.filter(v=>v.ativo).length}</strong></div>
+      <div><span>Inativos</span><strong>{itens.filter(v=>!v.ativo).length}</strong></div>
+      <div><span>Com What's App</span><strong>{itens.filter(v=>Boolean(v.whatsapp)).length}</strong></div>
+    </div>
+
     <div className="toolbar"><input className="search" placeholder="Buscar por nome, usuário, WhatsApp ou e-mail..." value={busca} onChange={e=>setBusca(e.target.value)}/>
       <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")}>Limpar</button>
       <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
