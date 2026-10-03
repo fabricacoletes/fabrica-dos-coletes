@@ -37,3 +37,59 @@ export async function POST(request:Request){
 
   return Response.json({ok:true,etiqueta:r.rows[0]},{status:201});
 }
+
+
+export async function PUT(request:Request){
+  const session=await getSession();
+  if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
+  await ensureWhatsappInboxSchema();
+
+  const body=await request.json().catch(()=>({}));
+  const id=String(body.id??"").trim();
+  const nome=String(body.nome??"").trim();
+  const cor=String(body.cor??"#64748B").trim()||"#64748B";
+  if(!id)return Response.json({ok:false,erro:"Etiqueta inválida."},{status:400});
+  if(!nome)return Response.json({ok:false,erro:"Informe o nome da etiqueta."},{status:400});
+
+  try{
+    const r=await db.query(`
+      UPDATE whatsapp_etiquetas
+      SET nome=$1,cor=$2,ativo=true
+      WHERE id=$3
+      RETURNING id,nome,cor
+    `,[nome,cor,id]);
+
+    if(!r.rows[0])return Response.json({ok:false,erro:"Etiqueta não encontrada."},{status:404});
+    return Response.json({ok:true,etiqueta:r.rows[0]});
+  }catch(error:any){
+    if(String(error?.code)==="23505"){
+      return Response.json({ok:false,erro:"Já existe uma etiqueta com esse nome."},{status:409});
+    }
+    return Response.json({ok:false,erro:"Não foi possível atualizar a etiqueta."},{status:500});
+  }
+}
+
+export async function DELETE(request:Request){
+  const session=await getSession();
+  if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
+  await ensureWhatsappInboxSchema();
+
+  const body=await request.json().catch(()=>({}));
+  const id=String(body.id??"").trim();
+  if(!id)return Response.json({ok:false,erro:"Etiqueta inválida."},{status:400});
+
+  const client=await db.connect();
+  try{
+    await client.query("BEGIN");
+    await client.query("DELETE FROM whatsapp_thread_etiquetas WHERE etiqueta_id=$1",[id]);
+    const r=await client.query("DELETE FROM whatsapp_etiquetas WHERE id=$1 RETURNING id",[id]);
+    await client.query("COMMIT");
+    if(!r.rows[0])return Response.json({ok:false,erro:"Etiqueta não encontrada."},{status:404});
+    return Response.json({ok:true});
+  }catch(error:any){
+    await client.query("ROLLBACK");
+    return Response.json({ok:false,erro:"Não foi possível apagar a etiqueta."},{status:500});
+  }finally{
+    client.release();
+  }
+}
