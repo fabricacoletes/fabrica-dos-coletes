@@ -1654,3 +1654,22 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 .bp-confirm-backdrop{z-index:11000!important}
 
+
+
+/* ACTIONS-POSITION-FIX-2026-10-03 */
+.bp-actions-menu.bp-actions-menu-portal{
+  position:fixed!important;
+  top:var(--actions-top)!important;
+  left:var(--actions-left)!important;
+  right:auto!important;
+  bottom:auto!important;
+  width:168px!important;
+  min-width:168px!important;
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  margin:0!important;
+  transform:none!important;
+  z-index:10000!important;
+}
+
