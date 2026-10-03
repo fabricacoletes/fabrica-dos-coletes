@@ -584,7 +584,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .wa-command-field textarea{width:100%;border:1px solid var(--bs-border);border-radius:8px;padding:10px;resize:vertical}
 @media(max-width:900px){.wa-command-layout{grid-template-columns:1fr}.sidebar-company-logo{width:42px;height:42px}.topbar-back{display:none}}
 
-.wa-photo-upload{width:100%;margin:7px 0 9px;cursor:pointer}
 .modal{max-width:calc(100vw - 32px)}
 .modal .table-wrap{max-width:100%;overflow:auto}
 .modal-footer{flex-wrap:wrap}
