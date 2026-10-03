@@ -98,12 +98,12 @@ export default function ProducaoPage(){
       <div><h1>Produção</h1><p className="muted">Acompanhamento dos pedidos em fabricação.</p></div>
     </div>
 
-    <div className="cards">
-      <div className="card"><h3>Layout Aprovação</h3><strong>{contadores.layout_aprovacao??0}</strong></div>
-      <div className="card"><h3>Prensa</h3><strong>{contadores.prensa??0}</strong></div>
-      <div className="card"><h3>Costura</h3><strong>{contadores.costura??0}</strong></div>
-      <div className="card"><h3>Material em Loja</h3><strong>{contadores.material_em_loja??0}</strong></div>
-      <div className="card"><h3>Atrasados</h3><strong>{contadores.atrasados??0}</strong></div>
+    <div className="summary-strip">
+      <div><span>Layout Aprovação</span><strong>{contadores.layout_aprovacao??0}</strong></div>
+      <div><span>Prensa</span><strong>{contadores.prensa??0}</strong></div>
+      <div><span>Costura</span><strong>{contadores.costura??0}</strong></div>
+      <div><span>Material em Loja</span><strong>{contadores.material_em_loja??0}</strong></div>
+      <div><span>Atrasados</span><strong>{contadores.atrasados??0}</strong></div>
     </div>
 
     <div className="toolbar" style={{marginTop:24}}>
