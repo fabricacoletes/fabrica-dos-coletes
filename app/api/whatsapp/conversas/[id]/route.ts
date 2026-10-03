@@ -27,7 +27,7 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
         p.status_financeiro,p.valor_total,p.valor_pago,p.data_prevista_entrega,
         v.nome AS vendedor_nome,
         COALESCE((
-          SELECT json_agg(json_build_object('id',e.id,'nome',e.nome) ORDER BY e.nome)
+          SELECT json_agg(json_build_object('id',e.id,'nome',e.nome,'cor',e.cor) ORDER BY e.nome)
           FROM whatsapp_thread_etiquetas wte
           JOIN whatsapp_etiquetas e ON e.id=wte.etiqueta_id
           WHERE wte.thread_id=t.id AND e.ativo=true
