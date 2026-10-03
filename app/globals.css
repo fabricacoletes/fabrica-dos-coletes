@@ -545,3 +545,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .wa-diagnostic.ok{border-color:#badbcc;background:#d1e7dd;color:#0f5132}
 .wa-diagnostic.warn{border-color:#ffecb5;background:#fff3cd;color:#664d03}
 .wa-waiting{height:27px;display:inline-flex;align-items:center;padding:0 9px;border-radius:999px;background:#ffc107;color:#212529;font-size:10.5px;font-weight:700}
+
+.wa-ai-error{margin:8px 12px;padding:9px 11px;border:1px solid #f1aeb5;background:#f8d7da;color:#842029;border-radius:8px;display:flex;gap:8px;align-items:center;font-size:12px}
+.wa-ai-error span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
