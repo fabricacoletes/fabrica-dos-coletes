@@ -10,7 +10,7 @@
 ---
 
 ## PEND-02 — Credenciais da API oficial do WhatsApp
-**Status:** Pendente  
+**Status:** Resolvida  
 **Área:** WhatsApp / Atendimentos  
 **Descrição:** Obter e configurar as credenciais da Meta WhatsApp Cloud API para conectar o número +55 71 98831-3337 ao sistema.  
 **Dados necessários:** Phone Number ID, WhatsApp Business Account ID (WABA ID), token de acesso, token de verificação do webhook e App Secret da Meta.  
@@ -31,10 +31,19 @@
 ---
 
 ## PEND-04 — Credencial da IA do WhatsApp
-**Status:** Pendente  
+**Status:** Resolvida  
 **Área:** WhatsApp / IA  
 **Descrição:** Configurar no Railway a chave da OpenAI e o modelo que serão usados pela IA para coletar e organizar as informações dos clientes.  
 **Variáveis necessárias:** OPENAI_API_KEY e OPENAI_MODEL.  
 **Impacto:** Sem essas variáveis, o WhatsApp continua recebendo mensagens e usando respostas fixas, mas a coleta inteligente da IA fica desativada.
+
+---
+
+## PEND-05 — Teste real ponta a ponta do WhatsApp
+**Status:** Pendente  
+**Área:** WhatsApp / Operação  
+**Descrição:** Enviar uma mensagem real de outro telefone para o número da fábrica e validar recebimento, resposta da IA, PIX, anexos e vínculo com pedido.  
+**Dependência:** Acesso ao WhatsApp da empresa para executar o teste real.  
+**Impacto:** A integração está configurada, mas o fluxo completo ainda precisa ser validado com tráfego real.
 
 ---
