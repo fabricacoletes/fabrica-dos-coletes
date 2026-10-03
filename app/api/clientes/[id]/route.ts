@@ -1,9 +1,11 @@
 import { db } from "@/lib/db";
+import { ensureClientPhotoSchema } from "@/lib/ensure-client-photo-schema";
 
 export async function PUT(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  await ensureClientPhotoSchema();
   const { id } = await context.params;
   const body = await request.json().catch(() => null);
 
