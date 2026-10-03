@@ -172,7 +172,7 @@ export default function CalendarioPage(){
                   onClick={()=>editar(e)}
                   title={e.titulo}
                 >{e.titulo}</button>)}
-                {lista.length>visiveis.length?<button className="more-events" onClick={()=>setDayModal({data:d,eventos:lista})}>+{lista.length-visiveis.length} eventos</button>:null}
+                {lista.length>visiveis.length?<button className="more-events" onClick={()=>setDayModal({data:d,eventos:lista})}>+{lista.length-visiveis.length} Eventos</button>:null}
               </div>
             </div>
           })}
