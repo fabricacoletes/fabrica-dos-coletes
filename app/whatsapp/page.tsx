@@ -182,6 +182,10 @@ export default function WhatsappPage(){
   async function abrirConexaoFotos(){
     setModalFotos(true);
     setCodigoPareamento("");
+    if(!numeroPareamento){
+      const padrao=String(config?.numero||"+55 71 98831-3337").replace(/\D/g,"");
+      setNumeroPareamento(padrao);
+    }
     await carregarPerfilStatus();
   }
 
@@ -571,7 +575,9 @@ export default function WhatsappPage(){
                   ?"Reconectando sessão..."
                   :perfilStatus?.state==="AGUARDANDO_PAREAMENTO"
                     ?"Aguardando pareamento"
-                    :"Não conectado"}
+                    :perfilStatus?.needsPairing
+                      ?"Pareamento necessário"
+                      :"Não conectado"}
             </span>
             {perfilStatus?.error?<small>{perfilStatus.error}</small>:null}
           </div>
@@ -587,6 +593,9 @@ export default function WhatsappPage(){
                 <p>Não é necessário parear novamente. Aguarde alguns segundos enquanto o sistema reconecta ao What's App Web.</p>
               </div>
               :<div className="wa-pairing-box">
+                {perfilStatus?.needsPairing&&perfilStatus?.savedSession
+                  ?<div className="wa-profile-warning"><strong>A sessão anterior expirou.</strong><p>Será necessário vincular este aparelho novamente uma vez.</p></div>
+                  :null}
               <label>Número do What's App da empresa
                 <input
                   value={numeroPareamento}
