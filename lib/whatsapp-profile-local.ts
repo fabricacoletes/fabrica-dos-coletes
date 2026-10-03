@@ -182,10 +182,31 @@ export async function ensureWhatsappProfileClient(){
   return rt;
 }
 
+async function refreshConnectionState(rt:ProfileRuntime){
+  if(!rt.client)return;
+  try{
+    const current=await rt.client.getState();
+    if(current==="CONNECTED"){
+      if(rt.state!=="CONECTADO")console.log("[whatsapp-profile] conexão confirmada por getState()");
+      rt.state="CONECTADO";
+      rt.qr=null;
+      rt.pairingCode=null;
+      rt.error=null;
+      return;
+    }
+    if(current&&rt.state==="CONECTADO"){
+      rt.state=String(current);
+    }
+  }catch{
+    // Durante a inicialização getState pode não estar disponível ainda.
+  }
+}
+
 export async function getWhatsappProfileStatus(){
   const rt=await ensureWhatsappProfileClient();
+  await refreshConnectionState(rt);
   return {
-    ok:rt.state!=="ERRO",
+    ok:!["ERRO","ERRO_PAREAMENTO","ERRO_AUTENTICACAO"].includes(rt.state),
     state:rt.state,
     ready:rt.state==="CONECTADO",
     hasQr:Boolean(rt.qr),
@@ -270,6 +291,17 @@ export async function requestWhatsappPairingCode(phoneNumber:string){
     const code=await codePromise;
     rt.pairingCode=code;
     rt.state="AGUARDANDO_PAREAMENTO";
+
+    // O celular pode concluir o vínculo antes de o evento "ready" chegar.
+    // Fazemos uma confirmação ativa por alguns instantes para refletir o estado real.
+    void (async()=>{
+      for(let i=0;i<60;i++){
+        await new Promise(resolve=>setTimeout(resolve,1000));
+        await refreshConnectionState(rt);
+        if(rt.state==="CONECTADO")break;
+      }
+    })();
+
     return {code,ready:false};
   }catch(error:any){
     let friendly=String(error?.message??error);
