@@ -73,8 +73,8 @@ export default function EstoquePage(){
         <p className="muted">Saldo atual e movimentações de produtos.</p>
       </div>
       <div>
-        <button onClick={()=>abrir("ajuste")}>Ajustar estoque</button>
-        <button className="primary" onClick={()=>abrir("entrada")}>+ Registrar entrada</button>
+        <button onClick={()=>abrir("ajuste")}>Ajustar Estoque</button>
+        <button className="primary" onClick={()=>abrir("entrada")}>+ Registrar Entrada</button>
       </div>
     </div>
 
@@ -117,7 +117,7 @@ export default function EstoquePage(){
 
     {modal&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2>{modal==="entrada"?"Registrar entrada":"Ajustar estoque"}</h2><button onClick={()=>setModal(null)}>✕</button></div>
+        <div className="modal-head"><h2>{modal==="entrada"?"Registrar Entrada":"Ajustar Estoque"}</h2><button onClick={()=>setModal(null)}>✕</button></div>
         <form onSubmit={salvar}>
           <div className="form-grid">
             <label className="span2">Produto *
