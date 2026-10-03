@@ -941,3 +941,101 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .wa-profile-qr{min-height:280px}
 }
 
+
+
+/* WHATSAPP-TAGS-PAIRING-2026-10-03 */
+.wa-tag{
+  display:inline-flex!important;
+  align-items:center!important;
+  gap:5px!important;
+  border:1px solid color-mix(in srgb,var(--tag-color) 32%,white)!important;
+  background:color-mix(in srgb,var(--tag-color) 10%,white)!important;
+  color:#344054!important;
+  padding:4px 7px!important;
+}
+.wa-tag i{
+  width:7px!important;
+  height:7px!important;
+  flex:0 0 7px!important;
+  border-radius:50%!important;
+  background:var(--tag-color)!important;
+}
+.wa-tag-picker button{
+  display:inline-flex!important;
+  align-items:center!important;
+  gap:6px!important;
+  border-color:color-mix(in srgb,var(--tag-color) 35%,#d7dce5)!important;
+}
+.wa-tag-picker button i{
+  width:8px!important;
+  height:8px!important;
+  border-radius:50%!important;
+  background:var(--tag-color)!important;
+}
+.wa-tag-picker button.active{
+  background:color-mix(in srgb,var(--tag-color) 12%,white)!important;
+  border-color:var(--tag-color)!important;
+  color:#344054!important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tag-color) 20%,transparent)!important;
+}
+.wa-thread-main .wa-tag-row{
+  margin-top:6px!important;
+  max-height:24px!important;
+  overflow:hidden!important;
+}
+
+.wa-pairing-box{
+  display:grid!important;
+  gap:14px!important;
+  max-width:520px!important;
+  margin:0 auto!important;
+  padding:8px 0!important;
+}
+.wa-pairing-box>label{
+  display:grid!important;
+  gap:7px!important;
+  font-size:12px!important;
+  font-weight:700!important;
+}
+.wa-pairing-box>label input{
+  width:100%!important;
+  height:44px!important;
+  border:1px solid var(--bs-border)!important;
+  border-radius:8px!important;
+  padding:0 12px!important;
+  font-size:15px!important;
+  letter-spacing:.2px!important;
+}
+.wa-pairing-box>.primary{
+  min-height:42px!important;
+  justify-self:start!important;
+}
+.wa-pairing-code{
+  display:grid!important;
+  place-items:center!important;
+  gap:8px!important;
+  padding:20px!important;
+  border:1px solid #c7d2fe!important;
+  background:#eef2ff!important;
+  border-radius:12px!important;
+}
+.wa-pairing-code span{
+  font-size:11px!important;
+  font-weight:700!important;
+  text-transform:uppercase!important;
+  letter-spacing:.06em!important;
+  color:#6366f1!important;
+}
+.wa-pairing-code strong{
+  font-size:30px!important;
+  letter-spacing:5px!important;
+  color:#312e81!important;
+}
+.wa-profile-steps{
+  margin-top:4px!important;
+  padding:16px!important;
+  border:1px solid var(--bs-border)!important;
+  border-radius:10px!important;
+  background:#fafbfc!important;
+}
+
