@@ -36,6 +36,10 @@ export default function WhatsappPage(){
   const [somenteNaoLidas,setSomenteNaoLidas]=useState(false);
   const [comandos,setComandos]=useState<any[]>([]);
   const [modalComandos,setModalComandos]=useState(false);
+  const [modalEtiquetas,setModalEtiquetas]=useState(false);
+  const [novaEtiqueta,setNovaEtiqueta]=useState({nome:"",cor:"#2563EB"});
+  const [editandoEtiqueta,setEditandoEtiqueta]=useState<any>(null);
+  const [salvandoEtiqueta,setSalvandoEtiqueta]=useState(false);
   const [modalFotos,setModalFotos]=useState(false);
   const [perfilStatus,setPerfilStatus]=useState<any>(null);
   const [numeroPareamento,setNumeroPareamento]=useState("");
@@ -205,17 +209,70 @@ export default function WhatsappPage(){
     setTestando(false);
   }
 
-  async function criarEtiqueta(){
-    const nome=window.prompt("Nome da nova etiqueta:");
-    if(!nome?.trim())return;
+  async function recarregarEtiquetas(){
+    const r=await fetch("/api/whatsapp/etiquetas",{cache:"no-store"});
+    const d=await r.json().catch(()=>({}));
+    setEtiquetas(d.etiquetas??[]);
+  }
+
+  function abrirEtiquetas(){
+    setEditandoEtiqueta(null);
+    setNovaEtiqueta({nome:"",cor:"#2563EB"});
+    setModalEtiquetas(true);
+  }
+
+  async function criarEtiqueta(e?:FormEvent){
+    e?.preventDefault();
+    if(!novaEtiqueta.nome.trim())return;
+    setSalvandoEtiqueta(true);
     const r=await fetch("/api/whatsapp/etiquetas",{
       method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({nome:nome.trim()})
+      body:JSON.stringify({nome:novaEtiqueta.nome.trim(),cor:novaEtiqueta.cor})
     });
     const d=await r.json().catch(()=>({}));
+    setSalvandoEtiqueta(false);
     if(!r.ok){alert(d.erro??"Não foi possível criar a etiqueta.");return}
-    const e=d.etiqueta;
-    setEtiquetas(prev=>prev.some(x=>x.id===e.id)?prev:[...prev,e].sort((a,b)=>a.nome.localeCompare(b.nome)));
+    setNovaEtiqueta({nome:"",cor:"#2563EB"});
+    await recarregarEtiquetas();
+  }
+
+  function iniciarEdicaoEtiqueta(etiqueta:any){
+    setEditandoEtiqueta({id:etiqueta.id,nome:etiqueta.nome,cor:etiqueta.cor||"#64748B"});
+  }
+
+  async function salvarEdicaoEtiqueta(){
+    if(!editandoEtiqueta?.nome?.trim())return;
+    setSalvandoEtiqueta(true);
+    const r=await fetch("/api/whatsapp/etiquetas",{
+      method:"PUT",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        id:editandoEtiqueta.id,
+        nome:editandoEtiqueta.nome.trim(),
+        cor:editandoEtiqueta.cor
+      })
+    });
+    const d=await r.json().catch(()=>({}));
+    setSalvandoEtiqueta(false);
+    if(!r.ok){alert(d.erro??"Não foi possível atualizar a etiqueta.");return}
+    setEditandoEtiqueta(null);
+    await recarregarEtiquetas();
+    await carregarConversas();
+    if(selecionada?.id)await abrir(selecionada.id);
+  }
+
+  async function apagarEtiqueta(etiqueta:any){
+    if(!window.confirm('Apagar a etiqueta "'+etiqueta.nome+'"? Ela será removida de todos os clientes.'))return;
+    const r=await fetch("/api/whatsapp/etiquetas",{
+      method:"DELETE",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({id:etiqueta.id})
+    });
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){alert(d.erro??"Não foi possível apagar a etiqueta.");return}
+    if(filtroEtiqueta===etiqueta.id)setFiltroEtiqueta("");
+    if(editandoEtiqueta?.id===etiqueta.id)setEditandoEtiqueta(null);
+    await recarregarEtiquetas();
+    await carregarConversas();
+    if(selecionada?.id)await abrir(selecionada.id);
   }
 
   async function alternarEtiqueta(etiquetaId:string){
@@ -260,7 +317,7 @@ export default function WhatsappPage(){
         </div>
         <div style={{display:"flex",gap:8,alignItems:"center"}}>
           <button className="button-secondary" onClick={()=>setModalComandos(true)}>Comandos do What's App</button>
-          <button className="button-secondary" onClick={criarEtiqueta}>+ Etiquetas</button>
+          <button className="button-secondary" onClick={abrirEtiquetas}>+ Etiquetas</button>
           <button className="button-secondary" onClick={abrirConexaoFotos}>Conectar para Fotos</button>
           <button className="button-secondary" onClick={testarIntegracao} disabled={testando}>
             {testando?"Testando...":"Testar Integração"}
@@ -400,6 +457,86 @@ export default function WhatsappPage(){
           </>:<div className="dashboard-empty">Dados do cliente e do pedido aparecerão aqui.</div>}
         </aside>
       </div>
+      {modalEtiquetas?<div className="modal-backdrop" onMouseDown={()=>setModalEtiquetas(false)}>
+        <div className="modal wa-tags-modal" onMouseDown={e=>e.stopPropagation()}>
+          <div className="modal-head">
+            <div>
+              <h2>Gerenciar Etiquetas</h2>
+              <p className="muted">Crie, renomeie, altere as cores ou apague etiquetas usadas nos atendimentos.</p>
+            </div>
+            <button onClick={()=>setModalEtiquetas(false)}>✕</button>
+          </div>
+
+          <form className="wa-tag-create" onSubmit={criarEtiqueta}>
+            <label>
+              <span>Nova etiqueta</span>
+              <input
+                value={novaEtiqueta.nome}
+                onChange={e=>setNovaEtiqueta(v=>({...v,nome:e.target.value}))}
+                placeholder="Nome da etiqueta"
+              />
+            </label>
+            <label className="wa-color-field">
+              <span>Cor</span>
+              <div>
+                <input
+                  type="color"
+                  value={novaEtiqueta.cor}
+                  onChange={e=>setNovaEtiqueta(v=>({...v,cor:e.target.value}))}
+                  aria-label="Cor da nova etiqueta"
+                />
+                <code>{novaEtiqueta.cor.toUpperCase()}</code>
+              </div>
+            </label>
+            <button type="submit" className="primary" disabled={salvandoEtiqueta||!novaEtiqueta.nome.trim()}>
+              {salvandoEtiqueta?"Salvando...":"+ Adicionar"}
+            </button>
+          </form>
+
+          <div className="wa-tag-manager-list">
+            {etiquetas.map(etiqueta=>{
+              const editando=editandoEtiqueta?.id===etiqueta.id;
+              return <div className="wa-tag-manager-row" key={etiqueta.id}>
+                {editando?<>
+                  <div className="wa-tag-manager-edit">
+                    <input
+                      value={editandoEtiqueta.nome}
+                      onChange={e=>setEditandoEtiqueta((v:any)=>({...v,nome:e.target.value}))}
+                    />
+                    <div className="wa-color-inline">
+                      <input
+                        type="color"
+                        value={editandoEtiqueta.cor}
+                        onChange={e=>setEditandoEtiqueta((v:any)=>({...v,cor:e.target.value}))}
+                        aria-label={"Cor da etiqueta "+editandoEtiqueta.nome}
+                      />
+                      <code>{String(editandoEtiqueta.cor).toUpperCase()}</code>
+                    </div>
+                  </div>
+                  <div className="wa-tag-manager-actions">
+                    <button type="button" className="button-secondary" onClick={()=>setEditandoEtiqueta(null)}>Cancelar</button>
+                    <button type="button" className="primary" disabled={salvandoEtiqueta||!editandoEtiqueta.nome.trim()} onClick={salvarEdicaoEtiqueta}>Salvar</button>
+                  </div>
+                </>:<>
+                  <div className="wa-tag-manager-info">
+                    <span className="wa-tag-color-preview" style={{background:etiqueta.cor||"#64748B"}}/>
+                    <div>
+                      <strong>{etiqueta.nome}</strong>
+                      <small>{Number(etiqueta.uso||0)} atendimento{Number(etiqueta.uso||0)===1?"":"s"}</small>
+                    </div>
+                  </div>
+                  <div className="wa-tag-manager-actions">
+                    <button type="button" className="button-secondary" onClick={()=>iniciarEdicaoEtiqueta(etiqueta)}>Editar</button>
+                    <button type="button" className="button-secondary danger-link" onClick={()=>apagarEtiqueta(etiqueta)}>Apagar</button>
+                  </div>
+                </>}
+              </div>
+            })}
+            {!etiquetas.length?<div className="dashboard-empty">Nenhuma etiqueta cadastrada.</div>:null}
+          </div>
+        </div>
+      </div>:null}
+
       {modalFotos?<div className="modal-backdrop" onMouseDown={()=>setModalFotos(false)}>
         <div className="modal wa-profile-modal" onMouseDown={e=>e.stopPropagation()}>
           <div className="modal-head">
