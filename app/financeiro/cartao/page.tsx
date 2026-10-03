@@ -90,15 +90,9 @@ export default function CartaoPage(){
       <button className="primary" onClick={()=>abrir()}>+ Registrar Repasse</button>
     </div>
 
-    <div className="cards">
-      <div className="card">
-        <h3>A receber da operadora</h3>
-        <strong>{totalPendente.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong>
-      </div>
-      <div className="card">
-        <h3>Vendas aguardando repasse</h3>
-        <strong>{pendentes.length}</strong>
-      </div>
+    <div className="summary-strip">
+      <div><span>A receber da operadora</span><strong>{totalPendente.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+      <div><span>Vendas aguardando repasse</span><strong>{pendentes.length}</strong></div>
     </div>
 
     <div className="toolbar" style={{marginTop:24}}>
