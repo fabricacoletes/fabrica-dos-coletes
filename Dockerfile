@@ -1,3 +1,4 @@
+# Fábrica dos Coletes - inclui Chromium para whatsapp-web.js
 FROM node:20-bookworm-slim
 
 ENV NODE_ENV=production
