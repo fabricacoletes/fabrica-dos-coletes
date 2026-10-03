@@ -22,7 +22,8 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
       SELECT
         t.*,
         c.nome AS cliente_nome,c.whatsapp,c.telefone,c.email,c.foto_url,
-        p.numero AS processo_numero,p.equipe_empresa,p.status AS processo_status,
+        p.numero AS processo_numero,
+      p.fase AS processo_fase,p.equipe_empresa,p.status AS processo_status,
         p.status_financeiro,p.valor_total,p.valor_pago,p.data_prevista_entrega,
         v.nome AS vendedor_nome,
         COALESCE((
