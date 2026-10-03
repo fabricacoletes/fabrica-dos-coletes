@@ -7,8 +7,15 @@ export function metaWhatsappConfigured(){
 }
 
 export async function enviarTextoWhatsapp(waId:string,texto:string,phoneNumberIdOverride?:string|null){
-  const token=process.env.META_ACCESS_TOKEN;
   const phoneNumberId=phoneNumberIdOverride || process.env.META_PHONE_NUMBER_ID;
+  const isTestNumber=Boolean(
+    phoneNumberId &&
+    process.env.META_TEST_PHONE_NUMBER_ID &&
+    phoneNumberId===process.env.META_TEST_PHONE_NUMBER_ID
+  );
+  const token=isTestNumber && process.env.META_TEST_ACCESS_TOKEN
+    ? process.env.META_TEST_ACCESS_TOKEN
+    : process.env.META_ACCESS_TOKEN;
   const version=process.env.META_GRAPH_VERSION;
 
   if(!token || !phoneNumberId || !version){
