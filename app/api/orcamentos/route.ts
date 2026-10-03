@@ -7,7 +7,7 @@ export async function GET() {
       SELECT
         p.id, p.numero, p.data_criacao, p.prazo_dias_uteis, p.status,
         p.valor_total, p.desconto_total, p.equipe_empresa,
-        c.nome AS cliente_nome,
+        c.nome AS cliente_nome, c.whatsapp AS cliente_whatsapp,
         v.nome AS vendedor_nome
       FROM processos p
       LEFT JOIN clientes c ON c.id=p.cliente_id
