@@ -1,6 +1,8 @@
 import { db } from "@/lib/db";
+import { ensureClientPhotoSchema } from "@/lib/ensure-client-photo-schema";
 
 export async function GET() {
+  await ensureClientPhotoSchema();
   const [clientes, vendedores] = await Promise.all([
     db.query(`
       SELECT c.*, v.nome AS vendedor_nome
@@ -23,6 +25,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  await ensureClientPhotoSchema();
   const body = await request.json().catch(() => null);
 
   if (!body?.nome?.trim()) {
