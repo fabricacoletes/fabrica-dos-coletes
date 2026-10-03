@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
+import KpiCard from "@/components/ui/KpiCard";
 
 type Item = {
   id:string; numero:number; equipe_empresa:string|null; data_prevista_entrega:string|null; data_aprovacao_layout:string|null;
@@ -98,12 +99,12 @@ export default function ProducaoPage(){
     </div>
 
     <div className="summary-strip kpi-grid-production">
-      <div><span>Layout Aprovação</span><strong>{contadores.layout_aprovacao??0}</strong></div>
-      <div><span>Prensa</span><strong>{contadores.prensa??0}</strong></div>
-      <div><span>Costura</span><strong>{contadores.costura??0}</strong></div>
-      <div><span>Material em Loja</span><strong>{contadores.material_em_loja??0}</strong></div>
-      <div><span>Material Entregue</span><strong>{contadores.entregue??0}</strong></div>
-      <div><span>Atrasados</span><strong>{contadores.atrasados??0}</strong></div>
+      <KpiCard label="Layout Aprovação" value={contadores.layout_aprovacao??0} tone="primary" icon="file"/>
+      <KpiCard label="Prensa" value={contadores.prensa??0} tone="accent" icon="factory"/>
+      <KpiCard label="Costura" value={contadores.costura??0} tone="warning" icon="factory"/>
+      <KpiCard label="Material em Loja" value={contadores.material_em_loja??0} tone="secondary" icon="box"/>
+      <KpiCard label="Material Entregue" value={contadores.entregue??0} tone="success" icon="check"/>
+      <KpiCard label="Atrasados" value={contadores.atrasados??0} tone="danger" icon="error"/>
     </div>
 
     <div className="toolbar bs-toolbar page-filter-bar">
