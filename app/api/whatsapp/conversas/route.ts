@@ -12,10 +12,17 @@ export async function GET(){
     SELECT
       t.*,
       c.nome AS cliente_nome,
+      c.foto_url,
       p.numero AS processo_numero,
       p.equipe_empresa,
       p.status AS processo_status,
-      p.status_financeiro
+      p.status_financeiro,
+      COALESCE((
+        SELECT json_agg(json_build_object('id',e.id,'nome',e.nome) ORDER BY e.nome)
+        FROM whatsapp_thread_etiquetas wte
+        JOIN whatsapp_etiquetas e ON e.id=wte.etiqueta_id
+        WHERE wte.thread_id=t.id AND e.ativo=true
+      ),'[]'::json) AS etiquetas
     FROM whatsapp_threads t
     LEFT JOIN clientes c ON c.id=t.cliente_id
     LEFT JOIN processos p ON p.id=t.processo_id
