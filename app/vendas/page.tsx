@@ -159,6 +159,8 @@ export default function VendasPage(){
         <option value="ENTREGUE">Entregue</option>
         <option value="CANCELADA">Cancelada</option>
       </select>
+      <button type="button" className="button-secondary filter-clear" onClick={()=>{setBusca("");setFiltroStatus("")}}>Limpar</button>
+      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
     </div>
 
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
