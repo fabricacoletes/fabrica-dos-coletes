@@ -45,7 +45,6 @@ export default function VendasPage(){
 
   const filtradas=useMemo(()=>{
     const q=busca.trim().toLowerCase();
-    if(!q)return vendas;
     return vendas.filter(v=>{
       if(filtroStatus && v.status!==filtroStatus)return false;
       if(!q)return true;
