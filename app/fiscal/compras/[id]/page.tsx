@@ -218,7 +218,7 @@ export default function CompraXmlDetalhe(){
       </label>
       {!compra.fornecedor_id&&<div style={{marginTop:10}}>
         <p className="muted">O CNPJ do XML não foi encontrado automaticamente no cadastro de fornecedores.</p>
-        {compra.status!=="CONFIRMADA"?<button type="button" onClick={abrirCriarFornecedor}>+ Criar fornecedor</button>:null}
+        {compra.status!=="CONFIRMADA"?<button type="button" onClick={abrirCriarFornecedor}>+ Criar Fornecedor</button>:null}
       </div>}
     </div>
 
@@ -245,7 +245,7 @@ export default function CompraXmlDetalhe(){
                   <option value="">Selecione</option>
                   {produtos.map(p=><option key={p.id} value={p.id}>{p.codigo} — {p.nome}</option>)}
                 </select>
-                <button type="button" onClick={()=>abrirCriarProduto(i)}>+ Criar produto</button>
+                <button type="button" onClick={()=>abrirCriarProduto(i)}>+ Criar Produto</button>
               </div>}
         </td>
       </tr>)}
@@ -256,7 +256,7 @@ export default function CompraXmlDetalhe(){
     {modalFornecedor&&<div className="modal-backdrop" onMouseDown={()=>setModalFornecedor(false)}>
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
         <div className="modal-head">
-          <h2>Criar fornecedor pelo XML</h2>
+          <h2>Criar Fornecedor pelo XML</h2>
           <button onClick={()=>setModalFornecedor(false)}>✕</button>
         </div>
 
@@ -324,7 +324,7 @@ export default function CompraXmlDetalhe(){
     {modalProduto&&itemProduto&&<div className="modal-backdrop" onMouseDown={()=>setModalProduto(false)}>
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
         <div className="modal-head">
-          <h2>Criar produto pelo XML</h2>
+          <h2>Criar Produto pelo XML</h2>
           <button onClick={()=>setModalProduto(false)}>✕</button>
         </div>
 
