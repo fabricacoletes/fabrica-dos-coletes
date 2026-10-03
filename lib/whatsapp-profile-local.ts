@@ -8,6 +8,7 @@ type ProfileRuntime = {
   error:string|null;
   pairingCode:string|null;
   initializing:boolean;
+  initPromise:Promise<void>|null;
   cache:Map<string,{url:string;at:number}>;
 };
 
@@ -23,6 +24,7 @@ function runtime():ProfileRuntime{
       error:null,
       pairingCode:null,
       initializing:false,
+      initPromise:null,
       cache:new Map()
     } satisfies ProfileRuntime;
   }
@@ -96,11 +98,14 @@ export async function ensureWhatsappProfileClient(){
     });
 
     rt.client=client;
-    client.initialize().catch((error:any)=>{
-      rt.state="ERRO";
-      rt.error=String(error?.message??error);
-      rt.client=null;
-    });
+    rt.initPromise=client.initialize()
+      .then(()=>undefined)
+      .catch((error:any)=>{
+        rt.state="ERRO";
+        rt.error=String(error?.message??error);
+        rt.client=null;
+        throw error;
+      });
   }catch(error:any){
     rt.state="ERRO";
     rt.error=String(error?.message??error);
@@ -131,10 +136,33 @@ export async function requestWhatsappPairingCode(phoneNumber:string){
   if(!numero||numero.length<10)throw new Error("Informe o número completo com DDI e DDD.");
   if(rt.state==="CONECTADO")return {code:null,ready:true};
 
-  for(let i=0;i<20&&!rt.client;i++){
+  for(let i=0;i<120;i++){
+    if(rt.state==="ERRO"||rt.state==="ERRO_AUTENTICACAO"){
+      throw new Error(rt.error||"Não foi possível inicializar o What's App Web.");
+    }
+    if(rt.client?.pupPage && !rt.client.pupPage.isClosed?.())break;
     await new Promise(resolve=>setTimeout(resolve,250));
   }
-  if(!rt.client)throw new Error("O serviço do WhatsApp ainda está inicializando.");
+
+  if(!rt.client?.pupPage || rt.client.pupPage.isClosed?.()){
+    throw new Error("O What's App Web ainda não terminou de inicializar. Aguarde alguns segundos e tente novamente.");
+  }
+
+  // Garante que a página já carregou o runtime básico do What's App antes do pareamento.
+  let pageReady=false;
+  for(let i=0;i<80;i++){
+    try{
+      pageReady=await rt.client.pupPage.evaluate(()=>Boolean((window as any).Debug?.VERSION));
+    }catch{
+      pageReady=false;
+    }
+    if(pageReady)break;
+    await new Promise(resolve=>setTimeout(resolve,250));
+  }
+
+  if(!pageReady){
+    throw new Error("O What's App Web ainda está carregando. Aguarde alguns segundos e tente novamente.");
+  }
 
   try{
     const code=await rt.client.requestPairingCode(numero);
@@ -143,8 +171,15 @@ export async function requestWhatsappPairingCode(phoneNumber:string){
     rt.error=null;
     return {code:rt.pairingCode,ready:false};
   }catch(error:any){
-    rt.error=String(error?.message??error);
-    throw error;
+    const raw=String(error?.message??error);
+    let friendly=raw;
+    if(raw.includes("reading 'evaluate'")||raw.includes('reading "evaluate"')){
+      friendly="O What's App Web ainda não terminou de carregar. Aguarde alguns segundos e tente novamente.";
+    }else if(raw.toLowerCase().includes("rate-overlimit")||raw.includes("429")){
+      friendly="O What's App limitou temporariamente novas tentativas de pareamento. Aguarde alguns minutos antes de gerar outro código.";
+    }
+    rt.error=friendly;
+    throw new Error(friendly);
   }
 }
 
