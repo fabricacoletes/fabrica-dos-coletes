@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 type ActionIcon="edit"|"delete"|"view"|"approve"|"payment"|"enter"|"adjust"|"open";
 
@@ -33,52 +34,33 @@ function Icon({name}:{name:ActionIcon}){
 export default function ActionsMenu({items}:{items:ActionItem[]}){
   const triggerRef=useRef<HTMLButtonElement>(null);
   const menuRef=useRef<HTMLDivElement>(null);
+  const [open,setOpen]=useState(false);
+  const [pos,setPos]=useState({top:0,left:0});
   const [confirming,setConfirming]=useState<ActionItem|null>(null);
 
-  function positionMenu(){
+  function updatePosition(){
     const trigger=triggerRef.current;
-    const menu=menuRef.current;
-    if(!trigger||!menu)return;
+    if(!trigger)return;
     const r=trigger.getBoundingClientRect();
     const width=168;
     const height=Math.max(54,items.length*40+16);
     let left=Math.max(8,Math.min(r.right-width,window.innerWidth-width-8));
     let top=r.bottom+6;
     if(top+height>window.innerHeight-8)top=Math.max(8,r.top-height-6);
-    menu.style.left=left+"px";
-    menu.style.top=top+"px";
+    setPos({top,left});
   }
 
   function toggle(){
-    const menu=menuRef.current as any;
-    if(!menu)return;
-    try{
-      if(menu.matches(":popover-open")){
-        menu.hidePopover();
-      }else{
-        positionMenu();
-        menu.showPopover();
-        requestAnimationFrame(positionMenu);
-      }
-    }catch{
-      // fallback para navegadores sem Popover API
-      menu.toggleAttribute("data-open");
-      positionMenu();
+    if(open){
+      setOpen(false);
+      return;
     }
-  }
-
-  function hide(){
-    const menu=menuRef.current as any;
-    if(!menu)return;
-    try{
-      if(menu.matches(":popover-open"))menu.hidePopover();
-    }catch{
-      menu.removeAttribute("data-open");
-    }
+    updatePosition();
+    setOpen(true);
   }
 
   function execute(item:ActionItem){
-    hide();
+    setOpen(false);
     if(item.confirmMessage){
       setConfirming(item);
       return;
@@ -91,14 +73,22 @@ export default function ActionsMenu({items}:{items:ActionItem[]}){
   }
 
   useEffect(()=>{
-    const reposition=()=>positionMenu();
+    if(!open)return;
+    const onPointerDown=(e:PointerEvent)=>{
+      const target=e.target as Node;
+      if(triggerRef.current?.contains(target)||menuRef.current?.contains(target))return;
+      setOpen(false);
+    };
+    const reposition=()=>updatePosition();
+    document.addEventListener("pointerdown",onPointerDown);
     window.addEventListener("resize",reposition);
     window.addEventListener("scroll",reposition,true);
     return ()=>{
+      document.removeEventListener("pointerdown",onPointerDown);
       window.removeEventListener("resize",reposition);
       window.removeEventListener("scroll",reposition,true);
     };
-  },[items.length]);
+  },[open,items.length]);
 
   return <>
     <button
@@ -106,42 +96,51 @@ export default function ActionsMenu({items}:{items:ActionItem[]}){
       type="button"
       className="bp-actions-trigger"
       aria-label="Abrir ações"
+      aria-expanded={open}
       onClick={toggle}
     >
       <GearIcon/><span>Ações</span><span className="bp-actions-caret">▾</span>
     </button>
 
-    <div
-      ref={menuRef}
-      className="bp-actions-menu bp-actions-popover"
-      {...({popover:"auto"} as any)}
-    >
-      {items.map((item,index)=>
-        <button
-          key={index}
-          type="button"
-          className={"bp-action-item "+(item.tone==="danger"?"danger":item.tone==="primary"?"primary":"")}
-          onClick={()=>execute(item)}
-        >
-          <Icon name={item.icon||"open"}/><span>{item.label}</span>
-        </button>
-      )}
-    </div>
+    {open&&typeof document!=="undefined"?createPortal(
+      <div
+        ref={menuRef}
+        className="bp-actions-menu bp-actions-menu-portal"
+        role="menu"
+        style={{position:"fixed",top:pos.top,left:pos.left,width:168,zIndex:10000}}
+      >
+        {items.map((item,index)=>
+          <button
+            key={index}
+            type="button"
+            role="menuitem"
+            className={"bp-action-item "+(item.tone==="danger"?"danger":item.tone==="primary"?"primary":"")}
+            onClick={()=>execute(item)}
+          >
+            <Icon name={item.icon||"open"}/><span>{item.label}</span>
+          </button>
+        )}
+      </div>,
+      document.body
+    ):null}
 
-    {confirming?<div className="modal-backdrop bp-confirm-backdrop" onMouseDown={()=>setConfirming(null)}>
-      <div className="modal bp-confirm-modal" onMouseDown={e=>e.stopPropagation()}>
-        <h2>{confirming.confirmTitle||"Confirmar Exclusão"}</h2>
-        <p>{confirming.confirmMessage}</p>
-        <small className="bp-confirm-warning">Esta ação não pode ser desfeita.</small>
-        <div className="modal-footer">
-          <button type="button" onClick={()=>setConfirming(null)}>Cancelar</button>
-          <button type="button" className="bp-danger-button" onClick={()=>{
-            const fn=confirming.onClick;
-            setConfirming(null);
-            setTimeout(()=>fn?.(),0);
-          }}>Excluir</button>
+    {confirming&&typeof document!=="undefined"?createPortal(
+      <div className="modal-backdrop bp-confirm-backdrop" onMouseDown={()=>setConfirming(null)}>
+        <div className="modal bp-confirm-modal" onMouseDown={e=>e.stopPropagation()}>
+          <h2>{confirming.confirmTitle||"Confirmar Exclusão"}</h2>
+          <p>{confirming.confirmMessage}</p>
+          <small className="bp-confirm-warning">Esta ação não pode ser desfeita.</small>
+          <div className="modal-footer">
+            <button type="button" onClick={()=>setConfirming(null)}>Cancelar</button>
+            <button type="button" className="bp-danger-button" onClick={()=>{
+              const fn=confirming.onClick;
+              setConfirming(null);
+              setTimeout(()=>fn?.(),0);
+            }}>Excluir</button>
+          </div>
         </div>
-      </div>
-    </div>:null}
+      </div>,
+      document.body
+    ):null}
   </>;
 }
