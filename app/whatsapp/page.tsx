@@ -11,6 +11,8 @@ export default function WhatsappPage(){
   const [busca,setBusca]=useState("");
   const [texto,setTexto]=useState("");
   const [enviando,setEnviando]=useState(false);
+  const [diagnostico,setDiagnostico]=useState<any>(null);
+  const [testando,setTestando]=useState(false);
 
   async function carregarConversas(){
     const r=await fetch("/api/whatsapp/conversas",{cache:"no-store"});
@@ -59,6 +61,14 @@ export default function WhatsappPage(){
     setTexto("");setEnviando(false);await abrir(selecionada.id);
   }
 
+  async function testarIntegracao(){
+    setTestando(true);
+    const r=await fetch("/api/whatsapp/diagnostico",{cache:"no-store"});
+    const d=await r.json().catch(()=>({ok:false,erro:"Falha ao testar integração."}));
+    setDiagnostico(d);
+    setTestando(false);
+  }
+
   async function modo(modo_atendimento:string){
     if(!selecionada)return;
     await fetch("/api/whatsapp/conversas/"+selecionada.id,{
@@ -75,10 +85,23 @@ export default function WhatsappPage(){
           <h1>WhatsApp / Atendimentos</h1>
           <p className="muted">IA 24h · humano Seg–Sex 08:00–18:00 · Sáb 08:00–14:00</p>
         </div>
-        <div className={config?.conectado?"badge ok":"badge partial"}>
-          {config?.conectado?"Meta conectada":"Aguardando Meta"}
+        <div style={{display:"flex",gap:8,alignItems:"center"}}>
+          <button className="button-secondary" onClick={testarIntegracao} disabled={testando}>
+            {testando?"Testando...":"Testar integração"}
+          </button>
+          <div className={config?.conectado?"badge ok":"badge partial"}>
+            {config?.conectado?"Meta conectada":"Aguardando Meta"}
+          </div>
         </div>
       </div>
+
+      {diagnostico?<div className={"wa-diagnostic "+(diagnostico.ok?"ok":"warn")}>
+        <strong>{diagnostico.ok?"Integração validada":"Integração precisa de atenção"}</strong>
+        <span>Meta: {diagnostico.meta?.ok?"OK":diagnostico.meta?.erro||"falhou"}</span>
+        <span>OpenAI: {diagnostico.openai?.ok?"OK ("+diagnostico.openai?.modelo+")":diagnostico.openai?.erro||"falhou"}</span>
+        <span>Banco: {diagnostico.banco?.ok?"OK":"falhou"}</span>
+        <span>Webhook: {diagnostico.webhook?.verify_token&&diagnostico.webhook?.app_secret?"protegido":"incompleto"}</span>
+      </div>:null}
 
       <div className="whatsapp-shell">
         <section className="wa-list">
@@ -111,6 +134,7 @@ export default function WhatsappPage(){
               </div>
               <div className="wa-mode">
                 <button className={selecionada.modo_atendimento==="IA"?"active":""} onClick={()=>modo("IA")}>IA</button>
+                {selecionada.modo_atendimento==="AGUARDANDO"?<span className="wa-waiting">Aguardando</span>:null}
                 <button className={selecionada.modo_atendimento==="HUMANO"?"active":""} onClick={()=>modo("HUMANO")}>Humano</button>
               </div>
             </header>
@@ -150,6 +174,12 @@ export default function WhatsappPage(){
                 <span>Financeiro: {selecionada.status_financeiro||"-"}</span>
               </>:<span>Nenhum pedido vinculado.</span>}
             </div>
+
+            {selecionada.aguardando_humano?<div className="wa-context-block">
+              <h3>Fila humana</h3>
+              <strong>Aguardando atendimento</strong>
+              {selecionada.motivo_humano?<span>{selecionada.motivo_humano}</span>:null}
+            </div>:null}
 
             <div className="wa-context-block">
               <h3>Resumo da IA</h3>
