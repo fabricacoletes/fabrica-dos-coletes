@@ -1396,3 +1396,20 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   }
 }
 
+
+
+/* ACTIONS-PORTAL-FIX-2026-10-03 */
+.bp-actions-menu-portal{
+  position:fixed!important;
+  right:auto!important;
+  bottom:auto!important;
+  z-index:9999!important;
+  max-height:min(320px,calc(100vh - 16px))!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+}
+.table-wrap,
+.mobile-cards-table{
+  overscroll-behavior:contain;
+}
+
