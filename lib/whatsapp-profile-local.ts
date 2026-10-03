@@ -6,6 +6,7 @@ type ProfileRuntime = {
   state:string;
   qr:string|null;
   error:string|null;
+  pairingCode:string|null;
   initializing:boolean;
   cache:Map<string,{url:string;at:number}>;
 };
@@ -20,6 +21,7 @@ function runtime():ProfileRuntime{
       state:"INATIVO",
       qr:null,
       error:null,
+      pairingCode:null,
       initializing:false,
       cache:new Map()
     } satisfies ProfileRuntime;
@@ -71,12 +73,14 @@ export async function ensureWhatsappProfileClient(){
 
     client.on("authenticated",()=>{
       rt.state="AUTENTICADO";
+      rt.pairingCode=null;
       rt.error=null;
     });
 
     client.on("ready",()=>{
       rt.state="CONECTADO";
       rt.qr=null;
+      rt.pairingCode=null;
       rt.error=null;
     });
 
@@ -115,8 +119,33 @@ export async function getWhatsappProfileStatus(){
     state:rt.state,
     ready:rt.state==="CONECTADO",
     hasQr:Boolean(rt.qr),
+    pairingCode:rt.pairingCode,
     error:rt.error
   };
+}
+
+
+export async function requestWhatsappPairingCode(phoneNumber:string){
+  const rt=await ensureWhatsappProfileClient();
+  const numero=digits(phoneNumber);
+  if(!numero||numero.length<10)throw new Error("Informe o número completo com DDI e DDD.");
+  if(rt.state==="CONECTADO")return {code:null,ready:true};
+
+  for(let i=0;i<20&&!rt.client;i++){
+    await new Promise(resolve=>setTimeout(resolve,250));
+  }
+  if(!rt.client)throw new Error("O serviço do WhatsApp ainda está inicializando.");
+
+  try{
+    const code=await rt.client.requestPairingCode(numero);
+    rt.pairingCode=String(code||"").trim()||null;
+    rt.state="AGUARDANDO_PAREAMENTO";
+    rt.error=null;
+    return {code:rt.pairingCode,ready:false};
+  }catch(error:any){
+    rt.error=String(error?.message??error);
+    throw error;
+  }
 }
 
 export async function getWhatsappProfileQr(){
