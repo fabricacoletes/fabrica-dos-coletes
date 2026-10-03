@@ -53,7 +53,10 @@ export default function VendedoresPage(){
       <div><h1>Vendedores</h1><p className="muted">Usuários com acesso ao sistema.</p></div>
       <button className="primary" onClick={novo}>+ Novo Vendedor</button>
     </div>
-    <div className="toolbar"><input className="search" placeholder="Buscar por nome, usuário, WhatsApp ou e-mail..." value={busca} onChange={e=>setBusca(e.target.value)}/></div>
+    <div className="toolbar"><input className="search" placeholder="Buscar por nome, usuário, WhatsApp ou e-mail..." value={busca} onChange={e=>setBusca(e.target.value)}/>
+      <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")}>Limpar</button>
+      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
+    </div>
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Nome</th><th>Usuário</th><th>WhatsApp</th><th>E-mail</th><th>Situação</th><th>Ações</th>
     </tr></thead><tbody>
