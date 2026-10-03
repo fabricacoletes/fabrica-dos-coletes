@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
+import WhatsAppButton from "@/components/ui/WhatsAppButton";
 
 type Cliente = {
   id: string;
@@ -229,11 +230,13 @@ export default function ClientesPage() {
                 <td>{c.vendedor_nome || "-"}</td>
                 <td><span className={c.ativo ? "badge ok" : "badge off"}>{c.ativo ? "Ativo" : "Inativo"}</span></td>
                 <td className="actions">
-                  <ActionsMenu items={[
-                    {label:"Ver",icon:"view",onClick:()=>abrirVisualizar(c)},
-                    {label:"Editar",icon:"edit",tone:"primary",onClick:()=>abrirEditar(c)},
-                    {label:"Excluir",icon:"delete",tone:"danger",confirmTitle:"Excluir cliente",confirmMessage:'Deseja realmente excluir o cliente "'+c.nome+'"?',onClick:()=>excluir(c)}
-                  ]}/>
+                  <div className="bp-actions-cell">
+                    <WhatsAppButton numero={c.whatsapp}/>
+                    <ActionsMenu items={[
+                      {label:"Editar",icon:"edit",tone:"primary",onClick:()=>abrirEditar(c)},
+                      {label:"Excluir",icon:"delete",tone:"danger",confirmTitle:"Confirmar Exclusão",confirmMessage:'Tem certeza que deseja excluir o cliente "'+c.nome+'"? Esta ação excluirá o cadastro do cliente e não pode ser desfeita.',onClick:()=>excluir(c)}
+                    ]}/>
+                  </div>
                 </td>
               </tr>
             ))}
