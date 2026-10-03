@@ -255,12 +255,13 @@ export default function WhatsappPage(){
     <main className="content standalone bs-page whatsapp-page">
       <div className="page-head bs-page-head">
         <div>
-          <h1>WhatsApp / Atendimentos</h1>
+          <h1>What's App / Atendimentos</h1>
           <p className="muted">IA 24h · humano Seg–Sex 08:00–18:00 · Sáb 08:00–14:00</p>
         </div>
         <div style={{display:"flex",gap:8,alignItems:"center"}}>
-          <button className="button-secondary" onClick={()=>setModalComandos(true)}>Comandos do WhatsApp</button>
-          <button className="button-secondary" onClick={abrirConexaoFotos}>Conectar WhatsApp para fotos</button>
+          <button className="button-secondary" onClick={()=>setModalComandos(true)}>Comandos do What's App</button>
+          <button className="button-secondary" onClick={criarEtiqueta}>+ Etiquetas</button>
+          <button className="button-secondary" onClick={abrirConexaoFotos}>Conectar para Fotos</button>
           <button className="button-secondary" onClick={testarIntegracao} disabled={testando}>
             {testando?"Testando...":"Testar Integração"}
           </button>
@@ -293,11 +294,6 @@ export default function WhatsappPage(){
                   <option value="">Todas as etiquetas</option>
                   {etiquetas.map(e=><option key={e.id} value={e.id}>{e.nome}</option>)}
                 </select>
-              </div>
-              <div className="wa-filter-row wa-filter-row-actions">
-                <button type="button" className="button-secondary" onClick={criarEtiqueta}>+ Etiqueta</button>
-                <button type="button" className="button-secondary" onClick={()=>{setBusca("");setFiltroEtiqueta("");setSomenteNaoLidas(false)}}>Limpar</button>
-                <button type="button" className="primary" onClick={()=>setBusca(busca.trim())}>Buscar</button>
               </div>
             </div>
           </div>
@@ -408,8 +404,8 @@ export default function WhatsappPage(){
         <div className="modal wa-profile-modal" onMouseDown={e=>e.stopPropagation()}>
           <div className="modal-head">
             <div>
-              <h2>Conectar WhatsApp para fotos</h2>
-              <p className="muted">Essa conexão usa o WhatsApp Web apenas para consultar as fotos de perfil dos contatos. As mensagens continuam pela integração oficial da Meta.</p>
+              <h2>Conectar para Fotos</h2>
+              <p className="muted">Essa conexão usa o What's App Web apenas para consultar as fotos de perfil dos contatos. As mensagens continuam pela integração oficial da Meta.</p>
             </div>
             <button onClick={()=>setModalFotos(false)}>✕</button>
           </div>
@@ -423,11 +419,11 @@ export default function WhatsappPage(){
 
           {perfilStatus?.ready
             ?<div className="wa-profile-ready">
-              <strong>WhatsApp conectado para consulta de fotos.</strong>
+              <strong>What's App conectado para consulta de fotos.</strong>
               <p>As fotos que estiverem disponíveis pelas configurações de privacidade dos clientes aparecerão automaticamente na lista e no perfil do atendimento.</p>
             </div>
             :<div className="wa-pairing-box">
-              <label>Número do WhatsApp da empresa
+              <label>Número do What's App da empresa
                 <input
                   value={numeroPareamento}
                   onChange={e=>setNumeroPareamento(e.target.value)}
@@ -448,7 +444,7 @@ export default function WhatsappPage(){
               <div className="wa-profile-steps">
                 <strong>Depois, no celular da empresa:</strong>
                 <ol>
-                  <li>Abra o WhatsApp.</li>
+                  <li>Abra o What's App.</li>
                   <li>Entre em <b>Aparelhos conectados</b>.</li>
                   <li>Toque em <b>Conectar um aparelho</b>.</li>
                   <li>Escolha a opção para <b>conectar com número de telefone</b>.</li>
@@ -462,7 +458,7 @@ export default function WhatsappPage(){
       {modalComandos?<div className="modal-backdrop" onMouseDown={()=>setModalComandos(false)}>
         <div className="modal large wa-command-modal" onMouseDown={e=>e.stopPropagation()}>
           <div className="modal-head">
-            <div><h2>Comandos do WhatsApp</h2><p className="muted">Use /comando no atendimento ou deixe a resposta automática ativa para a IA responder aos gatilhos.</p></div>
+            <div><h2>Comandos do What's App</h2><p className="muted">Use /comando no atendimento ou deixe a resposta automática ativa para a IA responder aos gatilhos.</p></div>
             <button onClick={()=>setModalComandos(false)}>✕</button>
           </div>
 
