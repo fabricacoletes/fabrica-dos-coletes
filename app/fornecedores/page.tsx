@@ -86,7 +86,10 @@ export default function FornecedoresPage() {
       <button className="primary" onClick={novo}>+ Novo Fornecedor</button>
     </div>
 
-    <div className="toolbar"><input className="search" placeholder="Buscar fornecedor..." value={busca} onChange={e=>setBusca(e.target.value)}/></div>
+    <div className="toolbar"><input className="search" placeholder="Buscar fornecedor..." value={busca} onChange={e=>setBusca(e.target.value)}/>
+      <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")}>Limpar</button>
+      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
+    </div>
 
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Nome / Razão social</th><th>Fantasia</th><th>Documento</th><th>WhatsApp</th><th>Tipo</th><th>Situação</th><th>Ações</th>
