@@ -50,6 +50,8 @@ export default function RelatoriosPage(){
     <div className="toolbar">
       <label>De <input type="date" value={inicio} onChange={e=>setInicio(e.target.value)}/></label>
       <label>Até <input type="date" value={fim} onChange={e=>setFim(e.target.value)}/></label>
+      <button type="button" className="button-secondary filter-clear" onClick={()=>{const h=new Date();const p=new Date(h.getFullYear(),h.getMonth(),1);setInicio(p.toISOString().slice(0,10));setFim(h.toISOString().slice(0,10))}}>Limpar</button>
+      <button type="button" className="primary filter-search" onClick={carregar}>Buscar</button>
     </div>
 
     <div className="cards">
