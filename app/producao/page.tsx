@@ -13,10 +13,10 @@ type Item = {
 };
 
 const labels:Record<string,string>={
-  LAYOUT_APROVACAO:"Layout aprovação",
+  LAYOUT_APROVACAO:"Layout Aprovação",
   PRENSA:"Prensa",
   COSTURA:"Costura",
-  MATERIAL_EM_LOJA:"Material em loja",
+  MATERIAL_EM_LOJA:"Material em Loja",
   ENTREGUE:"Entregue",
 };
 
@@ -99,10 +99,10 @@ export default function ProducaoPage(){
     </div>
 
     <div className="cards">
-      <div className="card"><h3>Layout aprovação</h3><strong>{contadores.layout_aprovacao??0}</strong></div>
+      <div className="card"><h3>Layout Aprovação</h3><strong>{contadores.layout_aprovacao??0}</strong></div>
       <div className="card"><h3>Prensa</h3><strong>{contadores.prensa??0}</strong></div>
       <div className="card"><h3>Costura</h3><strong>{contadores.costura??0}</strong></div>
-      <div className="card"><h3>Material em loja</h3><strong>{contadores.material_em_loja??0}</strong></div>
+      <div className="card"><h3>Material em Loja</h3><strong>{contadores.material_em_loja??0}</strong></div>
       <div className="card"><h3>Atrasados</h3><strong>{contadores.atrasados??0}</strong></div>
     </div>
 
@@ -110,10 +110,10 @@ export default function ProducaoPage(){
       <input className="search" placeholder="Buscar pedido, cliente, equipe ou vendedor..." value={busca} onChange={e=>setBusca(e.target.value)}/>
       <select value={filtro} onChange={e=>setFiltro(e.target.value)}>
         <option value="">Todos os status</option>
-        <option value="LAYOUT_APROVACAO">Layout aprovação</option>
+        <option value="LAYOUT_APROVACAO">Layout Aprovação</option>
         <option value="PRENSA">Prensa</option>
         <option value="COSTURA">Costura</option>
-        <option value="MATERIAL_EM_LOJA">Material em loja</option>
+        <option value="MATERIAL_EM_LOJA">Material em Loja</option>
         <option value="ENTREGUE">Entregue</option>
       </select>
       <label className="checks"><input type="checkbox" checked={somenteAtrasados} onChange={e=>setSomenteAtrasados(e.target.checked)}/> Somente atrasados</label>
@@ -131,13 +131,13 @@ export default function ProducaoPage(){
         <td>{i.vendedor_nome||"-"}</td>
         <td>
           <select value={i.status||"LAYOUT_APROVACAO"} onChange={e=>alterarStatus(i,e.target.value)}>
-            <option value="LAYOUT_APROVACAO">Layout aprovação</option>
+            <option value="LAYOUT_APROVACAO">Layout Aprovação</option>
             <option value="PRENSA">Prensa</option>
             <option value="COSTURA">Costura</option>
-            <option value="MATERIAL_EM_LOJA">Material em loja</option>
+            <option value="MATERIAL_EM_LOJA">Material em Loja</option>
             <option value="ENTREGUE">Entregue</option>
           </select>
-          {i.status==="LAYOUT_APROVACAO"&&!i.data_aprovacao_layout?<div style={{marginTop:6}}><button type="button" onClick={()=>aprovarLayout(i)}>Aprovar layout</button></div>:null}
+          {i.status==="LAYOUT_APROVACAO"&&!i.data_aprovacao_layout?<div style={{marginTop:6}}><button type="button" onClick={()=>aprovarLayout(i)}>Aprovar Layout</button></div>:null}
           {i.liberacao_financeira_manual?<div className="muted" style={{fontSize:12,marginTop:4}}>Liberação financeira manual</div>:null}
         </td>
         <td>{Number(i.quantidade_pecas||0).toLocaleString("pt-BR")}</td>
