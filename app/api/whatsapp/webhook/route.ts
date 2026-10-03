@@ -8,6 +8,7 @@ import { resolverProcessoParaMensagem, resolverSelecaoPedido } from "@/lib/whats
 import { registrarArquivoWhatsapp } from "@/lib/whatsapp-file-router";
 import { processarMensagemIA } from "@/lib/whatsapp-ai";
 import { atendimentoHumanoDisponivel } from "@/lib/whatsapp-hours";
+import { classificarArquivoWhatsapp } from "@/lib/whatsapp-automation";
 
 export async function GET(request:Request){
   const url=new URL(request.url);
@@ -225,6 +226,32 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   }
 
   if(mediaId && cliente?.id && metaWhatsappConfigured()){
+    const classificacao=classificarArquivoWhatsapp({
+      nomeArquivo,
+      legenda,
+      mimeType
+    });
+
+    if(classificacao.tipo!=="PAGAMENTO"){
+      await db.query(
+        "UPDATE whatsapp_thread_mensagens SET status='NAO_ARMAZENADO' WHERE id=$1",
+        [inserted.rows[0].id]
+      );
+
+      if(classificacao.tipo==="OUTRO" && ["image","document"].includes(message?.type)){
+        const aviso="Recebi o arquivo. Para manter o sistema leve, só armazenamos comprovantes de pagamento. Se este arquivo for um comprovante, envie novamente com a legenda \"comprovante\". Layouts, artes e outras imagens não são salvos no painel.";
+        try{
+          const result=await enviarTextoWhatsapp(waId,aviso,phoneNumberId);
+          await db.query(`
+            INSERT INTO whatsapp_thread_mensagens
+              (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
+            VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
+          `,[thread.id,result?.messages?.[0]?.id??null,aviso,result]);
+        }catch{}
+      }
+      return;
+    }
+
     try{
       const media=await baixarMidiaWhatsapp(mediaId);
       await db.query(`
