@@ -41,9 +41,23 @@ export async function ensureWhatsappInboxSchema(){
     CREATE TABLE IF NOT EXISTS whatsapp_etiquetas (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       nome TEXT UNIQUE NOT NULL,
+      cor TEXT NOT NULL DEFAULT '#64748B',
       ativo BOOLEAN NOT NULL DEFAULT true,
       criado_em TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+
+    ALTER TABLE whatsapp_etiquetas ADD COLUMN IF NOT EXISTS cor TEXT NOT NULL DEFAULT '#64748B';
+
+    INSERT INTO whatsapp_etiquetas(nome,cor,ativo) VALUES
+      ('Novo contato','#2563EB',true),
+      ('Orçamento','#7C3AED',true),
+      ('Aguardando cliente','#F59E0B',true),
+      ('Prioridade','#DC2626',true),
+      ('Layout / Arte','#EC4899',true),
+      ('Pagamento pendente','#EA580C',true),
+      ('Em produção','#0891B2',true),
+      ('Pós-venda','#16A34A',true)
+    ON CONFLICT (nome) DO UPDATE SET cor=EXCLUDED.cor,ativo=true;
 
     CREATE TABLE IF NOT EXISTS whatsapp_thread_etiquetas (
       thread_id UUID NOT NULL REFERENCES whatsapp_threads(id) ON DELETE CASCADE,
