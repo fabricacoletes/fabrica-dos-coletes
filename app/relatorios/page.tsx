@@ -47,14 +47,14 @@ export default function RelatoriosPage(){
       <div><h1>Relatórios</h1><p className="muted">Vendas, produtos, estoque, financeiro e fiscal.</p></div>
     </div>
 
-    <div className="toolbar">
+    <div className="toolbar bs-toolbar reports-filter-bar">
       <label>De <input type="date" value={inicio} onChange={e=>setInicio(e.target.value)}/></label>
       <label>Até <input type="date" value={fim} onChange={e=>setFim(e.target.value)}/></label>
       <button type="button" className="button-secondary filter-clear" onClick={()=>{const h=new Date();const p=new Date(h.getFullYear(),h.getMonth(),1);setInicio(p.toISOString().slice(0,10));setFim(h.toISOString().slice(0,10))}}>Limpar</button>
       <button type="button" className="primary filter-search" onClick={carregar}>Buscar</button>
     </div>
 
-    <div className="summary-strip">
+    <div className="summary-strip kpi-grid-reports">
       <div><span>Vendas no período</span><strong>{resumo.vendas}</strong></div>
       <div><span>Valor vendido</span><strong>{resumo.faturamento.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
       <div><span>Valor pago pelos clientes</span><strong>{resumo.recebido.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
@@ -71,7 +71,7 @@ export default function RelatoriosPage(){
         {key:"status",label:"Status"},{key:"status_financeiro",label:"Status financeiro"},
         {key:"valor_total",label:"Valor total"},{key:"valor_pago",label:"Valor pago"},
         {key:"data_fechamento",label:"Fechamento"},{key:"data_prevista_entrega",label:"Entrega prevista"}
-      ])}>Exportar CSV</button>
+      ])} className="button-secondary report-export">Exportar CSV</button>
     </div>
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Nº</th><th>Fase</th><th>Cliente</th><th>Equipe</th><th>Vendedor</th><th>Status</th><th>Financeiro</th><th>Valor</th>
@@ -88,7 +88,7 @@ export default function RelatoriosPage(){
       <button onClick={()=>baixarCsv("relatorio-produtos.csv",dados.produtos??[],[
         {key:"codigo",label:"Codigo"},{key:"nome",label:"Produto"},
         {key:"quantidade_vendida",label:"Quantidade"},{key:"valor_vendido",label:"Valor vendido"}
-      ])}>Exportar CSV</button>
+      ])} className="button-secondary report-export">Exportar CSV</button>
     </div>
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Código</th><th>Produto</th><th>Quantidade</th><th>Valor vendido</th>
@@ -104,7 +104,7 @@ export default function RelatoriosPage(){
       <button onClick={()=>baixarCsv("relatorio-estoque.csv",dados.estoque??[],[
         {key:"codigo",label:"Codigo"},{key:"nome",label:"Produto"},{key:"unidade",label:"Unidade"},
         {key:"quantidade_atual",label:"Estoque atual"},{key:"atualizado_em",label:"Ultima atualizacao"}
-      ])}>Exportar CSV</button>
+      ])} className="button-secondary report-export">Exportar CSV</button>
     </div>
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Código</th><th>Produto</th><th>Unidade</th><th>Estoque atual</th>
