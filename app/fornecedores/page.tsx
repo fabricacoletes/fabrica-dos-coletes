@@ -90,7 +90,6 @@ export default function FornecedoresPage() {
       <div><span>Total de Fornecedores</span><strong>{itens.length}</strong></div>
       <div><span>Ativos</span><strong>{itens.filter(f=>f.ativo).length}</strong></div>
       <div><span>Inativos</span><strong>{itens.filter(f=>!f.ativo).length}</strong></div>
-      <div><span>Com What's App</span><strong>{itens.filter(f=>Boolean(f.whatsapp)).length}</strong></div>
     </div>
 
     <div className="toolbar"><input className="search" placeholder="Buscar fornecedor..." value={busca} onChange={e=>setBusca(e.target.value)}/>
