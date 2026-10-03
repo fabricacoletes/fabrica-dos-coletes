@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
+import ActionsMenu from "@/components/ui/ActionsMenu";
 
 type EstoqueItem = {
   produto_id:string; codigo:string; nome:string; unidade:string|null; ativo:boolean;
@@ -102,8 +103,10 @@ export default function EstoquePage(){
         <td><strong>{Number(i.quantidade_atual).toLocaleString("pt-BR")}</strong></td>
         <td>{i.atualizado_em?new Date(i.atualizado_em).toLocaleString("pt-BR"):"-"}</td>
         <td className="actions">
-          <button onClick={()=>abrir("entrada",i.produto_id)}>Entrada</button>
-          <button onClick={()=>abrir("ajuste",i.produto_id)}>Ajustar</button>
+          <ActionsMenu items={[
+            {label:"Entrada",icon:"enter",onClick:()=>abrir("entrada",i.produto_id)},
+            {label:"Ajustar",icon:"adjust",tone:"primary",onClick:()=>abrir("ajuste",i.produto_id)}
+          ]}/>
         </td>
       </tr>)}
       {!filtrados.length&&<tr><td colSpan={6} className="empty">Nenhum produto encontrado.</td></tr>}
