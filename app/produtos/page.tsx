@@ -80,6 +80,13 @@ export default function ProdutosPage(){
       <button className="primary" onClick={novo}>+ Novo Produto</button>
     </div>
 
+    <div className="summary-strip">
+      <div><span>Total de Produtos</span><strong>{itens.length}</strong></div>
+      <div><span>Ativos</span><strong>{itens.filter(p=>p.ativo).length}</strong></div>
+      <div><span>Inativos</span><strong>{itens.filter(p=>!p.ativo).length}</strong></div>
+      <div><span>Com Preço Cadastrado</span><strong>{itens.filter(p=>p.preco!=null&&Number(p.preco)>0).length}</strong></div>
+    </div>
+
     <div className="toolbar">
       <input className="search" placeholder="Buscar por código, nome, tecido, tamanho..." value={busca} onChange={e=>setBusca(e.target.value)}/>
     
