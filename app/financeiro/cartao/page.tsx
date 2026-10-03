@@ -83,7 +83,7 @@ export default function CartaoPage(){
         <h1>Recebimentos de cartão</h1>
         <p className="muted">A venda fica paga para o cliente, mas o caixa só recebe quando a operadora repassa.</p>
       </div>
-      <button className="primary" onClick={()=>abrir()}>+ Registrar repasse</button>
+      <button className="primary" onClick={()=>abrir()}>+ Registrar Repasse</button>
     </div>
 
     <div className="cards">
@@ -108,7 +108,7 @@ export default function CartaoPage(){
         <td>{p.parcelas_cartao?String(p.parcelas_cartao)+"x":"-"}</td>
         <td>{Number(p.repassado||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td><strong>{Number(p.saldo_repasse||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></td>
-        <td><button onClick={()=>abrir(p)}>Registrar repasse</button></td>
+        <td><button onClick={()=>abrir(p)}>Registrar Repasse</button></td>
       </tr>)}
       {!pendentes.length&&<tr><td colSpan={7} className="empty">Nenhuma venda aguardando repasse.</td></tr>}
     </tbody></table></div>
@@ -132,7 +132,7 @@ export default function CartaoPage(){
 
     {modal&&<div className="modal-backdrop" onMouseDown={()=>setModal(false)}>
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2>Registrar repasse do cartão</h2><button onClick={()=>setModal(false)}>✕</button></div>
+        <div className="modal-head"><h2>Registrar Repasse do cartão</h2><button onClick={()=>setModal(false)}>✕</button></div>
         <form onSubmit={salvar}>
           <div className="form-grid">
             <label className="span2">Venda *
@@ -183,7 +183,7 @@ export default function CartaoPage(){
 
           <div className="modal-footer">
             <button type="button" onClick={()=>setModal(false)}>Cancelar</button>
-            <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Registrar repasse"}</button>
+            <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Registrar Repasse"}</button>
           </div>
         </form>
       </div>
