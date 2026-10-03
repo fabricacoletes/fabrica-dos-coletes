@@ -38,7 +38,9 @@ export default function WhatsappPage(){
   const [modalComandos,setModalComandos]=useState(false);
   const [modalFotos,setModalFotos]=useState(false);
   const [perfilStatus,setPerfilStatus]=useState<any>(null);
-  const [qrVersion,setQrVersion]=useState(0);
+  const [numeroPareamento,setNumeroPareamento]=useState("");
+  const [codigoPareamento,setCodigoPareamento]=useState("");
+  const [gerandoCodigo,setGerandoCodigo]=useState(false);
   const [editandoComando,setEditandoComando]=useState<any>(null);
   const [formComando,setFormComando]=useState<any>({comando:"/",nome:"",gatilhos:"",texto:"",automatico:true,ativo:true});
 
@@ -161,7 +163,24 @@ export default function WhatsappPage(){
 
   async function abrirConexaoFotos(){
     setModalFotos(true);
-    setQrVersion(v=>v+1);
+    setCodigoPareamento("");
+    await carregarPerfilStatus();
+  }
+
+  async function gerarCodigoPareamento(){
+    const numero=numeroPareamento.replace(/\D/g,"");
+    if(!numero){alert("Informe o número do WhatsApp com DDI e DDD. Ex.: 5571999999999");return}
+    setGerandoCodigo(true);
+    const r=await fetch("/api/whatsapp/perfil/parear",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({numero})
+    });
+    const d=await r.json().catch(()=>({}));
+    setGerandoCodigo(false);
+    if(!r.ok){alert(d.erro??"Não foi possível gerar o código.");return}
+    if(d.ready){setCodigoPareamento("");await carregarPerfilStatus();return}
+    setCodigoPareamento(String(d.code??""));
     await carregarPerfilStatus();
   }
 
@@ -241,7 +260,7 @@ export default function WhatsappPage(){
         </div>
         <div style={{display:"flex",gap:8,alignItems:"center"}}>
           <button className="button-secondary" onClick={()=>setModalComandos(true)}>Comandos do WhatsApp</button>
-          <button className="button-secondary" onClick={abrirConexaoFotos}>Fotos dos Contatos</button>
+          <button className="button-secondary" onClick={abrirConexaoFotos}>Conectar WhatsApp para fotos</button>
           <button className="button-secondary" onClick={testarIntegracao} disabled={testando}>
             {testando?"Testando...":"Testar Integração"}
           </button>
@@ -288,7 +307,7 @@ export default function WhatsappPage(){
               <div className="wa-thread-main">
                 <div><strong>{nomeConversa(c)}</strong><small>{c.ultima_mensagem_em?new Date(c.ultima_mensagem_em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):""}</small></div>
                 <span>{c.processo_numero?"#"+c.processo_numero+" · ":""}{c.ultima_mensagem||"Sem mensagens"}</span>
-                {(c.etiquetas??[]).length?<div className="wa-tag-row">{c.etiquetas.map((e:any)=><b key={e.id} className="wa-tag">{e.nome}</b>)}</div>:null}
+                {(c.etiquetas??[]).length?<div className="wa-tag-row">{c.etiquetas.map((e:any)=><b key={e.id} className="wa-tag" style={{"--tag-color":e.cor||"#64748B"} as any}><i/>{e.nome}</b>)}</div>:null}
               </div>
               {Number(c.nao_lidas||0)>0?<b className="wa-unread">{c.nao_lidas}</b>:null}
             </button>)}
@@ -349,11 +368,10 @@ export default function WhatsappPage(){
               <div className="wa-tag-picker">
                 {etiquetas.map(e=>{
                   const ativa=(selecionada.etiquetas??[]).some((x:any)=>x.id===e.id);
-                  return <button key={e.id} type="button" className={ativa?"active":""} onClick={()=>alternarEtiqueta(e.id)}>{e.nome}</button>
+                  return <button key={e.id} type="button" className={ativa?"active":""} style={{"--tag-color":e.cor||"#64748B"} as any} onClick={()=>alternarEtiqueta(e.id)}><i/>{e.nome}</button>
                 })}
                 {!etiquetas.length?<span>Nenhuma etiqueta criada.</span>:null}
               </div>
-              <button type="button" className="button-secondary wa-new-tag" onClick={criarEtiqueta}>+ Criar Etiqueta</button>
             </div>
 
             <div className="wa-context-block">
@@ -390,37 +408,52 @@ export default function WhatsappPage(){
         <div className="modal wa-profile-modal" onMouseDown={e=>e.stopPropagation()}>
           <div className="modal-head">
             <div>
-              <h2>Fotos dos Contatos do WhatsApp</h2>
-              <p className="muted">Conecte o WhatsApp da empresa como aparelho vinculado. Essa conexão é usada somente para consultar fotos de perfil.</p>
+              <h2>Conectar WhatsApp para fotos</h2>
+              <p className="muted">Essa conexão usa o WhatsApp Web apenas para consultar as fotos de perfil dos contatos. As mensagens continuam pela integração oficial da Meta.</p>
             </div>
             <button onClick={()=>setModalFotos(false)}>✕</button>
           </div>
 
           <div className="wa-profile-status">
             <span className={perfilStatus?.ready?"badge ok":"badge partial"}>
-              {perfilStatus?.ready?"Conectado":perfilStatus?.state==="AGUARDANDO_QR"?"Aguardando leitura do QR Code":"Preparando conexão"}
+              {perfilStatus?.ready?"Conectado":perfilStatus?.state==="AGUARDANDO_PAREAMENTO"?"Aguardando pareamento":"Não conectado"}
             </span>
             {perfilStatus?.error?<small>{perfilStatus.error}</small>:null}
           </div>
 
           {perfilStatus?.ready
             ?<div className="wa-profile-ready">
-              <strong>Conexão concluída.</strong>
-              <p>As fotos disponíveis pelas configurações de privacidade dos clientes passarão a aparecer automaticamente nos atendimentos.</p>
+              <strong>WhatsApp conectado para consulta de fotos.</strong>
+              <p>As fotos que estiverem disponíveis pelas configurações de privacidade dos clientes aparecerão automaticamente na lista e no perfil do atendimento.</p>
             </div>
-            :<div className="wa-profile-connect">
-              <div className="wa-profile-qr">
-                <img key={qrVersion} src={"/api/whatsapp/perfil/qr?v="+qrVersion} alt="QR Code para conectar o WhatsApp"/>
-              </div>
+            :<div className="wa-pairing-box">
+              <label>Número do WhatsApp da empresa
+                <input
+                  value={numeroPareamento}
+                  onChange={e=>setNumeroPareamento(e.target.value)}
+                  placeholder="Ex.: 5571999999999"
+                  inputMode="tel"
+                />
+              </label>
+              <p className="muted">Digite o número completo com <strong>55 + DDD + número</strong>. Exemplo: 5571999999999.</p>
+              <button type="button" className="primary" disabled={gerandoCodigo} onClick={gerarCodigoPareamento}>
+                {gerandoCodigo?"Gerando...":"Gerar código de pareamento"}
+              </button>
+
+              {codigoPareamento?<div className="wa-pairing-code">
+                <span>Código de pareamento</span>
+                <strong>{codigoPareamento}</strong>
+              </div>:null}
+
               <div className="wa-profile-steps">
-                <strong>No celular da empresa:</strong>
+                <strong>Depois, no celular da empresa:</strong>
                 <ol>
                   <li>Abra o WhatsApp.</li>
                   <li>Entre em <b>Aparelhos conectados</b>.</li>
                   <li>Toque em <b>Conectar um aparelho</b>.</li>
-                  <li>Aponte a câmera para este QR Code.</li>
+                  <li>Escolha a opção para <b>conectar com número de telefone</b>.</li>
+                  <li>Digite o código mostrado acima.</li>
                 </ol>
-                <button type="button" className="button-secondary" onClick={()=>{setQrVersion(v=>v+1);carregarPerfilStatus()}}>Atualizar QR Code</button>
               </div>
             </div>}
         </div>
