@@ -20,7 +20,7 @@ export async function GET(){
       p.status AS processo_status,
       p.status_financeiro,
       COALESCE((
-        SELECT json_agg(json_build_object('id',e.id,'nome',e.nome) ORDER BY e.nome)
+        SELECT json_agg(json_build_object('id',e.id,'nome',e.nome,'cor',e.cor) ORDER BY e.nome)
         FROM whatsapp_thread_etiquetas wte
         JOIN whatsapp_etiquetas e ON e.id=wte.etiqueta_id
         WHERE wte.thread_id=t.id AND e.ativo=true
