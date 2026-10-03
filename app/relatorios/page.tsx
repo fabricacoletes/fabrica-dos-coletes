@@ -54,13 +54,13 @@ export default function RelatoriosPage(){
       <button type="button" className="primary filter-search" onClick={carregar}>Buscar</button>
     </div>
 
-    <div className="cards">
-      <div className="card"><h3>Vendas no período</h3><strong>{resumo.vendas}</strong></div>
-      <div className="card"><h3>Valor vendido</h3><strong>{resumo.faturamento.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-      <div className="card"><h3>Valor pago pelos clientes</h3><strong>{resumo.recebido.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-      <div className="card"><h3>Clientes ativos</h3><strong>{dados.clientes?.ativos??0}</strong></div>
-      <div className="card"><h3>Entradas no caixa</h3><strong>{Number(dados.financeiro?.entradas||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-      <div className="card"><h3>Saídas do caixa</h3><strong>{Number(dados.financeiro?.saidas||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+    <div className="summary-strip">
+      <div><span>Vendas no período</span><strong>{resumo.vendas}</strong></div>
+      <div><span>Valor vendido</span><strong>{resumo.faturamento.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+      <div><span>Valor pago pelos clientes</span><strong>{resumo.recebido.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+      <div><span>Clientes ativos</span><strong>{dados.clientes?.ativos??0}</strong></div>
+      <div><span>Entradas no caixa</span><strong>{Number(dados.financeiro?.entradas||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+      <div><span>Saídas do caixa</span><strong>{Number(dados.financeiro?.saidas||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
     </div>
 
     <div className="page-head bs-page-head" style={{marginTop:30}}>
@@ -115,11 +115,11 @@ export default function RelatoriosPage(){
     </tbody></table></div>
 
     <h2 style={{marginTop:30}}>Fiscal</h2>
-    <div className="cards">
-      <div className="card"><h3>Documentos</h3><strong>{dados.fiscal?.total??0}</strong></div>
-      <div className="card"><h3>Rascunhos</h3><strong>{dados.fiscal?.rascunhos??0}</strong></div>
-      <div className="card"><h3>Autorizadas</h3><strong>{dados.fiscal?.autorizadas??0}</strong></div>
-      <div className="card"><h3>Erros / rejeições</h3><strong>{dados.fiscal?.erros??0}</strong></div>
+    <div className="summary-strip">
+      <div><span>Documentos</span><strong>{dados.fiscal?.total??0}</strong></div>
+      <div><span>Rascunhos</span><strong>{dados.fiscal?.rascunhos??0}</strong></div>
+      <div><span>Autorizadas</span><strong>{dados.fiscal?.autorizadas??0}</strong></div>
+      <div><span>Erros / rejeições</span><strong>{dados.fiscal?.erros??0}</strong></div>
     </div>
   </main></AppShell>
 }
