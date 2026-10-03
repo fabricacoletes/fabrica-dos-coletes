@@ -1039,3 +1039,129 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   background:#fafbfc!important;
 }
 
+
+
+/* WHATSAPP-TAG-MANAGER-2026-10-03 */
+.wa-tags-modal{width:min(760px,94vw)!important}
+.wa-tag-create{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) 150px auto!important;
+  gap:12px!important;
+  align-items:end!important;
+  padding:0 0 18px!important;
+  border-bottom:1px solid var(--bs-border)!important;
+}
+.wa-tag-create label{
+  display:grid!important;
+  gap:6px!important;
+}
+.wa-tag-create label>span{
+  font-size:11.5px!important;
+  font-weight:700!important;
+  color:#555b68!important;
+}
+.wa-tag-create input[type="text"],
+.wa-tag-create input:not([type]){
+  width:100%!important;
+}
+.wa-color-field>div,
+.wa-color-inline{
+  display:flex!important;
+  align-items:center!important;
+  gap:8px!important;
+}
+.wa-color-field input[type="color"],
+.wa-color-inline input[type="color"]{
+  width:42px!important;
+  height:38px!important;
+  min-height:38px!important;
+  padding:2px!important;
+  border:1px solid var(--bs-border)!important;
+  border-radius:7px!important;
+  background:#fff!important;
+  cursor:pointer!important;
+}
+.wa-color-field code,
+.wa-color-inline code{
+  font-size:11px!important;
+  color:#6b7280!important;
+  background:#f7f8fa!important;
+  border:1px solid var(--bs-border)!important;
+  border-radius:6px!important;
+  padding:6px 7px!important;
+}
+.wa-tag-manager-list{
+  display:grid!important;
+  gap:9px!important;
+  margin-top:16px!important;
+}
+.wa-tag-manager-row{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:14px!important;
+  min-height:62px!important;
+  padding:11px 12px!important;
+  border:1px solid var(--bs-border)!important;
+  border-radius:10px!important;
+  background:#fff!important;
+}
+.wa-tag-manager-info{
+  display:flex!important;
+  align-items:center!important;
+  gap:11px!important;
+  min-width:0!important;
+}
+.wa-tag-manager-info>div{
+  display:grid!important;
+  gap:3px!important;
+}
+.wa-tag-manager-info strong{
+  font-size:13px!important;
+}
+.wa-tag-manager-info small{
+  font-size:10.5px!important;
+  color:var(--bs-muted)!important;
+}
+.wa-tag-color-preview{
+  width:14px!important;
+  height:14px!important;
+  flex:0 0 14px!important;
+  border-radius:50%!important;
+  box-shadow:0 0 0 3px rgba(0,0,0,.035)!important;
+}
+.wa-tag-manager-actions{
+  display:flex!important;
+  align-items:center!important;
+  gap:7px!important;
+  flex:0 0 auto!important;
+}
+.wa-tag-manager-actions button{
+  margin-right:0!important;
+}
+.wa-tag-manager-edit{
+  flex:1!important;
+  display:grid!important;
+  grid-template-columns:minmax(220px,1fr) auto!important;
+  align-items:center!important;
+  gap:12px!important;
+}
+.wa-tag-manager-edit>input{
+  width:100%!important;
+  height:38px!important;
+}
+.wa-tag-manager-actions .danger-link{
+  color:#b42318!important;
+  border-color:#f0c7c3!important;
+  background:#fff!important;
+}
+.wa-tag-manager-actions .danger-link:hover{
+  background:#fff5f4!important;
+}
+@media(max-width:680px){
+  .wa-tag-create{grid-template-columns:1fr!important}
+  .wa-tag-manager-row{align-items:stretch!important;flex-direction:column!important}
+  .wa-tag-manager-edit{grid-template-columns:1fr!important}
+  .wa-tag-manager-actions{justify-content:flex-end!important}
+}
+
