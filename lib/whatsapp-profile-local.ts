@@ -211,18 +211,39 @@ async function refreshConnectionState(rt:ProfileRuntime){
 }
 
 export async function getWhatsappProfileStatus(){
-  const rt=await ensureWhatsappProfileClient();
+  let rt=runtime();
+  const sessionBefore=hasSavedSession();
+
+  // Sem sessão real salva, o endpoint de status não deve iniciar o Chromium.
+  // O navegador só será iniciado quando o usuário solicitar um novo pareamento.
+  if(!rt.client && !rt.initializing && !sessionBefore){
+    return {
+      ok:true,
+      state:"INATIVO",
+      ready:false,
+      restoring:false,
+      savedSession:false,
+      needsPairing:true,
+      hasQr:false,
+      pairingCode:null,
+      error:null
+    };
+  }
+
+  if(!rt.client && !rt.initializing && sessionBefore){
+    rt=await ensureWhatsappProfileClient();
+  }
+
   await refreshConnectionState(rt);
 
   const savedSession=hasSavedSession();
-  const needsPairing=
-    !savedSession ||
-    Boolean(rt.qr) ||
-    ["AGUARDANDO_QR","DESCONECTADO","ERRO_PAREAMENTO","ERRO_AUTENTICACAO"].includes(rt.state);
+  const pairingState=["AGUARDANDO_QR","AGUARDANDO_PAREAMENTO","INICIALIZANDO_PAREAMENTO"].includes(rt.state);
+  const expiredState=["DESCONECTADO","ERRO_PAREAMENTO","ERRO_AUTENTICACAO"].includes(rt.state);
+  const needsPairing=!savedSession || pairingState || expiredState || Boolean(rt.qr);
   const restoring=
     savedSession &&
     !needsPairing &&
-    !["CONECTADO","ERRO"].includes(rt.state);
+    ["INICIALIZANDO","AUTENTICADO"].includes(rt.state);
 
   return {
     ok:!["ERRO","ERRO_PAREAMENTO","ERRO_AUTENTICACAO"].includes(rt.state),
@@ -231,10 +252,32 @@ export async function getWhatsappProfileStatus(){
     restoring,
     savedSession,
     needsPairing,
+    expired:expiredState || rt.state==="AGUARDANDO_QR",
     hasQr:Boolean(rt.qr),
     pairingCode:rt.pairingCode,
     error:rt.error
   };
+}
+
+export async function resetWhatsappProfileSession(){
+  const rt=runtime();
+  await destroyCurrentClient();
+
+  try{
+    fs.rmSync(sessionDir(),{recursive:true,force:true});
+  }catch{}
+
+  rt.state="INATIVO";
+  rt.qr=null;
+  rt.pairingCode=null;
+  rt.error=null;
+  rt.cache.clear();
+  rt.client=null;
+  rt.initPromise=null;
+  rt.initializing=false;
+
+  console.log("[whatsapp-profile] sessão local removida");
+  return {ok:true};
 }
 
 export async function requestWhatsappPairingCode(phoneNumber:string){
