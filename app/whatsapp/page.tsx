@@ -144,16 +144,6 @@ export default function WhatsappPage(){
     setTestando(false);
   }
 
-  async function enviarFotoCliente(file:File|null){
-    if(!file||!selecionada?.cliente_id)return;
-    const fd=new FormData();
-    fd.set("foto",file);
-    const r=await fetch("/api/clientes/"+selecionada.cliente_id+"/foto",{method:"POST",body:fd});
-    const d=await r.json().catch(()=>({}));
-    if(!r.ok){alert(d.erro??"Não foi possível salvar a foto.");return}
-    await abrir(selecionada.id);
-  }
-
   async function criarEtiqueta(){
     const nome=window.prompt("Nome da nova etiqueta:");
     if(!nome?.trim())return;
@@ -233,15 +223,17 @@ export default function WhatsappPage(){
             <span>{filtradas.length}</span>
           </div>
           <div className="wa-search">
-            <input value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar cliente, pedido ou telefone..."/>
+            <input value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar cliente, orçamento, pedido ou telefone..."/>
             <div className="wa-filters">
-              <button type="button" className={somenteNaoLidas?"active":""} onClick={()=>setSomenteNaoLidas(v=>!v)}>Não Lidas</button>
-              <select value={filtroEtiqueta} onChange={e=>setFiltroEtiqueta(e.target.value)}>
-                <option value="">Todas as Etiquetas</option>
-                {etiquetas.map(e=><option key={e.id} value={e.id}>{e.nome}</option>)}
-              </select>
-              <button type="button" onClick={criarEtiqueta}>+ Etiqueta</button>
-              <div className="wa-filter-actions">
+              <div className="wa-filter-row">
+                <button type="button" className={somenteNaoLidas?"active":""} onClick={()=>setSomenteNaoLidas(v=>!v)}>Não lidas</button>
+                <select value={filtroEtiqueta} onChange={e=>setFiltroEtiqueta(e.target.value)}>
+                  <option value="">Todas as etiquetas</option>
+                  {etiquetas.map(e=><option key={e.id} value={e.id}>{e.nome}</option>)}
+                </select>
+              </div>
+              <div className="wa-filter-row wa-filter-row-actions">
+                <button type="button" className="button-secondary" onClick={criarEtiqueta}>+ Etiqueta</button>
                 <button type="button" className="button-secondary" onClick={()=>{setBusca("");setFiltroEtiqueta("");setSomenteNaoLidas(false)}}>Limpar</button>
                 <button type="button" className="primary" onClick={()=>setBusca(busca.trim())}>Buscar</button>
               </div>
@@ -309,10 +301,7 @@ export default function WhatsappPage(){
                 <strong>{nomeConversa(selecionada)}</strong>
               </div>
               <button type="button" className="button-secondary wa-edit-name" onClick={editarNomeCliente}>Editar Nome</button>
-              {selecionada.cliente_id?<label className="button-secondary wa-photo-upload">
-                {selecionada.foto_url?"Alterar Foto":"Adicionar Foto do Cliente"}
-                <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={e=>enviarFotoCliente(e.target.files?.[0]??null)}/>
-              </label>:null}
+              {!selecionada.foto_url?<span className="wa-photo-note">Foto de perfil não fornecida pela integração oficial do WhatsApp.</span>:null}
               <span>{selecionada.whatsapp||selecionada.wa_id}</span>
               {selecionada.email?<span>{selecionada.email}</span>:null}
             </div>
