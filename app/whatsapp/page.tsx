@@ -203,7 +203,7 @@ export default function WhatsappPage(){
 
   async function testarIntegracao(){
     setTestando(true);
-    const r=await fetch("/api/whatsapp/diagnostico",{cache:"no-store"});
+    const r=await fetch("/api/whatsapp/diagnostico",{method:"POST",cache:"no-store"});
     const d=await r.json().catch(()=>({ok:false,erro:"Falha ao testar integração."}));
     setDiagnostico(d);
     setTestando(false);
@@ -331,6 +331,8 @@ export default function WhatsappPage(){
       {diagnostico?<div className={"wa-diagnostic "+(diagnostico.ok?"ok":"warn")}>
         <strong>{diagnostico.ok?"Integração validada":"Integração precisa de atenção"}</strong>
         <span>Meta: {diagnostico.meta?.ok?"OK":diagnostico.meta?.erro||"falhou"}</span>
+        <span>Número: {diagnostico.meta?.display_phone_number||"-"}</span>
+        <span>Webhook da conta real: {diagnostico.meta?.webhook_subscribed?"Inscrito":"Não inscrito"}</span>
         <span>OpenAI: {diagnostico.openai?.ok?"OK ("+diagnostico.openai?.modelo+")":diagnostico.openai?.erro||"falhou"}</span>
         <span>Banco: {diagnostico.banco?.ok?"OK":"falhou"}</span>
         <span>Webhook: {diagnostico.webhook?.verify_token&&diagnostico.webhook?.app_secret?"protegido":"incompleto"}</span>
