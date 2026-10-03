@@ -52,7 +52,7 @@ export async function ensureWhatsappAutomationSchema(){
       '/retirada',
       'Informações de Retirada',
       ARRAY['onde retirar','endereço para retirada','endereco para retirada','local de retirada','onde fica a loja','onde vocês ficam','onde voces ficam'],
-      '**A retirada pode ser feita em:** Fábrica dos Coletes · Estrada da Paciência, 55, Loja Térreo – Cajazeiras VIII – Salvador/BA – CEP 41.338-700. **Google Maps:** [abrir localização](https://www.google.com/maps/search/?api=1&query=Estrada+da+Paci%C3%AAncia%2C+55%2C+Cajazeiras+VIII%2C+Salvador%2C+BA%2C+41338-700). Antes de se deslocar, aguarde a confirmação de que o material está disponível para retirada.',
+      '**A retirada pode ser feita em:** Fábrica dos Coletes · Estrada da Paciência, 55, Loja Térreo – Cajazeiras VIII – Salvador/BA – CEP 41.338-700. **Google Maps:** [abrir localização](https://www.google.com/maps/search/?api=1&query=Estrada+da+Paci%C3%AAncia%2C+55%2C+Cajazeiras+VIII%2C+Salvador%2C+BA%2C+41338-700). **Horário disponível para retirada:** de segunda a sexta, das 08:00 às 17:00, e aos sábados, das 08:00 às 12:00. Antes de se deslocar, aguarde a confirmação de que o material está disponível para retirada.',
       true,
       true
     )
