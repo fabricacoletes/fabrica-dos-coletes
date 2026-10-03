@@ -215,7 +215,14 @@ export async function getWhatsappProfileStatus(){
   await refreshConnectionState(rt);
 
   const savedSession=hasSavedSession();
-  const restoring=savedSession && !["CONECTADO","DESCONECTADO","ERRO","ERRO_PAREAMENTO","ERRO_AUTENTICACAO"].includes(rt.state);
+  const needsPairing=
+    !savedSession ||
+    Boolean(rt.qr) ||
+    ["AGUARDANDO_QR","DESCONECTADO","ERRO_PAREAMENTO","ERRO_AUTENTICACAO"].includes(rt.state);
+  const restoring=
+    savedSession &&
+    !needsPairing &&
+    !["CONECTADO","ERRO"].includes(rt.state);
 
   return {
     ok:!["ERRO","ERRO_PAREAMENTO","ERRO_AUTENTICACAO"].includes(rt.state),
@@ -223,7 +230,7 @@ export async function getWhatsappProfileStatus(){
     ready:rt.state==="CONECTADO",
     restoring,
     savedSession,
-    needsPairing:!savedSession || ["DESCONECTADO","ERRO_PAREAMENTO","ERRO_AUTENTICACAO"].includes(rt.state),
+    needsPairing,
     hasQr:Boolean(rt.qr),
     pairingCode:rt.pairingCode,
     error:rt.error
