@@ -83,7 +83,7 @@ export default function FornecedoresPage() {
   return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
     <div className="page-head bs-page-head">
       <div><h1>Fornecedores</h1><p className="muted">Cadastro de fornecedores da fábrica.</p></div>
-      <button className="primary" onClick={novo}>+ Novo fornecedor</button>
+      <button className="primary" onClick={novo}>+ Novo Fornecedor</button>
     </div>
 
     <div className="toolbar"><input className="search" placeholder="Buscar fornecedor..." value={busca} onChange={e=>setBusca(e.target.value)}/></div>
