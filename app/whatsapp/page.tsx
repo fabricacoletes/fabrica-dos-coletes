@@ -156,6 +156,10 @@ export default function WhatsappPage(){
               </div>
             </header>
 
+            {selecionada.erro_ia?<div className="wa-ai-error">
+              <strong>IA precisa de atenção</strong>
+              <span>{selecionada.erro_ia}</span>
+            </div>:null}
             <div className="wa-messages">
               {mensagens.map(m=><div key={m.id} className={"wa-msg "+(m.direcao==="SAIDA"?"out":"in")}>
                 {m.nome_arquivo?<small>📎 {m.nome_arquivo}</small>:null}
