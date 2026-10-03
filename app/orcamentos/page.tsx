@@ -3,11 +3,12 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
+import WhatsAppButton from "@/components/ui/WhatsAppButton";
 
 type Orcamento = {
   id:string; numero:number; data_criacao:string; prazo_dias_uteis:number|null; status:string|null;
   valor_total:string|number; desconto_total:string|number; equipe_empresa:string|null;
-  cliente_nome:string|null; vendedor_nome:string|null;
+  cliente_nome:string|null; cliente_whatsapp:string|null; vendedor_nome:string|null;
 };
 type Cliente = { id:string; nome:string; equipe_empresa:string|null };
 type Vendedor = { id:string; nome:string };
@@ -27,7 +28,7 @@ export default function OrcamentosPage(){
   const [vendedores,setVendedores]=useState<Vendedor[]>([]);
   const [produtos,setProdutos]=useState<Produto[]>([]);
   const [busca,setBusca]=useState("");
-  const [modal,setModal]=useState<"novo"|"aprovar"|null>(null);
+  const [modal,setModal]=useState<"novo"|"editar"|"aprovar"|null>(null);
   const [selecionado,setSelecionado]=useState<Orcamento|null>(null);
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
@@ -95,10 +96,48 @@ export default function OrcamentosPage(){
 
   async function salvar(e:FormEvent){
     e.preventDefault();setSalvando(true);setErro("");
-    const r=await fetch("/api/orcamentos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(form)});
+    const editando=modal==="editar"&&selecionado;
+    const r=await fetch(editando?"/api/orcamentos/"+selecionado.id:"/api/orcamentos",{
+      method:editando?"PUT":"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(form)
+    });
     const d=await r.json().catch(()=>({}));
-    if(!r.ok){setErro(d.erro??"Não foi possível criar o orçamento.");setSalvando(false);return}
+    if(!r.ok){setErro(d.erro??(editando?"Não foi possível editar o orçamento.":"Não foi possível criar o orçamento."));setSalvando(false);return}
     setModal(null);setSalvando(false);await carregar();
+  }
+
+  async function abrirEditar(o:Orcamento){
+    setSelecionado(o);setErro("");
+    const r=await fetch("/api/orcamentos/"+o.id,{cache:"no-store"});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){alert(d.erro??"Não foi possível carregar o orçamento.");return}
+    const x=d.orcamento;
+    setForm({
+      fase:x.fase||"ORCAMENTO",
+      status:x.status||"EM_ABERTO",
+      cliente_id:x.cliente_id||"",
+      vendedor_id:x.vendedor_id||"",
+      equipe_empresa:x.equipe_empresa||"",
+      prazo_dias_uteis:String(x.prazo_dias_uteis||""),
+      observacoes:x.observacoes||"",
+      desconto_total:String(x.desconto_total||0),
+      itens:(x.itens||[]).map((i:any)=>({
+        produto_id:i.produto_id||"",
+        descricao:i.descricao||"",
+        quantidade:String(i.quantidade||1),
+        valor_unitario:String(i.valor_unitario||0),
+        desconto:String(i.desconto||0)
+      }))
+    });
+    setModal("editar");
+  }
+
+  async function excluir(o:Orcamento){
+    const r=await fetch("/api/orcamentos/"+o.id,{method:"DELETE"});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){alert(d.erro??"Não foi possível excluir a solicitação.");return}
+    await carregar();
   }
 
   function abrirAprovar(o:Orcamento){
@@ -145,18 +184,27 @@ export default function OrcamentosPage(){
         <td>{o.vendedor_nome||"-"}</td>
         <td>{statusLabel[o.status||""]||o.status||"-"}</td>
         <td>{Number(o.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
-        <td className="actions"><ActionsMenu items={[
-          {label:"Aprovar / Converter",icon:"approve",tone:"primary",onClick:()=>abrirAprovar(o)}
-        ]}/></td>
+        <td className="actions">
+          <div className="bp-actions-cell">
+            <WhatsAppButton numero={o.cliente_whatsapp}/>
+            <ActionsMenu items={[
+              {label:"Editar",icon:"edit",tone:"primary",onClick:()=>abrirEditar(o)},
+              {label:"Aprovar / Converter",icon:"approve",onClick:()=>abrirAprovar(o)},
+              {label:"Excluir",icon:"delete",tone:"danger",confirmTitle:"Confirmar Exclusão",confirmMessage:'Tem certeza que deseja excluir a solicitação de orçamento #'+o.numero+' de '+(o.cliente_nome||"cliente")+'? Esta ação removerá a solicitação da listagem e não pode ser desfeita.',onClick:()=>excluir(o)}
+            ]}/>
+          </div>
+        </td>
       </tr>)}
       {!filtrados.length&&<tr><td colSpan={9} className="empty">Nenhum orçamento encontrado.</td></tr>}
     </tbody></table></div>
 
-    {modal==="novo"&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
+    {(modal==="novo"||modal==="editar")&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
       <div className="modal large" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2>Novo orçamento</h2><button onClick={()=>setModal(null)}>✕</button></div>
+        <div className="modal-head"><h2>{modal==="editar"?"Editar orçamento #"+selecionado?.numero:"Novo orçamento"}</h2><button onClick={()=>setModal(null)}>✕</button></div>
         <form onSubmit={salvar}>
           <div className="form-grid">
+            {modal==="editar"?<label>Fase<select value={form.fase||"ORCAMENTO"} onChange={e=>setForm({...form,fase:e.target.value})}><option value="ORCAMENTO">Orçamento</option><option value="VENDA">Venda</option></select></label>:null}
+            {modal==="editar"?<label>Status<input value={form.status||""} onChange={e=>setForm({...form,status:e.target.value})}/></label>:null}
             <label className="span2">Cliente *<select required value={form.cliente_id} onChange={e=>escolherCliente(e.target.value)}><option value="">Selecione</option>{clientes.map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
             <label>Vendedor *<select required value={form.vendedor_id} onChange={e=>setForm({...form,vendedor_id:e.target.value})}><option value="">Selecione</option>{vendedores.map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}</select></label>
             <label>Equipe / Empresa<input value={form.equipe_empresa} onChange={e=>setForm({...form,equipe_empresa:e.target.value})}/></label>
@@ -178,7 +226,7 @@ export default function OrcamentosPage(){
           <h3>Total: {total.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</h3>
           <label>Observações<textarea rows={4} value={form.observacoes} onChange={e=>setForm({...form,observacoes:e.target.value})}/></label>
           {erro&&<div className="login-error">{erro}</div>}
-          <div className="modal-footer"><button type="button" onClick={()=>setModal(null)}>Cancelar</button><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Criar orçamento"}</button></div>
+          <div className="modal-footer"><button type="button" onClick={()=>setModal(null)}>Cancelar</button><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":modal==="editar"?"Salvar alterações":"Criar orçamento"}</button></div>
         </form>
       </div>
     </div>}
