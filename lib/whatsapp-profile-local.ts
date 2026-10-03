@@ -39,7 +39,10 @@ function authDir(){
 
 function hasSavedSession(){
   try{
-    return fs.existsSync(path.join(authDir(),"creds.json"));
+    const credsPath=path.join(authDir(),"creds.json");
+    if(!fs.existsSync(credsPath))return false;
+    const raw=JSON.parse(fs.readFileSync(credsPath,"utf8"));
+    return raw?.registered===true;
   }catch{
     return false;
   }
@@ -66,6 +69,7 @@ async function loadBaileys(){
   return {
     makeWASocket:mod.default,
     useMultiFileAuthState:mod.useMultiFileAuthState,
+    makeCacheableSignalKeyStore:mod.makeCacheableSignalKeyStore,
     fetchLatestBaileysVersion:mod.fetchLatestBaileysVersion,
     Browsers:mod.Browsers,
     DisconnectReason:mod.DisconnectReason,
@@ -97,14 +101,18 @@ async function startSocket(){
 
   try{
     fs.mkdirSync(authDir(),{recursive:true});
-    const {makeWASocket,useMultiFileAuthState,fetchLatestBaileysVersion,Browsers,DisconnectReason,pino}=await loadBaileys();
+    const {makeWASocket,useMultiFileAuthState,makeCacheableSignalKeyStore,fetchLatestBaileysVersion,Browsers,DisconnectReason,pino}=await loadBaileys();
     const {state,saveCreds}=await useMultiFileAuthState(authDir());
     const {version}=await fetchLatestBaileysVersion();
+    const logger=pino({level:"silent"});
 
     const sock=makeWASocket({
-      auth:state,
+      auth:{
+        creds:state.creds,
+        keys:makeCacheableSignalKeyStore(state.keys,logger)
+      },
       version,
-      logger:pino({level:"silent"}),
+      logger,
       browser:Browsers.ubuntu("Chrome"),
       markOnlineOnConnect:false,
       syncFullHistory:false,
@@ -213,6 +221,11 @@ export async function requestWhatsappPairingCode(phoneNumber:string){
 
   if(rt.state==="CONECTADO"&&rt.sock){
     return {code:null,ready:true};
+  }
+
+  if(!hasSavedSession()){
+    await closeSocket();
+    try{fs.rmSync(authDir(),{recursive:true,force:true})}catch{}
   }
 
   if(!rt.sock){
