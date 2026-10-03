@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import AppShell from "@/components/ui/AppShell";
+import KpiCard from "@/components/ui/KpiCard";
 function csvEscape(v:any){
   const s=String(v??"");
   return '"' + s.replaceAll('"','""') + '"';
@@ -55,12 +56,12 @@ export default function RelatoriosPage(){
     </div>
 
     <div className="summary-strip kpi-grid-reports">
-      <div><span>Vendas no período</span><strong>{resumo.vendas}</strong></div>
-      <div><span>Valor vendido</span><strong>{resumo.faturamento.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-      <div><span>Valor pago pelos clientes</span><strong>{resumo.recebido.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-      <div><span>Clientes ativos</span><strong>{dados.clientes?.ativos??0}</strong></div>
-      <div><span>Entradas no caixa</span><strong>{Number(dados.financeiro?.entradas||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-      <div><span>Saídas do caixa</span><strong>{Number(dados.financeiro?.saidas||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+      <KpiCard label="Vendas no Período" value={resumo.vendas} tone="primary" icon="sales"/>
+      <KpiCard label="Valor Vendido" value={resumo.faturamento.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})} tone="success" icon="cash"/>
+      <KpiCard label="Valor Recebido" value={resumo.recebido.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})} tone="accent" icon="receive"/>
+      <KpiCard label="Clientes Ativos" value={dados.clientes?.ativos??0} tone="secondary" icon="users"/>
+      <KpiCard label="Entradas no Caixa" value={Number(dados.financeiro?.entradas||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})} tone="success" icon="receive"/>
+      <KpiCard label="Saídas do Caixa" value={Number(dados.financeiro?.saidas||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})} tone="danger" icon="pay"/>
     </div>
 
     <div className="page-head bs-page-head" style={{marginTop:30}}>
@@ -116,10 +117,10 @@ export default function RelatoriosPage(){
 
     <h2 style={{marginTop:30}}>Fiscal</h2>
     <div className="summary-strip">
-      <div><span>Documentos</span><strong>{dados.fiscal?.total??0}</strong></div>
-      <div><span>Rascunhos</span><strong>{dados.fiscal?.rascunhos??0}</strong></div>
-      <div><span>Autorizadas</span><strong>{dados.fiscal?.autorizadas??0}</strong></div>
-      <div><span>Erros / rejeições</span><strong>{dados.fiscal?.erros??0}</strong></div>
+      <KpiCard label="Documentos" value={dados.fiscal?.total??0} tone="primary" icon="file"/>
+      <KpiCard label="Rascunhos" value={dados.fiscal?.rascunhos??0} tone="secondary" icon="file"/>
+      <KpiCard label="Autorizadas" value={dados.fiscal?.autorizadas??0} tone="success" icon="check"/>
+      <KpiCard label="Erros / Rejeições" value={dados.fiscal?.erros??0} tone="danger" icon="error"/>
     </div>
   </main></AppShell>
 }
