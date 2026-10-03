@@ -82,7 +82,7 @@ export default function ContasReceberPage(){
   return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
     <div className="page-head bs-page-head">
       <div><h1>Contas a receber</h1><p className="muted">Vendas entram automaticamente e também é possível lançar recebimentos manuais.</p></div>
-      <button className="primary" onClick={abrirNova}>+ Nova conta manual</button>
+      <button className="primary" onClick={abrirNova}>+ Nova Conta Manual</button>
     </div>
 
     <div className="cards">
@@ -108,8 +108,8 @@ export default function ContasReceberPage(){
         <td>{c.vencimento?new Date(c.vencimento+"T12:00:00").toLocaleDateString("pt-BR"):"-"}</td>
         <td>{statusBadge(c)}</td>
         <td className="actions">
-          {c.origem==="MANUAL"&&Number(c.saldo||0)>0?<button onClick={()=>abrirPagamento(c)}>Registrar recebimento</button>:null}
-          {c.origem==="VENDA"?<a href="/vendas">Ver venda</a>:null}
+          {c.origem==="MANUAL"&&Number(c.saldo||0)>0?<button onClick={()=>abrirPagamento(c)}>Registrar Recebimento</button>:null}
+          {c.origem==="VENDA"?<a href="/vendas">Ver Venda</a>:null}
         </td>
       </tr>)}
       {!filtradas.length&&<tr><td colSpan={9} className="empty">Nenhuma conta encontrada.</td></tr>}
@@ -140,7 +140,7 @@ export default function ContasReceberPage(){
 
     {modal==="pagamento"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2>Registrar recebimento</h2><button onClick={()=>setModal(null)}>✕</button></div>
+        <div className="modal-head"><h2>Registrar Recebimento</h2><button onClick={()=>setModal(null)}>✕</button></div>
         <form onSubmit={receber}>
           <p><strong>{selecionada.cliente_nome}</strong> · saldo {Number(selecionada.saldo||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p>
           <label>Valor recebido *<input required type="number" min="0.01" step="0.01" value={pagamento.valor} onChange={e=>setPagamento({...pagamento,valor:e.target.value})}/></label>
