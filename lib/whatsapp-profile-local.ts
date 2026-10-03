@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 const { Client, LocalAuth } = require("whatsapp-web.js");
 const QRCode = require("qrcode");
 
@@ -40,6 +42,16 @@ function contactId(waId:string){
   return d?d+"@c.us":"";
 }
 
+function clearChromiumLocks(){
+  const dataPath=process.env.WWEBJS_AUTH_PATH||"/data/uploads/.wwebjs_auth";
+  const sessionDir=path.join(dataPath,"session-fabrica-dos-coletes");
+  for(const name of ["SingletonLock","SingletonSocket","SingletonCookie"]){
+    try{
+      fs.rmSync(path.join(sessionDir,name),{force:true,recursive:true});
+    }catch{}
+  }
+}
+
 export async function ensureWhatsappProfileClient(){
   const rt=runtime();
   if(rt.client||rt.initializing)return rt;
@@ -48,6 +60,7 @@ export async function ensureWhatsappProfileClient(){
   rt.error=null;
 
   try{
+    clearChromiumLocks();
     const client=new Client({
       authStrategy:new LocalAuth({
         clientId:"fabrica-dos-coletes",
