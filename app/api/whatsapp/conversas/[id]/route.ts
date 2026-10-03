@@ -13,10 +13,16 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
     db.query(`
       SELECT
         t.*,
-        c.nome AS cliente_nome,c.whatsapp,c.telefone,c.email,
+        c.nome AS cliente_nome,c.whatsapp,c.telefone,c.email,c.foto_url,
         p.numero AS processo_numero,p.equipe_empresa,p.status AS processo_status,
         p.status_financeiro,p.valor_total,p.valor_pago,p.data_prevista_entrega,
-        v.nome AS vendedor_nome
+        v.nome AS vendedor_nome,
+        COALESCE((
+          SELECT json_agg(json_build_object('id',e.id,'nome',e.nome) ORDER BY e.nome)
+          FROM whatsapp_thread_etiquetas wte
+          JOIN whatsapp_etiquetas e ON e.id=wte.etiqueta_id
+          WHERE wte.thread_id=t.id AND e.ativo=true
+        ),'[]'::json) AS etiquetas
       FROM whatsapp_threads t
       LEFT JOIN clientes c ON c.id=t.cliente_id
       LEFT JOIN processos p ON p.id=t.processo_id
@@ -47,19 +53,41 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
   const {id}=await context.params;
   const body=await request.json().catch(()=>({}));
 
-  await db.query(`
-    UPDATE whatsapp_threads
-       SET modo_atendimento=COALESCE($1,modo_atendimento),
-           status_atendimento=COALESCE($2,status_atendimento),
-           processo_id=COALESCE($3,processo_id),
-           atualizado_em=now()
-     WHERE id=$4
-  `,[
-    body.modo_atendimento||null,
-    body.status_atendimento||null,
-    body.processo_id||null,
-    id
-  ]);
+  const client=await db.connect();
+  try{
+    await client.query("BEGIN");
+    await client.query(`
+      UPDATE whatsapp_threads
+         SET modo_atendimento=COALESCE($1,modo_atendimento),
+             status_atendimento=COALESCE($2,status_atendimento),
+             processo_id=COALESCE($3,processo_id),
+             atualizado_em=now()
+       WHERE id=$4
+    `,[
+      body.modo_atendimento||null,
+      body.status_atendimento||null,
+      body.processo_id||null,
+      id
+    ]);
 
-  return Response.json({ok:true});
+    if(Array.isArray(body.etiqueta_ids)){
+      await client.query("DELETE FROM whatsapp_thread_etiquetas WHERE thread_id=$1",[id]);
+      for(const etiquetaId of body.etiqueta_ids){
+        await client.query(`
+          INSERT INTO whatsapp_thread_etiquetas(thread_id,etiqueta_id)
+          SELECT $1,$2
+          WHERE EXISTS (SELECT 1 FROM whatsapp_etiquetas WHERE id=$2 AND ativo=true)
+          ON CONFLICT DO NOTHING
+        `,[id,etiquetaId]);
+      }
+    }
+
+    await client.query("COMMIT");
+    return Response.json({ok:true});
+  }catch(error){
+    await client.query("ROLLBACK");
+    throw error;
+  }finally{
+    client.release();
+  }
 }
