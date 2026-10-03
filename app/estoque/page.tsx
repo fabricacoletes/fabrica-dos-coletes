@@ -78,6 +78,13 @@ export default function EstoquePage(){
       </div>
     </div>
 
+    <div className="summary-strip">
+      <div><span>Produtos no Estoque</span><strong>{estoque.length}</strong></div>
+      <div><span>Com Saldo</span><strong>{estoque.filter(i=>Number(i.quantidade_atual||0)>0).length}</strong></div>
+      <div><span>Sem Saldo</span><strong>{estoque.filter(i=>Number(i.quantidade_atual||0)<=0).length}</strong></div>
+      <div><span>Saldo Total</span><strong>{estoque.reduce((s,i)=>s+Number(i.quantidade_atual||0),0).toLocaleString("pt-BR")}</strong></div>
+    </div>
+
     <div className="toolbar">
       <input className="search" placeholder="Buscar produto ou código..." value={busca} onChange={e=>setBusca(e.target.value)}/>
     
