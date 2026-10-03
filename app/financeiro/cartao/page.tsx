@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import AppShell from "@/components/ui/AppShell";
 type Pendente = {
@@ -17,6 +17,7 @@ type Repasse = {
 export default function CartaoPage(){
   const [pendentes,setPendentes]=useState<Pendente[]>([]);
   const [repasses,setRepasses]=useState<Repasse[]>([]);
+  const [busca,setBusca]=useState("");
   const [modal,setModal]=useState(false);
   const [form,setForm]=useState<any>({
     processo_id:"",modo_taxa:"LIQUIDO",valor_bruto:"",valor_liquido:"",
@@ -75,6 +76,9 @@ export default function CartaoPage(){
     setModal(false);setSalvando(false);await carregar();
   }
 
+  const q=busca.trim().toLowerCase();
+  const pendentesFiltrados=useMemo(()=>!q?pendentes:pendentes.filter(p=>[p.numero,p.cliente_nome].filter(Boolean).some(v=>String(v).toLowerCase().includes(q))),[pendentes,q]);
+  const repassesFiltrados=useMemo(()=>!q?repasses:repasses.filter(r=>[r.processo_numero,r.cliente_nome,r.registrado_por_nome].filter(Boolean).some(v=>String(v).toLowerCase().includes(q))),[repasses,q]);
   const totalPendente=pendentes.reduce((s,p)=>s+Number(p.saldo_repasse||0),0);
 
   return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
@@ -97,11 +101,17 @@ export default function CartaoPage(){
       </div>
     </div>
 
+    <div className="toolbar" style={{marginTop:24}}>
+      <input className="search" placeholder="Buscar por pedido ou cliente..." value={busca} onChange={e=>setBusca(e.target.value)}/>
+      <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")}>Limpar</button>
+      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
+    </div>
+
     <h2 style={{marginTop:28}}>Aguardando repasse</h2>
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Pedido</th><th>Cliente</th><th>Venda</th><th>Parcelas</th><th>Liquidado</th><th>Falta liquidar</th><th>Ações</th>
     </tr></thead><tbody>
-      {pendentes.map(p=><tr key={p.id}>
+      {pendentesFiltrados.map(p=><tr key={p.id}>
         <td><strong>#{p.numero}</strong></td>
         <td>{p.cliente_nome||"-"}</td>
         <td>{Number(p.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
@@ -117,7 +127,7 @@ export default function CartaoPage(){
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Data</th><th>Pedido</th><th>Cliente</th><th>Modo</th><th>Bruto</th><th>Taxa</th><th>Líquido</th><th>Registrado por</th>
     </tr></thead><tbody>
-      {repasses.map(r=><tr key={r.id}>
+      {repassesFiltrados.map(r=><tr key={r.id}>
         <td>{new Date(r.data_repasse+"T12:00:00").toLocaleDateString("pt-BR")}</td>
         <td>{r.processo_numero?"#"+r.processo_numero:"-"}</td>
         <td>{r.cliente_nome||"-"}</td>
