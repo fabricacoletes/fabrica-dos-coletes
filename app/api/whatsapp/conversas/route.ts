@@ -15,6 +15,7 @@ export async function GET(){
       c.nome AS cliente_nome,
       c.foto_url,
       p.numero AS processo_numero,
+      p.fase AS processo_fase,
       p.equipe_empresa,
       p.status AS processo_status,
       p.status_financeiro,
