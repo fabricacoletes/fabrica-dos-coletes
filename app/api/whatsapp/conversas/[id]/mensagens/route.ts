@@ -13,11 +13,11 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
   const texto=String(body.texto??"").trim();
   if(!texto)return Response.json({ok:false,erro:"Mensagem vazia."},{status:400});
 
-  const thread=await db.query("SELECT wa_id FROM whatsapp_threads WHERE id=$1 AND ativo=true",[id]);
+  const thread=await db.query("SELECT wa_id,phone_number_id FROM whatsapp_threads WHERE id=$1 AND ativo=true",[id]);
   if(!thread.rowCount)return Response.json({ok:false,erro:"Conversa não encontrada."},{status:404});
 
   try{
-    const enviado=await enviarTextoWhatsapp(thread.rows[0].wa_id,texto);
+    const enviado=await enviarTextoWhatsapp(thread.rows[0].wa_id,texto,thread.rows[0].phone_number_id);
     const metaId=enviado?.messages?.[0]?.id??null;
 
     const m=await db.query(`
