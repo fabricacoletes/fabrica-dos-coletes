@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
+import ActionsMenu from "@/components/ui/ActionsMenu";
 
 type Fornecedor = {
   id:string; nome_razao_social:string; nome_fantasia:string|null; cpf_cnpj:string|null;
@@ -63,7 +64,6 @@ export default function FornecedoresPage() {
   }
 
   async function excluir(f:Fornecedor){
-    if(!confirm('Excluir o fornecedor "'+f.nome_razao_social+'"?'))return;
     const r=await fetch("/api/fornecedores/"+f.id,{method:"DELETE"});
     const d=await r.json().catch(()=>({}));
     if(!r.ok){alert(d.erro??"Não foi possível excluir.");return}
@@ -106,9 +106,11 @@ export default function FornecedoresPage() {
         <td>{f.whatsapp||"-"}</td><td>{f.tipo||"-"}</td>
         <td><span className={f.ativo?"badge ok":"badge off"}>{f.ativo?"Ativo":"Inativo"}</span></td>
         <td className="actions">
-          <button onClick={()=>{setSelecionado(f);setModal("visualizar")}}>Ver</button>
-          <button onClick={()=>editar(f)}>Editar</button>
-          <button className="danger-link" onClick={()=>excluir(f)}>Excluir</button>
+          <ActionsMenu items={[
+            {label:"Ver",icon:"view",onClick:()=>{setSelecionado(f);setModal("visualizar")}},
+            {label:"Editar",icon:"edit",tone:"primary",onClick:()=>editar(f)},
+            {label:"Excluir",icon:"delete",tone:"danger",confirmTitle:"Excluir fornecedor",confirmMessage:'Deseja realmente excluir o fornecedor "'+f.nome_razao_social+'"?',onClick:()=>excluir(f)}
+          ]}/>
         </td>
       </tr>)}
       {!filtrados.length&&<tr><td colSpan={7} className="empty">Nenhum fornecedor encontrado.</td></tr>}
