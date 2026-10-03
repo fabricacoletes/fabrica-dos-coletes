@@ -100,19 +100,24 @@ export default function FiscalPage(){
     </div>
 
     <div className="summary-strip">
-      <div><span>Provedor</span><strong>{config.provedor||"GENERIC"}</strong></div>
-      <div><span>Ambiente</span><strong>{config.ambiente==="PRODUCAO"?"Produção":"Homologação"}</strong></div>
+      <div><span>Documentos Fiscais</span><strong>{documentos.length}</strong></div>
       <div><span>Rascunhos</span><strong>{documentos.filter(d=>d.status==="RASCUNHO").length}</strong></div>
       <div><span>Autorizadas</span><strong>{documentos.filter(d=>d.status==="AUTORIZADA").length}</strong></div>
+      <div><span>Erros / Rejeições</span><strong>{documentos.filter(d=>["ERRO","REJEITADA"].includes(d.status)).length}</strong></div>
     </div>
 
-    {!config.conectado&&<div className="card" style={{marginTop:20}}>
-      <strong>Integração fiscal ainda não conectada.</strong>
-      <p className="muted">Você já pode preparar os rascunhos. A transmissão ficará bloqueada até conectarmos um provedor pela camada genérica.</p>
-    </div>}
+    <div className={"fiscal-integration-status "+(config.conectado?"connected":"pending")}>
+      <div>
+        <span>Integração Fiscal</span>
+        <strong>{config.conectado?"Conectada":"Não conectada"}</strong>
+      </div>
+      <div><span>Provedor</span><strong>{config.provedor||"GENERIC"}</strong></div>
+      <div><span>Ambiente</span><strong>{config.ambiente==="PRODUCAO"?"Produção":"Homologação"}</strong></div>
+      {!config.conectado?<p>Você pode preparar rascunhos, mas a transmissão fica bloqueada até a conexão de um provedor.</p>:null}
+    </div>
 
-    <div className="toolbar" style={{marginTop:24}}>
-      <input className="search" placeholder="Buscar por pedido, cliente, status ou chave..." value={busca} onChange={e=>setBusca(e.target.value)}/>
+    <div className="toolbar bs-toolbar page-filter-bar">
+      <div className="search-wrap"><span>⌕</span><input className="search" placeholder="Buscar por pedido, cliente, status ou chave..." value={busca} onChange={e=>setBusca(e.target.value)}/></div>
       <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")}>Limpar</button>
       <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
     </div>
