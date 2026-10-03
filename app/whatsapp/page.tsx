@@ -189,6 +189,15 @@ export default function WhatsappPage(){
     await carregarPerfilStatus();
   }
 
+  async function limparSessaoFotos(){
+    if(!window.confirm("Limpar a sessão salva do What's App Web e iniciar um novo pareamento?"))return;
+    const r=await fetch("/api/whatsapp/perfil/parear",{method:"DELETE"});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){alert(d.erro??"Não foi possível limpar a sessão.");return}
+    setCodigoPareamento("");
+    setPerfilStatus({ok:true,state:"INATIVO",ready:false,restoring:false,savedSession:false,needsPairing:true});
+  }
+
   async function gerarCodigoPareamento(){
     const numero=numeroPareamento.replace(/\D/g,"");
     if(!numero){alert("Informe o número do WhatsApp com DDI e DDD. Ex.: 5571999999999");return}
@@ -590,11 +599,16 @@ export default function WhatsappPage(){
             :perfilStatus?.restoring
               ?<div className="wa-profile-ready">
                 <strong>Restaurando conexão salva...</strong>
-                <p>Não é necessário parear novamente. Aguarde alguns segundos enquanto o sistema reconecta ao What's App Web.</p>
+                <p>Aguarde alguns segundos enquanto o sistema tenta reconectar ao What's App Web.</p>
+                <button type="button" className="button-secondary" onClick={limparSessaoFotos}>Limpar sessão salva</button>
               </div>
               :<div className="wa-pairing-box">
                 {perfilStatus?.needsPairing&&perfilStatus?.savedSession
-                  ?<div className="wa-profile-warning"><strong>A sessão anterior expirou.</strong><p>Será necessário vincular este aparelho novamente uma vez.</p></div>
+                  ?<div className="wa-profile-warning">
+                    <strong>A sessão anterior não está mais válida.</strong>
+                    <p>Limpe a sessão salva e faça um novo pareamento.</p>
+                    <button type="button" className="button-secondary" onClick={limparSessaoFotos}>Limpar sessão salva</button>
+                  </div>
                   :null}
               <label>Número do What's App da empresa
                 <input
