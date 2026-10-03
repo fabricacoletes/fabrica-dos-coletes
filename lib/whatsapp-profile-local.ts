@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+
 const { Client, LocalAuth } = require("whatsapp-web.js");
 const QRCode = require("qrcode");
 
@@ -42,74 +43,124 @@ function contactId(waId:string){
   return d?d+"@c.us":"";
 }
 
+function authPath(){
+  return process.env.WWEBJS_AUTH_PATH||"/data/uploads/.wwebjs_auth";
+}
+
+function sessionDir(){
+  return path.join(authPath(),"session-fabrica-dos-coletes");
+}
+
 function clearChromiumLocks(){
-  const dataPath=process.env.WWEBJS_AUTH_PATH||"/data/uploads/.wwebjs_auth";
-  const sessionDir=path.join(dataPath,"session-fabrica-dos-coletes");
   for(const name of ["SingletonLock","SingletonSocket","SingletonCookie"]){
-    try{
-      fs.rmSync(path.join(sessionDir,name),{force:true,recursive:true});
-    }catch{}
+    try{fs.rmSync(path.join(sessionDir(),name),{force:true,recursive:true})}catch{}
   }
+}
+
+async function destroyCurrentClient(){
+  const rt=runtime();
+  const client=rt.client;
+  rt.client=null;
+  rt.initPromise=null;
+  rt.initializing=false;
+  if(client){
+    try{await client.destroy()}catch{}
+  }
+  clearChromiumLocks();
+}
+
+function buildClient(pairPhone?:string){
+  const rt=runtime();
+  const options:any={
+    authStrategy:new LocalAuth({
+      clientId:"fabrica-dos-coletes",
+      dataPath:authPath()
+    }),
+    puppeteer:{
+      headless:true,
+      executablePath:process.env.CHROME_PATH||"/usr/bin/chromium",
+      args:[
+        "--no-sandbox",
+        "--disable-setuid-sandbox",
+        "--disable-dev-shm-usage",
+        "--disable-gpu",
+        "--no-first-run",
+        "--no-zygote"
+      ]
+    },
+    authTimeoutMs:60000,
+    takeoverOnConflict:true,
+    takeoverTimeoutMs:0
+  };
+
+  if(pairPhone){
+    options.pairWithPhoneNumber={
+      phoneNumber:pairPhone,
+      showNotification:true,
+      intervalMs:180000
+    };
+  }
+
+  const client=new Client(options);
+
+  client.on("qr",(qr:string)=>{
+    rt.qr=qr;
+    rt.state="AGUARDANDO_QR";
+    rt.error=null;
+    console.log("[whatsapp-profile] QR recebido");
+  });
+
+  client.on("code",(code:string)=>{
+    rt.pairingCode=String(code||"").trim()||null;
+    rt.state="AGUARDANDO_PAREAMENTO";
+    rt.error=null;
+    console.log("[whatsapp-profile] código de pareamento recebido");
+  });
+
+  client.on("authenticated",()=>{
+    rt.state="AUTENTICADO";
+    rt.qr=null;
+    rt.pairingCode=null;
+    rt.error=null;
+    console.log("[whatsapp-profile] autenticado");
+  });
+
+  client.on("ready",()=>{
+    rt.state="CONECTADO";
+    rt.qr=null;
+    rt.pairingCode=null;
+    rt.error=null;
+    console.log("[whatsapp-profile] conectado");
+  });
+
+  client.on("auth_failure",(msg:any)=>{
+    rt.state="ERRO_AUTENTICACAO";
+    rt.error=String(msg||"Falha de autenticação");
+    console.error("[whatsapp-profile] falha de autenticação",rt.error);
+  });
+
+  client.on("disconnected",(reason:any)=>{
+    rt.state="DESCONECTADO";
+    rt.qr=null;
+    rt.pairingCode=null;
+    rt.error=String(reason||"");
+    console.warn("[whatsapp-profile] desconectado",reason);
+  });
+
+  return client;
 }
 
 export async function ensureWhatsappProfileClient(){
   const rt=runtime();
   if(rt.client||rt.initializing)return rt;
+
   rt.initializing=true;
   rt.state="INICIALIZANDO";
   rt.error=null;
 
   try{
     clearChromiumLocks();
-    const client=new Client({
-      authStrategy:new LocalAuth({
-        clientId:"fabrica-dos-coletes",
-        dataPath:process.env.WWEBJS_AUTH_PATH||"/data/uploads/.wwebjs_auth"
-      }),
-      puppeteer:{
-        headless:true,
-        executablePath:process.env.CHROME_PATH||"/usr/bin/chromium",
-        args:[
-          "--no-sandbox",
-          "--disable-setuid-sandbox",
-          "--disable-dev-shm-usage",
-          "--disable-gpu",
-          "--no-first-run",
-          "--no-zygote"
-        ]
-      }
-    });
-
-    client.on("qr",(qr:string)=>{
-      rt.qr=qr;
-      rt.state="AGUARDANDO_QR";
-      rt.error=null;
-    });
-
-    client.on("authenticated",()=>{
-      rt.state="AUTENTICADO";
-      rt.pairingCode=null;
-      rt.error=null;
-    });
-
-    client.on("ready",()=>{
-      rt.state="CONECTADO";
-      rt.qr=null;
-      rt.pairingCode=null;
-      rt.error=null;
-    });
-
-    client.on("auth_failure",(msg:any)=>{
-      rt.state="ERRO_AUTENTICACAO";
-      rt.error=String(msg||"Falha de autenticação");
-    });
-
-    client.on("disconnected",(reason:any)=>{
-      rt.state="DESCONECTADO";
-      rt.qr=null;
-      rt.error=String(reason||"");
-    });
-
+    const client=buildClient();
     rt.client=client;
     rt.initPromise=client.initialize()
       .then(()=>undefined)
@@ -117,6 +168,7 @@ export async function ensureWhatsappProfileClient(){
         rt.state="ERRO";
         rt.error=String(error?.message??error);
         rt.client=null;
+        console.error("[whatsapp-profile] inicialização",error);
         throw error;
       });
   }catch(error:any){
@@ -142,55 +194,91 @@ export async function getWhatsappProfileStatus(){
   };
 }
 
-
 export async function requestWhatsappPairingCode(phoneNumber:string){
-  const rt=await ensureWhatsappProfileClient();
   const numero=digits(phoneNumber);
-  if(!numero||numero.length<10)throw new Error("Informe o número completo com DDI e DDD.");
-  if(rt.state==="CONECTADO")return {code:null,ready:true};
-
-  for(let i=0;i<120;i++){
-    if(rt.state==="ERRO"||rt.state==="ERRO_AUTENTICACAO"){
-      throw new Error(rt.error||"Não foi possível inicializar o What's App Web.");
-    }
-    if(rt.client?.pupPage && !rt.client.pupPage.isClosed?.())break;
-    await new Promise(resolve=>setTimeout(resolve,250));
+  if(!numero||numero.length<10){
+    throw new Error("Informe o número completo com DDI e DDD.");
   }
 
-  if(!rt.client?.pupPage || rt.client.pupPage.isClosed?.()){
-    throw new Error("O What's App Web ainda não terminou de inicializar. Aguarde alguns segundos e tente novamente.");
+  const rt=runtime();
+  if(rt.state==="CONECTADO"){
+    return {code:null,ready:true};
   }
 
-  // Garante que a página já carregou o runtime básico do What's App antes do pareamento.
-  let pageReady=false;
-  for(let i=0;i<80;i++){
-    try{
-      pageReady=await rt.client.pupPage.evaluate(()=>Boolean((window as any).Debug?.VERSION));
-    }catch{
-      pageReady=false;
-    }
-    if(pageReady)break;
-    await new Promise(resolve=>setTimeout(resolve,250));
-  }
+  // Reinicia o cliente diretamente no modo de pareamento por telefone.
+  // Esse é o fluxo nativo do whatsapp-web.js e evita chamar requestPairingCode
+  // antes de o Chromium/WhatsApp Web terminarem de injetar os módulos internos.
+  await destroyCurrentClient();
 
-  if(!pageReady){
-    throw new Error("O What's App Web ainda está carregando. Aguarde alguns segundos e tente novamente.");
-  }
+  rt.state="INICIALIZANDO_PAREAMENTO";
+  rt.error=null;
+  rt.pairingCode=null;
+  rt.qr=null;
+  rt.initializing=true;
+
+  clearChromiumLocks();
+  const client=buildClient(numero);
+  rt.client=client;
+
+  const codePromise=new Promise<string>((resolve,reject)=>{
+    let finished=false;
+
+    const cleanup=()=>{
+      clearTimeout(timer);
+      client.off("code",onCode);
+      client.off("auth_failure",onFailure);
+    };
+
+    const onCode=(code:string)=>{
+      if(finished)return;
+      finished=true;
+      cleanup();
+      resolve(String(code));
+    };
+
+    const onFailure=(msg:any)=>{
+      if(finished)return;
+      finished=true;
+      cleanup();
+      reject(new Error(String(msg||"Falha de autenticação.")));
+    };
+
+    const timer=setTimeout(()=>{
+      if(finished)return;
+      finished=true;
+      cleanup();
+      reject(new Error("O What's App demorou para gerar o código. Aguarde alguns segundos e tente novamente."));
+    },45000);
+
+    client.on("code",onCode);
+    client.on("auth_failure",onFailure);
+  });
+
+  rt.initPromise=client.initialize()
+    .then(()=>undefined)
+    .catch((error:any)=>{
+      rt.state="ERRO";
+      rt.error=String(error?.message??error);
+      console.error("[whatsapp-profile] pareamento initialize",error);
+      throw error;
+    })
+    .finally(()=>{
+      rt.initializing=false;
+    });
 
   try{
-    const code=await rt.client.requestPairingCode(numero);
-    rt.pairingCode=String(code||"").trim()||null;
+    const code=await codePromise;
+    rt.pairingCode=code;
     rt.state="AGUARDANDO_PAREAMENTO";
-    rt.error=null;
-    return {code:rt.pairingCode,ready:false};
+    return {code,ready:false};
   }catch(error:any){
-    const raw=String(error?.message??error);
-    let friendly=raw;
-    if(raw.includes("reading 'evaluate'")||raw.includes('reading "evaluate"')){
+    let friendly=String(error?.message??error);
+    if(friendly.includes("profile appears to be in use")){
+      friendly="A sessão do navegador ficou bloqueada. O serviço foi reiniciado; tente gerar o código novamente em alguns segundos.";
+    }else if(friendly.includes("reading 'evaluate'")||friendly.includes('reading "evaluate"')){
       friendly="O What's App Web ainda não terminou de carregar. Aguarde alguns segundos e tente novamente.";
-    }else if(raw.toLowerCase().includes("rate-overlimit")||raw.includes("429")){
-      friendly="O What's App limitou temporariamente novas tentativas de pareamento. Aguarde alguns minutos antes de gerar outro código.";
     }
+    rt.state="ERRO_PAREAMENTO";
     rt.error=friendly;
     throw new Error(friendly);
   }
