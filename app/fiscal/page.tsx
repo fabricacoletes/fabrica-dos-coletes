@@ -92,28 +92,17 @@ export default function FiscalPage(){
         <h1>Fiscal</h1>
         <p className="muted">NF-e desacoplada do provedor. O documento é preparado e revisado antes da transmissão.</p>
       </div>
-      <button className="primary" onClick={()=>{setErro("");setModal(true)}}>+ Preparar NF-e</button>
+      <div className="page-head-actions">
+        <a className="button-secondary" href="/fiscal/compras">Notas de Compras / XML</a>
+        <button className="primary" onClick={()=>{setErro("");setModal(true)}}>+ Preparar NF-e</button>
+      </div>
     </div>
 
-    <div className="cards">
-      <a className="card" href="/fiscal/compras">
-        <h3>Notas de Compras / XML</h3>
-        <strong>Importar e Conferir</strong>
-        <p className="muted">Sugestão automática de produtos com confirmação antes da entrada no estoque.</p>
-      </a>
-      <div className="card">
-        <h3>Provedor</h3>
-        <strong>{config.provedor||"GENERIC"}</strong>
-        <p className="muted">{config.conectado?"Conectado":"Ainda não conectado"}</p>
-      </div>
-      <div className="card">
-        <h3>Ambiente</h3>
-        <strong>{config.ambiente==="PRODUCAO"?"Produção":"Homologação"}</strong>
-      </div>
-      <div className="card">
-        <h3>Rascunhos</h3>
-        <strong>{documentos.filter(d=>d.status==="RASCUNHO").length}</strong>
-      </div>
+    <div className="summary-strip">
+      <div><span>Provedor</span><strong>{config.provedor||"GENERIC"}</strong></div>
+      <div><span>Ambiente</span><strong>{config.ambiente==="PRODUCAO"?"Produção":"Homologação"}</strong></div>
+      <div><span>Rascunhos</span><strong>{documentos.filter(d=>d.status==="RASCUNHO").length}</strong></div>
+      <div><span>Autorizadas</span><strong>{documentos.filter(d=>d.status==="AUTORIZADA").length}</strong></div>
     </div>
 
     {!config.conectado&&<div className="card" style={{marginTop:20}}>
