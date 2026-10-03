@@ -100,6 +100,23 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
      WHERE id=$2
   `,[texto||("["+type+"]"),thread.id]);
 
+  // Quando o atendimento já foi entregue à equipe humana, nenhuma automação
+  // deve responder às mensagens seguintes. Elas continuam sendo registradas
+  // normalmente no painel para o atendente acompanhar.
+  const atendimentoHumanoAtivo=
+    thread.status_atendimento==="AGUARDANDO_HUMANO" ||
+    thread.modo_atendimento==="AGUARDANDO" ||
+    thread.modo_atendimento==="HUMANO";
+
+  if(atendimentoHumanoAtivo){
+    console.info("[whatsapp-handoff] mensagem registrada sem resposta automática",JSON.stringify({
+      threadId:thread.id,
+      status:thread.status_atendimento,
+      modo:thread.modo_atendimento
+    }));
+    return;
+  }
+
   if(message?.type==="text" && texto && thread.status_atendimento==="AGUARDANDO_PEDIDO" && cliente?.id){
     const escolhido=await resolverSelecaoPedido(cliente.id,texto);
     if(escolhido){
@@ -240,16 +257,28 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
         }
       }else if(metaWhatsappConfigured()){
         const fallback="Olá! Recebi sua mensagem. Para começar seu atendimento, me informe seu nome e a quantidade de coletes que você precisa.";
-        try{
-          const result=await enviarTextoWhatsapp(waId,fallback,phoneNumberId);
-          await db.query(`
-            INSERT INTO whatsapp_thread_mensagens
-              (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
-            VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
-          `,[thread.id,result?.messages?.[0]?.id??null,fallback,result]);
-          await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[fallback,thread.id]);
-        }catch(error:any){
-          console.error("[whatsapp-fallback]",String(error?.message??error));
+        const recente=await db.query(`
+          SELECT 1
+          FROM whatsapp_thread_mensagens
+          WHERE thread_id=$1
+            AND direcao='SAIDA'
+            AND texto=$2
+            AND criado_em>now()-interval '30 minutes'
+          LIMIT 1
+        `,[thread.id,fallback]);
+
+        if(!recente.rowCount){
+          try{
+            const result=await enviarTextoWhatsapp(waId,fallback,phoneNumberId);
+            await db.query(`
+              INSERT INTO whatsapp_thread_mensagens
+                (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
+              VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
+            `,[thread.id,result?.messages?.[0]?.id??null,fallback,result]);
+            await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[fallback,thread.id]);
+          }catch(error:any){
+            console.error("[whatsapp-fallback]",String(error?.message??error));
+          }
         }
       }
     }
