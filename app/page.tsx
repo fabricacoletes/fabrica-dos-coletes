@@ -184,23 +184,23 @@ export default async function Home() {
         </div>
 
         <div className="bp-kpi-grid">
-          <div className="bp-kpi-card primary">
+          <div className="bp-kpi-card">
             <div><span>Valor do Caixa</span><strong>{moeda(caixa)}</strong></div>
             <div className="bp-kpi-icon">R$</div>
           </div>
-          <div className="bp-kpi-card success">
+          <div className="bp-kpi-card">
             <div><span>A Receber Hoje</span><strong>{moeda(aReceberHoje)}</strong></div>
             <div className="bp-kpi-icon">↓</div>
           </div>
-          <div className="bp-kpi-card warning">
+          <div className="bp-kpi-card">
             <div><span>A Pagar Hoje</span><strong>{moeda(Number(pagarHoje.rows[0]?.total ?? 0))}</strong></div>
             <div className="bp-kpi-icon">↑</div>
           </div>
-          <div className="bp-kpi-card primary">
+          <div className="bp-kpi-card">
             <div><span>Recebido no Mês</span><strong>{moeda(recebidoMes)}</strong></div>
             <div className="bp-kpi-icon">R$</div>
           </div>
-          <div className="bp-kpi-card danger">
+          <div className="bp-kpi-card">
             <div><span>Pago no Mês</span><strong>{moeda(Number(pagoMes.rows[0]?.total ?? 0) + Number(taxaCartaoMes.rows[0]?.total ?? 0))}</strong></div>
             <div className="bp-kpi-icon">R$</div>
           </div>
