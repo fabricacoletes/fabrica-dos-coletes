@@ -39,7 +39,7 @@ async function findClient(waId:string){
   return r.rows[0]??null;
 }
 
-async function processMessage(message:any,contact:any){
+async function processMessage(message:any,contact:any,phoneNumberId?:string|null){
   const waId=String(message?.from??contact?.wa_id??"");
   if(!waId)return;
   const nome=String(contact?.profile?.name??"").trim()||null;
@@ -124,7 +124,7 @@ async function processMessage(message:any,contact:any){
 
       if(metaWhatsappConfigured()){
         const confirmacao="Perfeito! Vou vincular o arquivo ao pedido #"+escolhido.numero+".";
-        const result=await enviarTextoWhatsapp(waId,confirmacao);
+        const result=await enviarTextoWhatsapp(waId,confirmacao,phoneNumberId);
         await db.query(`
           INSERT INTO whatsapp_thread_mensagens
             (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
@@ -134,7 +134,7 @@ async function processMessage(message:any,contact:any){
       return;
     }else if(metaWhatsappConfigured()){
       const aviso="Não consegui identificar o pedido. Responda com o número da opção da lista ou com o número do pedido.";
-      const result=await enviarTextoWhatsapp(waId,aviso);
+      const result=await enviarTextoWhatsapp(waId,aviso,phoneNumberId);
       await db.query(`
         INSERT INTO whatsapp_thread_mensagens
           (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
@@ -147,7 +147,7 @@ async function processMessage(message:any,contact:any){
   if(message?.type==="text" && texto){
     const auto=await montarRespostaAutomatica(texto);
     if(auto?.pronta_para_envio && metaWhatsappConfigured()){
-      const result=await enviarTextoWhatsapp(waId,auto.texto!);
+      const result=await enviarTextoWhatsapp(waId,auto.texto!,phoneNumberId);
       await db.query(`
         INSERT INTO whatsapp_thread_mensagens
           (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
@@ -189,7 +189,7 @@ async function processMessage(message:any,contact:any){
         }
 
         if(respostaFinal && metaWhatsappConfigured()){
-          const result=await enviarTextoWhatsapp(waId,respostaFinal);
+          const result=await enviarTextoWhatsapp(waId,respostaFinal,phoneNumberId);
           await db.query(`
             INSERT INTO whatsapp_thread_mensagens
               (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
@@ -229,7 +229,7 @@ async function processMessage(message:any,contact:any){
            WHERE id=$2
         `,[inserted.rows[0].id,thread.id]);
 
-        const result=await enviarTextoWhatsapp(waId,resolved.mensagem);
+        const result=await enviarTextoWhatsapp(waId,resolved.mensagem,phoneNumberId);
         await db.query(`
           INSERT INTO whatsapp_thread_mensagens
             (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
@@ -273,7 +273,7 @@ export async function POST(request:Request){
         const contacts=value.contacts??[];
         for(const message of value.messages??[]){
           const contact=contacts.find((c:any)=>String(c.wa_id)===String(message.from))??contacts[0]??null;
-          await processMessage(message,contact);
+          await processMessage(message,contact,value?.metadata?.phone_number_id??null);
         }
       }
     }
