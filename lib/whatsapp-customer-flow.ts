@@ -76,7 +76,19 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
   }
 
   const cliente=await db.query("SELECT vendedor_padrao_id FROM clientes WHERE id=$1",[args.clienteId]);
-  const vendedorId=cliente.rows[0]?.vendedor_padrao_id??null;
+  let vendedorId=cliente.rows[0]?.vendedor_padrao_id??null;
+  if(!vendedorId){
+    const coluna=await db.query(`
+      SELECT is_nullable
+      FROM information_schema.columns
+      WHERE table_schema='public' AND table_name='processos' AND column_name='vendedor_id'
+      LIMIT 1
+    `);
+    if(coluna.rows[0]?.is_nullable==="NO"){
+      const vendedor=await db.query("SELECT id FROM vendedores WHERE ativo=true ORDER BY criado_em LIMIT 1");
+      vendedorId=vendedor.rows[0]?.id??null;
+    }
+  }
 
   const client=await db.connect();
   try{
