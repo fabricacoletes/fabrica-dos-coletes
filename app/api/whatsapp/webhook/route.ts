@@ -155,7 +155,16 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
       `,[thread.id,result?.messages?.[0]?.id??null,auto.texto,result]);
       await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[auto.texto,thread.id]);
     }else{
-      const ai=await processarMensagemIA(thread.id,texto).catch(()=>null);
+      let ai=null;
+      try{
+        ai=await processarMensagemIA(thread.id,texto);
+        await db.query("UPDATE whatsapp_threads SET erro_ia=NULL WHERE id=$1",[thread.id]);
+      }catch(error:any){
+        const erro=String(error?.message??error);
+        console.error("[whatsapp-ai]",erro);
+        await db.query("UPDATE whatsapp_threads SET erro_ia=$1,atualizado_em=now() WHERE id=$2",[erro,thread.id]);
+      }
+
       if(ai){
         await db.query(`
           UPDATE whatsapp_threads
@@ -196,6 +205,19 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
             VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
           `,[thread.id,result?.messages?.[0]?.id??null,respostaFinal,result]);
           await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[respostaFinal,thread.id]);
+        }
+      }else if(metaWhatsappConfigured()){
+        const fallback="Olá! Recebi sua mensagem. Para começar seu atendimento, me informe seu nome e a quantidade de coletes que você precisa.";
+        try{
+          const result=await enviarTextoWhatsapp(waId,fallback,phoneNumberId);
+          await db.query(`
+            INSERT INTO whatsapp_thread_mensagens
+              (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
+            VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
+          `,[thread.id,result?.messages?.[0]?.id??null,fallback,result]);
+          await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[fallback,thread.id]);
+        }catch(error:any){
+          console.error("[whatsapp-fallback]",String(error?.message??error));
         }
       }
     }
