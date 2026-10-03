@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import AppShell from "@/components/ui/AppShell";
 type Compra={
@@ -11,6 +11,7 @@ type Compra={
 
 export default function ComprasXmlPage(){
   const [compras,setCompras]=useState<Compra[]>([]);
+  const [busca,setBusca]=useState("");
   const [file,setFile]=useState<File|null>(null);
   const [erro,setErro]=useState("");
   const [mensagem,setMensagem]=useState("");
@@ -23,6 +24,12 @@ export default function ComprasXmlPage(){
   }
 
   useEffect(()=>{carregar()},[]);
+
+  const comprasFiltradas=useMemo(()=>{
+    const q=busca.trim().toLowerCase();
+    if(!q)return compras;
+    return compras.filter(c=>[c.numero_nfe,c.fornecedor_nome,c.fornecedor_cnpj,c.fornecedor_cadastrado,c.status].filter(Boolean).some(v=>String(v).toLowerCase().includes(q)));
+  },[compras,busca]);
 
   async function importar(e:FormEvent){
     e.preventDefault();
@@ -65,11 +72,16 @@ export default function ComprasXmlPage(){
       </form>
     </div>
 
-    <h2 style={{marginTop:28}}>XMLs importados</h2>
+    <h2 style={{marginTop:28}}>XMLs Importados</h2>
+    <div className="toolbar">
+      <input className="search" placeholder="Buscar por NF-e, fornecedor, CNPJ ou status..." value={busca} onChange={e=>setBusca(e.target.value)}/>
+      <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")}>Limpar</button>
+      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
+    </div>
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>NF-e</th><th>Emissão</th><th>Fornecedor</th><th>Valor</th><th>Status</th><th>Importado em</th><th>Ações</th>
     </tr></thead><tbody>
-      {compras.map(c=><tr key={c.id}>
+      {comprasFiltradas.map(c=><tr key={c.id}>
         <td>{c.numero_nfe?c.numero_nfe+(c.serie?" / Série "+c.serie:""):"-"}</td>
         <td>{c.data_emissao?new Date(c.data_emissao).toLocaleDateString("pt-BR"):"-"}</td>
         <td>{c.fornecedor_cadastrado||c.fornecedor_nome||c.fornecedor_cnpj||"-"}</td>
