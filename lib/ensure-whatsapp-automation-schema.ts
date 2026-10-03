@@ -36,14 +36,7 @@ export async function ensureWhatsappAutomationSchema(){
       true,
       true
     )
-    ON CONFLICT (codigo) DO UPDATE SET
-      comando=EXCLUDED.comando,
-      nome=EXCLUDED.nome,
-      gatilhos=EXCLUDED.gatilhos,
-      texto=EXCLUDED.texto,
-      automatico=EXCLUDED.automatico,
-      ativo=true,
-      atualizado_em=now();
+    ON CONFLICT (codigo) DO NOTHING;
 
     INSERT INTO whatsapp_respostas_automaticas
       (codigo,comando,nome,gatilhos,texto,automatico,ativo)
@@ -56,14 +49,7 @@ export async function ensureWhatsappAutomationSchema(){
       true,
       true
     )
-    ON CONFLICT (codigo) DO UPDATE SET
-      comando=EXCLUDED.comando,
-      nome=EXCLUDED.nome,
-      gatilhos=EXCLUDED.gatilhos,
-      texto=EXCLUDED.texto,
-      automatico=EXCLUDED.automatico,
-      ativo=true,
-      atualizado_em=now();
+    ON CONFLICT (codigo) DO NOTHING;
 
     INSERT INTO whatsapp_respostas_automaticas
       (codigo,comando,nome,gatilhos,texto,automatico,ativo)
@@ -76,14 +62,7 @@ export async function ensureWhatsappAutomationSchema(){
       true,
       true
     )
-    ON CONFLICT (codigo) DO UPDATE SET
-      comando=EXCLUDED.comando,
-      nome=EXCLUDED.nome,
-      gatilhos=EXCLUDED.gatilhos,
-      texto=EXCLUDED.texto,
-      automatico=EXCLUDED.automatico,
-      ativo=true,
-      atualizado_em=now();
+    ON CONFLICT (codigo) DO NOTHING;
 
     CREATE TABLE IF NOT EXISTS whatsapp_arquivos_classificados (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
