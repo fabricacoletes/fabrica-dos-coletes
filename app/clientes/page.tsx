@@ -190,6 +190,13 @@ export default function ClientesPage() {
         <button className="primary" onClick={abrirNovo}>+ Novo Cliente</button>
       </div>
 
+      <div className="summary-strip">
+        <div><span>Total de Clientes</span><strong>{clientes.length}</strong></div>
+        <div><span>Ativos</span><strong>{clientes.filter(c=>c.ativo).length}</strong></div>
+        <div><span>Inativos</span><strong>{clientes.filter(c=>!c.ativo).length}</strong></div>
+        <div><span>Recebem Campanhas</span><strong>{clientes.filter(c=>c.recebe_campanhas).length}</strong></div>
+      </div>
+
       <div className="toolbar">
         <input
           className="search"
