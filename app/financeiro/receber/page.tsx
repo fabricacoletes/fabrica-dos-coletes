@@ -85,10 +85,10 @@ export default function ContasReceberPage(){
       <button className="primary" onClick={abrirNova}>+ Nova Conta Manual</button>
     </div>
 
-    <div className="cards">
-      <div className="card"><h3>Total</h3><strong>{totais.total.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-      <div className="card"><h3>Recebido</h3><strong>{totais.pago.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-      <div className="card"><h3>Em aberto</h3><strong>{totais.saldo.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+    <div className="summary-strip">
+      <div><span>Total</span><strong>{totais.total.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+      <div><span>Recebido</span><strong>{totais.pago.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+      <div><span>Em aberto</span><strong>{totais.saldo.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
     </div>
 
     <div className="toolbar" style={{marginTop:24}}>
