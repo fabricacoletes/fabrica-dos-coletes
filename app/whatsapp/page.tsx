@@ -139,6 +139,16 @@ export default function WhatsappPage(){
     setTestando(false);
   }
 
+  async function enviarFotoCliente(file:File|null){
+    if(!file||!selecionada?.cliente_id)return;
+    const fd=new FormData();
+    fd.set("foto",file);
+    const r=await fetch("/api/clientes/"+selecionada.cliente_id+"/foto",{method:"POST",body:fd});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){alert(d.erro??"Não foi possível salvar a foto.");return}
+    await abrir(selecionada.id);
+  }
+
   async function criarEtiqueta(){
     const nome=window.prompt("Nome da nova etiqueta:");
     if(!nome?.trim())return;
@@ -180,7 +190,7 @@ export default function WhatsappPage(){
           <p className="muted">IA 24h · humano Seg–Sex 08:00–18:00 · Sáb 08:00–14:00</p>
         </div>
         <div style={{display:"flex",gap:8,alignItems:"center"}}>
-          <button className="button-secondary" onClick={()=>setModalComandos(true)}>Comandos</button>
+          <button className="button-secondary" onClick={()=>setModalComandos(true)}>Editar Comandos</button>
           <button className="button-secondary" onClick={testarIntegracao} disabled={testando}>
             {testando?"Testando...":"Testar Integração"}
           </button>
@@ -218,7 +228,7 @@ export default function WhatsappPage(){
           <div className="wa-thread-list">
             {filtradas.map(c=><button key={c.id} className={"wa-thread "+(selecionada?.id===c.id?"active":"")} onClick={()=>abrir(c.id)}>
               <div className="wa-avatar">
-                {String(c.nome||c.cliente_nome||"C").slice(0,1).toUpperCase()}
+                {c.foto_url?<img src={c.foto_url} alt=""/>:String(c.nome||c.cliente_nome||"C").slice(0,1).toUpperCase()}
               </div>
               <div className="wa-thread-main">
                 <div><strong>{c.cliente_nome||c.nome||c.wa_id}</strong><small>{c.ultima_mensagem_em?new Date(c.ultima_mensagem_em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):""}</small></div>
@@ -272,10 +282,14 @@ export default function WhatsappPage(){
               <h3>Cliente</h3>
               <div className="wa-client-card">
                 <div className="wa-avatar large">
-                  {String(selecionada.cliente_nome||selecionada.nome||"C").slice(0,1).toUpperCase()}
+                  {selecionada.foto_url?<img src={selecionada.foto_url} alt=""/>:String(selecionada.cliente_nome||selecionada.nome||"C").slice(0,1).toUpperCase()}
                 </div>
                 <strong>{selecionada.cliente_nome||selecionada.nome||"Não identificado"}</strong>
               </div>
+              {selecionada.cliente_id?<label className="button-secondary wa-photo-upload">
+                {selecionada.foto_url?"Alterar Foto":"Adicionar Foto"}
+                <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={e=>enviarFotoCliente(e.target.files?.[0]??null)}/>
+              </label>:null}
               <span>{selecionada.whatsapp||selecionada.wa_id}</span>
               {selecionada.email?<span>{selecionada.email}</span>:null}
             </div>
