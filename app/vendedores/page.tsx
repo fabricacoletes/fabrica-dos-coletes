@@ -59,7 +59,6 @@ export default function VendedoresPage(){
       <div><span>Total de Vendedores</span><strong>{itens.length}</strong></div>
       <div><span>Ativos</span><strong>{itens.filter(v=>v.ativo).length}</strong></div>
       <div><span>Inativos</span><strong>{itens.filter(v=>!v.ativo).length}</strong></div>
-      <div><span>Com What's App</span><strong>{itens.filter(v=>Boolean(v.whatsapp)).length}</strong></div>
     </div>
 
     <div className="toolbar"><input className="search" placeholder="Buscar por nome, usuário, WhatsApp ou e-mail..." value={busca} onChange={e=>setBusca(e.target.value)}/>
