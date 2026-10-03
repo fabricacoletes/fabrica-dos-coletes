@@ -16,8 +16,8 @@ export async function PUT(
       tipo_pessoa=$1, nome=$2, cpf_cnpj=$3, email=$4, telefone=$5, whatsapp=$6,
       equipe_empresa=$7, vendedor_padrao_id=$8, endereco_tipo=$9, cep=$10,
       logradouro=$11, numero=$12, complemento=$13, bairro=$14, cidade=$15,
-      uf=$16, observacoes=$17, recebe_campanhas=$18, ativo=$19, atualizado_em=now()
-      WHERE id=$20`,
+      uf=$16, observacoes=$17, foto_url=$18, recebe_campanhas=$19, ativo=$20, atualizado_em=now()
+      WHERE id=$21`,
     [
       body.tipo_pessoa || null,
       body.nome.trim(),
@@ -36,6 +36,7 @@ export async function PUT(
       body.cidade || null,
       body.uf || null,
       body.observacoes || null,
+      body.foto_url || null,
       body.recebe_campanhas !== false,
       body.ativo !== false,
       id,
