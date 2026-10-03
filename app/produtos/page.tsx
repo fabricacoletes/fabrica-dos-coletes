@@ -77,7 +77,7 @@ export default function ProdutosPage(){
   return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
     <div className="page-head bs-page-head">
       <div><h1>Produtos</h1><p className="muted">Tabela de produtos, variações e preços.</p></div>
-      <button className="primary" onClick={novo}>+ Novo produto</button>
+      <button className="primary" onClick={novo}>+ Novo Produto</button>
     </div>
 
     <div className="toolbar">
