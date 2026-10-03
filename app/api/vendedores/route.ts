@@ -2,9 +2,15 @@ import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 
 export async function GET() {
-  const result = await db.query(
-    "SELECT id, usuario, nome, telefone, whatsapp, email, foto_url, ativo, criado_em, atualizado_em FROM vendedores ORDER BY nome"
-  );
+  const reviewerUser=String(process.env.META_REVIEWER_USER??"").trim().toLowerCase();
+  const result = reviewerUser
+    ? await db.query(
+        "SELECT id, usuario, nome, telefone, whatsapp, email, foto_url, ativo, criado_em, atualizado_em FROM vendedores WHERE lower(usuario)<>$1 ORDER BY nome",
+        [reviewerUser]
+      )
+    : await db.query(
+        "SELECT id, usuario, nome, telefone, whatsapp, email, foto_url, ativo, criado_em, atualizado_em FROM vendedores ORDER BY nome"
+      );
   return Response.json({ vendedores: result.rows });
 }
 
