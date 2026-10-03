@@ -114,6 +114,7 @@ export default async function Home() {
         COUNT(*) FILTER (WHERE status='PRENSA')::int AS prensa,
         COUNT(*) FILTER (WHERE status='COSTURA')::int AS costura,
         COUNT(*) FILTER (WHERE status='MATERIAL_EM_LOJA')::int AS material_em_loja,
+        COUNT(*) FILTER (WHERE status='ENTREGUE')::int AS entregue,
         COUNT(*) FILTER (
           WHERE data_prevista_entrega < (now() AT TIME ZONE 'America/Bahia')::date
             AND status NOT IN ('ENTREGUE','CANCELADA')
@@ -183,7 +184,7 @@ export default async function Home() {
           <div className="dashboard-welcome">Bem-vindo(a), <strong>{session.nome}</strong></div>
         </div>
 
-        <div className="summary-strip">
+        <div className="summary-strip kpi-grid-dashboard">
           <div><span>Valor do Caixa</span><strong>{moeda(caixa)}</strong></div>
           <div><span>A Receber Hoje</span><strong>{moeda(aReceberHoje)}</strong></div>
           <div><span>A Pagar Hoje</span><strong>{moeda(Number(pagarHoje.rows[0]?.total ?? 0))}</strong></div>
@@ -202,6 +203,7 @@ export default async function Home() {
               <div><span>Prensa</span><strong>{p.prensa ?? 0}</strong></div>
               <div><span>Costura</span><strong>{p.costura ?? 0}</strong></div>
               <div><span>Material em Loja</span><strong>{p.material_em_loja ?? 0}</strong></div>
+              <div><span>Material Entregue</span><strong>{p.entregue ?? 0}</strong></div>
               <div className="danger"><span>Atrasados</span><strong>{p.atrasados ?? 0}</strong></div>
             </div>
           </section>
