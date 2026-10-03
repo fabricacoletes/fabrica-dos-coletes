@@ -139,6 +139,16 @@ export default function WhatsappPage(){
     setTestando(false);
   }
 
+  async function enviarFotoCliente(file:File|null){
+    if(!file||!selecionada?.cliente_id)return;
+    const fd=new FormData();
+    fd.set("foto",file);
+    const r=await fetch("/api/clientes/"+selecionada.cliente_id+"/foto",{method:"POST",body:fd});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){alert(d.erro??"Não foi possível salvar a foto.");return}
+    await abrir(selecionada.id);
+  }
+
   async function criarEtiqueta(){
     const nome=window.prompt("Nome da nova etiqueta:");
     if(!nome?.trim())return;
@@ -276,6 +286,10 @@ export default function WhatsappPage(){
                 </div>
                 <strong>{selecionada.cliente_nome||selecionada.nome||"Não identificado"}</strong>
               </div>
+              {selecionada.cliente_id?<label className="button-secondary wa-photo-upload">
+                {selecionada.foto_url?"Alterar Foto":"Adicionar Foto"}
+                <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={e=>enviarFotoCliente(e.target.files?.[0]??null)}/>
+              </label>:null}
               <span>{selecionada.whatsapp||selecionada.wa_id}</span>
               {selecionada.email?<span>{selecionada.email}</span>:null}
             </div>
