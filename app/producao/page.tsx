@@ -25,19 +25,18 @@ export default function ProducaoPage(){
   const [contadores,setContadores]=useState<any>({});
   const [busca,setBusca]=useState("");
   const [filtro,setFiltro]=useState("");
-  const [somenteAtrasados,setSomenteAtrasados]=useState(false);
 
   async function carregar(){
     const q=new URLSearchParams();
-    if(filtro)q.set("status",filtro);
-    if(somenteAtrasados)q.set("atrasados","1");
+    if(filtro==="ATRASADOS")q.set("atrasados","1");
+    else if(filtro)q.set("status",filtro);
     const r=await fetch("/api/producao?"+q.toString(),{cache:"no-store"});
     const d=await r.json();
     setItens(d.producao??[]);
     setContadores(d.contadores??{});
   }
 
-  useEffect(()=>{carregar()},[filtro,somenteAtrasados]);
+  useEffect(()=>{carregar()},[filtro]);
 
   const filtrados=useMemo(()=>{
     const q=busca.trim().toLowerCase();
@@ -103,6 +102,7 @@ export default function ProducaoPage(){
       <div><span>Prensa</span><strong>{contadores.prensa??0}</strong></div>
       <div><span>Costura</span><strong>{contadores.costura??0}</strong></div>
       <div><span>Material em Loja</span><strong>{contadores.material_em_loja??0}</strong></div>
+      <div><span>Material Entregue</span><strong>{contadores.entregue??0}</strong></div>
       <div><span>Atrasados</span><strong>{contadores.atrasados??0}</strong></div>
     </div>
 
@@ -114,11 +114,11 @@ export default function ProducaoPage(){
         <option value="PRENSA">Prensa</option>
         <option value="COSTURA">Costura</option>
         <option value="MATERIAL_EM_LOJA">Material em Loja</option>
-        <option value="ENTREGUE">Entregue</option>
+        <option value="ENTREGUE">Material Entregue</option>
+        <option value="ATRASADOS">Atrasados</option>
       </select>
-      <label className="checks"><input type="checkbox" checked={somenteAtrasados} onChange={e=>setSomenteAtrasados(e.target.checked)}/> Somente atrasados</label>
-    
-      <button type="button" className="button-secondary filter-clear" onClick={()=>{setBusca("");setFiltro("");setSomenteAtrasados(false)}}>Limpar</button>
+
+      <button type="button" className="button-secondary filter-clear" onClick={()=>{setBusca("");setFiltro("")}}>Limpar</button>
       <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
     </div>
 
@@ -138,7 +138,7 @@ export default function ProducaoPage(){
             <option value="PRENSA">Prensa</option>
             <option value="COSTURA">Costura</option>
             <option value="MATERIAL_EM_LOJA">Material em Loja</option>
-            <option value="ENTREGUE">Entregue</option>
+            <option value="ENTREGUE">Material Entregue</option>
           </select>
           {i.status==="LAYOUT_APROVACAO"&&!i.data_aprovacao_layout?<div style={{marginTop:6}}><button type="button" onClick={()=>aprovarLayout(i)}>Aprovar Layout</button></div>:null}
           {i.liberacao_financeira_manual?<div className="muted" style={{fontSize:12,marginTop:4}}>Liberação financeira manual</div>:null}
