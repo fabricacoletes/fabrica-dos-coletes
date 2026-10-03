@@ -187,7 +187,7 @@ export default function ClientesPage() {
           <h1>Clientes</h1>
           <p className="muted">Cadastro e consulta de clientes.</p>
         </div>
-        <button className="primary" onClick={abrirNovo}>+ Novo cliente</button>
+        <button className="primary" onClick={abrirNovo}>+ Novo Cliente</button>
       </div>
 
       <div className="toolbar">
