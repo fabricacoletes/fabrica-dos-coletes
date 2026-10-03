@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import AppShell from "@/components/ui/AppShell";
+import ActionsMenu from "@/components/ui/ActionsMenu";
 type Documento = {
   id:string; processo_id:string; tipo:string; status:string; provedor:string;
   numero_externo:string|null; chave_acesso:string|null; protocolo:string|null;
@@ -131,8 +132,10 @@ export default function FiscalPage(){
           <td>{d.chave_acesso||"-"}</td>
           <td>{new Date(d.criado_em).toLocaleString("pt-BR")}</td>
           <td className="actions">
-            <a href={"/fiscal/"+d.id}>Revisar</a>
-            {d.status==="RASCUNHO"?<button onClick={()=>transmitir(d)}>Transmitir</button>:null}
+            <ActionsMenu items={[
+              {label:"Revisar",icon:"edit",tone:"primary",href:"/fiscal/"+d.id},
+              ...(d.status==="RASCUNHO"?[{label:"Transmitir",icon:"approve" as const,onClick:()=>transmitir(d)}]:[])
+            ]}/>
           </td>
         </tr>)}
         {!documentos.length&&<tr><td colSpan={9} className="empty">Nenhum documento fiscal preparado.</td></tr>}
