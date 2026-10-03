@@ -38,9 +38,37 @@ function digits(v:string){
   return String(v??"").replace(/\D/g,"");
 }
 
-function contactId(waId:string){
+function phoneCandidates(waId:string){
   const d=digits(waId);
-  return d?d+"@c.us":"";
+  if(!d)return [] as string[];
+  const out=[d];
+
+  // A Cloud API pode entregar alguns números móveis brasileiros sem o nono
+  // dígito, enquanto o WhatsApp Web usa o identificador completo.
+  if(d.startsWith("55")&&d.length===12){
+    out.push(d.slice(0,4)+"9"+d.slice(4));
+  }
+
+  // Também tentamos o inverso para cadastros antigos já gravados com o 9.
+  if(d.startsWith("55")&&d.length===13&&d.charAt(4)==="9"){
+    out.push(d.slice(0,4)+d.slice(5));
+  }
+
+  return [...new Set(out)];
+}
+
+async function resolveContactId(client:any,waId:string){
+  for(const phone of phoneCandidates(waId)){
+    try{
+      const numberId=await client.getNumberId(phone);
+      const serialized=numberId?._serialized||numberId?.id?._serialized||null;
+      if(serialized)return serialized;
+    }catch{}
+  }
+
+  // Fallback compatível com versões antigas do whatsapp-web.js.
+  const first=phoneCandidates(waId)[0];
+  return first?first+"@c.us":"";
 }
 
 function authPath(){
@@ -389,10 +417,14 @@ export async function getWhatsappProfileQr(){
 
 export async function getWhatsappProfilePhoto(waId:string){
   const rt=await ensureWhatsappProfileClient();
+  await refreshConnectionState(rt);
   if(rt.state!=="CONECTADO"||!rt.client)return null;
 
-  const id=contactId(waId);
-  if(!id)return null;
+  const id=await resolveContactId(rt.client,waId);
+  if(!id){
+    console.warn("[whatsapp-profile] contato não resolvido para foto",digits(waId));
+    return null;
+  }
 
   const cached=rt.cache.get(id);
   let url=cached&&Date.now()-cached.at<CACHE_MS?cached.url:null;
@@ -401,7 +433,9 @@ export async function getWhatsappProfilePhoto(waId:string){
     try{
       url=await rt.client.getProfilePicUrl(id);
       if(url)rt.cache.set(id,{url,at:Date.now()});
-    }catch{
+      else console.info("[whatsapp-profile] contato sem foto pública",id);
+    }catch(error:any){
+      console.warn("[whatsapp-profile] falha ao consultar foto",id,String(error?.message??error));
       return null;
     }
   }
