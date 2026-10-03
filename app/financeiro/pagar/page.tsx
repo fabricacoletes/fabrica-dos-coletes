@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
+import ActionsMenu from "@/components/ui/ActionsMenu";
 
 type Conta = {
   id:string; descricao:string; valor:string|number; valor_pago:string|number;
@@ -113,8 +114,6 @@ export default function ContasPagarPage(){
   }
 
   async function excluir(c:Conta){
-    if(!confirm('Excluir a conta "'+c.descricao+'"?'))return;
-
     const r=await fetch("/api/financeiro/pagar/"+c.id,{method:"DELETE"});
     const d=await r.json().catch(()=>({}));
 
@@ -165,9 +164,11 @@ export default function ContasPagarPage(){
         <td>{c.vencimento?new Date(c.vencimento+"T12:00:00").toLocaleDateString("pt-BR"):"-"}</td>
         <td>{statusBadge(c)}</td>
         <td className="actions">
-          {Number(c.saldo||0)>0?<button onClick={()=>abrirPagamento(c)}>Registrar Pagamento</button>:null}
-          <button onClick={()=>editar(c)}>Editar</button>
-          <button className="danger-link" onClick={()=>excluir(c)}>Excluir</button>
+          <ActionsMenu items={[
+            ...(Number(c.saldo||0)>0?[{label:"Registrar Pagamento",icon:"payment" as const,onClick:()=>abrirPagamento(c)}]:[]),
+            {label:"Editar",icon:"edit",tone:"primary",onClick:()=>editar(c)},
+            {label:"Excluir",icon:"delete",tone:"danger",confirmTitle:"Excluir conta",confirmMessage:'Deseja realmente excluir a conta "'+c.descricao+'"?',onClick:()=>excluir(c)}
+          ]}/>
         </td>
       </tr>)}
       {!filtradas.length&&<tr><td colSpan={8} className="empty">Nenhuma conta encontrada.</td></tr>}
