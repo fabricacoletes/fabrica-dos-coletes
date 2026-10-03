@@ -156,7 +156,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
 
   if(message?.type==="text" && texto){
     if(Number(primeiraEntrada.rows[0]?.total??0)===1 && metaWhatsappConfigured()){
-      const boasVindas="Olá"+(nome?", "+nome:"")+"! 👋 Seja bem-vindo(a) à Fábrica dos Coletes. Temos atendimento automatizado 24 horas por aqui. Me conte o que você precisa e eu vou organizar seu atendimento.";
+      const boasVindas="Olá"+(nome?", "+nome:"")+"! 👋 Seja bem-vindo(a) à Fábrica dos Coletes. Como posso ajudar? Se você quiser um orçamento, pode me dizer o nome do time/baba/empresa, quais itens deseja e as quantidades. Se já tiver informado algum desses dados, não precisa repetir.";
       try{
         const welcome=await enviarTextoWhatsapp(waId,boasVindas,phoneNumberId);
         await db.query(`
