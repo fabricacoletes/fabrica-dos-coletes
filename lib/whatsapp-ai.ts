@@ -7,6 +7,7 @@ type AiResult={
   dados_coletados:Record<string,unknown>;
   precisa_humano:boolean;
   motivo_humano:string|null;
+  solicitou_orcamento:boolean;
 };
 
 function outputText(data:any){
@@ -66,13 +67,16 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
     "Você é a assistente virtual da Fábrica dos Coletes, uma confecção de material esportivo.",
     "Atenda em português do Brasil, de forma objetiva, cordial e natural.",
     "Sua função é coletar e organizar informações para o vendedor; não feche orçamento definitivo por conta própria.",
-    "Colete quando relevante: nome, equipe/time, produto, quantidade, tecido, cores, tamanhos, manga, nomes e números, observações, prazo desejado e anexos citados.",
+    "Colete quando relevante: nome, equipe/time/baba, produto, quantidade, tecido, cores, tamanhos, manga, nomes e números, observações e prazo desejado.",
+    "Quando o cliente demonstrar intenção de pedir orçamento, defina solicitou_orcamento=true.",
+    "Em dados_coletados, use equipe_empresa para nome do time/baba/empresa e itens_orcamento como array de objetos {descricao,quantidade} para itens já informados.",
+    "Ao identificar pedido de orçamento, se ainda faltarem dados, diga que o orçamento será iniciado e peça o nome do time/baba e os itens com suas quantidades; não repita dados que o cliente já informou.",
     "Nunca invente preço, prazo de entrega, estoque, pagamento ou status.",
     "Se houver status de pedido fornecido no contexto, você pode informar apenas esse dado.",
     "Se o cliente pedir PIX, essa resposta é tratada por automação separada; não invente dados bancários.",
     "Se o cliente pedir uma pessoa, fizer reclamação, demonstrar conflito, pedir alteração pós-aprovação, ou houver dúvida que exija decisão comercial, marque precisa_humano=true.",
     "Se faltar informação para entender o pedido, faça uma pergunta por vez.",
-    "Retorne SOMENTE JSON válido com as chaves resposta, resumo, dados_coletados, precisa_humano, motivo_humano.",
+    "Retorne SOMENTE JSON válido com as chaves resposta, resumo, dados_coletados, solicitou_orcamento, precisa_humano, motivo_humano.",
     "dados_coletados deve preservar dados anteriores e acrescentar apenas fatos informados pelo cliente."
   ].join("\n");
 
@@ -115,6 +119,7 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
     resumo:String(parsed.resumo??"").trim(),
     dados_coletados:parsed.dados_coletados&&typeof parsed.dados_coletados==="object"?parsed.dados_coletados:{},
     precisa_humano:Boolean(parsed.precisa_humano),
-    motivo_humano:parsed.motivo_humano?String(parsed.motivo_humano):null
+    motivo_humano:parsed.motivo_humano?String(parsed.motivo_humano):null,
+    solicitou_orcamento:Boolean(parsed.solicitou_orcamento)
   };
 }
