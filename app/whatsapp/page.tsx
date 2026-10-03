@@ -16,6 +16,47 @@ export default function WhatsappPage(){
   const [etiquetas,setEtiquetas]=useState<any[]>([]);
   const [filtroEtiqueta,setFiltroEtiqueta]=useState("");
   const [somenteNaoLidas,setSomenteNaoLidas]=useState(false);
+  const [comandos,setComandos]=useState<any[]>([]);
+  const [modalComandos,setModalComandos]=useState(false);
+  const [editandoComando,setEditandoComando]=useState<any>(null);
+  const [formComando,setFormComando]=useState<any>({comando:"/",nome:"",gatilhos:"",texto:"",automatico:true,ativo:true});
+
+  async function carregarComandos(){
+    const r=await fetch("/api/whatsapp/respostas",{cache:"no-store"});
+    const d=await r.json().catch(()=>({}));
+    setComandos(d.respostas??[]);
+  }
+
+  function novoComando(){
+    setEditandoComando(null);
+    setFormComando({comando:"/",nome:"",gatilhos:"",texto:"",automatico:true,ativo:true});
+  }
+
+  function editarComando(c:any){
+    setEditandoComando(c);
+    setFormComando({
+      comando:c.comando??"/",
+      nome:c.nome??"",
+      gatilhos:(c.gatilhos??[]).join("\n"),
+      texto:c.texto??"",
+      automatico:c.automatico!==false,
+      ativo:c.ativo!==false
+    });
+  }
+
+  async function salvarComando(e:FormEvent){
+    e.preventDefault();
+    const payload={
+      ...formComando,
+      gatilhos:String(formComando.gatilhos??"").split(/\n|,/).map((x:string)=>x.trim()).filter(Boolean)
+    };
+    const url=editandoComando?"/api/whatsapp/respostas/"+editandoComando.id:"/api/whatsapp/respostas";
+    const r=await fetch(url,{method:editandoComando?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){alert(d.erro??"Não foi possível salvar o comando.");return}
+    await carregarComandos();
+    novoComando();
+  }
 
   async function carregarConversas(){
     const r=await fetch("/api/whatsapp/conversas",{cache:"no-store"});
@@ -36,15 +77,17 @@ export default function WhatsappPage(){
     let ativo=true;
 
     async function atualizar(){
-      const [cfg,conv,tags]=await Promise.all([
+      const [cfg,conv,tags,cmds]=await Promise.all([
         fetch("/api/whatsapp/configuracao",{cache:"no-store"}).then(r=>r.json()),
         fetch("/api/whatsapp/conversas",{cache:"no-store"}).then(r=>r.json()),
-        fetch("/api/whatsapp/etiquetas",{cache:"no-store"}).then(r=>r.json())
+        fetch("/api/whatsapp/etiquetas",{cache:"no-store"}).then(r=>r.json()),
+        fetch("/api/whatsapp/respostas",{cache:"no-store"}).then(r=>r.json())
       ]);
       if(!ativo)return;
       setConfig(cfg);
       setConversas(conv.conversas??[]);
       setEtiquetas(tags.etiquetas??[]);
+      setComandos(cmds.respostas??[]);
 
       if(selecionada?.id){
         const r=await fetch("/api/whatsapp/conversas/"+selecionada.id,{cache:"no-store"});
@@ -137,11 +180,12 @@ export default function WhatsappPage(){
           <p className="muted">IA 24h · humano Seg–Sex 08:00–18:00 · Sáb 08:00–14:00</p>
         </div>
         <div style={{display:"flex",gap:8,alignItems:"center"}}>
+          <button className="button-secondary" onClick={()=>setModalComandos(true)}>Comandos</button>
           <button className="button-secondary" onClick={testarIntegracao} disabled={testando}>
             {testando?"Testando...":"Testar integração"}
           </button>
           <div className={config?.conectado?"badge ok":"badge partial"}>
-            {config?.conectado?"Meta conectada":"Aguardando Meta"}
+            {config?.conectado?"Meta Conectada":"Aguardando Meta"}
           </div>
         </div>
       </div>
@@ -163,9 +207,9 @@ export default function WhatsappPage(){
           <div className="wa-search">
             <input value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar cliente, pedido ou telefone..."/>
             <div className="wa-filters">
-              <button type="button" className={somenteNaoLidas?"active":""} onClick={()=>setSomenteNaoLidas(v=>!v)}>Não lidas</button>
+              <button type="button" className={somenteNaoLidas?"active":""} onClick={()=>setSomenteNaoLidas(v=>!v)}>Não Lidas</button>
               <select value={filtroEtiqueta} onChange={e=>setFiltroEtiqueta(e.target.value)}>
-                <option value="">Todas as etiquetas</option>
+                <option value="">Todas as Etiquetas</option>
                 {etiquetas.map(e=><option key={e.id} value={e.id}>{e.nome}</option>)}
               </select>
               <button type="button" onClick={criarEtiqueta}>+ Etiqueta</button>
@@ -197,7 +241,7 @@ export default function WhatsappPage(){
               <div className="wa-mode">
                 <button className={selecionada.modo_atendimento==="IA"?"active":""} onClick={()=>modo("IA")}>IA</button>
                 {selecionada.modo_atendimento==="AGUARDANDO"?<span className="wa-waiting">Aguardando</span>:null}
-                <button className={selecionada.modo_atendimento==="HUMANO"?"active":""} onClick={()=>modo("HUMANO")}>Humano</button>
+                <button className={selecionada.modo_atendimento==="HUMANO"?"active":""} onClick={()=>modo("HUMANO")}>HU</button>
               </div>
             </header>
 
@@ -245,7 +289,7 @@ export default function WhatsappPage(){
                 })}
                 {!etiquetas.length?<span>Nenhuma etiqueta criada.</span>:null}
               </div>
-              <button type="button" className="button-secondary wa-new-tag" onClick={criarEtiqueta}>+ Criar etiqueta</button>
+              <button type="button" className="button-secondary wa-new-tag" onClick={criarEtiqueta}>+ Criar Etiqueta</button>
             </div>
 
             <div className="wa-context-block">
@@ -278,6 +322,48 @@ export default function WhatsappPage(){
           </>:<div className="dashboard-empty">Dados do cliente e do pedido aparecerão aqui.</div>}
         </aside>
       </div>
+      {modalComandos?<div className="modal-backdrop" onMouseDown={()=>setModalComandos(false)}>
+        <div className="modal large wa-command-modal" onMouseDown={e=>e.stopPropagation()}>
+          <div className="modal-head">
+            <div><h2>Comandos do WhatsApp</h2><p className="muted">Use /comando no atendimento ou deixe a resposta automática ativa para a IA responder aos gatilhos.</p></div>
+            <button onClick={()=>setModalComandos(false)}>✕</button>
+          </div>
+
+          <div className="wa-command-layout">
+            <div className="wa-command-list">
+              <div className="wa-command-list-head"><strong>Comandos</strong><button className="button-secondary" onClick={novoComando}>+ Novo Comando</button></div>
+              {comandos.map(c=><button key={c.id} className={"wa-command-item "+(editandoComando?.id===c.id?"active":"")} onClick={()=>editarComando(c)}>
+                <div><strong>{c.comando||"-"}</strong><span>{c.nome}</span></div>
+                <small>{c.automatico?"Automático":"Manual"} · {c.ativo?"Ativo":"Inativo"}</small>
+              </button>)}
+              {!comandos.length?<div className="dashboard-empty">Nenhum comando cadastrado.</div>:null}
+            </div>
+
+            <form className="wa-command-form" onSubmit={salvarComando}>
+              <h3>{editandoComando?"Editar Comando":"Novo Comando"}</h3>
+              <div className="form-grid">
+                <label>Comando
+                  <input required value={formComando.comando} onChange={e=>setFormComando({...formComando,comando:e.target.value})} placeholder="/pix"/>
+                </label>
+                <label className="span2">Nome
+                  <input required value={formComando.nome} onChange={e=>setFormComando({...formComando,nome:e.target.value})}/>
+                </label>
+              </div>
+              <label className="wa-command-field">Gatilhos automáticos <span>Um por linha. Ex.: manda o pix</span>
+                <textarea rows={4} value={formComando.gatilhos} onChange={e=>setFormComando({...formComando,gatilhos:e.target.value})}/>
+              </label>
+              <label className="wa-command-field">Texto da resposta
+                <textarea required rows={8} value={formComando.texto} onChange={e=>setFormComando({...formComando,texto:e.target.value})}/>
+              </label>
+              <div className="checks">
+                <label><input type="checkbox" checked={formComando.automatico} onChange={e=>setFormComando({...formComando,automatico:e.target.checked})}/> Envio Automático</label>
+                <label><input type="checkbox" checked={formComando.ativo} onChange={e=>setFormComando({...formComando,ativo:e.target.checked})}/> Ativo</label>
+              </div>
+              <div className="modal-footer"><button className="primary" type="submit">Salvar Comando</button></div>
+            </form>
+          </div>
+        </div>
+      </div>:null}
     </main>
   </AppShell>
 }
