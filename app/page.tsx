@@ -5,6 +5,7 @@ import { ensureFinanceSchema } from "@/lib/ensure-finance-schema";
 import { ensureCaixaSchema } from "@/lib/ensure-caixa-schema";
 import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
 import AppShell from "@/components/ui/AppShell";
+import KpiCard from "@/components/ui/KpiCard";
 
 const menu = [
   { label: "Dashboard", href: "/" },
@@ -185,11 +186,11 @@ export default async function Home() {
         </div>
 
         <div className="summary-strip kpi-grid-dashboard">
-          <div><span>Valor do Caixa</span><strong>{moeda(caixa)}</strong></div>
-          <div><span>A Receber Hoje</span><strong>{moeda(aReceberHoje)}</strong></div>
-          <div><span>A Pagar Hoje</span><strong>{moeda(Number(pagarHoje.rows[0]?.total ?? 0))}</strong></div>
-          <div><span>Recebido no Mês</span><strong>{moeda(recebidoMes)}</strong></div>
-          <div><span>Pago no Mês</span><strong>{moeda(Number(pagoMes.rows[0]?.total ?? 0) + Number(taxaCartaoMes.rows[0]?.total ?? 0))}</strong></div>
+          <KpiCard label="Valor do Caixa" value={moeda(caixa)} tone="primary" icon="cash"/>
+          <KpiCard label="A Receber Hoje" value={moeda(aReceberHoje)} tone="success" icon="receive"/>
+          <KpiCard label="A Pagar Hoje" value={moeda(Number(pagarHoje.rows[0]?.total ?? 0))} tone="danger" icon="pay"/>
+          <KpiCard label="Recebido no Mês" value={moeda(recebidoMes)} tone="accent" icon="calendar"/>
+          <KpiCard label="Pago no Mês" value={moeda(Number(pagoMes.rows[0]?.total ?? 0) + Number(taxaCartaoMes.rows[0]?.total ?? 0))} tone="secondary" icon="calendar"/>
         </div>
 
         <div className="dashboard-grid">
