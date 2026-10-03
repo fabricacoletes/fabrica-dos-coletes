@@ -8,14 +8,16 @@ function nomeConversa(c:any){
   return c?.processo_numero?nome+" - "+c.processo_numero:nome;
 }
 
-function AvatarWhatsapp({c,large=false}:{c:any;large?:boolean}){
+function AvatarWhatsapp({c,large=false,profileReady=false}:{c:any;large?:boolean;profileReady?:boolean}){
   const inicial=String(c?.cliente_nome||c?.nome||"C").slice(0,1).toUpperCase();
   const waId=String(c?.wa_id||c?.whatsapp||"").replace(/\D/g,"");
   return <div className={"wa-avatar "+(large?"large":"")}>
     <span>{inicial}</span>
-    {waId?<img
-      src={"/api/whatsapp/perfil/foto/"+encodeURIComponent(waId)}
+    {waId&&profileReady?<img
+      key={waId+"-ready"}
+      src={"/api/whatsapp/perfil/foto/"+encodeURIComponent(waId)+"?connected=1"}
       alt=""
+      onLoad={e=>{e.currentTarget.style.display=""}}
       onError={e=>{e.currentTarget.style.display="none"}}
     />:null}
   </div>
@@ -130,6 +132,18 @@ export default function WhatsappPage(){
     const timer=setInterval(atualizar,3000);
     return ()=>{ativo=false;clearInterval(timer)};
   },[selecionada?.id]);
+
+  useEffect(()=>{
+    let ativo=true;
+    async function atualizarPerfil(){
+      const r=await fetch("/api/whatsapp/perfil/status",{cache:"no-store"});
+      const d=await r.json().catch(()=>({ok:false,state:"INDISPONIVEL"}));
+      if(ativo)setPerfilStatus(d);
+    }
+    atualizarPerfil();
+    const timer=setInterval(atualizarPerfil,5000);
+    return ()=>{ativo=false;clearInterval(timer)};
+  },[]);
 
   const filtradas=useMemo(()=>{
     const q=busca.trim().toLowerCase();
@@ -358,7 +372,7 @@ export default function WhatsappPage(){
           </div>
           <div className="wa-thread-list">
             {filtradas.map(c=><button key={c.id} className={"wa-thread "+(selecionada?.id===c.id?"active":"")} onClick={()=>abrir(c.id)}>
-              <AvatarWhatsapp c={c}/>
+              <AvatarWhatsapp c={c} profileReady={Boolean(perfilStatus?.ready)}/>
               <div className="wa-thread-main">
                 <div><strong>{nomeConversa(c)}</strong><small>{c.ultima_mensagem_em?new Date(c.ultima_mensagem_em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):""}</small></div>
                 <span>{c.processo_numero?"#"+c.processo_numero+" · ":""}{c.ultima_mensagem||"Sem mensagens"}</span>
@@ -410,7 +424,7 @@ export default function WhatsappPage(){
             <div className="wa-context-block">
               <h3>Cliente</h3>
               <div className="wa-client-card">
-                <AvatarWhatsapp c={selecionada} large/>
+                <AvatarWhatsapp c={selecionada} large profileReady={Boolean(perfilStatus?.ready)}/>
                 <strong>{nomeConversa(selecionada)}</strong>
               </div>
               <button type="button" className="button-secondary wa-edit-name" onClick={editarNomeCliente}>Editar Nome</button>
@@ -551,7 +565,13 @@ export default function WhatsappPage(){
 
           <div className="wa-profile-status">
             <span className={perfilStatus?.ready?"badge ok":"badge partial"}>
-              {perfilStatus?.ready?"Conectado":perfilStatus?.state==="AGUARDANDO_PAREAMENTO"?"Aguardando pareamento":"Não conectado"}
+              {perfilStatus?.ready
+                ?"Conectado"
+                :perfilStatus?.restoring
+                  ?"Reconectando sessão..."
+                  :perfilStatus?.state==="AGUARDANDO_PAREAMENTO"
+                    ?"Aguardando pareamento"
+                    :"Não conectado"}
             </span>
             {perfilStatus?.error?<small>{perfilStatus.error}</small>:null}
           </div>
@@ -561,7 +581,12 @@ export default function WhatsappPage(){
               <strong>What's App conectado para consulta de fotos.</strong>
               <p>As fotos que estiverem disponíveis pelas configurações de privacidade dos clientes aparecerão automaticamente na lista e no perfil do atendimento.</p>
             </div>
-            :<div className="wa-pairing-box">
+            :perfilStatus?.restoring
+              ?<div className="wa-profile-ready">
+                <strong>Restaurando conexão salva...</strong>
+                <p>Não é necessário parear novamente. Aguarde alguns segundos enquanto o sistema reconecta ao What's App Web.</p>
+              </div>
+              :<div className="wa-pairing-box">
               <label>Número do What's App da empresa
                 <input
                   value={numeroPareamento}
