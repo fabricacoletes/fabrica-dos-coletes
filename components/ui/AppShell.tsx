@@ -9,7 +9,7 @@ type IconName =
 
 const menu:{label:string;href:string;icon:IconName}[] = [
   {label:"Dashboard",href:"/",icon:"home"},
-  {label:"WhatsApp",href:"/whatsapp",icon:"chat"},
+  {label:"What's App",href:"/whatsapp",icon:"chat"},
   {label:"Calendário",href:"/calendario",icon:"calendar"},
   {label:"Orçamentos",href:"/orcamentos",icon:"quote"},
   {label:"Vendas",href:"/vendas",icon:"sales"},
