@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
+import ActionsMenu from "@/components/ui/ActionsMenu";
 
 type Cliente = {
   id: string;
@@ -151,7 +152,6 @@ export default function ClientesPage() {
   }
 
   async function excluir(c: Cliente) {
-    if (!confirm(`Excluir o cliente "${c.nome}"?`)) return;
     const response = await fetch(`/api/clientes/${c.id}`, { method: "DELETE" });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
@@ -229,9 +229,11 @@ export default function ClientesPage() {
                 <td>{c.vendedor_nome || "-"}</td>
                 <td><span className={c.ativo ? "badge ok" : "badge off"}>{c.ativo ? "Ativo" : "Inativo"}</span></td>
                 <td className="actions">
-                  <button onClick={() => abrirVisualizar(c)}>Ver</button>
-                  <button onClick={() => abrirEditar(c)}>Editar</button>
-                  <button className="danger-link" onClick={() => excluir(c)}>Excluir</button>
+                  <ActionsMenu items={[
+                    {label:"Ver",icon:"view",onClick:()=>abrirVisualizar(c)},
+                    {label:"Editar",icon:"edit",tone:"primary",onClick:()=>abrirEditar(c)},
+                    {label:"Excluir",icon:"delete",tone:"danger",confirmTitle:"Excluir cliente",confirmMessage:'Deseja realmente excluir o cliente "'+c.nome+'"?',onClick:()=>excluir(c)}
+                  ]}/>
                 </td>
               </tr>
             ))}
