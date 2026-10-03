@@ -115,6 +115,7 @@ export default function ActionsMenu({items}:{items:ActionItem[]}){
         <div className="bp-confirm-icon"><Icon name="delete"/></div>
         <h2>{confirming.confirmTitle||"Confirmar exclusão"}</h2>
         <p>{confirming.confirmMessage}</p>
+        <small className="bp-confirm-warning">Esta ação não pode ser desfeita.</small>
         <div className="modal-footer">
           <button type="button" onClick={()=>setConfirming(null)}>Cancelar</button>
           <button type="button" className="bp-danger-button" onClick={()=>{const fn=confirming.onClick;setConfirming(null);fn?.()}}>Excluir</button>
