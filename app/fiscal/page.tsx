@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import AppShell from "@/components/ui/AppShell";
+import KpiCard from "@/components/ui/KpiCard";
 import ActionsMenu from "@/components/ui/ActionsMenu";
 type Documento = {
   id:string; processo_id:string; tipo:string; status:string; provedor:string;
@@ -100,10 +101,10 @@ export default function FiscalPage(){
     </div>
 
     <div className="summary-strip">
-      <div><span>Documentos Fiscais</span><strong>{documentos.length}</strong></div>
-      <div><span>Rascunhos</span><strong>{documentos.filter(d=>d.status==="RASCUNHO").length}</strong></div>
-      <div><span>Autorizadas</span><strong>{documentos.filter(d=>d.status==="AUTORIZADA").length}</strong></div>
-      <div><span>Erros / Rejeições</span><strong>{documentos.filter(d=>["ERRO","REJEITADA"].includes(d.status)).length}</strong></div>
+      <KpiCard label="Documentos Fiscais" value={documentos.length} tone="primary" icon="file"/>
+      <KpiCard label="Rascunhos" value={documentos.filter(d=>d.status==="RASCUNHO").length} tone="secondary" icon="file"/>
+      <KpiCard label="Autorizadas" value={documentos.filter(d=>d.status==="AUTORIZADA").length} tone="success" icon="check"/>
+      <KpiCard label="Erros / Rejeições" value={documentos.filter(d=>["ERRO","REJEITADA"].includes(d.status)).length} tone="danger" icon="error"/>
     </div>
 
     <div className={"fiscal-integration-status "+(config.conectado?"connected":"pending")}>
