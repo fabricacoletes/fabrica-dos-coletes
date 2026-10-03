@@ -183,27 +183,12 @@ export default async function Home() {
           <div className="dashboard-welcome">Bem-vindo(a), <strong>{session.nome}</strong></div>
         </div>
 
-        <div className="bp-kpi-grid">
-          <div className="bp-kpi-card">
-            <div><span>Valor do Caixa</span><strong>{moeda(caixa)}</strong></div>
-            <div className="bp-kpi-icon">R$</div>
-          </div>
-          <div className="bp-kpi-card">
-            <div><span>A Receber Hoje</span><strong>{moeda(aReceberHoje)}</strong></div>
-            <div className="bp-kpi-icon">↓</div>
-          </div>
-          <div className="bp-kpi-card">
-            <div><span>A Pagar Hoje</span><strong>{moeda(Number(pagarHoje.rows[0]?.total ?? 0))}</strong></div>
-            <div className="bp-kpi-icon">↑</div>
-          </div>
-          <div className="bp-kpi-card">
-            <div><span>Recebido no Mês</span><strong>{moeda(recebidoMes)}</strong></div>
-            <div className="bp-kpi-icon">R$</div>
-          </div>
-          <div className="bp-kpi-card">
-            <div><span>Pago no Mês</span><strong>{moeda(Number(pagoMes.rows[0]?.total ?? 0) + Number(taxaCartaoMes.rows[0]?.total ?? 0))}</strong></div>
-            <div className="bp-kpi-icon">R$</div>
-          </div>
+        <div className="summary-strip">
+          <div><span>Valor do Caixa</span><strong>{moeda(caixa)}</strong></div>
+          <div><span>A Receber Hoje</span><strong>{moeda(aReceberHoje)}</strong></div>
+          <div><span>A Pagar Hoje</span><strong>{moeda(Number(pagarHoje.rows[0]?.total ?? 0))}</strong></div>
+          <div><span>Recebido no Mês</span><strong>{moeda(recebidoMes)}</strong></div>
+          <div><span>Pago no Mês</span><strong>{moeda(Number(pagoMes.rows[0]?.total ?? 0) + Number(taxaCartaoMes.rows[0]?.total ?? 0))}</strong></div>
         </div>
 
         <div className="dashboard-grid">
