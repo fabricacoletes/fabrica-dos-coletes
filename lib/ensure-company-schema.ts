@@ -30,7 +30,7 @@ export async function ensureCompanySchema() {
     ) VALUES (
       1,
       'Fil do Brasil Industria e Comercio LTDA',
-      'Sttaf Sport - Fabrica dos Coletes',
+      'Sttaf Sport - Fábrica dos Coletes',
       '52.261.915/0001-54',
       '41.338-700',
       'Estrada da Paciência',
