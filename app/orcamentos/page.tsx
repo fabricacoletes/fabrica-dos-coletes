@@ -117,7 +117,7 @@ export default function OrcamentosPage(){
   return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
     <div className="page-head bs-page-head">
       <div><h1>Orçamentos</h1><p className="muted">Propostas ainda não convertidas em venda.</p></div>
-      <button className="primary" onClick={novo}>+ Novo orçamento</button>
+      <button className="primary" onClick={novo}>+ Novo Orçamento</button>
     </div>
     <div className="toolbar"><input className="search" placeholder="Buscar por número, cliente, equipe ou vendedor..." value={busca} onChange={e=>setBusca(e.target.value)}/></div>
 
@@ -149,7 +149,7 @@ export default function OrcamentosPage(){
             <label>Prazo em dias úteis<input type="number" min="1" value={form.prazo_dias_uteis} onChange={e=>setForm({...form,prazo_dias_uteis:e.target.value})}/></label>
           </div>
 
-          <div className="page-head bs-page-head" style={{marginTop:22,marginBottom:10}}><h3 style={{margin:0}}>Produtos</h3><button type="button" onClick={addItem}>+ Adicionar produto</button></div>
+          <div className="page-head bs-page-head" style={{marginTop:22,marginBottom:10}}><h3 style={{margin:0}}>Produtos</h3><button type="button" onClick={addItem}>+ Adicionar Produto</button></div>
           {form.itens.map((i:ItemForm,index:number)=><div key={index} className="form-grid" style={{marginBottom:12}}>
             <label className="span2">Produto<select value={i.produto_id} onChange={e=>alterarItem(index,"produto_id",e.target.value)}><option value="">Selecione</option>{produtos.map(p=><option key={p.id} value={p.id}>{p.codigo} — {p.nome}</option>)}</select></label>
             <label>Quantidade<input type="number" step="0.001" min="0.001" value={i.quantidade} onChange={e=>alterarItem(index,"quantidade",e.target.value)}/></label>
