@@ -17,7 +17,7 @@ const labels:Record<string,string>={
   PRENSA:"Prensa",
   COSTURA:"Costura",
   MATERIAL_EM_LOJA:"Material em Loja",
-  ENTREGUE:"Entregue",
+  ENTREGUE:"Material Entregue",
 };
 
 export default function ProducaoPage(){
@@ -97,7 +97,7 @@ export default function ProducaoPage(){
       <div><h1>Produção</h1><p className="muted">Acompanhamento dos pedidos em fabricação.</p></div>
     </div>
 
-    <div className="summary-strip">
+    <div className="summary-strip kpi-grid-production">
       <div><span>Layout Aprovação</span><strong>{contadores.layout_aprovacao??0}</strong></div>
       <div><span>Prensa</span><strong>{contadores.prensa??0}</strong></div>
       <div><span>Costura</span><strong>{contadores.costura??0}</strong></div>
@@ -106,8 +106,8 @@ export default function ProducaoPage(){
       <div><span>Atrasados</span><strong>{contadores.atrasados??0}</strong></div>
     </div>
 
-    <div className="toolbar" style={{marginTop:24}}>
-      <input className="search" placeholder="Buscar pedido, cliente, equipe ou vendedor..." value={busca} onChange={e=>setBusca(e.target.value)}/>
+    <div className="toolbar bs-toolbar page-filter-bar">
+      <div className="search-wrap"><span>⌕</span><input className="search" placeholder="Buscar pedido, cliente, equipe ou vendedor..." value={busca} onChange={e=>setBusca(e.target.value)}/></div>
       <select value={filtro} onChange={e=>setFiltro(e.target.value)}>
         <option value="">Todos os status</option>
         <option value="LAYOUT_APROVACAO">Layout Aprovação</option>
