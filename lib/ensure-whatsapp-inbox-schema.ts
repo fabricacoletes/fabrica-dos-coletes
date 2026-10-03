@@ -16,6 +16,7 @@ export async function ensureWhatsappInboxSchema(){
       status_atendimento TEXT NOT NULL DEFAULT 'ABERTO',
       aguardando_humano BOOLEAN NOT NULL DEFAULT false,
       motivo_humano TEXT,
+      erro_ia TEXT,
       resumo_ia TEXT,
       dados_coletados JSONB NOT NULL DEFAULT '{}'::jsonb,
       ultima_mensagem TEXT,
@@ -28,6 +29,7 @@ export async function ensureWhatsappInboxSchema(){
 
     ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS aguardando_humano BOOLEAN NOT NULL DEFAULT false;
     ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS motivo_humano TEXT;
+    ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS erro_ia TEXT;
 
     CREATE INDEX IF NOT EXISTS idx_whatsapp_threads_ultima
       ON whatsapp_threads(ultima_mensagem_em DESC);
