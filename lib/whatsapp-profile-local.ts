@@ -51,6 +51,14 @@ function sessionDir(){
   return path.join(authPath(),"session-fabrica-dos-coletes");
 }
 
+function hasSavedSession(){
+  try{
+    return fs.existsSync(sessionDir()) && fs.readdirSync(sessionDir()).length>0;
+  }catch{
+    return false;
+  }
+}
+
 function clearChromiumLocks(){
   for(const name of ["SingletonLock","SingletonSocket","SingletonCookie"]){
     try{fs.rmSync(path.join(sessionDir(),name),{force:true,recursive:true})}catch{}
@@ -205,10 +213,17 @@ async function refreshConnectionState(rt:ProfileRuntime){
 export async function getWhatsappProfileStatus(){
   const rt=await ensureWhatsappProfileClient();
   await refreshConnectionState(rt);
+
+  const savedSession=hasSavedSession();
+  const restoring=savedSession && !["CONECTADO","DESCONECTADO","ERRO","ERRO_PAREAMENTO","ERRO_AUTENTICACAO"].includes(rt.state);
+
   return {
     ok:!["ERRO","ERRO_PAREAMENTO","ERRO_AUTENTICACAO"].includes(rt.state),
     state:rt.state,
     ready:rt.state==="CONECTADO",
+    restoring,
+    savedSession,
+    needsPairing:!savedSession || ["DESCONECTADO","ERRO_PAREAMENTO","ERRO_AUTENTICACAO"].includes(rt.state),
     hasQr:Boolean(rt.qr),
     pairingCode:rt.pairingCode,
     error:rt.error
