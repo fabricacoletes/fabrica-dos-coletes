@@ -23,6 +23,7 @@ type Cliente = {
   cidade: string | null;
   uf: string | null;
   observacoes: string | null;
+  foto_url: string | null;
   recebe_campanhas: boolean;
   ativo: boolean;
   criado_em: string;
@@ -48,6 +49,7 @@ const vazio = {
   cidade: "",
   uf: "BA",
   observacoes: "",
+  foto_url: "",
   recebe_campanhas: true,
   ativo: true,
 };
@@ -109,6 +111,7 @@ export default function ClientesPage() {
       cidade: c.cidade ?? "",
       uf: c.uf ?? "BA",
       observacoes: c.observacoes ?? "",
+      foto_url: c.foto_url ?? "",
       recebe_campanhas: c.recebe_campanhas,
       ativo: c.ativo,
     });
@@ -266,6 +269,9 @@ export default function ClientesPage() {
                     {vendedores.map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}
                   </select>
                 </label>
+                <label className="span2">Foto do cliente (URL)
+                  <input placeholder="https://..." value={form.foto_url} onChange={(e)=>setForm({...form,foto_url:e.target.value})}/>
+                </label>
               </div>
 
               <h3>Endereço</h3>
@@ -331,6 +337,7 @@ export default function ClientesPage() {
               <div><span>E-mail</span><strong>{selecionado.email || "-"}</strong></div>
               <div><span>Equipe / Empresa</span><strong>{selecionado.equipe_empresa || "-"}</strong></div>
               <div><span>Vendedor</span><strong>{selecionado.vendedor_nome || "-"}</strong></div>
+              <div><span>Foto</span><strong>{selecionado.foto_url ? "Cadastrada" : "-"}</strong></div>
             </div>
             <p><strong>Endereço:</strong> {[selecionado.logradouro, selecionado.numero, selecionado.bairro, selecionado.cidade, selecionado.uf].filter(Boolean).join(", ") || "-"}</p>
             <p><strong>Observações:</strong> {selecionado.observacoes || "-"}</p>
