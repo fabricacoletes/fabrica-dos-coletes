@@ -135,7 +135,7 @@ export default function CalendarioPage(){
   return <AppShell title="Painel de Controle"><main className="content standalone bs-page calendar-page">
     <div className="page-head bs-page-head">
       <div><h1>Agenda da Fábrica</h1><p className="muted">Entregas, pagamentos, arte, compras e compromissos da equipe.</p></div>
-      <button className="primary bs-primary" onClick={()=>novo()}>＋ Novo compromisso</button>
+      <button className="primary bs-primary" onClick={()=>novo()}>＋ Novo Compromisso</button>
     </div>
 
     <div className="calendar-panel">
@@ -163,7 +163,7 @@ export default function CalendarioPage(){
             const lista=mapa[keyDate(d)]??[];
             const visiveis=lista.slice(0,maxEventos);
             return <div key={idx} className={"calendar-cell "+(keyDate(d)===keyDate(new Date())?"today":"")}>
-              <button className="calendar-day" onClick={()=>novo(d)} title="Novo compromisso neste dia">{dia}</button>
+              <button className="calendar-day" onClick={()=>novo(d)} title="Novo Compromisso neste dia">{dia}</button>
               <div className="calendar-events">
                 {visiveis.map(e=><button
                   key={e.id}
@@ -221,7 +221,7 @@ export default function CalendarioPage(){
 
     {modal&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2>{modal==="novo"?"Novo compromisso":"Editar compromisso"}</h2><button onClick={()=>setModal(null)}>✕</button></div>
+        <div className="modal-head"><h2>{modal==="novo"?"Novo Compromisso":"Editar compromisso"}</h2><button onClick={()=>setModal(null)}>✕</button></div>
         <form onSubmit={salvar}>
           <div className="form-grid">
             <label className="span2">Título *<input required value={form.titulo} onChange={e=>setForm({...form,titulo:e.target.value})}/></label>
