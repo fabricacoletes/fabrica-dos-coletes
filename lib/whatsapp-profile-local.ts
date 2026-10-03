@@ -8,6 +8,7 @@ type BaileysRuntime={
   pairingCode:string|null;
   starting:boolean;
   reconnectTimer:any;
+  pairingReady:boolean;
   cache:Map<string,{url:string;at:number}>;
 };
 
@@ -23,6 +24,7 @@ function runtime():BaileysRuntime{
       pairingCode:null,
       starting:false,
       reconnectTimer:null,
+      pairingReady:false,
       cache:new Map()
     } satisfies BaileysRuntime;
   }
@@ -98,6 +100,7 @@ async function startSocket(){
   rt.starting=true;
   rt.state="INICIALIZANDO";
   rt.error=null;
+  rt.pairingReady=false;
 
   try{
     fs.mkdirSync(authDir(),{recursive:true});
@@ -113,7 +116,7 @@ async function startSocket(){
       },
       version,
       logger,
-      browser:Browsers.ubuntu("Chrome"),
+      browser:Browsers.ubuntu("Firefox"),
       markOnlineOnConnect:false,
       syncFullHistory:false,
       generateHighQualityLinkPreview:false,
@@ -131,10 +134,13 @@ async function startSocket(){
       const qr=update?.qr;
 
       if(connection==="connecting"||qr){
+        rt.pairingReady=true;
         if(rt.state!=="AGUARDANDO_PAREAMENTO")rt.state="INICIALIZANDO";
+        console.log("[whatsapp-photo] transporte pronto para pareamento");
       }
 
       if(connection==="open"){
+        rt.pairingReady=false;
         rt.state="CONECTADO";
         rt.error=null;
         rt.pairingCode=null;
@@ -142,6 +148,7 @@ async function startSocket(){
       }
 
       if(connection==="close"){
+        rt.pairingReady=false;
         const statusCode=update?.lastDisconnect?.error?.output?.statusCode
           ?? update?.lastDisconnect?.error?.statusCode
           ?? null;
@@ -246,9 +253,21 @@ export async function requestWhatsappPairingCode(phoneNumber:string){
       throw new Error("O mecanismo de pareamento ainda não está disponível.");
     }
 
-    // O fluxo oficial do Baileys solicita o código imediatamente após criar o
-    // socket, antes de creds.registered=true. O próprio método aguarda o
-    // transporte ficar pronto internamente.
+    // No Baileys 6.x, requestPairingCode precisa aguardar o transporte entrar
+    // em "connecting" (ou receber QR). Chamá-lo cedo demais resulta em
+    // "Connection Closed".
+    const startedAt=Date.now();
+    while(!rt.pairingReady && Date.now()-startedAt<15000){
+      if(rt.state==="CONECTADO")return {code:null,ready:true};
+      if(rt.sock!==sock)throw new Error("A conexão foi reiniciada antes do pareamento.");
+      await new Promise(resolve=>setTimeout(resolve,150));
+    }
+
+    if(!rt.pairingReady){
+      throw new Error("A conexão com o What's App não ficou pronta para gerar o código.");
+    }
+
+    await new Promise(resolve=>setTimeout(resolve,800));
     const code=await sock.requestPairingCode(numero);
     rt.pairingCode=String(code||"").trim()||null;
     rt.state="AGUARDANDO_PAREAMENTO";
@@ -277,6 +296,7 @@ export async function resetWhatsappProfileSession(){
   rt.state="INATIVO";
   rt.error=null;
   rt.pairingCode=null;
+  rt.pairingReady=false;
   rt.cache.clear();
   console.log("[whatsapp-photo] sessão Baileys removida");
   return {ok:true};
