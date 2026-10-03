@@ -9,27 +9,59 @@ export async function ensureWhatsappAutomationSchema(){
     CREATE TABLE IF NOT EXISTS whatsapp_respostas_automaticas (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       codigo TEXT UNIQUE NOT NULL,
+      comando TEXT,
       nome TEXT NOT NULL,
       gatilhos TEXT[] NOT NULL DEFAULT '{}',
       texto TEXT NOT NULL,
+      automatico BOOLEAN NOT NULL DEFAULT true,
       ativo BOOLEAN NOT NULL DEFAULT true,
       criado_em TIMESTAMPTZ NOT NULL DEFAULT now(),
       atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
     );
 
+    ALTER TABLE whatsapp_respostas_automaticas ADD COLUMN IF NOT EXISTS comando TEXT;
+    ALTER TABLE whatsapp_respostas_automaticas ADD COLUMN IF NOT EXISTS automatico BOOLEAN NOT NULL DEFAULT true;
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_whatsapp_respostas_comando
+      ON whatsapp_respostas_automaticas (lower(comando))
+      WHERE comando IS NOT NULL;
+
     INSERT INTO whatsapp_respostas_automaticas
-      (codigo,nome,gatilhos,texto,ativo)
+      (codigo,comando,nome,gatilhos,texto,automatico,ativo)
     VALUES (
       'PIX_DADOS',
-      'Enviar dados do PIX',
+      '/pix',
+      'Enviar Dados do PIX',
       ARRAY['manda o pix','me manda o pix','qual o pix','chave pix','pix por favor','manda a chave pix'],
       'Claro! Seguem os dados para pagamento via PIX:\n\nChave PIX: {chave_pix}\nNome: {titular_pix}\nCNPJ: {cnpj_pix}\nBanco: {banco_pix}\n\nApós o pagamento, envie o comprovante por aqui para anexarmos ao seu pedido.',
+      true,
       true
     )
     ON CONFLICT (codigo) DO UPDATE SET
+      comando=EXCLUDED.comando,
       nome=EXCLUDED.nome,
       gatilhos=EXCLUDED.gatilhos,
       texto=EXCLUDED.texto,
+      automatico=EXCLUDED.automatico,
+      ativo=true,
+      atualizado_em=now();
+
+    INSERT INTO whatsapp_respostas_automaticas
+      (codigo,comando,nome,gatilhos,texto,automatico,ativo)
+    VALUES (
+      'RETIRADA',
+      '/retirada',
+      'Informações de Retirada',
+      ARRAY['onde retirar','endereço para retirada','endereco para retirada','local de retirada','onde fica a loja','onde vocês ficam','onde voces ficam'],
+      'Claro! A retirada pode ser feita em:\n\nFábrica dos Coletes\n{endereco_empresa}\n\nGoogle Maps: {maps_url}\n\nAntes de se deslocar, aguarde a confirmação de que o material está disponível para retirada.',
+      true,
+      true
+    )
+    ON CONFLICT (codigo) DO UPDATE SET
+      comando=EXCLUDED.comando,
+      nome=EXCLUDED.nome,
+      gatilhos=EXCLUDED.gatilhos,
+      texto=EXCLUDED.texto,
+      automatico=EXCLUDED.automatico,
       ativo=true,
       atualizado_em=now();
 
