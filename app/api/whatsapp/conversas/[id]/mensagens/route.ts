@@ -19,8 +19,16 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
     if(pronta?.texto)texto=pronta.texto;
   }
 
-  const thread=await db.query("SELECT wa_id,phone_number_id FROM whatsapp_threads WHERE id=$1 AND ativo=true",[id]);
+  const thread=await db.query(`
+    SELECT t.wa_id,t.phone_number_id,c.ativo AS cliente_ativo
+    FROM whatsapp_threads t
+    LEFT JOIN clientes c ON c.id=t.cliente_id
+    WHERE t.id=$1 AND t.ativo=true
+  `,[id]);
   if(!thread.rowCount)return Response.json({ok:false,erro:"Conversa não encontrada."},{status:404});
+  if(thread.rows[0].cliente_ativo===false){
+    return Response.json({ok:false,erro:"Este cliente está inativo e não pode receber mensagens."},{status:409});
+  }
 
   try{
     const enviado=await enviarTextoWhatsapp(thread.rows[0].wa_id,texto,thread.rows[0].phone_number_id);
