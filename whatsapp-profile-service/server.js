@@ -12,7 +12,7 @@ const CACHE_MS=6*60*60*1000;
 const MISS_CACHE_MS=30*60*1000;
 const PHOTO_CACHE_DIR=process.env.WHATSAPP_PROFILE_PHOTO_CACHE_PATH||"/data/profile-photo-cache";
 
-const rt={browser:null,page:null,photoPage:null,state:"INATIVO",error:null,qrData:null,sawQr:false,starting:false,recovering:false,launchPromise:null,recoveryPromise:null,heartbeatFailures:0,activePhotoLookups:0,cache:new Map(),missCache:new Map(),photoQueue:Promise.resolve(),photoPending:new Map()};
+const rt={browser:null,page:null,state:"INATIVO",error:null,qrData:null,sawQr:false,starting:false,recovering:false,launchPromise:null,recoveryPromise:null,heartbeatFailures:0,activePhotoLookups:0,cache:new Map(),missCache:new Map(),photoQueue:Promise.resolve(),photoPending:new Map()};
 
 function marker(){return path.join(PROFILE,".fabrica-linked")}
 function hasLinked(){try{return fs.existsSync(marker())}catch{return false}}
@@ -72,7 +72,6 @@ async function closeBrowser(){
   const p=b?.process?.()||null;
   rt.browser=null;
   rt.page=null;
-  rt.photoPage=null;
 
   if(b){
     try{
@@ -190,7 +189,6 @@ async function ensureBrowser(){
         if(rt.browser===browser){
           rt.browser=null;
           rt.page=null;
-          rt.photoPage=null;
           if(rt.state!=="INATIVO")rt.state="RECONECTANDO";
         }
       });
@@ -286,35 +284,21 @@ async function reset(){
   return {ok:true};
 }
 
-async function getPhotoPage(){
-  await ensureBrowser();
-  if(!rt.browser)return null;
-
-  if(rt.photoPage&&!rt.photoPage.isClosed())return rt.photoPage;
-
-  const p=await rt.browser.newPage();
-  rt.photoPage=p;
-  p.on("close",()=>{if(rt.photoPage===p)rt.photoPage=null});
-  return p;
-}
-
 async function openChat(phone){
-  if(!rt.browser||!rt.page)await ensureBrowser();
-  if(!["CONECTADO","SINCRONIZANDO"].includes(rt.state)){
-    try{await updateState()}catch{}
-  }
-  if(!["CONECTADO","SINCRONIZANDO"].includes(rt.state)||!rt.browser)return null;
-
-  let p=await getPhotoPage();
+  await ensureBrowser();
+  const p=rt.page;
   if(!p)return null;
 
   try{
-    await p.goto(
-      "https://web.whatsapp.com/send/?phone="+encodeURIComponent(phone)+"&type=phone_number&app_absent=0",
-      {waitUntil:"domcontentloaded",timeout:45000}
-    );
+    const target="https://web.whatsapp.com/send/?phone="+encodeURIComponent(phone)+"&type=phone_number&app_absent=0";
+    console.log("[profile-worker] abrindo contato",phone);
 
-    for(let i=0;i<12;i++){
+    await Promise.race([
+      p.goto(target,{waitUntil:"domcontentloaded",timeout:20000}),
+      new Promise((_,reject)=>setTimeout(()=>reject(new Error("navegacao do contato excedeu 20s")),20000))
+    ]);
+
+    for(let i=0;i<16;i++){
       const result=await p.evaluate(()=>{
         const body=(document.body?.innerText||"").toLowerCase();
         const invalid=
@@ -327,24 +311,37 @@ async function openChat(phone){
           "header img",
           '[data-testid="conversation-info-header"] img',
           '[data-testid="default-user"] img',
-          '[data-testid="cell-frame-container"] img',
           'img[draggable="false"]'
         ];
 
-        const seen=[];
+        let seenCount=0;
         for(const selector of selectors){
           for(const img of [...document.querySelectorAll(selector)]){
             const src=img.getAttribute("src")||img.src||"";
-            if(src)seen.push(src);
+            if(src)seenCount++;
             if(/^https?:|^blob:|^data:image\//i.test(src)){
               const box=img.getBoundingClientRect();
-              if(box.width>=24&&box.height>=24)return {src,invalid,seenCount:seen.length,title:document.title||""};
+              if(box.width>=24&&box.height>=24){
+                return {
+                  src,
+                  invalid,
+                  seenCount,
+                  title:document.title||"",
+                  bodySample:(document.body?.innerText||"").slice(0,250)
+                };
+              }
             }
           }
         }
 
-        return {src:null,invalid,seenCount:seen.length,title:document.title||""};
-      }).catch(()=>({src:null,invalid:false,seenCount:0,title:""}));
+        return {
+          src:null,
+          invalid,
+          seenCount,
+          title:document.title||"",
+          bodySample:(document.body?.innerText||"").slice(0,250)
+        };
+      }).catch(()=>({src:null,invalid:false,seenCount:0,title:"",bodySample:""}));
 
       if(result?.src){
         console.log("[profile-worker] avatar localizado",phone,result.title||"",result.seenCount||0);
@@ -354,12 +351,14 @@ async function openChat(phone){
         console.log("[profile-worker] numero invalido/fora do WhatsApp",phone);
         return null;
       }
-      await wait(350);
+
+      if(i===15){
+        console.log("[profile-worker] contato sem avatar detectado",phone,result?.seenCount||0,String(result?.bodySample||"").replace(/\s+/g," ").slice(0,180));
+      }
+      await wait(400);
     }
   }catch(e){
     console.warn("[profile-worker] falha ao abrir contato",phone,String(e?.message||e));
-    try{await p.close()}catch{}
-    if(rt.photoPage===p)rt.photoPage=null;
   }
 
   return null;
