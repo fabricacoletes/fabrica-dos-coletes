@@ -43,6 +43,15 @@ async function remoteBuffer(pathname:string){
 }
 
 
+export async function getWhatsappProfileDebug(){
+  if(!remoteBase())return null;
+  try{
+    return await remoteJson("/debug");
+  }catch(error:any){
+    return {ok:false,error:String(error?.message??error)};
+  }
+}
+
 function runtime():Runtime{
   if(!globalRef.__whatsappWebProfileRuntime){
     globalRef.__whatsappWebProfileRuntime={
