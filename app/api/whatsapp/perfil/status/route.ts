@@ -1,5 +1,5 @@
 import { getSession } from "@/lib/auth";
-import { getWhatsappProfileStatus } from "@/lib/whatsapp-profile-local";
+import { getWhatsappProfileStatus, getWhatsappProfileDebug } from "@/lib/whatsapp-profile-local";
 
 export async function GET(){
   const session=await getSession();
@@ -15,6 +15,10 @@ export async function GET(){
       hasQr:status?.hasQr,
       error:status?.error
     }));
+    if(status?.state==="SINCRONIZANDO"||status?.state==="CONECTADO"){
+      const debug=await getWhatsappProfileDebug();
+      console.log("[whatsapp-profile-debug]",JSON.stringify(debug));
+    }
     return Response.json(status);
   }catch(error:any){
     return Response.json({ok:false,ready:false,state:"ERRO",erro:String(error?.message??error)},{status:503});
