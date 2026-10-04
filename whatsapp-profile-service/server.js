@@ -316,19 +316,44 @@ async function openChat(phone){
 
     for(let i=0;i<24;i++){
       const result=await p.evaluate(()=>{
-        const imgs=[...document.querySelectorAll("header img")];
-        const src=imgs.map(x=>x.src).find(x=>/^https?:|^blob:/.test(x))||null;
         const body=(document.body?.innerText||"").toLowerCase();
         const invalid=
           body.includes("número de telefone compartilhado por url é inválido")||
           body.includes("phone number shared via url is invalid")||
           body.includes("não está no whatsapp")||
           body.includes("isn't on whatsapp");
-        return {src,invalid};
-      }).catch(()=>({src:null,invalid:false}));
 
-      if(result?.src)return {page:p,url:result.src};
-      if(result?.invalid)return null;
+        const selectors=[
+          "header img",
+          '[data-testid="conversation-info-header"] img',
+          '[data-testid="default-user"] img',
+          '[data-testid="cell-frame-container"] img',
+          'img[draggable="false"]'
+        ];
+
+        const seen=[];
+        for(const selector of selectors){
+          for(const img of [...document.querySelectorAll(selector)]){
+            const src=img.getAttribute("src")||img.src||"";
+            if(src)seen.push(src);
+            if(/^https?:|^blob:|^data:image\//i.test(src)){
+              const box=img.getBoundingClientRect();
+              if(box.width>=24&&box.height>=24)return {src,invalid,seenCount:seen.length,title:document.title||""};
+            }
+          }
+        }
+
+        return {src:null,invalid,seenCount:seen.length,title:document.title||""};
+      }).catch(()=>({src:null,invalid:false,seenCount:0,title:""}));
+
+      if(result?.src){
+        console.log("[profile-worker] avatar localizado",phone,result.title||"",result.seenCount||0);
+        return {page:p,url:result.src};
+      }
+      if(result?.invalid){
+        console.log("[profile-worker] numero invalido/fora do WhatsApp",phone);
+        return null;
+      }
       await wait(350);
     }
   }catch(e){
@@ -404,6 +429,7 @@ async function fetchPhotoNow(waId){
       console.warn("[profile-worker] falha ao extrair foto",phone,String(e?.message||e));
     }
 
+    console.log("[profile-worker] foto nao localizada",phone);
     rememberPhotoMiss(phone);
   }
 
