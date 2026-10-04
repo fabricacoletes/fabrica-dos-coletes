@@ -209,7 +209,7 @@ async function ensureBrowser(){
         executablePath:CHROME,
         userDataDir:PROFILE,
         protocolTimeout:120000,
-        args:["--no-sandbox","--disable-setuid-sandbox","--disable-dev-shm-usage","--disable-gpu","--no-first-run","--no-default-browser-check","--disable-background-networking","--disable-features=Translate,MediaRouter","--window-size=1365,900"],
+        args:["--no-sandbox","--disable-setuid-sandbox","--disable-dev-shm-usage","--disable-gpu","--no-first-run","--no-default-browser-check","--disable-quic","--disable-background-timer-throttling","--disable-backgrounding-occluded-windows","--disable-renderer-backgrounding","--disable-features=Translate,MediaRouter","--window-size=1365,900"],
         defaultViewport:null
       });
 
@@ -218,12 +218,10 @@ async function ensureBrowser(){
       const page=pages[0]||await browser.newPage();
       rt.page=page;
 
-      await page.setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36");
-      console.log("[profile-worker] browser",await page.evaluate(()=>navigator.userAgent).catch(()=>"desconhecido"));
       await page.setExtraHTTPHeaders({"accept-language":"pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7"});
+      console.log("[profile-worker] browser",await page.evaluate(()=>navigator.userAgent).catch(()=>"desconhecido"));
       await page.evaluateOnNewDocument(()=>{
         try{Object.defineProperty(navigator,"webdriver",{get:()=>undefined})}catch{}
-        try{Object.defineProperty(navigator,"platform",{get:()=>"Win32"})}catch{}
         try{Object.defineProperty(navigator,"languages",{get:()=>["pt-BR","pt","en-US","en"]})}catch{}
       });
 
@@ -331,6 +329,11 @@ async function reset(){
 
 async function openChat(phone){
   await ensureBrowser();
+  try{await updateState()}catch{}
+  if(rt.state!=="CONECTADO"){
+    console.log("[profile-worker] foto aguardando conexao real",phone,rt.state);
+    return null;
+  }
   const p=rt.page;
   if(!p)return null;
 
