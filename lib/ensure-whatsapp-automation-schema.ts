@@ -149,6 +149,14 @@ export async function ensureWhatsappAutomationSchema(){
       )
     ON CONFLICT (codigo) DO NOTHING;
 
+    UPDATE whatsapp_respostas_automaticas
+       SET nome='Boas-vindas',
+           gatilhos=ARRAY['oi','olá','ola','bom dia','boa tarde','boa noite','quero atendimento','preciso de ajuda'],
+           texto='Olá{saudacao_nome}! 👋 Seja bem-vindo(a) à Fábrica dos Coletes. Como podemos te ajudar hoje?',
+           atualizado_em=now()
+     WHERE codigo='BOAS_VINDAS'
+       AND texto='Olá{saudacao_nome}! 👋 Seja bem-vindo(a) à Fábrica dos Coletes. Como posso ajudar? Se você quiser um orçamento, pode me dizer o nome do time/baba/empresa, quais itens deseja e as quantidades. Se já tiver informado algum desses dados, não precisa repetir.';
+
     CREATE TABLE IF NOT EXISTS whatsapp_arquivos_classificados (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       conversa_id UUID REFERENCES conversas(id) ON DELETE SET NULL,
