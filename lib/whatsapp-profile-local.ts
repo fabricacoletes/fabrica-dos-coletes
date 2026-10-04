@@ -433,3 +433,19 @@ export async function getWhatsappProfilePhoto(waId:string){
 export async function requestWhatsappPairingCode(_phoneNumber:string){
   return prepareWhatsappProfileQr();
 }
+
+
+export async function getWhatsappWebScreenshot(){
+  const rt=await ensureBrowser();
+  if(!rt.page)return null;
+  try{
+    await updateState();
+    return await rt.page.screenshot({
+      type:"png",
+      fullPage:false
+    });
+  }catch(error:any){
+    rt.error=String(error?.message??error);
+    return null;
+  }
+}
