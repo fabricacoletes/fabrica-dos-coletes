@@ -475,8 +475,8 @@ async function reset(){
 async function openChat(phone){
   await ensureBrowser();
   try{await updateState()}catch{}
-  if(rt.state!=="CONECTADO"){
-    console.log("[profile-worker] foto aguardando conexao real",phone,rt.state);
+  if(!["CONECTADO","SINCRONIZANDO"].includes(rt.state)){
+    console.log("[profile-worker] foto aguardando sessao utilizavel",phone,rt.state);
     return null;
   }
   const p=rt.page;
