@@ -10,6 +10,7 @@ export async function ensureWhatsappSchema() {
       id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
       numero TEXT NOT NULL DEFAULT '+55 71 98831-3337',
       ia_24h BOOLEAN NOT NULL DEFAULT true,
+      automacao_ativa BOOLEAN NOT NULL DEFAULT true,
       humano_seg_sex_inicio TIME NOT NULL DEFAULT '08:00',
       humano_seg_sex_fim TIME NOT NULL DEFAULT '18:00',
       humano_sab_inicio TIME NOT NULL DEFAULT '08:00',
@@ -27,6 +28,8 @@ export async function ensureWhatsappSchema() {
       atualizado_por UUID REFERENCES vendedores(id) ON DELETE SET NULL,
       atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+
+    ALTER TABLE whatsapp_configuracao ADD COLUMN IF NOT EXISTS automacao_ativa BOOLEAN NOT NULL DEFAULT true;
 
     INSERT INTO whatsapp_configuracao (
       id, numero, ia_24h,
