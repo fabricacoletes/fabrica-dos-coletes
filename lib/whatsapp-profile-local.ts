@@ -17,6 +17,32 @@ type Runtime={
 const globalRef=globalThis as any;
 const CACHE_MS=6*60*60*1000;
 
+function remoteBase(){
+  return String(process.env.WHATSAPP_PROFILE_SERVICE_URL||"").replace(/\/$/,"");
+}
+
+async function remoteJson(pathname:string,init?:RequestInit){
+  const base=remoteBase();
+  if(!base)return null;
+  const r=await fetch(base+pathname,{...init,cache:"no-store"});
+  const data=await r.json().catch(()=>({ok:false,error:"Resposta inválida do serviço de fotos."}));
+  if(!r.ok)throw new Error(data?.error||data?.erro||"Falha no serviço de fotos do What's App.");
+  return data;
+}
+
+async function remoteBuffer(pathname:string){
+  const base=remoteBase();
+  if(!base)return null;
+  const r=await fetch(base+pathname,{cache:"no-store"});
+  if(r.status===404)return null;
+  if(!r.ok)throw new Error("Falha no serviço de fotos do What's App.");
+  return {
+    body:Buffer.from(await r.arrayBuffer()),
+    contentType:r.headers.get("content-type")||"application/octet-stream"
+  };
+}
+
+
 function runtime():Runtime{
   if(!globalRef.__whatsappWebProfileRuntime){
     globalRef.__whatsappWebProfileRuntime={
@@ -304,6 +330,7 @@ async function ensureBrowser(){
 }
 
 export async function prepareWhatsappProfileQr(){
+  if(remoteBase())return await remoteJson("/prepare",{method:"POST"});
   const rt=await ensureBrowser();
   await updateState();
   return {
@@ -315,6 +342,7 @@ export async function prepareWhatsappProfileQr(){
 }
 
 export async function getWhatsappProfileStatus(){
+  if(remoteBase())return await remoteJson("/status");
   let rt=runtime();
 
   // Sem uma sessão que já tenha sido realmente vinculada, consultar o status
@@ -360,6 +388,10 @@ export async function getWhatsappProfileStatus(){
 }
 
 export async function getWhatsappProfileQr(){
+  if(remoteBase()){
+    const result=await remoteBuffer("/qr");
+    return result?.body??null;
+  }
   const rt=await ensureBrowser();
   await updateState();
   if(rt.state==="CONECTADO")return null;
@@ -381,6 +413,7 @@ export async function getWhatsappProfileQr(){
 }
 
 export async function resetWhatsappProfileSession(){
+  if(remoteBase())return await remoteJson("/reset",{method:"DELETE"});
   const rt=runtime();
   await closeBrowser();
 
@@ -443,6 +476,7 @@ async function openChatForPhone(phone:string){
 }
 
 export async function getWhatsappProfilePhoto(waId:string){
+  if(remoteBase())return await remoteBuffer("/photo/"+encodeURIComponent(waId));
   const rt=await ensureBrowser();
   await updateState();
   if(rt.state!=="CONECTADO")return null;
@@ -525,6 +559,10 @@ export async function requestWhatsappPairingCode(_phoneNumber:string){
 
 
 export async function getWhatsappWebScreenshot(){
+  if(remoteBase()){
+    const result=await remoteBuffer("/screenshot");
+    return result?.body??null;
+  }
   const rt=await ensureBrowser();
   if(!rt.page)return null;
   try{
