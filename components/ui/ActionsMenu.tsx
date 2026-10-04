@@ -3,12 +3,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-type ActionIcon="edit"|"delete"|"view"|"approve"|"payment"|"enter"|"adjust"|"open";
+type ActionIcon="edit"|"delete"|"view"|"approve"|"payment"|"enter"|"adjust"|"open"|"whatsapp";
 
 export type ActionItem={
   label:string;
   icon?:ActionIcon;
-  tone?:"default"|"primary"|"danger";
+  tone?:"default"|"primary"|"danger"|"success";
   onClick?:()=>void;
   href?:string;
   confirmTitle?:string;
@@ -28,6 +28,7 @@ function Icon({name}:{name:ActionIcon}){
   if(name==="payment")return <svg {...common}><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 15h4"/></svg>;
   if(name==="enter")return <svg {...common}><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>;
   if(name==="adjust")return <svg {...common}><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>;
+  if(name==="whatsapp")return <svg {...common}><path d="M12 3a9 9 0 0 0-7.7 13.7L3 21l4.5-1.2A9 9 0 1 0 12 3Z"/><path d="M8.8 7.9c-.2-.5-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.2 3c.2.2 2 3.2 5 4.4 2.5.9 3 .7 3.5.6.5-.1 1.7-.7 2-1.4.2-.6.2-1.2.1-1.3-.1-.2-.3-.2-.6-.4l-1.8-.8c-.3-.1-.5-.2-.8.2-.2.4-.8 1.1-1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-1-.8-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.4.4-.6.1-.2.1-.4 0-.6l-.8-1.8Z"/></svg>;
   return <svg {...common}><path d="M8 5h11v11M19 5 7 17"/><path d="M5 8v11h11"/></svg>;
 }
 
@@ -114,7 +115,7 @@ export default function ActionsMenu({items}:{items:ActionItem[]}){
             key={index}
             type="button"
             role="menuitem"
-            className={"bp-action-item "+(item.tone==="danger"?"danger":item.tone==="primary"?"primary":"")}
+            className={"bp-action-item "+(item.tone==="danger"?"danger":item.tone==="primary"?"primary":item.tone==="success"?"success":"")}
             onClick={()=>execute(item)}
           >
             <Icon name={item.icon||"open"}/><span>{item.label}</span>
