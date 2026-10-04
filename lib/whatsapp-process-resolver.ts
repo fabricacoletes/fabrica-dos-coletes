@@ -1,3 +1,4 @@
+import { obterRespostaSistema } from "@/lib/whatsapp-auto-reply";
 import { db } from "@/lib/db";
 
 export async function resolverProcessoParaMensagem(clienteId:string){
@@ -16,7 +17,7 @@ export async function resolverProcessoParaMensagem(clienteId:string){
     return {
       tipo:"SEM_PEDIDO" as const,
       processoId:null,
-      mensagem:"Não encontrei um pedido ativo para vincular este arquivo. Vou deixar registrado para a equipe conferir."
+      mensagem:(await obterRespostaSistema("SEM_PEDIDO_ATIVO"))||"Não encontrei um pedido ativo para vincular este arquivo. Vou deixar registrado para a equipe conferir."
     };
   }
 
@@ -37,7 +38,7 @@ export async function resolverProcessoParaMensagem(clienteId:string){
     tipo:"MULTIPLOS" as const,
     processoId:null,
     processos:result.rows,
-    mensagem:"Você tem mais de um pedido ativo. A qual deles este arquivo pertence?\n\n"+opcoes+"\n\nResponda com o número da opção ou com o número do pedido."
+    mensagem:(await obterRespostaSistema("MULTIPLOS_PEDIDOS",{lista_pedidos:opcoes}))||("Você tem mais de um pedido ativo. A qual deles este arquivo pertence?\n\n"+opcoes+"\n\nResponda com o número da opção ou com o número do pedido.")
   };
 }
 
