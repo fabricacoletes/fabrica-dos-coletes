@@ -388,18 +388,6 @@ export default function WhatsappPage(){
           <p className="muted">IA 24h · humano Seg–Sex 08:00–18:00 · Sáb 08:00–14:00</p>
         </div>
         <div style={{display:"flex",gap:8,alignItems:"center"}}>
-          <button
-            className={config?.automacao_ativa===false?"button-secondary":"primary"}
-            onClick={alternarAutomacaoGeral}
-            disabled={alterandoAutomacao}
-            title="Liga ou desliga todas as respostas automáticas. O envio manual continua funcionando."
-          >
-            {alterandoAutomacao
-              ?"Alterando..."
-              :config?.automacao_ativa===false
-                ?"IA Automática: Desativada"
-                :"IA Automática: Ativada"}
-          </button>
           <button className="button-secondary" onClick={()=>setModalComandos(true)}>Comandos do What's App</button>
           <button className="button-secondary" onClick={abrirEtiquetas}>+ Etiquetas</button>
           <button className="button-secondary" onClick={abrirConexaoFotos}>Conectar para Fotos</button>
@@ -754,7 +742,7 @@ export default function WhatsappPage(){
               <div style={{padding:"12px",border:"1px solid #e5e7eb",borderRadius:12,marginBottom:14,background:"#f8fafc"}}>
                 <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}>
                   <div>
-                    <strong style={{display:"block"}}>Respostas inteligentes da IA</strong>
+                    <strong style={{display:"block"}}>IA What's App</strong>
                     <span className="muted">A IA cria a resposta na hora conforme a conversa. Não existe um texto fixo.</span>
                   </div>
                   <button
