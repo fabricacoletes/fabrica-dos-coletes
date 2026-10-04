@@ -463,7 +463,7 @@ export default function WhatsappPage(){
           </div>
           <div className="wa-thread-list">
             {filtradas.map(c=><button key={c.id} className={"wa-thread "+(selecionada?.id===c.id?"active":"")} onClick={()=>abrir(c.id)}>
-              <AvatarWhatsapp c={c} profileReady={Boolean(perfilStatus?.ready)}/>
+              <AvatarWhatsapp c={c} profileReady={Boolean(perfilStatus?.ready||perfilStatus?.state==="SINCRONIZANDO")}/>
               <div className="wa-thread-main">
                 <div><strong>{nomeConversa(c)}</strong><small>{c.ultima_mensagem_em?new Date(c.ultima_mensagem_em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):""}</small></div>
                 <span>{c.processo_numero?"#"+c.processo_numero+" · ":""}{c.ultima_mensagem==="[SYSTEM]"?"Atualização do atendimento":c.ultima_mensagem||"Sem mensagens"}</span>
@@ -545,7 +545,7 @@ export default function WhatsappPage(){
             <div className="wa-context-block">
               <h3>Cliente</h3>
               <div className="wa-client-card">
-                <AvatarWhatsapp c={selecionada} large profileReady={Boolean(perfilStatus?.ready)}/>
+                <AvatarWhatsapp c={selecionada} large profileReady={Boolean(perfilStatus?.ready||perfilStatus?.state==="SINCRONIZANDO")}/>
                 <strong>{nomeConversa(selecionada)}</strong>
               </div>
               <button type="button" className="button-secondary wa-edit-name" onClick={editarNomeCliente}>Editar Nome</button>
