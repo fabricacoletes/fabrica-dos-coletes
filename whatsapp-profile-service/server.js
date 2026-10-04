@@ -790,6 +790,8 @@ setInterval(async()=>{
 
 
 function authorizedRequest(req,url){
+  const host=String(req.headers.host||"").toLowerCase();
+  if(host.includes(".railway.internal")||host.startsWith("whatsapp-profile-worker:"))return true;
   if(!ACCESS_TOKEN)return true;
   return String(url.searchParams.get("token")||"")===ACCESS_TOKEN||
     String(req.headers["x-worker-token"]||"")===ACCESS_TOKEN;
