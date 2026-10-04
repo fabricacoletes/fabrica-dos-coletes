@@ -260,7 +260,7 @@ export default function ClientesPage() {
                 <td className="actions">
                   <div className="bp-actions-cell">
                     <ActionsMenu items={[
-                      ...(c.ativo&&linkWhatsapp(c.whatsapp)?[{label:"Abrir What's App",icon:"open" as const,onClick:()=>window.open(linkWhatsapp(c.whatsapp)!,"_blank","noopener,noreferrer")}]:[]),
+                      ...(c.ativo&&linkWhatsapp(c.whatsapp)?[{label:"Abrir What's App",icon:"whatsapp" as const,tone:"success" as const,onClick:()=>window.open(linkWhatsapp(c.whatsapp)!,"_blank","noopener,noreferrer")}]:[]),
                       {label:"Editar",icon:"edit",tone:"primary",onClick:()=>abrirEditar(c)},
                       {label:"Excluir",icon:"delete",tone:"danger",confirmTitle:"Confirmar Exclusão",confirmMessage:'Tem certeza que deseja excluir o cliente "'+c.nome+'"? Esta ação excluirá o cadastro do cliente e não pode ser desfeita.',onClick:()=>excluir(c)}
                     ]}/>
