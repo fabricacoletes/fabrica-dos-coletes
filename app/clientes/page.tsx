@@ -313,9 +313,6 @@ export default function ClientesPage() {
                     {vendedores.map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}
                   </select>
                 </label>
-                <label className="span2">Foto do Cliente (URL)
-                  <input placeholder="https://..." value={form.foto_url} onChange={(e)=>setForm({...form,foto_url:e.target.value})}/>
-                </label>
               </div>
 
               <h3>Endereço</h3>
