@@ -10,7 +10,7 @@ export async function POST(){
     if(!result.ok){
       return Response.json({ok:false,erro:result.error||"Não foi possível abrir o What's App Web."},{status:503});
     }
-    return Response.json({ok:true,...result});
+    return Response.json(result);
   }catch(error:any){
     return Response.json({ok:false,erro:String(error?.message??error)},{status:503});
   }
