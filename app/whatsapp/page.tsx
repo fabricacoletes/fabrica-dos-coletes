@@ -33,11 +33,11 @@ function AvatarWhatsapp({c,large=false,profileReady=false}:{c:any;large?:boolean
   useEffect(()=>{
     setTentativa(0);
     setVisivel(true);
-  },[waId,profileReady]);
+  },[waId]);
 
   function falhou(){
     setVisivel(false);
-    if(!profileReady||!waId||tentativa>=12)return;
+    if(!waId||tentativa>=20)return;
     window.setTimeout(()=>{
       setTentativa(v=>v+1);
       setVisivel(true);
@@ -46,7 +46,7 @@ function AvatarWhatsapp({c,large=false,profileReady=false}:{c:any;large?:boolean
 
   return <div className={"wa-avatar "+(large?"large":"")}>
     <span>{inicial}</span>
-    {waId&&profileReady&&visivel?<img
+    {waId&&visivel?<img
       key={waId+"-"+tentativa}
       src={"/api/whatsapp/perfil/foto/"+encodeURIComponent(waId)+"?tentativa="+tentativa}
       alt=""
