@@ -76,6 +76,42 @@ function ensureVirtualDisplay(){
 function wait(ms){return new Promise(r=>setTimeout(r,ms))}
 function digits(v){return String(v||"").replace(/\D/g,"")}
 
+function phoneCandidates(value){
+  const raw=digits(value);
+  if(!raw)return [];
+  const list=[raw];
+  if(raw.startsWith("55")&&raw.length===12)list.push(raw.slice(0,4)+"9"+raw.slice(4));
+  if(raw.startsWith("55")&&raw.length===13&&raw.charAt(4)==="9")list.push(raw.slice(0,4)+raw.slice(5));
+  return [...new Set(list)];
+}
+
+function rememberPhotoAliases(requested,matched,item){
+  for(const key of [...new Set([...phoneCandidates(requested),...phoneCandidates(matched)])]){
+    rememberPhoto(key,item);
+  }
+  return item;
+}
+
+function findCachedPhoto(value){
+  for(const key of phoneCandidates(value)){
+    const memory=rt.cache.get(key);
+    if(memory&&Date.now()-memory.at<CACHE_MS){
+      for(const alias of phoneCandidates(value))rt.cache.set(alias,memory);
+      return memory;
+    }
+    const disk=readDiskPhoto(key);
+    if(disk){
+      for(const alias of phoneCandidates(value)){
+        rt.cache.set(alias,disk);
+        if(alias!==key)writeDiskPhoto(alias,disk);
+      }
+      return disk;
+    }
+  }
+  return null;
+}
+
+
 function photoCachePaths(phone){
   const safe=digits(phone);
   return {
@@ -660,24 +696,15 @@ async function fetchPhotoNow(waId){
   try{
   if(!raw)return null;
 
-  const candidates=[raw];
-  if(raw.startsWith("55")&&raw.length===12)candidates.push(raw.slice(0,4)+"9"+raw.slice(4));
-  if(raw.startsWith("55")&&raw.length===13&&raw.charAt(4)==="9")candidates.push(raw.slice(0,4)+raw.slice(5));
+  const cached=findCachedPhoto(raw);
+  if(cached)return cached;
 
-  for(const phone of [...new Set(candidates)]){
-    const memory=rt.cache.get(phone);
-    if(memory&&Date.now()-memory.at<CACHE_MS)return memory;
-
-    const disk=readDiskPhoto(phone);
-    if(disk){
-      rt.cache.set(phone,disk);
-      return disk;
-    }
+  for(const phone of phoneCandidates(raw)){
 
     if(photoMissedRecently(phone))continue;
 
     const internal=await fetchProfileViaInternalApi(phone);
-    if(internal)return rememberPhoto(phone,internal);
+    if(internal)return rememberPhotoAliases(raw,phone,internal);
 
     const o=await openChat(phone);
     if(!o){
@@ -706,7 +733,7 @@ async function fetchPhotoNow(waId){
           const body=Buffer.from(m[2],"base64");
           if(body.length){
             console.log("[profile-worker] foto encontrada",phone,body.length);
-            return rememberPhoto(phone,{body,contentType:m[1]||"image/jpeg",at:Date.now()});
+            return rememberPhotoAliases(raw,phone,{body,contentType:m[1]||"image/jpeg",at:Date.now()});
           }
         }
       }
@@ -716,7 +743,7 @@ async function fetchPhotoNow(waId){
         const body=Buffer.from(await img.screenshot({type:"png"}));
         if(body.length){
           console.log("[profile-worker] foto capturada",phone,body.length);
-          return rememberPhoto(phone,{body,contentType:"image/png",at:Date.now()});
+          return rememberPhotoAliases(raw,phone,{body,contentType:"image/png",at:Date.now()});
         }
       }
     }catch(e){
@@ -738,13 +765,10 @@ async function photo(waId){
   rememberAttempt(key);
   if(!key)return null;
 
-  const memory=rt.cache.get(key);
-  if(memory&&Date.now()-memory.at<CACHE_MS)return memory;
-
-  const disk=readDiskPhoto(key);
-  if(disk){
-    rt.cache.set(key,disk);
-    return disk;
+  const cached=findCachedPhoto(key);
+  if(cached){
+    console.log("[profile-worker] foto entregue do cache",key,cached.body.length);
+    return cached;
   }
 
   if(!rt.photoPending.has(key)&&!photoMissedRecently(key)){
@@ -865,7 +889,9 @@ const server=http.createServer(async(req,res)=>{
     if(url.pathname==="/qr"&&req.method==="GET"){const b=await qr();return b?send(res,200,b,"image/png"):send(res,404,{ok:false})}
     if(url.pathname==="/screenshot"&&req.method==="GET"){const b=await screenshot();return b?send(res,200,b,"image/png"):send(res,404,{ok:false})}
     if(url.pathname.startsWith("/photo/")&&req.method==="GET"){
-      const p=await photo(decodeURIComponent(url.pathname.slice(7)));
+      const requested=decodeURIComponent(url.pathname.slice(7));
+      const p=await photo(requested);
+      console.log("[profile-worker] GET foto",digits(requested),p?.body?.length||0,p?"200":"404");
       return p?send(res,200,p.body,p.contentType):send(res,404,{ok:false});
     }
     return send(res,404,{ok:false});
