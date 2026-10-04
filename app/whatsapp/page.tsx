@@ -138,7 +138,10 @@ export default function WhatsappPage(){
     async function atualizarPerfil(){
       const r=await fetch("/api/whatsapp/perfil/status",{cache:"no-store"});
       const d=await r.json().catch(()=>({ok:false,state:"INDISPONIVEL"}));
-      if(ativo)setPerfilStatus(d);
+      if(ativo){
+        setPerfilStatus(d);
+        if(!d?.ready && d?.state && d.state!=="INATIVO")setQrNonce(Date.now());
+      }
     }
     atualizarPerfil();
     const timer=setInterval(atualizarPerfil,5000);
@@ -195,6 +198,7 @@ export default function WhatsappPage(){
 
   async function gerarQrWhatsapp(){
     setGerandoQr(true);
+    setQrNonce(Date.now());
     const r=await fetch("/api/whatsapp/perfil/parear",{method:"POST",cache:"no-store"});
     const d=await r.json().catch(()=>({}));
     setGerandoQr(false);
@@ -608,7 +612,9 @@ export default function WhatsappPage(){
                     ?"Aguardando pareamento"
                     :perfilStatus?.hasQr
                       ?"Aguardando leitura do QR"
-                      :"Não conectado"}
+                      :["CARREGANDO","INICIALIZANDO"].includes(perfilStatus?.state)
+                        ?"Abrindo What's App Web..."
+                        :"Não conectado"}
             </span>
             {perfilStatus?.error?<small>{perfilStatus.error}</small>:null}
           </div>
@@ -631,17 +637,21 @@ export default function WhatsappPage(){
                 </div>
 
                 <button type="button" className="primary" disabled={gerandoQr} onClick={gerarQrWhatsapp}>
-                  {gerandoQr?"Abrindo What's App Web...":perfilStatus?.hasQr?"Atualizar QR":"Gerar QR Code"}
+                  {gerandoQr?"Abrindo What's App Web...":qrNonce>0?"Atualizar tela":"Gerar QR Code"}
                 </button>
 
-                {perfilStatus?.hasQr
-                  ?<div className="wa-pairing-code" style={{marginTop:16}}>
-                    <span>Escaneie este QR Code</span>
+                {qrNonce>0
+                  ?<div className="wa-pairing-code" style={{marginTop:16,width:"100%"}}>
+                    <span>{perfilStatus?.hasQr?"Escaneie o QR Code abaixo":"Tela real do What's App Web"}</span>
                     <img
-                      src={"/api/whatsapp/perfil/qr?ts="+qrNonce}
-                      alt="QR Code do What's App Web"
-                      style={{width:280,height:280,objectFit:"contain",background:"#fff",padding:12,borderRadius:12}}
+                      key={qrNonce}
+                      src={"/api/whatsapp/perfil/tela?ts="+qrNonce}
+                      alt="Tela do What's App Web"
+                      style={{width:"100%",maxWidth:700,height:"auto",objectFit:"contain",background:"#fff",padding:8,borderRadius:12,border:"1px solid #e5e7eb"}}
+                      onError={e=>{e.currentTarget.style.opacity="0.25"}}
+                      onLoad={e=>{e.currentTarget.style.opacity="1"}}
                     />
+                    <small className="muted">A imagem é atualizada automaticamente enquanto o What's App Web carrega.</small>
                   </div>
                   :null}
 
