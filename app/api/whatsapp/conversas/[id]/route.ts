@@ -39,10 +39,27 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
       WHERE t.id=$1
     `,[id]),
     db.query(`
-      SELECT id,direcao,tipo,texto,media_path,mime_type,nome_arquivo,status,criado_em
-      FROM whatsapp_thread_mensagens
-      WHERE thread_id=$1
-      ORDER BY criado_em
+      SELECT
+        m.id,
+        m.direcao,
+        m.tipo,
+        m.texto,
+        m.media_path,
+        m.mime_type,
+        m.nome_arquivo,
+        m.status,
+        m.criado_em,
+        m.enviado_por,
+        COALESCE(m.enviado_por_nome,v.nome) AS enviado_por_nome,
+        CASE
+          WHEN m.direcao='ENTRADA' THEN 'CLIENTE'
+          WHEN m.enviado_por IS NOT NULL THEN 'USUARIO'
+          ELSE 'IA'
+        END AS origem
+      FROM whatsapp_thread_mensagens m
+      LEFT JOIN vendedores v ON v.id=m.enviado_por
+      WHERE m.thread_id=$1
+      ORDER BY m.criado_em
       LIMIT 500
     `,[id])
   ]);
