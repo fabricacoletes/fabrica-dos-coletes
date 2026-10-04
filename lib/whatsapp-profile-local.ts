@@ -1,194 +1,192 @@
 import fs from "fs";
 import path from "path";
+import puppeteer from "puppeteer-core";
 
-type BaileysRuntime={
-  sock:any;
+type Runtime={
+  browser:any;
+  page:any;
   state:string;
   error:string|null;
-  pairingCode:string|null;
   starting:boolean;
-  reconnectTimer:any;
-  pairingReady:boolean;
-  cache:Map<string,{url:string;at:number}>;
+  cache:Map<string,{body:Buffer;contentType:string;at:number}>;
 };
 
 const globalRef=globalThis as any;
 const CACHE_MS=6*60*60*1000;
 
-function runtime():BaileysRuntime{
-  if(!globalRef.__whatsappPhotoRuntime){
-    globalRef.__whatsappPhotoRuntime={
-      sock:null,
+function runtime():Runtime{
+  if(!globalRef.__whatsappWebProfileRuntime){
+    globalRef.__whatsappWebProfileRuntime={
+      browser:null,
+      page:null,
       state:"INATIVO",
       error:null,
-      pairingCode:null,
       starting:false,
-      reconnectTimer:null,
-      pairingReady:false,
       cache:new Map()
-    } satisfies BaileysRuntime;
+    } satisfies Runtime;
   }
-  return globalRef.__whatsappPhotoRuntime as BaileysRuntime;
+  return globalRef.__whatsappWebProfileRuntime as Runtime;
+}
+
+function profileDir(){
+  return process.env.WHATSAPP_WEB_PROFILE_PATH||"/data/uploads/.waweb_profile";
+}
+
+function chromePath(){
+  return process.env.CHROME_PATH||"/usr/bin/chromium";
 }
 
 function digits(v:string){
   return String(v??"").replace(/\D/g,"");
 }
 
-function authDir(){
-  return process.env.BAILEYS_AUTH_PATH||"/data/uploads/.baileys_auth/fabrica-dos-coletes";
+function clearLocks(){
+  for(const name of ["SingletonLock","SingletonSocket","SingletonCookie"]){
+    try{fs.rmSync(path.join(profileDir(),name),{force:true,recursive:true})}catch{}
+  }
 }
 
-function hasSavedSession(){
+async function closeBrowser(){
+  const rt=runtime();
+  const browser=rt.browser;
+  rt.browser=null;
+  rt.page=null;
+  if(browser){
+    try{await browser.close()}catch{}
+  }
+  clearLocks();
+}
+
+async function wait(ms:number){
+  await new Promise(resolve=>setTimeout(resolve,ms));
+}
+
+async function isConnected(page:any){
   try{
-    const credsPath=path.join(authDir(),"creds.json");
-    if(!fs.existsSync(credsPath))return false;
-    const raw=JSON.parse(fs.readFileSync(credsPath,"utf8"));
-    return raw?.registered===true;
+    return await page.evaluate(()=>{
+      const selectors=[
+        '[data-testid="chat-list"]',
+        '[aria-label="Chat list"]',
+        'div[role="grid"][aria-label]',
+        '#side'
+      ];
+      return selectors.some(s=>document.querySelector(s));
+    });
   }catch{
     return false;
   }
 }
 
-function phoneCandidates(waId:string){
-  const d=digits(waId);
-  if(!d)return [] as string[];
-  const out=[d];
-
-  if(d.startsWith("55")&&d.length===12){
-    out.push(d.slice(0,4)+"9"+d.slice(4));
+async function qrElement(page:any){
+  const selectors=[
+    'canvas[aria-label*="QR"]',
+    'canvas[aria-label*="qr"]',
+    '[data-testid="qrcode"] canvas',
+    'div[data-ref] canvas',
+    'canvas'
+  ];
+  for(const selector of selectors){
+    try{
+      const el=await page.$(selector);
+      if(el){
+        const box=await el.boundingBox();
+        if(box&&box.width>120&&box.height>120)return el;
+      }
+    }catch{}
   }
-  if(d.startsWith("55")&&d.length===13&&d.charAt(4)==="9"){
-    out.push(d.slice(0,4)+d.slice(5));
-  }
-
-  return [...new Set(out)];
+  return null;
 }
 
-async function loadBaileys(){
-  const mod:any=await import("@whiskeysockets/baileys");
-  const pinoMod:any=await import("pino");
-  return {
-    makeWASocket:mod.default,
-    useMultiFileAuthState:mod.useMultiFileAuthState,
-    makeCacheableSignalKeyStore:mod.makeCacheableSignalKeyStore,
-    fetchLatestBaileysVersion:mod.fetchLatestBaileysVersion,
-    Browsers:mod.Browsers,
-    DisconnectReason:mod.DisconnectReason,
-    delay:mod.delay,
-    pino:pinoMod.default
-  };
-}
-
-async function closeSocket(){
+async function updateState(){
   const rt=runtime();
-  if(rt.reconnectTimer){
-    clearTimeout(rt.reconnectTimer);
-    rt.reconnectTimer=null;
-  }
-  const sock=rt.sock;
-  rt.sock=null;
-  if(sock){
-    try{sock.end?.(undefined)}catch{}
+  const page=rt.page;
+  if(!page)return;
+
+  try{
+    if(await isConnected(page)){
+      rt.state="CONECTADO";
+      rt.error=null;
+      return;
+    }
+    if(await qrElement(page)){
+      rt.state="AGUARDANDO_QR";
+      rt.error=null;
+      return;
+    }
+    if(rt.state!=="ERRO")rt.state="CARREGANDO";
+  }catch(error:any){
+    rt.state="ERRO";
+    rt.error=String(error?.message??error);
   }
 }
 
-async function startSocket(){
+async function ensureBrowser(){
   const rt=runtime();
-  if(rt.sock||rt.starting)return rt;
+  if(rt.browser&&rt.page)return rt;
+  if(rt.starting){
+    for(let i=0;i<100;i++){
+      await wait(100);
+      if(rt.browser&&rt.page)return rt;
+      if(!rt.starting)break;
+    }
+  }
+  if(rt.browser&&rt.page)return rt;
 
   rt.starting=true;
   rt.state="INICIALIZANDO";
   rt.error=null;
-  rt.pairingReady=false;
 
   try{
-    fs.mkdirSync(authDir(),{recursive:true});
-    const {makeWASocket,useMultiFileAuthState,makeCacheableSignalKeyStore,fetchLatestBaileysVersion,Browsers,DisconnectReason,pino}=await loadBaileys();
-    const {state,saveCreds}=await useMultiFileAuthState(authDir());
-    const {version}=await fetchLatestBaileysVersion();
-    const logger=pino({level:"silent"});
+    fs.mkdirSync(profileDir(),{recursive:true});
+    clearLocks();
 
-    const sock=makeWASocket({
-      auth:{
-        creds:state.creds,
-        keys:makeCacheableSignalKeyStore(state.keys,logger)
-      },
-      version,
-      logger,
-      browser:Browsers.windows("Desktop"),
-      markOnlineOnConnect:false,
-      syncFullHistory:false,
-      generateHighQualityLinkPreview:false,
-      connectTimeoutMs:60000,
-      defaultQueryTimeoutMs:30000,
-      keepAliveIntervalMs:25000
+    const browser=await puppeteer.launch({
+      headless:true,
+      executablePath:chromePath(),
+      userDataDir:profileDir(),
+      args:[
+        "--no-sandbox",
+        "--disable-setuid-sandbox",
+        "--disable-dev-shm-usage",
+        "--disable-gpu",
+        "--no-first-run",
+        "--no-default-browser-check",
+        "--disable-background-networking",
+        "--disable-features=Translate,MediaRouter",
+        "--window-size=1365,900"
+      ],
+      defaultViewport:{width:1365,height:900}
     });
 
-    rt.sock=sock;
+    const pages=await browser.pages();
+    const page=pages[0]??await browser.newPage();
+    rt.browser=browser;
+    rt.page=page;
 
-    sock.ev.on("creds.update",saveCreds);
-
-    sock.ev.on("connection.update",(update:any)=>{
-      const connection=update?.connection;
-      const qr=update?.qr;
-
-      if(connection==="connecting"||qr){
-        rt.pairingReady=true;
-        if(rt.state!=="AGUARDANDO_PAREAMENTO")rt.state="INICIALIZANDO";
-        console.log("[whatsapp-photo] transporte pronto para pareamento");
-      }
-
-      if(connection==="open"){
-        rt.pairingReady=false;
-        rt.state="CONECTADO";
-        rt.error=null;
-        rt.pairingCode=null;
-        console.log("[whatsapp-photo] Baileys conectado");
-      }
-
-      if(connection==="close"){
-        rt.pairingReady=false;
-        const statusCode=update?.lastDisconnect?.error?.output?.statusCode
-          ?? update?.lastDisconnect?.error?.statusCode
-          ?? null;
-        const loggedOut=statusCode===DisconnectReason.loggedOut;
-        const registered=Boolean(sock?.authState?.creds?.registered);
-
-        // Durante um pareamento novo, o Baileys pode fechar/reabrir o transporte
-        // antes de as credenciais estarem registradas. Não descartamos o socket
-        // enquanto o código de pareamento está sendo solicitado.
-        if(!registered && ["INICIALIZANDO","AGUARDANDO_PAREAMENTO"].includes(rt.state)){
-          console.log("[whatsapp-photo] transporte fechou durante pareamento; mantendo contexto",statusCode);
-          return;
-        }
-
-        rt.sock=null;
-        if(loggedOut){
-          rt.state="DESCONECTADO";
-          rt.error="A sessão foi desconectada pelo What's App.";
-          console.warn("[whatsapp-photo] sessão encerrada pelo What's App",statusCode);
-          return;
-        }
-
-        rt.state=hasSavedSession()?"RECONECTANDO":"DESCONECTADO";
-        console.warn("[whatsapp-photo] conexão fechada, tentando restaurar",statusCode);
-
-        if(hasSavedSession()&&!rt.reconnectTimer){
-          rt.reconnectTimer=setTimeout(async()=>{
-            rt.reconnectTimer=null;
-            try{await startSocket()}catch{}
-          },3000);
-        }
+    page.on("close",()=>{
+      if(rt.page===page){
+        rt.page=null;
+        rt.state="DESCONECTADO";
       }
     });
 
-    rt.state=state?.creds?.registered?"RECONECTANDO":"INICIALIZANDO";
+    await page.goto("https://web.whatsapp.com/",{
+      waitUntil:"domcontentloaded",
+      timeout:60000
+    });
+
+    for(let i=0;i<60;i++){
+      await updateState();
+      if(["CONECTADO","AGUARDANDO_QR"].includes(rt.state))break;
+      await wait(500);
+    }
+
+    console.log("[whatsapp-web-profile] estado",rt.state);
   }catch(error:any){
     rt.state="ERRO";
     rt.error=String(error?.message??error);
-    rt.sock=null;
-    console.error("[whatsapp-photo] erro ao iniciar Baileys",rt.error);
+    console.error("[whatsapp-web-profile]",rt.error);
+    await closeBrowser();
   }finally{
     rt.starting=false;
   }
@@ -196,174 +194,123 @@ async function startSocket(){
   return rt;
 }
 
+export async function prepareWhatsappProfileQr(){
+  const rt=await ensureBrowser();
+  await updateState();
+  return {
+    ok:rt.state!=="ERRO",
+    ready:rt.state==="CONECTADO",
+    state:rt.state,
+    error:rt.error
+  };
+}
+
 export async function getWhatsappProfileStatus(){
-  const rt=runtime();
-
-  if(!rt.sock&&!rt.starting&&hasSavedSession()){
-    await startSocket();
-  }
-
+  const rt=await ensureBrowser();
+  await updateState();
   return {
     ok:rt.state!=="ERRO",
     state:rt.state,
     ready:rt.state==="CONECTADO",
-    restoring:["INICIALIZANDO","RECONECTANDO"].includes(rt.state)&&hasSavedSession(),
-    savedSession:hasSavedSession(),
-    needsPairing:!hasSavedSession()||["DESCONECTADO","ERRO"].includes(rt.state),
-    expired:rt.state==="DESCONECTADO",
-    hasQr:false,
-    pairingCode:rt.pairingCode,
+    restoring:rt.state==="CARREGANDO"||rt.state==="INICIALIZANDO",
+    savedSession:fs.existsSync(profileDir()),
+    needsPairing:rt.state==="AGUARDANDO_QR",
+    expired:false,
+    hasQr:rt.state==="AGUARDANDO_QR",
+    pairingCode:null,
     error:rt.error,
-    engine:"BAILEYS"
+    engine:"CHROMIUM_WEB"
   };
 }
 
-export async function requestWhatsappPairingCode(phoneNumber:string){
-  const numero=digits(phoneNumber);
-  if(!numero||numero.length<10){
-    throw new Error("Informe o número completo com DDI e DDD.");
-  }
-
-  const rt=runtime();
-
-  if(rt.state==="CONECTADO"&&rt.sock){
-    return {code:null,ready:true};
-  }
-
-  if(!hasSavedSession()){
-    await closeSocket();
-    try{fs.rmSync(authDir(),{recursive:true,force:true})}catch{}
-  }
-
-  if(!rt.sock){
-    await startSocket();
-  }
-
-  if(!rt.sock){
-    throw new Error(rt.error||"Não foi possível iniciar a conexão com o What's App.");
-  }
-
-  try{
-    if(rt.state==="CONECTADO"){
-      return {code:null,ready:true};
-    }
-
-    const sock=rt.sock;
-    if(!sock||typeof sock.requestPairingCode!=="function"){
-      throw new Error("O mecanismo de pareamento ainda não está disponível.");
-    }
-
-    // No Baileys 6.x, requestPairingCode precisa aguardar o transporte entrar
-    // em "connecting" (ou receber QR). Chamá-lo cedo demais resulta em
-    // "Connection Closed".
-    const startedAt=Date.now();
-    while(!rt.pairingReady && Date.now()-startedAt<15000){
-      if(rt.state==="CONECTADO")return {code:null,ready:true};
-      if(rt.sock!==sock)throw new Error("A conexão foi reiniciada antes do pareamento.");
-      await new Promise(resolve=>setTimeout(resolve,150));
-    }
-
-    if(!rt.pairingReady){
-      throw new Error("A conexão com o What's App não ficou pronta para gerar o código.");
-    }
-
-    await new Promise(resolve=>setTimeout(resolve,800));
-    const code=await sock.requestPairingCode(numero);
-    rt.pairingCode=String(code||"").trim()||null;
-    rt.state="AGUARDANDO_PAREAMENTO";
-    rt.error=null;
-    console.log("[whatsapp-photo] código de pareamento gerado");
-    return {code:rt.pairingCode,ready:false};
-  }catch(error:any){
-    const raw=String(error?.message??error);
-    rt.state="ERRO";
-    rt.error=raw;
-    console.error("[whatsapp-photo] falha no pareamento",raw);
-    throw new Error(raw.includes("429")
-      ?"O What's App limitou temporariamente novas tentativas. Aguarde alguns minutos e tente novamente."
-      :"Não foi possível gerar o código de pareamento: "+raw);
-  }
+export async function getWhatsappProfileQr(){
+  const rt=await ensureBrowser();
+  await updateState();
+  if(rt.state==="CONECTADO")return null;
+  const el=await qrElement(rt.page);
+  if(!el)return null;
+  return await el.screenshot({type:"png"});
 }
 
 export async function resetWhatsappProfileSession(){
   const rt=runtime();
-  await closeSocket();
-
-  try{
-    fs.rmSync(authDir(),{recursive:true,force:true});
-  }catch{}
-
+  await closeBrowser();
+  try{fs.rmSync(profileDir(),{recursive:true,force:true})}catch{}
   rt.state="INATIVO";
   rt.error=null;
-  rt.pairingCode=null;
-  rt.pairingReady=false;
   rt.cache.clear();
-  console.log("[whatsapp-photo] sessão Baileys removida");
+  console.log("[whatsapp-web-profile] perfil removido");
   return {ok:true};
 }
 
-export async function getWhatsappProfileQr(){
-  return null;
-}
+async function openChatForPhone(phone:string){
+  const rt=await ensureBrowser();
+  await updateState();
+  if(rt.state!=="CONECTADO"||!rt.browser)return null;
 
-async function resolveJid(sock:any,waId:string){
-  for(const phone of phoneCandidates(waId)){
-    try{
-      const found=await sock.onWhatsApp(phone);
-      const jid=found?.[0]?.jid;
-      if(jid)return jid;
-    }catch{}
+  const page=await rt.browser.newPage();
+  try{
+    await page.goto(
+      "https://web.whatsapp.com/send/?phone="+encodeURIComponent(phone)+"&type=phone_number&app_absent=0",
+      {waitUntil:"domcontentloaded",timeout:45000}
+    );
 
-    const fallback=phone+"@s.whatsapp.net";
-    try{
-      const url=await sock.profilePictureUrl(fallback,"preview");
-      if(url)return fallback;
-    }catch{}
+    for(let i=0;i<50;i++){
+      const url=await page.evaluate(()=>{
+        const imgs=[...document.querySelectorAll("header img")].map((x:any)=>x.src).filter(Boolean);
+        return imgs.find((x:string)=>/^https?:|^blob:/.test(x))||null;
+      }).catch(()=>null);
+      if(url)return {page,url};
+      await wait(300);
+    }
+    await page.close();
+    return null;
+  }catch{
+    try{await page.close()}catch{}
+    return null;
   }
-  return null;
 }
 
 export async function getWhatsappProfilePhoto(waId:string){
-  const rt=runtime();
-  if(!rt.sock||rt.state!=="CONECTADO"){
-    if(hasSavedSession())await startSocket();
-  }
-  if(!rt.sock||rt.state!=="CONECTADO")return null;
+  const rt=await ensureBrowser();
+  await updateState();
+  if(rt.state!=="CONECTADO")return null;
 
-  const jid=await resolveJid(rt.sock,waId);
-  if(!jid){
-    console.info("[whatsapp-photo] contato não localizado",digits(waId));
-    return null;
-  }
+  const raw=digits(waId);
+  if(!raw)return null;
 
-  const cached=rt.cache.get(jid);
-  let url=cached&&Date.now()-cached.at<CACHE_MS?cached.url:null;
+  const candidates=[raw];
+  if(raw.startsWith("55")&&raw.length===12)candidates.push(raw.slice(0,4)+"9"+raw.slice(4));
+  if(raw.startsWith("55")&&raw.length===13&&raw.charAt(4)==="9")candidates.push(raw.slice(0,4)+raw.slice(5));
 
-  if(!url){
+  for(const phone of [...new Set(candidates)]){
+    const cached=rt.cache.get(phone);
+    if(cached&&Date.now()-cached.at<CACHE_MS){
+      return {body:cached.body,contentType:cached.contentType};
+    }
+
+    const opened=await openChatForPhone(phone);
+    if(!opened)continue;
+
     try{
-      url=await rt.sock.profilePictureUrl(jid,"image");
-      if(!url)url=await rt.sock.profilePictureUrl(jid,"preview");
-      if(url)rt.cache.set(jid,{url,at:Date.now()});
-    }catch(error:any){
-      console.info("[whatsapp-photo] foto indisponível",jid,String(error?.message??error));
-      return null;
+      const response=await opened.page.goto(opened.url,{waitUntil:"networkidle2",timeout:30000});
+      if(response&&response.ok()){
+        const body=Buffer.from(await response.arrayBuffer());
+        const contentType=response.headers()["content-type"]||"image/jpeg";
+        rt.cache.set(phone,{body,contentType,at:Date.now()});
+        await opened.page.close();
+        return {body,contentType};
+      }
+    }catch{
+      try{await opened.page.close()}catch{}
     }
   }
 
-  if(!url)return null;
+  return null;
+}
 
-  try{
-    const remote=await fetch(url,{cache:"no-store"});
-    if(!remote.ok){
-      rt.cache.delete(jid);
-      return null;
-    }
-    return {
-      contentType:remote.headers.get("content-type")||"image/jpeg",
-      body:Buffer.from(await remote.arrayBuffer())
-    };
-  }catch{
-    rt.cache.delete(jid);
-    return null;
-  }
+// Compatibilidade temporária com a antiga rota por código.
+// O novo fluxo usa QR do WhatsApp Web real.
+export async function requestWhatsappPairingCode(_phoneNumber:string){
+  return prepareWhatsappProfileQr();
 }
