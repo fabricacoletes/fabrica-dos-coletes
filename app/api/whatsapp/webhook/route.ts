@@ -10,6 +10,7 @@ import { processarMensagemIA } from "@/lib/whatsapp-ai";
 import { atendimentoHumanoDisponivel } from "@/lib/whatsapp-hours";
 import { classificarArquivoWhatsapp } from "@/lib/whatsapp-automation";
 import { garantirClienteWhatsapp, criarOuAtualizarOrcamentoWhatsapp } from "@/lib/whatsapp-customer-flow";
+import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
 
 export async function GET(request:Request){
   const url=new URL(request.url);
@@ -149,6 +150,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
             arquivoPath:arq.media_path,
             legenda:arq.texto
           });
+          await definirEtiquetaEtapaWhatsapp(thread.id,"Layout / Arte");
         }
       }
 
@@ -332,6 +334,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
           arquivoPath:media.path,
           legenda
         });
+        await definirEtiquetaEtapaWhatsapp(thread.id,"Layout / Arte");
       }else if(resolved.tipo==="MULTIPLOS"){
         await db.query(`
           UPDATE whatsapp_threads
