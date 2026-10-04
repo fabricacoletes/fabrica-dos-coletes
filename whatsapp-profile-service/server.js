@@ -6,7 +6,8 @@ const QRCode=require("qrcode");
 // photo-worker-v3
 
 const PORT=Number(process.env.PORT||8080);
-const PROFILE=process.env.WHATSAPP_WEB_PROFILE_PATH||"/data/profile";
+const PERSIST_PROFILE=process.env.WHATSAPP_WEB_PROFILE_PATH||"/data/profile";
+const PROFILE=process.env.WHATSAPP_WEB_WORK_PROFILE_PATH||"/tmp/waweb-profile";
 const CHROME=process.env.CHROME_PATH||"/usr/bin/chromium";
 const CACHE_MS=6*60*60*1000;
 const MISS_CACHE_MS=30*60*1000;
@@ -16,9 +17,43 @@ const ACCESS_TOKEN=String(process.env.WORKER_ACCESS_TOKEN||"");
 
 const rt={browser:null,page:null,state:"INATIVO",error:null,qrData:null,sawQr:false,starting:false,recovering:false,launchPromise:null,recoveryPromise:null,heartbeatFailures:0,activePhotoLookups:0,cache:new Map(),missCache:new Map(),photoQueue:Promise.resolve(),photoPending:new Map()};
 
-function marker(){return path.join(PROFILE,".fabrica-linked")}
-function hasLinked(){try{return fs.existsSync(marker())}catch{return false}}
-function markLinked(){try{fs.mkdirSync(PROFILE,{recursive:true});fs.writeFileSync(marker(),new Date().toISOString())}catch{}}
+function marker(dir=PROFILE){return path.join(dir,".fabrica-linked")}
+function hasLinked(){
+  try{return fs.existsSync(marker(PROFILE))||fs.existsSync(marker(PERSIST_PROFILE))}catch{return false}
+}
+function markLinked(){
+  const value=new Date().toISOString();
+  for(const dir of [PROFILE,PERSIST_PROFILE]){
+    try{fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(marker(dir),value)}catch{}
+  }
+}
+
+function prepareWorkingProfile(){
+  try{
+    fs.rmSync(PROFILE,{recursive:true,force:true});
+  }catch{}
+  fs.mkdirSync(PROFILE,{recursive:true});
+
+  if(!fs.existsSync(PERSIST_PROFILE))return;
+
+  const skipNames=new Set(["SingletonLock","SingletonSocket","SingletonCookie"]);
+  try{
+    fs.cpSync(PERSIST_PROFILE,PROFILE,{
+      recursive:true,
+      force:true,
+      filter:(src)=>{
+        const name=path.basename(src);
+        if(skipNames.has(name))return false;
+        if(["Cache","Code Cache","GPUCache","DawnCache","GrShaderCache","ShaderCache"].includes(name))return false;
+        return true;
+      }
+    });
+    console.log("[profile-worker] perfil persistente copiado para disco local");
+  }catch(e){
+    console.warn("[profile-worker] copia do perfil persistente falhou",String(e?.message||e));
+  }
+}
+
 function clearLocks(){for(const n of ["SingletonLock","SingletonSocket","SingletonCookie"]){try{fs.rmSync(path.join(PROFILE,n),{force:true,recursive:true})}catch{}}}
 function wait(ms){return new Promise(r=>setTimeout(r,ms))}
 function digits(v){return String(v||"").replace(/\D/g,"")}
@@ -202,7 +237,7 @@ async function ensureBrowser(){
     rt.state=hasLinked()?"RECONECTANDO":"INICIALIZANDO";
     rt.error=null;
     try{
-      fs.mkdirSync(PROFILE,{recursive:true});
+      prepareWorkingProfile();
       clearLocks();
 
       const browser=await puppeteer.launch({
@@ -235,6 +270,7 @@ async function ensureBrowser(){
         try{Object.defineProperty(navigator,"languages",{get:()=>["pt-BR","pt","en-US","en"]})}catch{}
         try{Object.defineProperty(navigator,"hardwareConcurrency",{get:()=>8})}catch{}
       });
+      console.log("[profile-worker] perfil ativo",PROFILE,"persistente",PERSIST_PROFILE);
       console.log("[profile-worker] browser preparado",await page.evaluate(()=>navigator.userAgent).catch(()=>"desconhecido"));
 
       page.on("requestfailed",req=>{
@@ -378,6 +414,7 @@ async function screenshot(){
 async function reset(){
   await closeBrowser();
   try{fs.rmSync(PROFILE,{recursive:true,force:true})}catch{}
+  try{fs.rmSync(PERSIST_PROFILE,{recursive:true,force:true})}catch{}
   rt.state="INATIVO";rt.error=null;rt.qrData=null;rt.sawQr=false;rt.missCache.clear();rt.photoPending.clear();
   return {ok:true};
 }
