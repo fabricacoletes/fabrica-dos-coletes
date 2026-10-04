@@ -1,22 +1,20 @@
 import { getSession } from "@/lib/auth";
-import { requestWhatsappPairingCode, resetWhatsappProfileSession } from "@/lib/whatsapp-profile-local";
+import { prepareWhatsappProfileQr, resetWhatsappProfileSession } from "@/lib/whatsapp-profile-local";
 
-export async function POST(request:Request){
+export async function POST(){
   const session=await getSession();
   if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
 
-  const body=await request.json().catch(()=>({}));
-  const numero=String(body.numero??"").replace(/\D/g,"");
-  if(!numero)return Response.json({ok:false,erro:"Informe o número do WhatsApp com DDI e DDD."},{status:400});
-
   try{
-    const r=await requestWhatsappPairingCode(numero);
-    return Response.json({ok:true,...r});
+    const result=await prepareWhatsappProfileQr();
+    if(!result.ok){
+      return Response.json({ok:false,erro:result.error||"Não foi possível abrir o What's App Web."},{status:503});
+    }
+    return Response.json({ok:true,...result});
   }catch(error:any){
-    return Response.json({ok:false,erro:String(error?.message??error)},{status:400});
+    return Response.json({ok:false,erro:String(error?.message??error)},{status:503});
   }
 }
-
 
 export async function DELETE(){
   const session=await getSession();
