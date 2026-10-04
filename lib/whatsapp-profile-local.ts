@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import puppeteer from "puppeteer-core";
-import QRCode from "qrcode";
+const QRCode:any = require("qrcode");
 
 type Runtime={
   browser:any;
