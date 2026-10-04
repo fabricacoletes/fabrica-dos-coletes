@@ -218,6 +218,27 @@ async function ensureBrowser(){
 
     const pages=await browser.pages();
     const page=pages[0]??await browser.newPage();
+
+    // O WhatsApp Web bloqueia navegadores com identificação antiga/headless.
+    // Forçamos um Chrome moderno e escondemos o marcador webdriver antes de
+    // qualquer script do WhatsApp executar.
+    const modernUa="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36";
+    await page.setUserAgent(modernUa);
+    await page.setExtraHTTPHeaders({
+      "accept-language":"pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7"
+    });
+    await page.evaluateOnNewDocument(()=>{
+      try{
+        Object.defineProperty(navigator,"webdriver",{get:()=>undefined});
+      }catch{}
+      try{
+        Object.defineProperty(navigator,"platform",{get:()=>"Win32"});
+      }catch{}
+      try{
+        Object.defineProperty(navigator,"languages",{get:()=>["pt-BR","pt","en-US","en"]});
+      }catch{}
+    });
+
     rt.browser=browser;
     rt.page=page;
 
