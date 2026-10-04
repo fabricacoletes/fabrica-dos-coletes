@@ -3,7 +3,6 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
-import WhatsAppButton from "@/components/ui/WhatsAppButton";
 
 type Cliente = {
   id: string;
@@ -79,7 +78,7 @@ export default function ClientesPage() {
     const q = busca.trim().toLowerCase();
     if (!q) return clientes;
     return clientes.filter((c) =>
-      [c.nome, c.cpf_cnpj, c.whatsapp, c.email, c.equipe_empresa]
+      [c.nome, c.cpf_cnpj, c.whatsapp, c.equipe_empresa]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(q))
     );
@@ -152,6 +151,27 @@ export default function ClientesPage() {
     await carregar();
   }
 
+  async function atualizarRapido(id:string,payload:Record<string,unknown>){
+    const response=await fetch("/api/clientes/"+id,{
+      method:"PATCH",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(payload)
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok){
+      alert(data.erro??"Não foi possível atualizar o cliente.");
+      return false;
+    }
+    await carregar();
+    return true;
+  }
+
+  function linkWhatsapp(numero?:string|null){
+    const raw=String(numero||"").replace(/\D/g,"");
+    if(!raw)return null;
+    return "https://wa.me/"+(raw.startsWith("55")?raw:"55"+raw);
+  }
+
   async function excluir(c: Cliente) {
     const response = await fetch(`/api/clientes/${c.id}`, { method: "DELETE" });
     const data = await response.json().catch(() => ({}));
@@ -201,7 +221,7 @@ export default function ClientesPage() {
       <div className="toolbar">
         <input
           className="search"
-          placeholder="Buscar por nome, documento, WhatsApp, e-mail ou equipe..."
+          placeholder="Buscar por nome, documento, WhatsApp ou equipe..."
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
         />
@@ -215,7 +235,7 @@ export default function ClientesPage() {
           <thead>
             <tr>
               <th>Nome</th><th>Tipo</th><th>Documento</th><th>WhatsApp</th>
-              <th>E-mail</th><th>Equipe / Empresa</th><th>Vendedor</th><th>Situação</th><th>Ações</th>
+              <th>Equipe / Empresa</th><th>Vendedor</th><th>Situação</th><th>Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -225,14 +245,32 @@ export default function ClientesPage() {
                 <td>{c.tipo_pessoa || "-"}</td>
                 <td>{c.cpf_cnpj || "-"}</td>
                 <td>{c.whatsapp || "-"}</td>
-                <td>{c.email || "-"}</td>
                 <td>{c.equipe_empresa || "-"}</td>
-                <td>{c.vendedor_nome || "-"}</td>
-                <td><span className={c.ativo ? "badge ok" : "badge off"}>{c.ativo ? "Ativo" : "Inativo"}</span></td>
+                <td>
+                  <select
+                    value={c.vendedor_padrao_id||""}
+                    onChange={e=>atualizarRapido(c.id,{vendedor_padrao_id:e.target.value||null})}
+                    aria-label={"Vendedor responsável de "+c.nome}
+                  >
+                    <option value="">Sem vendedor</option>
+                    {vendedores.map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}
+                  </select>
+                </td>
+                <td>
+                  <select
+                    value={c.ativo?"ATIVO":"INATIVO"}
+                    onChange={e=>atualizarRapido(c.id,{ativo:e.target.value==="ATIVO"})}
+                    className={c.ativo?"badge ok":"badge off"}
+                    aria-label={"Situação de "+c.nome}
+                  >
+                    <option value="ATIVO">Ativo</option>
+                    <option value="INATIVO">Inativo</option>
+                  </select>
+                </td>
                 <td className="actions">
                   <div className="bp-actions-cell">
-                    <WhatsAppButton numero={c.whatsapp}/>
                     <ActionsMenu items={[
+                      ...(linkWhatsapp(c.whatsapp)?[{label:"Abrir What's App",icon:"open" as const,onClick:()=>window.open(linkWhatsapp(c.whatsapp)!,"_blank","noopener,noreferrer")}]:[]),
                       {label:"Editar",icon:"edit",tone:"primary",onClick:()=>abrirEditar(c)},
                       {label:"Excluir",icon:"delete",tone:"danger",confirmTitle:"Confirmar Exclusão",confirmMessage:'Tem certeza que deseja excluir o cliente "'+c.nome+'"? Esta ação excluirá o cadastro do cliente e não pode ser desfeita.',onClick:()=>excluir(c)}
                     ]}/>
@@ -240,7 +278,7 @@ export default function ClientesPage() {
                 </td>
               </tr>
             ))}
-            {!filtrados.length && <tr><td colSpan={9} className="empty">Nenhum cliente encontrado.</td></tr>}
+            {!filtrados.length && <tr><td colSpan={8} className="empty">Nenhum cliente encontrado.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -350,7 +388,6 @@ export default function ClientesPage() {
               <div><span>Tipo</span><strong>{selecionado.tipo_pessoa || "-"}</strong></div>
               <div><span>Documento</span><strong>{selecionado.cpf_cnpj || "-"}</strong></div>
               <div><span>WhatsApp</span><strong>{selecionado.whatsapp || "-"}</strong></div>
-              <div><span>E-mail</span><strong>{selecionado.email || "-"}</strong></div>
               <div><span>Equipe / Empresa</span><strong>{selecionado.equipe_empresa || "-"}</strong></div>
               <div><span>Vendedor</span><strong>{selecionado.vendedor_nome || "-"}</strong></div>
               <div><span>Foto</span><strong>{selecionado.foto_url ? "Cadastrada" : "-"}</strong></div>
