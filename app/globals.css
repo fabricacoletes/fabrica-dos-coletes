@@ -554,8 +554,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .wa-filters button{cursor:pointer}
 .wa-filters button.active{background:#0d6efd;color:#fff;border-color:#0d6efd}
 .wa-filters select{min-width:130px;max-width:155px}
-.wa-avatar{overflow:hidden;display:flex;align-items:center;justify-content:center}
-.wa-avatar img{width:100%;height:100%;object-fit:cover}
+.wa-avatar{overflow:hidden;display:flex;align-items:center;justify-content:center;position:relative}
+.wa-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .wa-avatar.large{width:48px;height:48px;flex:0 0 48px}
 .wa-client-card{display:flex;align-items:center;gap:10px;margin-bottom:6px}
 .wa-tag-row{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
