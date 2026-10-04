@@ -36,6 +36,21 @@ function chromePath(){
   return process.env.CHROME_PATH||"/usr/bin/chromium";
 }
 
+function linkedMarker(){
+  return path.join(profileDir(),".fabrica-linked");
+}
+
+function hasLinkedSession(){
+  try{return fs.existsSync(linkedMarker())}catch{return false}
+}
+
+function markLinked(){
+  try{
+    fs.mkdirSync(profileDir(),{recursive:true});
+    fs.writeFileSync(linkedMarker(),new Date().toISOString(),"utf8");
+  }catch{}
+}
+
 function digits(v:string){
   return String(v??"").replace(/\D/g,"");
 }
@@ -106,6 +121,7 @@ async function updateState(){
     if(await isConnected(page)){
       rt.state="CONECTADO";
       rt.error=null;
+      markLinked();
       return;
     }
     if(await qrElement(page)){
@@ -206,15 +222,42 @@ export async function prepareWhatsappProfileQr(){
 }
 
 export async function getWhatsappProfileStatus(){
-  const rt=await ensureBrowser();
-  await updateState();
+  let rt=runtime();
+
+  // Sem uma sessão que já tenha sido realmente vinculada, consultar o status
+  // NÃO deve iniciar o Chromium. Um novo navegador só nasce quando o usuário
+  // clica em "Gerar QR Code".
+  if(!rt.browser&&!rt.starting&&!hasLinkedSession()){
+    return {
+      ok:true,
+      state:"INATIVO",
+      ready:false,
+      restoring:false,
+      savedSession:false,
+      needsPairing:true,
+      expired:false,
+      hasQr:false,
+      pairingCode:null,
+      error:null,
+      engine:"CHROMIUM_WEB"
+    };
+  }
+
+  // Depois de um restart/deploy, uma sessão anteriormente conectada pode ser
+  // restaurada automaticamente porque existe o marcador .fabrica-linked.
+  if(!rt.browser&&!rt.starting&&hasLinkedSession()){
+    rt=await ensureBrowser();
+  }
+
+  if(rt.page)await updateState();
+
   return {
     ok:rt.state!=="ERRO",
     state:rt.state,
     ready:rt.state==="CONECTADO",
-    restoring:rt.state==="CARREGANDO"||rt.state==="INICIALIZANDO",
-    savedSession:fs.existsSync(profileDir()),
-    needsPairing:rt.state==="AGUARDANDO_QR",
+    restoring:(rt.state==="CARREGANDO"||rt.state==="INICIALIZANDO")&&hasLinkedSession(),
+    savedSession:hasLinkedSession(),
+    needsPairing:!hasLinkedSession()||rt.state==="AGUARDANDO_QR",
     expired:false,
     hasQr:rt.state==="AGUARDANDO_QR",
     pairingCode:null,
