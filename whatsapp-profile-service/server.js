@@ -472,6 +472,54 @@ async function reset(){
   return {ok:true};
 }
 
+async function fetchProfileViaNetwork(phone){
+  await ensureBrowser();
+  try{await updateState()}catch{}
+  if(!["CONECTADO","SINCRONIZANDO"].includes(rt.state))return null;
+
+  const p=rt.page;
+  if(!p)return null;
+
+  return await new Promise(async resolve=>{
+    let done=false;
+    const finish=(value)=>{
+      if(done)return;
+      done=true;
+      clearTimeout(timer);
+      try{p.off("response",onResponse)}catch{}
+      resolve(value);
+    };
+
+    const onResponse=async res=>{
+      const url=String(res.url()||"");
+      if(!/^https:\/\/pps\.whatsapp\.net\//i.test(url))return;
+      try{
+        const type=String(res.headers()?.["content-type"]||"image/jpeg");
+        if(!type.startsWith("image/"))return;
+        const body=Buffer.from(await res.buffer());
+        if(body.length<1000)return;
+        console.log("[profile-worker] foto capturada pela rede",phone,body.length,url.slice(0,120));
+        finish({body,contentType:type,at:Date.now()});
+      }catch(e){
+        console.warn("[profile-worker] falha ao ler foto da rede",phone,String(e?.message||e));
+      }
+    };
+
+    p.on("response",onResponse);
+    const timer=setTimeout(()=>finish(null),12000);
+
+    try{
+      const target="https://web.whatsapp.com/send/?phone="+encodeURIComponent(phone)+"&type=phone_number&app_absent=0";
+      await Promise.race([
+        p.goto(target,{waitUntil:"domcontentloaded",timeout:12000}),
+        new Promise((_,reject)=>setTimeout(()=>reject(new Error("network photo navigation timeout")),12000))
+      ]);
+    }catch(e){
+      console.warn("[profile-worker] navegacao rede da foto",phone,String(e?.message||e));
+    }
+  });
+}
+
 async function openChat(phone){
   await ensureBrowser();
   try{await updateState()}catch{}
@@ -706,6 +754,9 @@ async function fetchPhotoNow(waId){
   for(const phone of phoneCandidates(raw)){
 
     if(photoMissedRecently(phone))continue;
+
+    const networkPhoto=await fetchProfileViaNetwork(phone);
+    if(networkPhoto)return rememberPhotoAliases(raw,phone,networkPhoto);
 
     const internal=await fetchProfileViaInternalApi(phone);
     if(internal)return rememberPhotoAliases(raw,phone,internal);
