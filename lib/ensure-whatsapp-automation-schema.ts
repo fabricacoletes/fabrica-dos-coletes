@@ -21,6 +21,12 @@ export async function ensureWhatsappAutomationSchema(){
 
     ALTER TABLE whatsapp_respostas_automaticas ADD COLUMN IF NOT EXISTS comando TEXT;
     ALTER TABLE whatsapp_respostas_automaticas ADD COLUMN IF NOT EXISTS automatico BOOLEAN NOT NULL DEFAULT true;
+    CREATE TABLE IF NOT EXISTS whatsapp_respostas_excluidas (
+      codigo TEXT PRIMARY KEY,
+      excluido_em TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+
+
     CREATE UNIQUE INDEX IF NOT EXISTS idx_whatsapp_respostas_comando
       ON whatsapp_respostas_automaticas (lower(comando))
       WHERE comando IS NOT NULL;
@@ -172,6 +178,10 @@ export async function ensureWhatsappAutomationSchema(){
 
     DELETE FROM whatsapp_respostas_automaticas
      WHERE codigo='ARQUIVO_NAO_ARMAZENADO';
+
+    DELETE FROM whatsapp_respostas_automaticas r
+     USING whatsapp_respostas_excluidas e
+     WHERE r.codigo=e.codigo;
 
     CREATE TABLE IF NOT EXISTS whatsapp_arquivos_classificados (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
