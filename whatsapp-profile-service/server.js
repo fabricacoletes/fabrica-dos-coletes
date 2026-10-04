@@ -365,9 +365,7 @@ async function ensureBrowser(){
 
       rt.heartbeatFailures=0;
       console.log("[profile-worker] estado",rt.state);
-      if(["CONECTADO","SINCRONIZANDO"].includes(rt.state)){
-        setTimeout(()=>warmRecentPhotos().catch(()=>{}),2500);
-      }
+
     }catch(e){
       rt.state="ERRO";
       rt.error=String(e?.message||e);
@@ -387,17 +385,6 @@ async function ensureBrowser(){
 async function status(){
   if(!rt.browser&&!rt.starting&&hasLinked()){
     ensureBrowser().catch(()=>{});
-  }
-
-  if(rt.page&&!rt.starting){
-    try{
-      await Promise.race([
-        updateState(),
-        new Promise((_,reject)=>setTimeout(()=>reject(new Error("status timeout")),5000))
-      ]);
-    }catch{
-      if(hasLinked()&&rt.state!=="CONECTADO")rt.state="SINCRONIZANDO";
-    }
   }
 
   return {
@@ -696,7 +683,7 @@ async function fetchPhotoNow(waId){
     }
 
     console.log("[profile-worker] foto nao localizada",phone);
-    rememberPhotoMiss(phone);
+    if(rt.state==="CONECTADO")rememberPhotoMiss(phone);
   }
 
   return null;
