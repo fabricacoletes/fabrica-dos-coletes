@@ -11,6 +11,7 @@ const CHROME=process.env.CHROME_PATH||"/usr/bin/chromium";
 const CACHE_MS=6*60*60*1000;
 const MISS_CACHE_MS=30*60*1000;
 const PHOTO_CACHE_DIR=process.env.WHATSAPP_PROFILE_PHOTO_CACHE_PATH||"/data/profile-photo-cache";
+const PHOTO_ATTEMPTS_FILE=process.env.WHATSAPP_PROFILE_ATTEMPTS_PATH||"/data/profile-photo-attempts.json";
 
 const rt={browser:null,page:null,state:"INATIVO",error:null,qrData:null,sawQr:false,starting:false,recovering:false,launchPromise:null,recoveryPromise:null,heartbeatFailures:0,activePhotoLookups:0,cache:new Map(),missCache:new Map(),photoQueue:Promise.resolve(),photoPending:new Map()};
 
@@ -64,6 +65,40 @@ function photoMissedRecently(phone){
 
 function rememberPhotoMiss(phone){
   rt.missCache.set(phone,Date.now());
+}
+
+
+function rememberAttempt(phone){
+  try{
+    const safe=digits(phone);
+    if(!safe)return;
+    let list=[];
+    try{list=JSON.parse(fs.readFileSync(PHOTO_ATTEMPTS_FILE,"utf8"))||[]}catch{}
+    list=[safe,...list.filter(x=>x!==safe)].slice(0,30);
+    fs.writeFileSync(PHOTO_ATTEMPTS_FILE,JSON.stringify(list));
+  }catch{}
+}
+
+function recentAttempts(){
+  try{
+    const list=JSON.parse(fs.readFileSync(PHOTO_ATTEMPTS_FILE,"utf8"))||[];
+    return [...new Set(list.map(digits).filter(Boolean))].slice(0,12);
+  }catch{return []}
+}
+
+async function warmRecentPhotos(){
+  const list=recentAttempts();
+  if(!list.length)return;
+  console.log("[profile-worker] aquecendo cache de fotos",list.length);
+  for(const phone of list){
+    if(rt.state!=="CONECTADO")break;
+    try{
+      const item=await fetchPhotoNow(phone);
+      console.log("[profile-worker] aquecimento",phone,item?.body?.length?"OK "+item.body.length:"SEM FOTO");
+    }catch(e){
+      console.warn("[profile-worker] aquecimento falhou",phone,String(e?.message||e));
+    }
+  }
 }
 
 
@@ -217,6 +252,9 @@ async function ensureBrowser(){
 
       rt.heartbeatFailures=0;
       console.log("[profile-worker] estado",rt.state);
+      if(rt.state==="CONECTADO"){
+        setTimeout(()=>warmRecentPhotos().catch(()=>{}),2500);
+      }
     }catch(e){
       rt.state="ERRO";
       rt.error=String(e?.message||e);
@@ -454,6 +492,7 @@ async function fetchPhotoNow(waId){
 
 async function photo(waId){
   const key=digits(waId);
+  rememberAttempt(key);
   if(!key)return null;
 
   const memory=rt.cache.get(key);
