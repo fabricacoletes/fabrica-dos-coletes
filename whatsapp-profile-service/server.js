@@ -29,6 +29,31 @@ function markLinked(){
   }
 }
 
+function persistWorkingProfile(){
+  if(!fs.existsSync(PROFILE))return false;
+
+  const skipNames=new Set(["SingletonLock","SingletonSocket","SingletonCookie"]);
+  try{
+    fs.mkdirSync(PERSIST_PROFILE,{recursive:true});
+    fs.cpSync(PROFILE,PERSIST_PROFILE,{
+      recursive:true,
+      force:true,
+      filter:(src)=>{
+        const name=path.basename(src);
+        if(skipNames.has(name))return false;
+        if(["Cache","Code Cache","GPUCache","DawnCache","GrShaderCache","ShaderCache"].includes(name))return false;
+        return true;
+      }
+    });
+    try{fs.writeFileSync(marker(PERSIST_PROFILE),new Date().toISOString())}catch{}
+    console.log("[profile-worker] perfil ativo salvo no volume persistente");
+    return true;
+  }catch(e){
+    console.warn("[profile-worker] falha ao salvar perfil persistente",String(e?.message||e));
+    return false;
+  }
+}
+
 function prepareWorkingProfile(){
   try{
     fs.rmSync(PROFILE,{recursive:true,force:true});
@@ -220,6 +245,7 @@ async function closeBrowser(){
 
   await wait(800);
   clearLocks();
+  if(hasLinked())persistWorkingProfile();
 }
 
 
@@ -407,6 +433,7 @@ async function ensureBrowser(){
 
       rt.heartbeatFailures=0;
       console.log("[profile-worker] estado",rt.state);
+      if(hasLinked())persistWorkingProfile();
 
     }catch(e){
       rt.state="ERRO";
@@ -926,6 +953,22 @@ async function debugState(){
   ]).catch(e=>({error:String(e?.message||e)}));
   return {state:rt.state,hasPage:true,error:rt.error,activePhotoLookups:rt.activePhotoLookups,pending:[...rt.photoPending.keys()],dom};
 }
+
+setInterval(()=>{
+  if(!hasLinked()||rt.starting||rt.recovering||rt.activePhotoLookups>0)return;
+  persistWorkingProfile();
+},45000);
+
+async function gracefulShutdown(signal){
+  console.log("[profile-worker] encerramento gracioso",signal);
+  try{await closeBrowser()}catch{}
+  try{persistWorkingProfile()}catch{}
+  try{xvfbProcess?.kill("SIGTERM")}catch{}
+  process.exit(0);
+}
+
+process.once("SIGTERM",()=>{gracefulShutdown("SIGTERM")});
+process.once("SIGINT",()=>{gracefulShutdown("SIGINT")});
 
 function send(res,statusCode,body,contentType="application/json"){
   res.writeHead(statusCode,{"content-type":contentType,"cache-control":"no-store"});
