@@ -388,9 +388,9 @@ export default function WhatsappPage(){
           <p className="muted">IA 24h · Seg–Sex 08:00–18:00 · Sáb 08:00–14:00</p>
         </div>
         <div style={{display:"flex",gap:8,alignItems:"center"}}>
-          <button className="button-secondary" onClick={()=>setModalComandos(true)}>Comandos do What's App</button>
-          <button className="button-secondary" onClick={abrirEtiquetas}>+ Etiquetas</button>
-          <button className="button-secondary" onClick={abrirConexaoFotos}>Conectar para Fotos</button>
+          <button className="button-secondary" onClick={()=>setModalComandos(true)}>IA What's App</button>
+          <button className="button-secondary" onClick={abrirEtiquetas}>Etiquetas</button>
+          <button className="button-secondary" onClick={abrirConexaoFotos}>Conectar Fotos</button>
           <button className="button-secondary" onClick={testarIntegracao} disabled={testando}>
             {testando?"Testando...":"Testar Integração"}
           </button>
