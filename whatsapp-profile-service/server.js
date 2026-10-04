@@ -16,7 +16,7 @@ const PHOTO_CACHE_DIR=process.env.WHATSAPP_PROFILE_PHOTO_CACHE_PATH||"/data/prof
 const PHOTO_ATTEMPTS_FILE=process.env.WHATSAPP_PROFILE_ATTEMPTS_PATH||"/data/profile-photo-attempts.json";
 const ACCESS_TOKEN=String(process.env.WORKER_ACCESS_TOKEN||"");
 
-const rt={browser:null,page:null,state:"INATIVO",error:null,qrData:null,sawQr:false,starting:false,recovering:false,launchPromise:null,recoveryPromise:null,heartbeatFailures:0,activePhotoLookups:0,cache:new Map(),missCache:new Map(),photoQueue:Promise.resolve(),photoPending:new Map()};
+const rt={browser:null,page:null,apiPage:null,state:"INATIVO",error:null,qrData:null,sawQr:false,starting:false,recovering:false,launchPromise:null,recoveryPromise:null,heartbeatFailures:0,activePhotoLookups:0,cache:new Map(),missCache:new Map(),photoQueue:Promise.resolve(),photoPending:new Map()};
 
 function marker(dir=PROFILE){return path.join(dir,".fabrica-linked")}
 function hasLinked(){
@@ -161,6 +161,7 @@ async function closeBrowser(){
   const p=b?.process?.()||null;
   rt.browser=null;
   rt.page=null;
+  rt.apiPage=null;
 
   if(b){
     try{
@@ -311,6 +312,7 @@ async function ensureBrowser(){
         if(rt.browser===browser){
           rt.browser=null;
           rt.page=null;
+          rt.apiPage=null;
           if(rt.state!=="INATIVO")rt.state="RECONECTANDO";
         }
       });
@@ -519,8 +521,44 @@ async function openChat(phone){
   }
   return null;
 }
+async function closeInternalApiPage(){
+  const p=rt.apiPage;
+  rt.apiPage=null;
+  if(p&&!p.isClosed()){
+    try{await p.close({runBeforeUnload:false})}catch{}
+  }
+}
+
+async function getInternalApiPage(){
+  await ensureBrowser();
+  if(!rt.browser)return null;
+  if(rt.apiPage&&!rt.apiPage.isClosed())return rt.apiPage;
+
+  const p=await rt.browser.newPage();
+  rt.apiPage=p;
+  p.on("close",()=>{if(rt.apiPage===p)rt.apiPage=null});
+  await p.setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36");
+  await p.setExtraHTTPHeaders({"accept-language":"pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7"});
+  await p.evaluateOnNewDocument(()=>{
+    try{Object.defineProperty(navigator,"webdriver",{get:()=>undefined})}catch{}
+    try{Object.defineProperty(navigator,"platform",{get:()=>"Win32"})}catch{}
+    try{Object.defineProperty(navigator,"languages",{get:()=>["pt-BR","pt","en-US","en"]})}catch{}
+  });
+
+  try{
+    await p.goto("https://web.whatsapp.com/",{waitUntil:"domcontentloaded",timeout:15000});
+  }catch{}
+
+  try{
+    await p.waitForFunction(()=>typeof window.require==="function",{timeout:7000});
+  }catch{}
+
+  console.log("[profile-worker] aba API interna pronta",typeof await p.evaluate(()=>typeof window.require).catch(()=>"erro"));
+  return p;
+}
+
 async function fetchProfileViaInternalApi(phone){
-  const page=rt.page;
+  const page=await getInternalApiPage();
   if(!page)return null;
   const contactId=digits(phone)+"@c.us";
 
@@ -575,11 +613,14 @@ async function fetchProfileViaInternalApi(phone){
           return {ok:false,stage:"exception",error:String(e?.message||e),name:String(e?.name||"")};
         }
       },contactId),
-      new Promise(resolve=>setTimeout(()=>resolve({ok:false,stage:"timeout"}),12000))
+      new Promise(resolve=>setTimeout(()=>resolve({ok:false,stage:"timeout"}),8000))
     ]);
 
     if(!result?.ok){
       console.log("[profile-worker] API interna sem foto",phone,result?.stage||"desconhecido",result?.error||"");
+      if(result?.stage==="timeout"||result?.stage==="exception"){
+        await closeInternalApiPage();
+      }
       return null;
     }
 
