@@ -3,6 +3,7 @@ const fs=require("fs");
 const path=require("path");
 const puppeteer=require("puppeteer-core");
 const QRCode=require("qrcode");
+// photo-worker-v3
 
 const PORT=Number(process.env.PORT||8080);
 const PROFILE=process.env.WHATSAPP_WEB_PROFILE_PATH||"/data/profile";
