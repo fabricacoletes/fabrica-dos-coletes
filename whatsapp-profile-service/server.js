@@ -16,7 +16,7 @@ const PHOTO_CACHE_DIR=process.env.WHATSAPP_PROFILE_PHOTO_CACHE_PATH||"/data/prof
 const PHOTO_ATTEMPTS_FILE=process.env.WHATSAPP_PROFILE_ATTEMPTS_PATH||"/data/profile-photo-attempts.json";
 const ACCESS_TOKEN=String(process.env.WORKER_ACCESS_TOKEN||"");
 
-const rt={browser:null,page:null,apiPage:null,state:"INATIVO",error:null,qrData:null,sawQr:false,starting:false,recovering:false,launchPromise:null,recoveryPromise:null,heartbeatFailures:0,activePhotoLookups:0,cache:new Map(),missCache:new Map(),photoQueue:Promise.resolve(),photoPending:new Map()};
+const rt={browser:null,page:null,apiPage:null,state:"INATIVO",error:null,qrData:null,sawQr:false,starting:false,recovering:false,launchPromise:null,recoveryPromise:null,heartbeatFailures:0,activePhotoLookups:0,warmed:false,cache:new Map(),missCache:new Map(),photoQueue:Promise.resolve(),photoPending:new Map()};
 
 function marker(dir=PROFILE){return path.join(dir,".fabrica-linked")}
 function hasLinked(){
@@ -206,7 +206,7 @@ async function warmRecentPhotos(){
   if(!list.length)return;
   console.log("[profile-worker] aquecendo cache de fotos",list.length);
   for(const phone of list){
-    if(!["CONECTADO","SINCRONIZANDO"].includes(rt.state))break;
+    if(rt.state!=="CONECTADO")break;
     try{
       const item=await fetchPhotoNow(phone);
       console.log("[profile-worker] aquecimento",phone,item?.body?.length?"OK "+item.body.length:"SEM FOTO");
@@ -502,7 +502,7 @@ async function reset(){
 async function fetchProfileViaNetwork(phone){
   await ensureBrowser();
   try{await updateState()}catch{}
-  if(!["CONECTADO","SINCRONIZANDO"].includes(rt.state))return null;
+  if(rt.state!=="CONECTADO")return null;
 
   const p=rt.page;
   if(!p)return null;
@@ -550,8 +550,8 @@ async function fetchProfileViaNetwork(phone){
 async function openChat(phone){
   await ensureBrowser();
   try{await updateState()}catch{}
-  if(!["CONECTADO","SINCRONIZANDO"].includes(rt.state)){
-    console.log("[profile-worker] foto aguardando sessao utilizavel",phone,rt.state);
+  if(rt.state!=="CONECTADO"){
+    console.log("[profile-worker] foto aguardando sincronizacao completa",phone,rt.state);
     return null;
   }
   const p=rt.page;
@@ -853,6 +853,10 @@ async function photo(waId){
     return cached;
   }
 
+  if(rt.state!=="CONECTADO"){
+    return null;
+  }
+
   if(!rt.photoPending.has(key)&&!photoMissedRecently(key)){
     const pending=rt.photoQueue
       .catch(()=>null)
@@ -954,6 +958,27 @@ async function debugState(){
   return {state:rt.state,hasPage:true,error:rt.error,activePhotoLookups:rt.activePhotoLookups,pending:[...rt.photoPending.keys()],dom};
 }
 
+setInterval(async()=>{
+  if(!hasLinked()||rt.starting||rt.recovering||!rt.page)return;
+  if(rt.state!=="SINCRONIZANDO")return;
+
+  try{
+    await Promise.race([
+      updateState(),
+      new Promise((_,reject)=>setTimeout(()=>reject(new Error("sync state timeout")),5000))
+    ]);
+  }catch{}
+
+  if(rt.state==="CONECTADO"){
+    console.log("[profile-worker] sincronizacao concluida; iniciando fotos");
+    persistWorkingProfile();
+    if(!rt.warmed){
+      rt.warmed=true;
+      warmRecentPhotos().catch(e=>console.warn("[profile-worker] aquecimento pos-sync falhou",String(e?.message||e)));
+    }
+  }
+},5000);
+
 setInterval(()=>{
   if(!hasLinked()||rt.starting||rt.recovering||rt.activePhotoLookups>0)return;
   persistWorkingProfile();
@@ -1004,7 +1029,10 @@ server.listen(PORT,"0.0.0.0",()=>{
         .then(()=>updateState())
         .then(()=>{
           console.log("[profile-worker] inicializacao automatica",rt.state);
-          if(["CONECTADO","SINCRONIZANDO"].includes(rt.state))return warmRecentPhotos();
+          if(rt.state==="CONECTADO"){
+            rt.warmed=true;
+            return warmRecentPhotos();
+          }
         })
         .catch(e=>console.error("[profile-worker] inicializacao automatica falhou",String(e?.message||e)));
     },1200);
