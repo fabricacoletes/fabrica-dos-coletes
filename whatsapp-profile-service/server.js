@@ -104,9 +104,9 @@ async function connected(page){
       ];
       if(selectors.some(s=>document.querySelector(s)))return true;
       const t=(document.body?.innerText||"").toLowerCase();
-      if(t.includes("desconectar"))return true;
-      if(t.includes("carregando suas conversas"))return true;
-      if(t.includes("loading your chats"))return true;
+      if(t.includes("carregando suas conversas"))return false;
+      if(t.includes("loading your chats"))return false;
+      if(t.includes("desconectar")&&selectors.some(s=>document.querySelector(s)))return true;
       return (t.includes("pesquisar")&&t.includes("conversa"))||(t.includes("search")&&t.includes("chat"));
     });
   }catch{return false}
@@ -143,6 +143,12 @@ async function updateState(){
     if(await connected(rt.page)){
       rt.state="CONECTADO";rt.error=null;rt.qrData=null;markLinked();return;
     }
+    const syncing=await rt.page.evaluate(()=>{
+      const t=(document.body?.innerText||"").toLowerCase();
+      return t.includes("carregando suas conversas")||t.includes("loading your chats")||t.includes("suas mensagens estão sendo baixadas");
+    }).catch(()=>false);
+    if(syncing){rt.state="SINCRONIZANDO";rt.error=null;rt.qrData=null;markLinked();return}
+
     const q=await extractQr(rt.page);
     if(q){rt.qrData=q;rt.sawQr=true;rt.state="AGUARDANDO_QR";rt.error=null;return}
     if(await qrElement(rt.page)){rt.sawQr=true;rt.state="AGUARDANDO_QR";rt.error=null;return}
@@ -168,7 +174,7 @@ async function ensureBrowser(){
         executablePath:CHROME,
         userDataDir:PROFILE,
         protocolTimeout:120000,
-        args:["--no-sandbox","--disable-setuid-sandbox","--disable-dev-shm-usage","--disable-gpu","--no-first-run","--no-default-browser-check","--disable-background-networking","--disable-features=Translate,MediaRouter","--window-size=1365,900"],
+        args:["--no-sandbox","--disable-setuid-sandbox","--disable-dev-shm-usage","--disable-gpu","--no-first-run","--no-default-browser-check","--disable-background-timer-throttling","--disable-backgrounding-occluded-windows","--disable-renderer-backgrounding","--disable-features=Translate,MediaRouter","--window-size=1365,900"],
         defaultViewport:null
       });
 
