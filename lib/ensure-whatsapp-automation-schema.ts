@@ -38,11 +38,17 @@ export async function ensureWhatsappAutomationSchema(){
       '/pix',
       'Enviar Dados do PIX',
       ARRAY['manda o pix','me manda o pix','qual o pix','chave pix','pix por favor','manda a chave pix'],
-      'Claro! Seguem os dados para pagamento via PIX:\n\nChave PIX: {chave_pix}\nNome: {titular_pix}\nCNPJ: {cnpj_pix}\nBanco: {banco_pix}\n\nApós o pagamento, envie o comprovante por aqui para anexarmos ao seu pedido.',
+      'Claro! Seguem os dados para pagamento via PIX:\n\n**Chave PIX:** {chave_pix}\n**Titular:** {titular_pix}\n**CNPJ:** {cnpj_pix}\n**Banco:** {banco_pix}\n\nApós o pagamento, envie o comprovante por aqui. Assim que recebermos, vamos identificar e vincular o pagamento ao seu orçamento ou pedido.',
       true,
       true
     )
     ON CONFLICT (codigo) DO NOTHING;
+
+    UPDATE whatsapp_respostas_automaticas
+       SET texto='Claro! Seguem os dados para pagamento via PIX:\n\n**Chave PIX:** {chave_pix}\n**Titular:** {titular_pix}\n**CNPJ:** {cnpj_pix}\n**Banco:** {banco_pix}\n\nApós o pagamento, envie o comprovante por aqui. Assim que recebermos, vamos identificar e vincular o pagamento ao seu orçamento ou pedido.',
+           atualizado_em=now()
+     WHERE codigo='PIX_DADOS'
+       AND texto='Claro! Seguem os dados para pagamento via PIX:\n\nChave PIX: {chave_pix}\nNome: {titular_pix}\nCNPJ: {cnpj_pix}\nBanco: {banco_pix}\n\nApós o pagamento, envie o comprovante por aqui para anexarmos ao seu pedido.';
 
     INSERT INTO whatsapp_respostas_automaticas
       (codigo,comando,nome,gatilhos,texto,automatico,ativo)
