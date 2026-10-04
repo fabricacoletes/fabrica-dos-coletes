@@ -102,7 +102,7 @@ export async function ensureWhatsappAutomationSchema(){
         '/orcamento-iniciado',
         'Orçamento iniciado automaticamente',
         ARRAY[]::TEXT[],
-        'Seu orçamento foi iniciado com o número #{numero_orcamento}. Vou continuar coletando os dados que faltarem por aqui.',
+        'Perfeito! Seu orçamento foi iniciado com o número **#{numero_orcamento}**. Caso eu precise de mais alguma informação para finalizar seu orçamento, continuo falando com você por aqui.',
         true,true
       ),
       (
@@ -154,6 +154,12 @@ export async function ensureWhatsappAutomationSchema(){
            atualizado_em=now()
      WHERE codigo='BOAS_VINDAS'
        AND texto='Olá{saudacao_nome}! 👋 Seja bem-vindo(a) à Fábrica dos Coletes. Como posso ajudar? Se você quiser um orçamento, pode me dizer o nome do time/baba/empresa, quais itens deseja e as quantidades. Se já tiver informado algum desses dados, não precisa repetir.';
+
+    UPDATE whatsapp_respostas_automaticas
+       SET texto='Perfeito! Seu orçamento foi iniciado com o número **#{numero_orcamento}**. Caso eu precise de mais alguma informação para finalizar seu orçamento, continuo falando com você por aqui.',
+           atualizado_em=now()
+     WHERE codigo='ORCAMENTO_INICIADO'
+       AND texto='Seu orçamento foi iniciado com o número #{numero_orcamento}. Vou continuar coletando os dados que faltarem por aqui.';
 
     INSERT INTO whatsapp_respostas_automaticas
       (codigo,comando,nome,gatilhos,texto,automatico,ativo)
