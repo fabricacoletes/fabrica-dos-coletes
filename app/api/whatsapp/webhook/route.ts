@@ -310,17 +310,6 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
         [inserted.rows[0].id]
       );
 
-      if(automacaoAtiva && classificacao.tipo==="OUTRO" && ["image","document"].includes(message?.type)){
-        const aviso=await obterRespostaSistema("ARQUIVO_NAO_ARMAZENADO")||'Recebi o arquivo. Para manter o sistema leve, só armazenamos comprovantes de pagamento. Se este arquivo for um comprovante, envie novamente com a legenda "comprovante". Layouts, artes e outras imagens não são salvos no painel.';
-        try{
-          const result=await enviarTextoWhatsapp(waId,aviso,phoneNumberId);
-          await db.query(`
-            INSERT INTO whatsapp_thread_mensagens
-              (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
-            VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
-          `,[thread.id,result?.messages?.[0]?.id??null,aviso,result]);
-        }catch{}
-      }
       return;
     }
 
