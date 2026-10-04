@@ -173,7 +173,7 @@ export async function ensureWhatsappAutomationSchema(){
         '/equipe-empresa',
         'Nome do time, baba ou empresa',
         ARRAY[]::TEXT[],
-        'Obrigado! 😊 Uma última pergunta: qual é o nome do seu time, baba ou empresa?',
+        'Para identificarmos melhor seu atendimento, qual é o nome do seu time, baba ou empresa?',
         true,true
       )
     ON CONFLICT (codigo) DO NOTHING;
