@@ -33,6 +33,7 @@ export default function WhatsappPage(){
   const [enviando,setEnviando]=useState(false);
   const [diagnostico,setDiagnostico]=useState<any>(null);
   const [testando,setTestando]=useState(false);
+  const [alterandoAutomacao,setAlterandoAutomacao]=useState(false);
   const [etiquetas,setEtiquetas]=useState<any[]>([]);
   const [filtroEtiqueta,setFiltroEtiqueta]=useState("");
   const [somenteNaoLidas,setSomenteNaoLidas]=useState(false);
@@ -228,6 +229,28 @@ export default function WhatsappPage(){
     return ()=>{ativo=false;clearInterval(timer)};
   },[modalFotos]);
 
+  async function alternarAutomacaoGeral(){
+    if(!config||alterandoAutomacao)return;
+    const novoEstado=config.automacao_ativa===false;
+    const mensagem=novoEstado
+      ?"Ativar todas as respostas automáticas e a IA do What's App?"
+      :"Desativar todas as respostas automáticas e a IA? As mensagens continuarão chegando e o envio manual continuará funcionando.";
+    if(!window.confirm(mensagem))return;
+
+    setAlterandoAutomacao(true);
+    const r=await fetch("/api/whatsapp/configuracao",{
+      method:"PUT",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({...config,automacao_ativa:novoEstado})
+    });
+    const d=await r.json().catch(()=>({}));
+    setAlterandoAutomacao(false);
+    if(!r.ok){alert(d.erro??"Não foi possível alterar a automação.");return}
+
+    const cfg=await fetch("/api/whatsapp/configuracao",{cache:"no-store"}).then(x=>x.json());
+    setConfig(cfg);
+  }
+
   async function testarIntegracao(){
     setTestando(true);
     const r=await fetch("/api/whatsapp/diagnostico",{method:"POST",cache:"no-store"});
@@ -343,6 +366,18 @@ export default function WhatsappPage(){
           <p className="muted">IA 24h · humano Seg–Sex 08:00–18:00 · Sáb 08:00–14:00</p>
         </div>
         <div style={{display:"flex",gap:8,alignItems:"center"}}>
+          <button
+            className={config?.automacao_ativa===false?"button-secondary":"primary"}
+            onClick={alternarAutomacaoGeral}
+            disabled={alterandoAutomacao}
+            title="Liga ou desliga todas as respostas automáticas. O envio manual continua funcionando."
+          >
+            {alterandoAutomacao
+              ?"Alterando..."
+              :config?.automacao_ativa===false
+                ?"IA Automática: Desativada"
+                :"IA Automática: Ativada"}
+          </button>
           <button className="button-secondary" onClick={()=>setModalComandos(true)}>Comandos do What's App</button>
           <button className="button-secondary" onClick={abrirEtiquetas}>+ Etiquetas</button>
           <button className="button-secondary" onClick={abrirConexaoFotos}>Conectar para Fotos</button>
@@ -645,13 +680,17 @@ export default function WhatsappPage(){
       {modalComandos?<div className="modal-backdrop" onMouseDown={()=>setModalComandos(false)}>
         <div className="modal large wa-command-modal" onMouseDown={e=>e.stopPropagation()}>
           <div className="modal-head">
-            <div><h2>Comandos do What's App</h2><p className="muted">Use /comando no atendimento ou deixe a resposta automática ativa para a IA responder aos gatilhos.</p></div>
+            <div><h2>Comandos do What's App</h2><p className="muted">Aqui ficam todas as mensagens automáticas fixas do sistema. A resposta livre da IA também está identificada abaixo.</p></div>
             <button onClick={()=>setModalComandos(false)}>✕</button>
           </div>
 
           <div className="wa-command-layout">
             <div className="wa-command-list">
-              <div className="wa-command-list-head"><strong>Comandos</strong><button className="button-secondary" onClick={novoComando}>+ Novo Comando</button></div>
+              <div className="wa-command-list-head"><strong>Comandos e automações</strong><button className="button-secondary" onClick={novoComando}>+ Novo Comando</button></div>
+              <div className="wa-command-item">
+                <div><strong>IA dinâmica</strong><span>Resposta gerada conforme o contexto da conversa</span></div>
+                <small>Automático · {config?.automacao_ativa===false?"Desativado pela chave geral":"Ativo"} · texto variável</small>
+              </div>
               {comandos.map(c=><button key={c.id} className={"wa-command-item "+(editandoComando?.id===c.id?"active":"")} onClick={()=>editarComando(c)}>
                 <div><strong>{c.comando||"-"}</strong><span>{c.nome}</span></div>
                 <small>{c.automatico?"Automático":"Manual"} · {c.ativo?"Ativo":"Inativo"}</small>
