@@ -9,6 +9,7 @@ type Runtime={
   state:string;
   error:string|null;
   qrData:string|null;
+  sawQr:boolean;
   starting:boolean;
   cache:Map<string,{body:Buffer;contentType:string;at:number}>;
 };
@@ -24,6 +25,7 @@ function runtime():Runtime{
       state:"INATIVO",
       error:null,
       qrData:null,
+      sawQr:false,
       starting:false,
       cache:new Map()
     } satisfies Runtime;
@@ -84,11 +86,25 @@ async function isConnected(page:any){
     return await page.evaluate(()=>{
       const selectors=[
         '[data-testid="chat-list"]',
+        '[data-testid="chat-list-search"]',
+        '[data-testid="chat-list-search-container"]',
         '[aria-label="Chat list"]',
+        '[aria-label="Lista de conversas"]',
+        '[aria-label="Lista de chats"]',
         'div[role="grid"][aria-label]',
-        '#side'
+        '#side',
+        '[data-icon="new-chat-outline"]',
+        '[data-icon="new-chat"]',
+        'button[aria-label*="Nova conversa"]',
+        'button[aria-label*="New chat"]'
       ];
-      return selectors.some(s=>document.querySelector(s));
+      if(selectors.some(s=>document.querySelector(s)))return true;
+
+      const text=(document.body?.innerText||"").toLowerCase();
+      const hasChatUi=
+        (text.includes("pesquisar")&&text.includes("conversa"))||
+        (text.includes("search")&&text.includes("chat"));
+      return hasChatUi;
     });
   }catch{
     return false;
@@ -162,16 +178,30 @@ async function updateState(){
     const qrData=await extractQrData(page);
     if(qrData){
       rt.qrData=qrData;
+      rt.sawQr=true;
       rt.state="AGUARDANDO_QR";
       rt.error=null;
       return;
     }
     if(await qrElement(page)){
+      rt.sawQr=true;
       rt.state="AGUARDANDO_QR";
       rt.error=null;
       return;
     }
-    if(rt.state!=="ERRO")rt.state="CARREGANDO";
+
+    // Se o QR estava visível e desapareceu, o celular aceitou a vinculação.
+    // Persistimos essa informação antes mesmo de a lista de conversas terminar
+    // de sincronizar, evitando perder a sessão em deploys/restarts.
+    if(rt.sawQr){
+      markLinked();
+      rt.qrData=null;
+      rt.state="SINCRONIZANDO";
+      rt.error=null;
+      return;
+    }
+
+    if(rt.state!=="ERRO"&&rt.state!=="SINCRONIZANDO")rt.state="CARREGANDO";
   }catch(error:any){
     rt.state="ERRO";
     rt.error=String(error?.message??error);
@@ -318,7 +348,7 @@ export async function getWhatsappProfileStatus(){
     ok:rt.state!=="ERRO",
     state:rt.state,
     ready:rt.state==="CONECTADO",
-    restoring:(rt.state==="CARREGANDO"||rt.state==="INICIALIZANDO")&&hasLinkedSession(),
+    restoring:["CARREGANDO","INICIALIZANDO","SINCRONIZANDO"].includes(rt.state)&&hasLinkedSession(),
     savedSession:hasLinkedSession(),
     needsPairing:!hasLinkedSession()||rt.state==="AGUARDANDO_QR",
     expired:false,
@@ -378,6 +408,7 @@ export async function resetWhatsappProfileSession(){
   rt.state="INATIVO";
   rt.error=null;
   rt.qrData=null;
+  rt.sawQr=false;
   rt.cache.clear();
   console.log("[whatsapp-web-profile] todas as sessões de fotos foram removidas");
   return {ok:true,cleared:true};
