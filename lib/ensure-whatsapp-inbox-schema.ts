@@ -85,9 +85,12 @@ export async function ensureWhatsappInboxSchema(){
       nome_arquivo TEXT,
       status TEXT,
       enviado_por UUID REFERENCES vendedores(id) ON DELETE SET NULL,
+      enviado_por_nome TEXT,
       raw_json JSONB,
       criado_em TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+
+    ALTER TABLE whatsapp_thread_mensagens ADD COLUMN IF NOT EXISTS enviado_por_nome TEXT;
 
     CREATE INDEX IF NOT EXISTS idx_whatsapp_mensagens_thread
       ON whatsapp_thread_mensagens(thread_id,criado_em);
