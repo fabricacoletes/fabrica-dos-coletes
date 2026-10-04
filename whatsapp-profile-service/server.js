@@ -12,7 +12,7 @@ const CACHE_MS=6*60*60*1000;
 const MISS_CACHE_MS=30*60*1000;
 const PHOTO_CACHE_DIR=process.env.WHATSAPP_PROFILE_PHOTO_CACHE_PATH||"/data/profile-photo-cache";
 
-const rt={browser:null,page:null,photoPage:null,state:"INATIVO",error:null,qrData:null,sawQr:false,starting:false,recovering:false,launchPromise:null,recoveryPromise:null,heartbeatFailures:0,cache:new Map(),missCache:new Map(),photoQueue:Promise.resolve(),photoPending:new Map()};
+const rt={browser:null,page:null,photoPage:null,state:"INATIVO",error:null,qrData:null,sawQr:false,starting:false,recovering:false,launchPromise:null,recoveryPromise:null,heartbeatFailures:0,activePhotoLookups:0,cache:new Map(),missCache:new Map(),photoQueue:Promise.resolve(),photoPending:new Map()};
 
 function marker(){return path.join(PROFILE,".fabrica-linked")}
 function hasLinked(){try{return fs.existsSync(marker())}catch{return false}}
@@ -314,7 +314,7 @@ async function openChat(phone){
       {waitUntil:"domcontentloaded",timeout:45000}
     );
 
-    for(let i=0;i<24;i++){
+    for(let i=0;i<12;i++){
       const result=await p.evaluate(()=>{
         const body=(document.body?.innerText||"").toLowerCase();
         const invalid=
@@ -367,6 +367,9 @@ async function openChat(phone){
 
 async function fetchPhotoNow(waId){
   const raw=digits(waId);
+  rt.activePhotoLookups++;
+  console.log("[profile-worker] iniciando busca de foto",raw);
+  try{
   if(!raw)return null;
 
   const candidates=[raw];
@@ -434,6 +437,9 @@ async function fetchPhotoNow(waId){
   }
 
   return null;
+  }finally{
+    rt.activePhotoLookups=Math.max(0,rt.activePhotoLookups-1);
+  }
 }
 
 async function photo(waId){
@@ -496,7 +502,7 @@ async function recoverBrowser(reason){
 }
 
 setInterval(async()=>{
-  if(!hasLinked()||rt.starting||rt.recovering)return;
+  if(!hasLinked()||rt.starting||rt.recovering||rt.activePhotoLookups>0)return;
 
   if(!rt.browser||!rt.page){
     rt.heartbeatFailures++;
