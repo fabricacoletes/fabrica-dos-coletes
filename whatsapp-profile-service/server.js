@@ -209,7 +209,7 @@ async function ensureBrowser(){
         executablePath:CHROME,
         userDataDir:PROFILE,
         protocolTimeout:120000,
-        args:["--no-sandbox","--disable-setuid-sandbox","--disable-dev-shm-usage","--disable-gpu","--no-first-run","--no-default-browser-check","--disable-quic","--disable-background-timer-throttling","--disable-backgrounding-occluded-windows","--disable-renderer-backgrounding","--disable-features=Translate,MediaRouter","--window-size=1365,900"],
+        args:["--no-sandbox","--disable-setuid-sandbox","--disable-dev-shm-usage","--disable-gpu","--no-first-run","--no-default-browser-check","--disable-background-timer-throttling","--disable-backgrounding-occluded-windows","--disable-renderer-backgrounding","--disable-features=Translate,MediaRouter","--disable-blink-features=AutomationControlled","--window-size=1365,900"],
         defaultViewport:null
       });
 
@@ -218,12 +218,15 @@ async function ensureBrowser(){
       const page=pages[0]||await browser.newPage();
       rt.page=page;
 
+      await page.setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36");
       await page.setExtraHTTPHeaders({"accept-language":"pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7"});
-      console.log("[profile-worker] browser",await page.evaluate(()=>navigator.userAgent).catch(()=>"desconhecido"));
       await page.evaluateOnNewDocument(()=>{
         try{Object.defineProperty(navigator,"webdriver",{get:()=>undefined})}catch{}
+        try{Object.defineProperty(navigator,"platform",{get:()=>"Win32"})}catch{}
         try{Object.defineProperty(navigator,"languages",{get:()=>["pt-BR","pt","en-US","en"]})}catch{}
+        try{Object.defineProperty(navigator,"hardwareConcurrency",{get:()=>8})}catch{}
       });
+      console.log("[profile-worker] browser preparado",await page.evaluate(()=>navigator.userAgent).catch(()=>"desconhecido"));
 
       browser.on("disconnected",()=>{
         if(rt.browser===browser){
@@ -240,7 +243,17 @@ async function ensureBrowser(){
         }
       });
 
-      await page.goto("https://web.whatsapp.com/",{waitUntil:"domcontentloaded",timeout:90000});
+      console.log("[profile-worker] abrindo WhatsApp Web");
+      try{
+        await Promise.race([
+          page.goto("https://web.whatsapp.com/",{waitUntil:"domcontentloaded",timeout:45000}),
+          new Promise((_,reject)=>setTimeout(()=>reject(new Error("abertura WhatsApp Web excedeu 45s")),45000))
+        ]);
+        console.log("[profile-worker] DOM inicial carregado",page.url());
+      }catch(e){
+        console.warn("[profile-worker] abertura parcial",String(e?.message||e),page.url());
+        if(!String(page.url()||"").includes("web.whatsapp.com"))throw e;
+      }
 
       for(let i=0;i<80;i++){
         await Promise.race([updateState(),wait(1500)]);
