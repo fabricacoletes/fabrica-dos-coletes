@@ -28,10 +28,10 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
 
     const m=await db.query(`
       INSERT INTO whatsapp_thread_mensagens
-        (thread_id,meta_message_id,direcao,tipo,texto,status,enviado_por,raw_json)
-      VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4,$5)
+        (thread_id,meta_message_id,direcao,tipo,texto,status,enviado_por,enviado_por_nome,raw_json)
+      VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4,$5,$6)
       RETURNING *
-    `,[id,metaId,texto,session.userId,enviado]);
+    `,[id,metaId,texto,session.userId,session.nome,enviado]);
 
     await db.query(`
       UPDATE whatsapp_threads
