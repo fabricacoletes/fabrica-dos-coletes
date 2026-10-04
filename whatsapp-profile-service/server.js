@@ -9,7 +9,7 @@ const PROFILE=process.env.WHATSAPP_WEB_PROFILE_PATH||"/data/profile";
 const CHROME=process.env.CHROME_PATH||"/usr/bin/chromium";
 const CACHE_MS=6*60*60*1000;
 
-const rt={browser:null,page:null,state:"INATIVO",error:null,qrData:null,sawQr:false,starting:false,recovering:false,cache:new Map()};
+const rt={browser:null,page:null,state:"INATIVO",error:null,qrData:null,sawQr:false,starting:false,recovering:false,launchPromise:null,recoveryPromise:null,heartbeatFailures:0,cache:new Map()};
 
 function marker(){return path.join(PROFILE,".fabrica-linked")}
 function hasLinked(){try{return fs.existsSync(marker())}catch{return false}}
@@ -19,10 +19,30 @@ function wait(ms){return new Promise(r=>setTimeout(r,ms))}
 function digits(v){return String(v||"").replace(/\D/g,"")}
 
 async function closeBrowser(){
-  const b=rt.browser; rt.browser=null; rt.page=null;
-  if(b)try{await b.close()}catch{}
+  const b=rt.browser;
+  const p=b?.process?.()||null;
+  rt.browser=null;
+  rt.page=null;
+
+  if(b){
+    try{
+      await Promise.race([
+        b.close(),
+        new Promise((_,reject)=>setTimeout(()=>reject(new Error("browser close timeout")),5000))
+      ]);
+    }catch{
+      try{p?.kill("SIGKILL")}catch{}
+    }
+  }
+
+  if(p&&!p.killed){
+    try{p.kill("SIGKILL")}catch{}
+  }
+
+  await wait(800);
   clearLocks();
 }
+
 
 async function connected(page){
   try{
@@ -84,58 +104,108 @@ async function updateState(){
 
 async function ensureBrowser(){
   if(rt.browser&&rt.page)return;
-  if(rt.starting){
-    for(let i=0;i<150;i++){await wait(100);if(rt.browser&&rt.page)return;if(!rt.starting)break}
-  }
-  if(rt.browser&&rt.page)return;
-  rt.starting=true;rt.state="INICIALIZANDO";rt.error=null;
-  try{
-    fs.mkdirSync(PROFILE,{recursive:true});clearLocks();
-    rt.browser=await puppeteer.launch({
-      headless:true,
-      executablePath:CHROME,
-      userDataDir:PROFILE,
-      protocolTimeout:120000,
-      args:["--no-sandbox","--disable-setuid-sandbox","--disable-dev-shm-usage","--disable-gpu","--no-first-run","--no-default-browser-check","--disable-background-networking","--disable-features=Translate,MediaRouter","--window-size=1365,900"],
-      defaultViewport:null
-    });
-    const pages=await rt.browser.pages();
-    rt.page=pages[0]||await rt.browser.newPage();
-    await rt.page.setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36");
-    await rt.page.setExtraHTTPHeaders({"accept-language":"pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7"});
-    await rt.page.evaluateOnNewDocument(()=>{
-      try{Object.defineProperty(navigator,"webdriver",{get:()=>undefined})}catch{}
-      try{Object.defineProperty(navigator,"platform",{get:()=>"Win32"})}catch{}
-      try{Object.defineProperty(navigator,"languages",{get:()=>["pt-BR","pt","en-US","en"]})}catch{}
-    });
-    rt.browser.on("disconnected",()=>{
-      rt.browser=null;
-      rt.page=null;
-      if(rt.state!=="INATIVO")rt.state="RECONECTANDO";
-    });
-    rt.page.on("close",()=>{rt.page=null;if(rt.state!=="INATIVO")rt.state="RECONECTANDO"});
-    await rt.page.goto("https://web.whatsapp.com/",{waitUntil:"domcontentloaded",timeout:90000});
-    for(let i=0;i<60;i++){await updateState();if(["CONECTADO","AGUARDANDO_QR"].includes(rt.state))break;await wait(500)}
-    console.log("[profile-worker] estado",rt.state);
-  }catch(e){
-    rt.state="ERRO";rt.error=String(e?.message||e);console.error("[profile-worker]",rt.error);await closeBrowser();
-  }finally{rt.starting=false}
+  if(rt.launchPromise)return rt.launchPromise;
+
+  rt.launchPromise=(async()=>{
+    rt.starting=true;
+    rt.state=hasLinked()?"RECONECTANDO":"INICIALIZANDO";
+    rt.error=null;
+    try{
+      fs.mkdirSync(PROFILE,{recursive:true});
+      clearLocks();
+
+      const browser=await puppeteer.launch({
+        headless:true,
+        executablePath:CHROME,
+        userDataDir:PROFILE,
+        protocolTimeout:120000,
+        args:["--no-sandbox","--disable-setuid-sandbox","--disable-dev-shm-usage","--disable-gpu","--no-first-run","--no-default-browser-check","--disable-background-networking","--disable-features=Translate,MediaRouter","--window-size=1365,900"],
+        defaultViewport:null
+      });
+
+      rt.browser=browser;
+      const pages=await browser.pages();
+      const page=pages[0]||await browser.newPage();
+      rt.page=page;
+
+      await page.setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36");
+      await page.setExtraHTTPHeaders({"accept-language":"pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7"});
+      await page.evaluateOnNewDocument(()=>{
+        try{Object.defineProperty(navigator,"webdriver",{get:()=>undefined})}catch{}
+        try{Object.defineProperty(navigator,"platform",{get:()=>"Win32"})}catch{}
+        try{Object.defineProperty(navigator,"languages",{get:()=>["pt-BR","pt","en-US","en"]})}catch{}
+      });
+
+      browser.on("disconnected",()=>{
+        if(rt.browser===browser){
+          rt.browser=null;
+          rt.page=null;
+          if(rt.state!=="INATIVO")rt.state="RECONECTANDO";
+        }
+      });
+
+      page.on("close",()=>{
+        if(rt.page===page){
+          rt.page=null;
+          if(rt.state!=="INATIVO")rt.state="RECONECTANDO";
+        }
+      });
+
+      await page.goto("https://web.whatsapp.com/",{waitUntil:"domcontentloaded",timeout:90000});
+
+      for(let i=0;i<80;i++){
+        await Promise.race([updateState(),wait(1500)]);
+        if(["CONECTADO","AGUARDANDO_QR"].includes(rt.state))break;
+        await wait(500);
+      }
+
+      rt.heartbeatFailures=0;
+      console.log("[profile-worker] estado",rt.state);
+    }catch(e){
+      rt.state="ERRO";
+      rt.error=String(e?.message||e);
+      console.error("[profile-worker]",rt.error);
+      await closeBrowser();
+      throw e;
+    }finally{
+      rt.starting=false;
+      rt.launchPromise=null;
+    }
+  })();
+
+  return rt.launchPromise;
 }
 
+
 async function status(){
-  if(!rt.browser&&!rt.starting&&hasLinked())await ensureBrowser();
-  if(rt.page){
+  if(!rt.browser&&!rt.starting&&hasLinked()){
+    ensureBrowser().catch(()=>{});
+  }
+
+  if(rt.page&&!rt.starting){
     try{
       await Promise.race([
         updateState(),
-        new Promise((_,reject)=>setTimeout(()=>reject(new Error("status timeout")),30000))
+        new Promise((_,reject)=>setTimeout(()=>reject(new Error("status timeout")),5000))
       ]);
-    }catch(e){
-      await recoverBrowser(String(e?.message||e));
+    }catch{
+      if(hasLinked()&&rt.state!=="CONECTADO")rt.state="SINCRONIZANDO";
     }
   }
-  return {ok:rt.state!=="ERRO",state:rt.state,ready:rt.state==="CONECTADO",restoring:["CARREGANDO","INICIALIZANDO","SINCRONIZANDO","RECONECTANDO"].includes(rt.state)&&hasLinked(),savedSession:hasLinked(),needsPairing:!hasLinked()||rt.state==="AGUARDANDO_QR",hasQr:rt.state==="AGUARDANDO_QR",error:rt.error,engine:"DEDICATED_CHROMIUM_WEB"};
+
+  return {
+    ok:rt.state!=="ERRO",
+    state:rt.state,
+    ready:rt.state==="CONECTADO",
+    restoring:["CARREGANDO","INICIALIZANDO","SINCRONIZANDO","RECONECTANDO"].includes(rt.state)&&hasLinked(),
+    savedSession:hasLinked(),
+    needsPairing:!hasLinked()||rt.state==="AGUARDANDO_QR",
+    hasQr:rt.state==="AGUARDANDO_QR",
+    error:rt.error,
+    engine:"DEDICATED_CHROMIUM_WEB"
+  };
 }
+
 
 async function prepare(){await ensureBrowser();await updateState();return status()}
 
@@ -149,7 +219,14 @@ async function qr(){
   return el?await el.screenshot({type:"png"}):null;
 }
 
-async function screenshot(){await ensureBrowser();if(!rt.page)return null;await updateState();return rt.page.screenshot({type:"png",fullPage:false})}
+async function screenshot(){
+  await ensureBrowser();
+  const page=rt.page;
+  if(!page)return null;
+  try{await updateState()}catch{}
+  if(page!==rt.page)return null;
+  return page.screenshot({type:"png",fullPage:false}).catch(()=>null);
+}
 
 async function reset(){
   await closeBrowser();
@@ -203,41 +280,55 @@ async function photo(waId){
 }
 
 async function recoverBrowser(reason){
-  if(rt.recovering||rt.starting)return;
-  rt.recovering=true;
-  try{
-    console.warn("[profile-worker] recuperando navegador",reason||"");
-    await closeBrowser();
-    rt.state=hasLinked()?"RECONECTANDO":"INATIVO";
-    await wait(1000);
-    await ensureBrowser();
-    await updateState();
-    console.log("[profile-worker] recuperacao concluida",rt.state);
-  }catch(e){
-    rt.state="ERRO";
-    rt.error=String(e?.message||e);
-    console.error("[profile-worker] falha na recuperacao",rt.error);
-  }finally{
-    rt.recovering=false;
-  }
+  if(rt.recoveryPromise)return rt.recoveryPromise;
+
+  rt.recoveryPromise=(async()=>{
+    rt.recovering=true;
+    try{
+      console.warn("[profile-worker] recuperando navegador",reason||"");
+      await closeBrowser();
+      rt.state=hasLinked()?"RECONECTANDO":"INATIVO";
+      await wait(1500);
+      await ensureBrowser();
+      await updateState();
+      rt.heartbeatFailures=0;
+      console.log("[profile-worker] recuperacao concluida",rt.state);
+    }catch(e){
+      rt.state="ERRO";
+      rt.error=String(e?.message||e);
+      console.error("[profile-worker] falha na recuperacao",rt.error);
+    }finally{
+      rt.recovering=false;
+      rt.recoveryPromise=null;
+    }
+  })();
+
+  return rt.recoveryPromise;
 }
 
 setInterval(async()=>{
-  try{
-    if(!hasLinked())return;
-    if(!rt.browser||!rt.page){
-      await recoverBrowser("browser ausente");
-      return;
+  if(!hasLinked()||rt.starting||rt.recovering)return;
+
+  if(!rt.browser||!rt.page){
+    rt.heartbeatFailures++;
+  }else{
+    try{
+      await Promise.race([
+        rt.page.evaluate(()=>document.readyState),
+        new Promise((_,reject)=>setTimeout(()=>reject(new Error("heartbeat timeout")),10000))
+      ]);
+      rt.heartbeatFailures=0;
+      try{await updateState()}catch{}
+    }catch{
+      rt.heartbeatFailures++;
     }
-    await Promise.race([
-      updateState(),
-      new Promise((_,reject)=>setTimeout(()=>reject(new Error("heartbeat timeout")),30000))
-    ]);
-    if(rt.state==="ERRO")await recoverBrowser("estado ERRO");
-  }catch(e){
-    await recoverBrowser(String(e?.message||e));
+  }
+
+  if(rt.heartbeatFailures>=2){
+    await recoverBrowser("heartbeat falhou "+rt.heartbeatFailures+" vezes");
   }
 },60000);
+
 
 function send(res,statusCode,body,contentType="application/json"){
   res.writeHead(statusCode,{"content-type":contentType,"cache-control":"no-store"});
