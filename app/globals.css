@@ -1673,3 +1673,21 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   z-index:10000!important;
 }
 
+
+
+/* Clientes: status ativo/inativo em botão deslizante */
+.cliente-status-toggle{
+  min-width:92px;height:32px;border:0;border-radius:999px;padding:3px 9px 3px 4px;
+  display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:11.5px;font-weight:700;
+  transition:background .18s ease,color .18s ease,box-shadow .18s ease
+}
+.cliente-status-toggle.ativo{background:#0d6efd;color:#fff}
+.cliente-status-toggle.inativo{background:#e9ecef;color:#6c757d}
+.cliente-status-knob{
+  width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18);
+  transition:transform .18s ease
+}
+.cliente-status-toggle.ativo .cliente-status-knob{transform:translateX(54px);order:2}
+.cliente-status-toggle.ativo .cliente-status-text{order:1}
+.cliente-status-toggle.inativo .cliente-status-knob{transform:translateX(0)}
+.cliente-status-toggle:hover{box-shadow:0 2px 8px rgba(0,0,0,.10)}
