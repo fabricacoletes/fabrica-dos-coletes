@@ -174,7 +174,7 @@ async function ensureBrowser(){
         executablePath:CHROME,
         userDataDir:PROFILE,
         protocolTimeout:120000,
-        args:["--no-sandbox","--disable-setuid-sandbox","--disable-dev-shm-usage","--disable-gpu","--no-first-run","--no-default-browser-check","--disable-background-timer-throttling","--disable-backgrounding-occluded-windows","--disable-renderer-backgrounding","--disable-features=Translate,MediaRouter","--window-size=1365,900"],
+        args:["--no-sandbox","--disable-setuid-sandbox","--disable-dev-shm-usage","--disable-gpu","--no-first-run","--no-default-browser-check","--disable-quic","--disable-background-timer-throttling","--disable-backgrounding-occluded-windows","--disable-renderer-backgrounding","--disable-features=Translate,MediaRouter","--window-size=1365,900"],
         defaultViewport:null
       });
 
