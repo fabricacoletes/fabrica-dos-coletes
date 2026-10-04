@@ -134,10 +134,10 @@ function rememberAttempt(phone){
 }
 
 function recentAttempts(){
-  try{
-    const list=JSON.parse(fs.readFileSync(PHOTO_ATTEMPTS_FILE,"utf8"))||[];
-    return [...new Set(list.map(digits).filter(Boolean))].slice(0,12);
-  }catch{return []}
+  let list=[];
+  try{list=JSON.parse(fs.readFileSync(PHOTO_ATTEMPTS_FILE,"utf8"))||[]}catch{}
+  const diagnostic=String(process.env.PHOTO_DIAGNOSTIC_PHONES||"").split(",").map(digits).filter(Boolean);
+  return [...new Set([...diagnostic,...list.map(digits).filter(Boolean)])].slice(0,12);
 }
 
 async function warmRecentPhotos(){
