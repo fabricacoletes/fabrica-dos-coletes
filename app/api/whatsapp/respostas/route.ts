@@ -10,7 +10,7 @@ export async function GET(){
   const r=await db.query(`
     SELECT id,codigo,comando,nome,gatilhos,texto,automatico,ativo
     FROM whatsapp_respostas_automaticas
-    ORDER BY nome
+    ORDER BY CASE WHEN codigo='BOAS_VINDAS' THEN 0 ELSE 1 END, nome
   `);
   return Response.json({respostas:r.rows});
 }
