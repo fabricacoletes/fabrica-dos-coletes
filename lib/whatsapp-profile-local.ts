@@ -1,12 +1,14 @@
 import fs from "fs";
 import path from "path";
 import puppeteer from "puppeteer-core";
+import QRCode from "qrcode";
 
 type Runtime={
   browser:any;
   page:any;
   state:string;
   error:string|null;
+  qrData:string|null;
   starting:boolean;
   cache:Map<string,{body:Buffer;contentType:string;at:number}>;
 };
@@ -21,6 +23,7 @@ function runtime():Runtime{
       page:null,
       state:"INATIVO",
       error:null,
+      qrData:null,
       starting:false,
       cache:new Map()
     } satisfies Runtime;
@@ -92,12 +95,43 @@ async function isConnected(page:any){
   }
 }
 
+async function extractQrData(page:any){
+  try{
+    return await page.evaluate(()=>{
+      const direct=[
+        document.querySelector("[data-ref]"),
+        document.querySelector('[data-testid="qrcode"]'),
+        document.querySelector('canvas[aria-label*="QR"]'),
+        document.querySelector('canvas[aria-label*="qr"]')
+      ].filter(Boolean) as any[];
+
+      for(const el of direct){
+        const ref=el?.getAttribute?.("data-ref");
+        if(ref&&ref.length>20)return ref;
+
+        const nested=el?.querySelector?.("[data-ref]");
+        const nestedRef=nested?.getAttribute?.("data-ref");
+        if(nestedRef&&nestedRef.length>20)return nestedRef;
+      }
+
+      const all=[...document.querySelectorAll("[data-ref]")] as HTMLElement[];
+      for(const el of all){
+        const ref=el.getAttribute("data-ref");
+        if(ref&&ref.length>20)return ref;
+      }
+
+      return null;
+    });
+  }catch{
+    return null;
+  }
+}
+
 async function qrElement(page:any){
   const selectors=[
+    '[data-testid="qrcode"] canvas',
     'canvas[aria-label*="QR"]',
     'canvas[aria-label*="qr"]',
-    '[data-testid="qrcode"] canvas',
-    'div[data-ref] canvas',
     'canvas'
   ];
   for(const selector of selectors){
@@ -121,7 +155,15 @@ async function updateState(){
     if(await isConnected(page)){
       rt.state="CONECTADO";
       rt.error=null;
+      rt.qrData=null;
       markLinked();
+      return;
+    }
+    const qrData=await extractQrData(page);
+    if(qrData){
+      rt.qrData=qrData;
+      rt.state="AGUARDANDO_QR";
+      rt.error=null;
       return;
     }
     if(await qrElement(page)){
@@ -191,7 +233,7 @@ async function ensureBrowser(){
       timeout:60000
     });
 
-    for(let i=0;i<60;i++){
+    for(let i=0;i<16;i++){
       await updateState();
       if(["CONECTADO","AGUARDANDO_QR"].includes(rt.state))break;
       await wait(500);
@@ -270,7 +312,19 @@ export async function getWhatsappProfileQr(){
   const rt=await ensureBrowser();
   await updateState();
   if(rt.state==="CONECTADO")return null;
-  const el=await qrElement(rt.page);
+
+  if(rt.qrData){
+    return QRCode.toBuffer(rt.qrData,{type:"png",width:360,margin:2});
+  }
+
+  const qrData=rt.page?await extractQrData(rt.page):null;
+  if(qrData){
+    rt.qrData=qrData;
+    rt.state="AGUARDANDO_QR";
+    return QRCode.toBuffer(qrData,{type:"png",width:360,margin:2});
+  }
+
+  const el=rt.page?await qrElement(rt.page):null;
   if(!el)return null;
   return await el.screenshot({type:"png"});
 }
@@ -302,6 +356,7 @@ export async function resetWhatsappProfileSession(){
 
   rt.state="INATIVO";
   rt.error=null;
+  rt.qrData=null;
   rt.cache.clear();
   console.log("[whatsapp-web-profile] todas as sessões de fotos foram removidas");
   return {ok:true,cleared:true};
