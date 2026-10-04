@@ -25,7 +25,6 @@ type Cliente = {
   uf: string | null;
   observacoes: string | null;
   foto_url: string | null;
-  recebe_campanhas: boolean;
   ativo: boolean;
   criado_em: string;
 };
@@ -51,7 +50,6 @@ const vazio = {
   uf: "BA",
   observacoes: "",
   foto_url: "",
-  recebe_campanhas: true,
   ativo: true,
 };
 
@@ -113,7 +111,6 @@ export default function ClientesPage() {
       uf: c.uf ?? "BA",
       observacoes: c.observacoes ?? "",
       foto_url: c.foto_url ?? "",
-      recebe_campanhas: c.recebe_campanhas,
       ativo: c.ativo,
     });
     setModal("editar");
@@ -215,7 +212,6 @@ export default function ClientesPage() {
         <div><span>Total de Clientes</span><strong>{clientes.length}</strong></div>
         <div><span>Ativos</span><strong>{clientes.filter(c=>c.ativo).length}</strong></div>
         <div><span>Inativos</span><strong>{clientes.filter(c=>!c.ativo).length}</strong></div>
-        <div><span>Recebem Campanhas</span><strong>{clientes.filter(c=>c.recebe_campanhas).length}</strong></div>
       </div>
 
       <div className="toolbar">
@@ -257,15 +253,16 @@ export default function ClientesPage() {
                   </select>
                 </td>
                 <td>
-                  <select
-                    value={c.ativo?"ATIVO":"INATIVO"}
-                    onChange={e=>atualizarRapido(c.id,{ativo:e.target.value==="ATIVO"})}
-                    className={c.ativo?"badge ok":"badge off"}
-                    aria-label={"Situação de "+c.nome}
+                  <button
+                    type="button"
+                    className={"cliente-status-toggle "+(c.ativo?"ativo":"inativo")}
+                    onClick={()=>atualizarRapido(c.id,{ativo:!c.ativo})}
+                    aria-label={(c.ativo?"Desativar ":"Ativar ")+c.nome}
+                    title={c.ativo?"Clique para deixar inativo":"Clique para ativar"}
                   >
-                    <option value="ATIVO">Ativo</option>
-                    <option value="INATIVO">Inativo</option>
-                  </select>
+                    <span className="cliente-status-knob" aria-hidden="true"/>
+                    <span className="cliente-status-text">{c.ativo?"Ativo":"Inativo"}</span>
+                  </button>
                 </td>
                 <td className="actions">
                   <div className="bp-actions-cell">
@@ -364,7 +361,6 @@ export default function ClientesPage() {
 
               <div className="checks">
                 <label><input type="checkbox" checked={form.ativo} onChange={(e)=>setForm({...form,ativo:e.target.checked})}/> Ativo</label>
-                <label><input type="checkbox" checked={form.recebe_campanhas} onChange={(e)=>setForm({...form,recebe_campanhas:e.target.checked})}/> Recebe campanhas</label>
               </div>
 
               {erro && <div className="login-error">{erro}</div>}
