@@ -468,8 +468,27 @@ export default function WhatsappPage(){
                 return <div key={m.id} className={"wa-msg "+(m.direcao==="SAIDA"?"out":"in")}>
                   <small style={{display:"block",fontWeight:700,marginBottom:4,opacity:.72}}>{autor}</small>
                   {m.nome_arquivo?<small>📎 {m.nome_arquivo}</small>:null}
+                  {m.tipo==="IMAGE"?<a
+                    className="wa-media-image-link"
+                    href={"/api/whatsapp/midia/"+encodeURIComponent(m.id)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Abrir imagem"
+                  >
+                    <img
+                      className="wa-media-image"
+                      src={"/api/whatsapp/midia/"+encodeURIComponent(m.id)}
+                      alt={m.texto||m.nome_arquivo||"Imagem recebida"}
+                      loading="lazy"
+                      onError={e=>{e.currentTarget.style.display="none";const fallback=e.currentTarget.nextElementSibling as HTMLElement|null;if(fallback)fallback.style.display="block"}}
+                    />
+                    <span className="wa-media-fallback" style={{display:"none"}}>Imagem indisponível — clique para tentar abrir</span>
+                  </a>:null}
+                  {m.tipo==="VIDEO"?<video className="wa-media-video" controls preload="metadata" src={"/api/whatsapp/midia/"+encodeURIComponent(m.id)}/>:null}
+                  {m.tipo==="AUDIO"?<audio className="wa-media-audio" controls preload="metadata" src={"/api/whatsapp/midia/"+encodeURIComponent(m.id)}/>:null}
+                  {m.tipo==="DOCUMENT"?<a className="wa-media-document" href={"/api/whatsapp/midia/"+encodeURIComponent(m.id)} target="_blank" rel="noopener noreferrer">📄 Abrir arquivo</a>:null}
                   {m.texto?<div>{m.texto}</div>:null}
-                  {!m.texto&&m.tipo!=="TEXT"?<div>[{m.tipo}]</div>:null}
+                  {!m.texto&&!["TEXT","IMAGE","VIDEO","AUDIO","DOCUMENT"].includes(m.tipo)?<div>[{m.tipo}]</div>:null}
                   <time>{new Date(m.criado_em).toLocaleString("pt-BR",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})}</time>
                 </div>
               })}
