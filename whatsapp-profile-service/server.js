@@ -190,6 +190,29 @@ async function ensureBrowser(){
         try{Object.defineProperty(navigator,"platform",{get:()=>"Win32"})}catch{}
         try{Object.defineProperty(navigator,"languages",{get:()=>["pt-BR","pt","en-US","en"]})}catch{}
       });
+      page.on("pageerror",err=>{
+        console.error("[profile-worker-pageerror]",String(err?.message||err));
+      });
+      page.on("console",msg=>{
+        if(["error","warning"].includes(msg.type())){
+          const text=String(msg.text()||"");
+          if(/whatsapp|sync|indexed|database|storage|network|socket|error|fail/i.test(text)){
+            console.warn("[profile-worker-console]",msg.type(),text.slice(0,700));
+          }
+        }
+      });
+      page.on("requestfailed",req=>{
+        const url=String(req.url()||"");
+        if(/whatsapp|facebook|fbcdn|meta/i.test(url)){
+          console.warn("[profile-worker-requestfailed]",req.failure()?.errorText||"falha",url.slice(0,500));
+        }
+      });
+      page.on("response",res=>{
+        const url=String(res.url()||"");
+        if(res.status()>=400&&/whatsapp|facebook|fbcdn|meta/i.test(url)){
+          console.warn("[profile-worker-http]",res.status(),url.slice(0,500));
+        }
+      });
 
       browser.on("disconnected",()=>{
         if(rt.browser===browser){
