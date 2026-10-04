@@ -484,7 +484,7 @@ export async function getWhatsappProfilePhoto(waId:string){
       },opened.url).catch(()=>null);
 
       if(dataUrl&&dataUrl.startsWith("data:")){
-        const match=dataUrl.match(/^data:([^;]+);base64,(.+)$/s);
+        const match=dataUrl.match(/^data:([^;]+);base64,(.+)$/);
         if(match){
           const contentType=match[1]||"image/jpeg";
           const body=Buffer.from(match[2],"base64");
