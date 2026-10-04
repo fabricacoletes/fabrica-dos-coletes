@@ -145,7 +145,7 @@ async function warmRecentPhotos(){
   if(!list.length)return;
   console.log("[profile-worker] aquecendo cache de fotos",list.length);
   for(const phone of list){
-    if(rt.state!=="CONECTADO")break;
+    if(!["CONECTADO","SINCRONIZANDO"].includes(rt.state))break;
     try{
       const item=await fetchPhotoNow(phone);
       console.log("[profile-worker] aquecimento",phone,item?.body?.length?"OK "+item.body.length:"SEM FOTO");
@@ -361,7 +361,7 @@ async function ensureBrowser(){
 
       rt.heartbeatFailures=0;
       console.log("[profile-worker] estado",rt.state);
-      if(rt.state==="CONECTADO"){
+      if(["CONECTADO","SINCRONIZANDO"].includes(rt.state)){
         setTimeout(()=>warmRecentPhotos().catch(()=>{}),2500);
       }
     }catch(e){
@@ -528,6 +528,99 @@ async function openChat(phone){
   }
   return null;
 }
+async function fetchProfileViaInternalApi(phone){
+  const page=rt.page;
+  if(!page)return null;
+  const contactId=digits(phone)+"@c.us";
+
+  try{
+    const result=await Promise.race([
+      page.evaluate(async contactId=>{
+        try{
+          if(typeof window.require!=="function"){
+            return {ok:false,stage:"no-require"};
+          }
+
+          let WidFactory,FindChat,Bridge;
+          try{WidFactory=window.require("WAWebWidFactory")}catch(e){return {ok:false,stage:"wid-module",error:String(e?.message||e)}}
+          try{FindChat=window.require("WAWebFindChatAction")}catch(e){return {ok:false,stage:"find-module",error:String(e?.message||e)}}
+          try{Bridge=window.require("WAWebContactProfilePicThumbBridge")}catch(e){return {ok:false,stage:"bridge-module",error:String(e?.message||e)}}
+
+          if(!WidFactory?.createWid||!FindChat?.findOrCreateLatestChat||!Bridge?.requestProfilePicFromServer){
+            return {
+              ok:false,
+              stage:"module-shape",
+              wid:!!WidFactory?.createWid,
+              find:!!FindChat?.findOrCreateLatestChat,
+              bridge:!!Bridge?.requestProfilePicFromServer
+            };
+          }
+
+          const wid=WidFactory.createWid(contactId);
+          const found=await FindChat.findOrCreateLatestChat(wid);
+          const chat=found?.chat||found;
+          if(!chat)return {ok:false,stage:"no-chat"};
+
+          const pic=await Bridge.requestProfilePicFromServer(chat);
+          const url=pic?.eurl||pic?.url||pic?.img||null;
+          if(!url)return {ok:false,stage:"no-picture"};
+
+          let data=null;
+          try{
+            const response=await fetch(url);
+            if(response.ok){
+              const blob=await response.blob();
+              data=await new Promise(resolve=>{
+                const fr=new FileReader();
+                fr.onload=()=>resolve(typeof fr.result==="string"?fr.result:null);
+                fr.onerror=()=>resolve(null);
+                fr.readAsDataURL(blob);
+              });
+            }
+          }catch{}
+
+          return {ok:true,url,data};
+        }catch(e){
+          return {ok:false,stage:"exception",error:String(e?.message||e),name:String(e?.name||"")};
+        }
+      },contactId),
+      new Promise(resolve=>setTimeout(()=>resolve({ok:false,stage:"timeout"}),12000))
+    ]);
+
+    if(!result?.ok){
+      console.log("[profile-worker] API interna sem foto",phone,result?.stage||"desconhecido",result?.error||"");
+      return null;
+    }
+
+    if(result.data&&String(result.data).startsWith("data:")){
+      const m=String(result.data).match(/^data:([^;]+);base64,(.+)$/);
+      if(m){
+        const body=Buffer.from(m[2],"base64");
+        if(body.length){
+          console.log("[profile-worker] foto via API interna",phone,body.length);
+          return {body,contentType:m[1]||"image/jpeg",at:Date.now()};
+        }
+      }
+    }
+
+    if(result.url){
+      try{
+        const response=await fetch(result.url);
+        if(response.ok){
+          const body=Buffer.from(await response.arrayBuffer());
+          if(body.length){
+            console.log("[profile-worker] foto URL interna",phone,body.length);
+            return {body,contentType:response.headers.get("content-type")||"image/jpeg",at:Date.now()};
+          }
+        }
+      }catch{}
+    }
+  }catch(e){
+    console.warn("[profile-worker] API interna falhou",phone,String(e?.message||e));
+  }
+  return null;
+}
+
 async function fetchPhotoNow(waId){
   const raw=digits(waId);
   rt.activePhotoLookups++;
@@ -550,6 +643,9 @@ async function fetchPhotoNow(waId){
     }
 
     if(photoMissedRecently(phone))continue;
+
+    const internal=await fetchProfileViaInternalApi(phone);
+    if(internal)return rememberPhoto(phone,internal);
 
     const o=await openChat(phone);
     if(!o){
@@ -750,7 +846,7 @@ server.listen(PORT,"0.0.0.0",()=>{
         .then(()=>updateState())
         .then(()=>{
           console.log("[profile-worker] inicializacao automatica",rt.state);
-          if(rt.state==="CONECTADO")return warmRecentPhotos();
+          if(["CONECTADO","SINCRONIZANDO"].includes(rt.state))return warmRecentPhotos();
         })
         .catch(e=>console.error("[profile-worker] inicializacao automatica falhou",String(e?.message||e)));
     },1200);
