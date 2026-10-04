@@ -353,9 +353,13 @@ async function ensureBrowser(){
         if(!String(page.url()||"").includes("web.whatsapp.com"))throw e;
       }
 
-      for(let i=0;i<80;i++){
+      for(let i=0;i<20;i++){
         await Promise.race([updateState(),wait(1500)]);
         if(["CONECTADO","AGUARDANDO_QR"].includes(rt.state))break;
+        if(rt.state==="SINCRONIZANDO"&&hasLinked()&&i>=3){
+          console.log("[profile-worker] sessão pareada; liberando busca interna durante sincronização");
+          break;
+        }
         await wait(500);
       }
 
