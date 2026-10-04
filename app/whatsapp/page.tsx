@@ -27,14 +27,31 @@ function renderizarTextoMensagem(texto:string){
 function AvatarWhatsapp({c,large=false,profileReady=false}:{c:any;large?:boolean;profileReady?:boolean}){
   const inicial=String(c?.cliente_nome||c?.nome||"C").slice(0,1).toUpperCase();
   const waId=String(c?.wa_id||c?.whatsapp||"").replace(/\D/g,"");
+  const [tentativa,setTentativa]=useState(0);
+  const [visivel,setVisivel]=useState(true);
+
+  useEffect(()=>{
+    setTentativa(0);
+    setVisivel(true);
+  },[waId,profileReady]);
+
+  function falhou(){
+    setVisivel(false);
+    if(!profileReady||!waId||tentativa>=12)return;
+    window.setTimeout(()=>{
+      setTentativa(v=>v+1);
+      setVisivel(true);
+    },15000);
+  }
+
   return <div className={"wa-avatar "+(large?"large":"")}>
     <span>{inicial}</span>
-    {waId&&profileReady?<img
-      key={waId+"-ready"}
-      src={"/api/whatsapp/perfil/foto/"+encodeURIComponent(waId)+"?connected=1"}
+    {waId&&profileReady&&visivel?<img
+      key={waId+"-"+tentativa}
+      src={"/api/whatsapp/perfil/foto/"+encodeURIComponent(waId)+"?tentativa="+tentativa}
       alt=""
       onLoad={e=>{e.currentTarget.style.display=""}}
-      onError={e=>{e.currentTarget.style.display="none"}}
+      onError={falhou}
     />:null}
   </div>
 }
