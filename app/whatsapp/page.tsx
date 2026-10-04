@@ -45,9 +45,8 @@ export default function WhatsappPage(){
   const [salvandoEtiqueta,setSalvandoEtiqueta]=useState(false);
   const [modalFotos,setModalFotos]=useState(false);
   const [perfilStatus,setPerfilStatus]=useState<any>(null);
-  const [numeroPareamento,setNumeroPareamento]=useState("");
-  const [codigoPareamento,setCodigoPareamento]=useState("");
-  const [gerandoCodigo,setGerandoCodigo]=useState(false);
+  const [qrNonce,setQrNonce]=useState(0);
+  const [gerandoQr,setGerandoQr]=useState(false);
   const [editandoComando,setEditandoComando]=useState<any>(null);
   const [formComando,setFormComando]=useState<any>({comando:"/",nome:"",gatilhos:"",texto:"",automatico:true,ativo:true});
 
@@ -182,11 +181,6 @@ export default function WhatsappPage(){
 
   async function abrirConexaoFotos(){
     setModalFotos(true);
-    setCodigoPareamento("");
-    if(!numeroPareamento){
-      const padrao=String(config?.numero||"+55 71 98831-3337").replace(/\D/g,"");
-      setNumeroPareamento(padrao);
-    }
     await carregarPerfilStatus();
   }
 
@@ -195,24 +189,17 @@ export default function WhatsappPage(){
     const r=await fetch("/api/whatsapp/perfil/parear",{method:"DELETE"});
     const d=await r.json().catch(()=>({}));
     if(!r.ok){alert(d.erro??"Não foi possível limpar a sessão.");return}
-    setCodigoPareamento("");
-    setPerfilStatus({ok:true,state:"INATIVO",ready:false,restoring:false,savedSession:false,needsPairing:true});
+    setQrNonce(Date.now());
+    setPerfilStatus({ok:true,state:"INATIVO",ready:false,restoring:false,savedSession:false,needsPairing:true,hasQr:false});
   }
 
-  async function gerarCodigoPareamento(){
-    const numero=numeroPareamento.replace(/\D/g,"");
-    if(!numero){alert("Informe o número do WhatsApp com DDI e DDD. Ex.: 5571999999999");return}
-    setGerandoCodigo(true);
-    const r=await fetch("/api/whatsapp/perfil/parear",{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({numero})
-    });
+  async function gerarQrWhatsapp(){
+    setGerandoQr(true);
+    const r=await fetch("/api/whatsapp/perfil/parear",{method:"POST",cache:"no-store"});
     const d=await r.json().catch(()=>({}));
-    setGerandoCodigo(false);
-    if(!r.ok){alert(d.erro??"Não foi possível gerar o código.");return}
-    if(d.ready){setCodigoPareamento("");await carregarPerfilStatus();return}
-    setCodigoPareamento(String(d.code??""));
+    setGerandoQr(false);
+    if(!r.ok){alert(d.erro??"Não foi possível abrir o What's App Web.");return}
+    setQrNonce(Date.now());
     await carregarPerfilStatus();
   }
 
@@ -619,8 +606,8 @@ export default function WhatsappPage(){
                   ?"Reconectando sessão..."
                   :perfilStatus?.state==="AGUARDANDO_PAREAMENTO"
                     ?"Aguardando pareamento"
-                    :perfilStatus?.needsPairing
-                      ?"Pareamento necessário"
+                    :perfilStatus?.hasQr
+                      ?"Aguardando leitura do QR"
                       :"Não conectado"}
             </span>
             {perfilStatus?.error?<small>{perfilStatus.error}</small>:null}
@@ -638,41 +625,39 @@ export default function WhatsappPage(){
                 <button type="button" className="button-secondary" onClick={limparSessaoFotos}>Limpar sessão salva</button>
               </div>
               :<div className="wa-pairing-box">
-                {perfilStatus?.needsPairing&&perfilStatus?.savedSession
-                  ?<div className="wa-profile-warning">
-                    <strong>A sessão anterior não está mais válida.</strong>
-                    <p>Limpe a sessão salva e faça um novo pareamento.</p>
-                    <button type="button" className="button-secondary" onClick={limparSessaoFotos}>Limpar sessão salva</button>
+                <div className="wa-profile-ready">
+                  <strong>Conexão pelo QR oficial do What's App Web</strong>
+                  <p>O navegador do servidor será vinculado como um aparelho conectado apenas para consultar as fotos dos contatos.</p>
+                </div>
+
+                <button type="button" className="primary" disabled={gerandoQr} onClick={gerarQrWhatsapp}>
+                  {gerandoQr?"Abrindo What's App Web...":perfilStatus?.hasQr?"Atualizar QR":"Gerar QR Code"}
+                </button>
+
+                {perfilStatus?.hasQr
+                  ?<div className="wa-pairing-code" style={{marginTop:16}}>
+                    <span>Escaneie este QR Code</span>
+                    <img
+                      src={"/api/whatsapp/perfil/qr?ts="+qrNonce}
+                      alt="QR Code do What's App Web"
+                      style={{width:280,height:280,objectFit:"contain",background:"#fff",padding:12,borderRadius:12}}
+                    />
                   </div>
                   :null}
-              <label>Número do What's App da empresa
-                <input
-                  value={numeroPareamento}
-                  onChange={e=>setNumeroPareamento(e.target.value)}
-                  placeholder="Ex.: 5571999999999"
-                  inputMode="tel"
-                />
-              </label>
-              <p className="muted">Digite o número completo com <strong>55 + DDD + número</strong>. Exemplo: 5571999999999.</p>
-              <button type="button" className="primary" disabled={gerandoCodigo} onClick={gerarCodigoPareamento}>
-                {gerandoCodigo?"Gerando...":"Gerar código de pareamento"}
-              </button>
 
-              {codigoPareamento?<div className="wa-pairing-code">
-                <span>Código de pareamento</span>
-                <strong>{codigoPareamento}</strong>
-              </div>:null}
+                <div className="wa-profile-steps">
+                  <strong>No celular da empresa:</strong>
+                  <ol>
+                    <li>Abra o What's App.</li>
+                    <li>Entre em <b>Aparelhos conectados</b>.</li>
+                    <li>Toque em <b>Conectar um aparelho</b>.</li>
+                    <li>Escaneie o QR Code mostrado acima.</li>
+                  </ol>
+                </div>
 
-              <div className="wa-profile-steps">
-                <strong>Depois, no celular da empresa:</strong>
-                <ol>
-                  <li>Abra o What's App.</li>
-                  <li>Entre em <b>Aparelhos conectados</b>.</li>
-                  <li>Toque em <b>Conectar um aparelho</b>.</li>
-                  <li>Escolha a opção para <b>conectar com número de telefone</b>.</li>
-                  <li>Digite o código mostrado acima.</li>
-                </ol>
-              </div>
+                {perfilStatus?.savedSession
+                  ?<button type="button" className="button-secondary" onClick={limparSessaoFotos}>Limpar sessão salva</button>
+                  :null}
             </div>}
         </div>
       </div>:null}
