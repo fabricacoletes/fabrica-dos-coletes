@@ -157,6 +157,27 @@ export async function ensureWhatsappAutomationSchema(){
      WHERE codigo='BOAS_VINDAS'
        AND texto='Olá{saudacao_nome}! 👋 Seja bem-vindo(a) à Fábrica dos Coletes. Como posso ajudar? Se você quiser um orçamento, pode me dizer o nome do time/baba/empresa, quais itens deseja e as quantidades. Se já tiver informado algum desses dados, não precisa repetir.';
 
+    INSERT INTO whatsapp_respostas_automaticas
+      (codigo,comando,nome,gatilhos,texto,automatico,ativo)
+    VALUES
+      (
+        'CADASTRO_CLIENTE',
+        '/cadastro-cliente',
+        'Cadastro inicial do cliente',
+        ARRAY[]::TEXT[],
+        'Perfeito! Para seguirmos com seu atendimento e prepararmos seu orçamento, por gentileza, me informe:\n\nNome:\nSobrenome:',
+        true,true
+      ),
+      (
+        'EQUIPE_EMPRESA',
+        '/equipe-empresa',
+        'Nome do time, baba ou empresa',
+        ARRAY[]::TEXT[],
+        'Obrigado! 😊 Uma última pergunta: qual é o nome do seu time, baba ou empresa?',
+        true,true
+      )
+    ON CONFLICT (codigo) DO NOTHING;
+
     CREATE TABLE IF NOT EXISTS whatsapp_arquivos_classificados (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       conversa_id UUID REFERENCES conversas(id) ON DELETE SET NULL,
