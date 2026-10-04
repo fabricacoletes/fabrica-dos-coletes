@@ -100,6 +100,14 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
      WHERE id=$2
   `,[texto||("["+type+"]"),thread.id]);
 
+  if(cliente?.ativo===false){
+    console.info("[whatsapp-inativo] mensagem recebida e registrada sem resposta",JSON.stringify({
+      threadId:thread.id,
+      clienteId:cliente.id
+    }));
+    return;
+  }
+
   const automacaoCfg=await db.query("SELECT automacao_ativa,ia_24h FROM whatsapp_configuracao WHERE id=1");
   const automacaoAtiva=automacaoCfg.rows[0]?.automacao_ativa!==false;
   const iaDinamicaAtiva=automacaoAtiva && automacaoCfg.rows[0]?.ia_24h!==false;
