@@ -34,6 +34,7 @@ export default function WhatsappPage(){
   const [diagnostico,setDiagnostico]=useState<any>(null);
   const [testando,setTestando]=useState(false);
   const [alterandoAutomacao,setAlterandoAutomacao]=useState(false);
+  const [alterandoIaDinamica,setAlterandoIaDinamica]=useState(false);
   const [etiquetas,setEtiquetas]=useState<any[]>([]);
   const [filtroEtiqueta,setFiltroEtiqueta]=useState("");
   const [somenteNaoLidas,setSomenteNaoLidas]=useState(false);
@@ -219,6 +220,22 @@ export default function WhatsappPage(){
     const timer=setInterval(atualizar,3000);
     return ()=>{ativo=false;clearInterval(timer)};
   },[modalFotos]);
+
+  async function alternarIaDinamica(){
+    if(!config||alterandoIaDinamica)return;
+    const novoEstado=config.ia_24h===false;
+    setAlterandoIaDinamica(true);
+    const r=await fetch("/api/whatsapp/configuracao",{
+      method:"PUT",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({...config,ia_24h:novoEstado})
+    });
+    const d=await r.json().catch(()=>({}));
+    setAlterandoIaDinamica(false);
+    if(!r.ok){alert(d.erro??"Não foi possível alterar as respostas inteligentes da IA.");return}
+    const cfg=await fetch("/api/whatsapp/configuracao",{cache:"no-store"}).then(x=>x.json());
+    setConfig(cfg);
+  }
 
   async function alternarAutomacaoGeral(){
     if(!config||alterandoAutomacao)return;
@@ -695,17 +712,33 @@ export default function WhatsappPage(){
       {modalComandos?<div className="modal-backdrop" onMouseDown={()=>setModalComandos(false)}>
         <div className="modal large wa-command-modal" onMouseDown={e=>e.stopPropagation()}>
           <div className="modal-head">
-            <div><h2>Comandos do What's App</h2><p className="muted">Aqui ficam todas as mensagens automáticas fixas do sistema. A resposta livre da IA também está identificada abaixo.</p></div>
+            <div><h2>Comandos do What's App</h2><p className="muted">Revise e edite as mensagens fixas enviadas pelo sistema. As respostas inteligentes da IA ficam separadas dos comandos.</p></div>
             <button onClick={()=>setModalComandos(false)}>✕</button>
           </div>
 
           <div className="wa-command-layout">
             <div className="wa-command-list">
-              <div className="wa-command-list-head"><strong>Comandos e automações</strong><button className="button-secondary" onClick={novoComando}>+ Novo Comando</button></div>
-              <div className="wa-command-item">
-                <div><strong>IA dinâmica</strong><span>Resposta gerada conforme o contexto da conversa</span></div>
-                <small>Automático · {config?.automacao_ativa===false?"Desativado pela chave geral":"Ativo"} · texto variável</small>
+              <div style={{padding:"12px",border:"1px solid #e5e7eb",borderRadius:12,marginBottom:14,background:"#f8fafc"}}>
+                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}>
+                  <div>
+                    <strong style={{display:"block"}}>Respostas inteligentes da IA</strong>
+                    <span className="muted">A IA cria a resposta na hora conforme a conversa. Não existe um texto fixo.</span>
+                  </div>
+                  <button
+                    type="button"
+                    className={config?.ia_24h===false?"button-secondary":"primary"}
+                    disabled={alterandoIaDinamica||config?.automacao_ativa===false}
+                    onClick={alternarIaDinamica}
+                  >
+                    {alterandoIaDinamica?"Alterando...":config?.ia_24h===false?"Desativada":"Ativada"}
+                  </button>
+                </div>
+                {config?.automacao_ativa===false
+                  ?<small className="muted" style={{display:"block",marginTop:8}}>A chave geral de automação está desligada.</small>
+                  :null}
               </div>
+
+              <div className="wa-command-list-head"><strong>Mensagens fixas</strong><button className="button-secondary" onClick={novoComando}>+ Novo Comando</button></div>
               {comandos.map(c=><button key={c.id} className={"wa-command-item "+(editandoComando?.id===c.id?"active":"")} onClick={()=>editarComando(c)}>
                 <div><strong>{c.comando||"-"}</strong><span>{c.nome}</span></div>
                 <small>{c.automatico?"Automático":"Manual"} · {c.ativo?"Ativo":"Inativo"}</small>
