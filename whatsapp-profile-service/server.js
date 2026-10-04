@@ -229,6 +229,20 @@ async function ensureBrowser(){
       });
       console.log("[profile-worker] browser preparado",await page.evaluate(()=>navigator.userAgent).catch(()=>"desconhecido"));
 
+      page.on("requestfailed",req=>{
+        const url=String(req.url()||"");
+        if(/whatsapp|facebook|fbcdn|meta/i.test(url)){
+          console.warn("[profile-worker-requestfailed]",req.failure()?.errorText||"falha",url.slice(0,500));
+        }
+      });
+      page.on("response",res=>{
+        const url=String(res.url()||"");
+        if(res.status()>=400&&/whatsapp|facebook|fbcdn|meta/i.test(url)){
+          console.warn("[profile-worker-http]",res.status(),url.slice(0,500));
+        }
+      });
+      page.on("pageerror",err=>console.warn("[profile-worker-pageerror]",String(err?.message||err)));
+
       browser.on("disconnected",()=>{
         if(rt.browser===browser){
           rt.browser=null;
@@ -251,6 +265,25 @@ async function ensureBrowser(){
           new Promise((_,reject)=>setTimeout(()=>reject(new Error("abertura WhatsApp Web excedeu 45s")),45000))
         ]);
         console.log("[profile-worker] DOM inicial carregado",page.url());
+        setTimeout(async()=>{
+          try{
+            const diag=await debugState();
+            console.log("[profile-worker-auto-debug]",JSON.stringify(diag).slice(0,12000));
+          }catch(e){
+            console.warn("[profile-worker-auto-debug] falhou",String(e?.message||e));
+          }
+          try{
+            const shot=await Promise.race([
+              page.screenshot({type:"jpeg",quality:25,fullPage:false}),
+              new Promise((_,reject)=>setTimeout(()=>reject(new Error("screenshot timeout")),8000))
+            ]);
+            if(shot){
+              console.log("[profile-worker-auto-shot]",Buffer.from(shot).toString("base64"));
+            }
+          }catch(e){
+            console.warn("[profile-worker-auto-shot] falhou",String(e?.message||e));
+          }
+        },8000);
       }catch(e){
         console.warn("[profile-worker] abertura parcial",String(e?.message||e),page.url());
         if(!String(page.url()||"").includes("web.whatsapp.com"))throw e;
