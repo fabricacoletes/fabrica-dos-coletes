@@ -185,6 +185,10 @@ async function warmRecentPhotos(){
     try{
       const item=await fetchPhotoNow(phone);
       console.log("[profile-worker] aquecimento",phone,item?.body?.length?"OK "+item.body.length:"SEM FOTO");
+      if(item?.body?.length){
+        const check=findCachedPhoto(phone);
+        console.log("[profile-worker] autoteste cache",phone,check?.body?.length||0,check?"OK":"FALHOU");
+      }
     }catch(e){
       console.warn("[profile-worker] aquecimento falhou",phone,String(e?.message||e));
     }
