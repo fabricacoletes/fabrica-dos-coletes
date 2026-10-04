@@ -100,8 +100,9 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
      WHERE id=$2
   `,[texto||("["+type+"]"),thread.id]);
 
-  const automacaoCfg=await db.query("SELECT automacao_ativa FROM whatsapp_configuracao WHERE id=1");
+  const automacaoCfg=await db.query("SELECT automacao_ativa,ia_24h FROM whatsapp_configuracao WHERE id=1");
   const automacaoAtiva=automacaoCfg.rows[0]?.automacao_ativa!==false;
+  const iaDinamicaAtiva=automacaoAtiva && automacaoCfg.rows[0]?.ia_24h!==false;
 
   // Quando o atendimento já foi entregue à equipe humana, nenhuma automação
   // deve responder às mensagens seguintes. Elas continuam sendo registradas
@@ -195,7 +196,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
         VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
       `,[thread.id,result?.messages?.[0]?.id??null,auto.texto,result]);
       await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[auto.texto,thread.id]);
-    }else{
+    }else if(iaDinamicaAtiva){
       let ai=null;
       try{
         ai=await processarMensagemIA(thread.id,texto);
