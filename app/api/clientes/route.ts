@@ -59,7 +59,7 @@ export async function POST(request: Request) {
       body.uf || null,
       body.observacoes || null,
       body.foto_url || null,
-      body.recebe_campanhas !== false,
+      body.ativo !== false,
       body.ativo !== false,
     ]
   );
