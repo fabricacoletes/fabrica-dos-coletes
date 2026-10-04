@@ -253,16 +253,9 @@ export default function ClientesPage() {
                   </select>
                 </td>
                 <td>
-                  <button
-                    type="button"
-                    className={"cliente-status-toggle "+(c.ativo?"ativo":"inativo")}
-                    onClick={()=>atualizarRapido(c.id,{ativo:!c.ativo})}
-                    aria-label={(c.ativo?"Desativar ":"Ativar ")+c.nome}
-                    title={c.ativo?"Clique para deixar inativo":"Clique para ativar"}
-                  >
-                    <span className="cliente-status-knob" aria-hidden="true"/>
-                    <span className="cliente-status-text">{c.ativo?"Ativo":"Inativo"}</span>
-                  </button>
+                  <span className={c.ativo ? "badge ok" : "badge off"}>
+                    {c.ativo ? "Ativo" : "Inativo"}
+                  </span>
                 </td>
                 <td className="actions">
                   <div className="bp-actions-cell">
@@ -359,8 +352,18 @@ export default function ClientesPage() {
               <h3>Observações</h3>
               <textarea rows={4} value={form.observacoes} onChange={(e)=>setForm({...form,observacoes:e.target.value})}/>
 
-              <div className="checks">
-                <label><input type="checkbox" checked={form.ativo} onChange={(e)=>setForm({...form,ativo:e.target.checked})}/> Ativo</label>
+              <div className="cliente-status-editor">
+                <span>Situação do cliente</span>
+                <button
+                  type="button"
+                  className={"cliente-status-switch "+(form.ativo?"ativo":"inativo")}
+                  onClick={()=>setForm({...form,ativo:!form.ativo})}
+                  aria-pressed={form.ativo}
+                >
+                  <span className="cliente-status-switch-knob" aria-hidden="true"/>
+                  <span>{form.ativo?"Ativo":"Inativo"}</span>
+                </button>
+                <small>{form.ativo?"Cliente apto a receber mensagens e campanhas.":"Cliente não receberá mensagens nem campanhas."}</small>
               </div>
 
               {erro && <div className="login-error">{erro}</div>}
