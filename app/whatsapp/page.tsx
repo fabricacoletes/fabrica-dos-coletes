@@ -8,6 +8,22 @@ function nomeConversa(c:any){
   return c?.processo_numero?nome+" - "+c.processo_numero:nome;
 }
 
+function renderizarTextoMensagem(texto:string){
+  const partes=String(texto||"").split(/(https?:\/\/[^\s]+)/g);
+  return partes.map((parte,i)=>{
+    if(/^https?:\/\//i.test(parte)){
+      return <a
+        key={i}
+        href={parte}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="wa-message-link"
+      >{parte}</a>;
+    }
+    return <span key={i}>{parte}</span>;
+  });
+}
+
 function AvatarWhatsapp({c,large=false,profileReady=false}:{c:any;large?:boolean;profileReady?:boolean}){
   const inicial=String(c?.cliente_nome||c?.nome||"C").slice(0,1).toUpperCase();
   const waId=String(c?.wa_id||c?.whatsapp||"").replace(/\D/g,"");
@@ -491,7 +507,7 @@ export default function WhatsappPage(){
                   {m.tipo==="VIDEO"?<video className="wa-media-video" controls preload="metadata" src={"/api/whatsapp/midia/"+encodeURIComponent(m.id)}/>:null}
                   {m.tipo==="AUDIO"?<audio className="wa-media-audio" controls preload="metadata" src={"/api/whatsapp/midia/"+encodeURIComponent(m.id)}/>:null}
                   {m.tipo==="DOCUMENT"?<a className="wa-media-document" href={"/api/whatsapp/midia/"+encodeURIComponent(m.id)} target="_blank" rel="noopener noreferrer">📄 Abrir arquivo</a>:null}
-                  {m.texto?<div>{m.texto}</div>:null}
+                  {m.texto?<div className="wa-message-text">{renderizarTextoMensagem(m.texto)}</div>:null}
                   {m.tipo==="SYSTEM"&&!m.texto?<div>Atualização do atendimento</div>:null}
                   {!m.texto&&!["TEXT","IMAGE","VIDEO","AUDIO","DOCUMENT","SYSTEM"].includes(m.tipo)?<div>[{m.tipo}]</div>:null}
                   <time>{new Date(m.criado_em).toLocaleString("pt-BR",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})}</time>
