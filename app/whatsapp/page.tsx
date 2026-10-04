@@ -384,8 +384,8 @@ export default function WhatsappPage(){
     <main className="content standalone bs-page whatsapp-page">
       <div className="page-head bs-page-head">
         <div>
-          <h1>What's App / Atendimentos</h1>
-          <p className="muted">IA 24h · humano Seg–Sex 08:00–18:00 · Sáb 08:00–14:00</p>
+          <h1>What's App</h1>
+          <p className="muted">IA 24h · Seg–Sex 08:00–18:00 · Sáb 08:00–14:00</p>
         </div>
         <div style={{display:"flex",gap:8,alignItems:"center"}}>
           <button className="button-secondary" onClick={()=>setModalComandos(true)}>Comandos do What's App</button>
