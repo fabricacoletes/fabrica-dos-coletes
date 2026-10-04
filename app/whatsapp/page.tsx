@@ -389,7 +389,7 @@ export default function WhatsappPage(){
         </div>
         <div style={{display:"flex",gap:8,alignItems:"center"}}>
           <button className="button-secondary" onClick={()=>setModalComandos(true)}>IA What's App</button>
-          <button className="button-secondary" onClick={abrirEtiquetas}>Etiquetas</button>
+          <button className="button-secondary" onClick={abrirEtiquetas}>Etiqueta</button>
           <button className="button-secondary" onClick={abrirConexaoFotos}>Conectar Fotos</button>
           <button className="button-secondary" onClick={testarIntegracao} disabled={testando}>
             {testando?"Testando...":"Testar Integração"}
@@ -433,7 +433,7 @@ export default function WhatsappPage(){
               <AvatarWhatsapp c={c} profileReady={Boolean(perfilStatus?.ready)}/>
               <div className="wa-thread-main">
                 <div><strong>{nomeConversa(c)}</strong><small>{c.ultima_mensagem_em?new Date(c.ultima_mensagem_em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):""}</small></div>
-                <span>{c.processo_numero?"#"+c.processo_numero+" · ":""}{c.ultima_mensagem||"Sem mensagens"}</span>
+                <span>{c.processo_numero?"#"+c.processo_numero+" · ":""}{c.ultima_mensagem==="[SYSTEM]"?"Atualização do atendimento":c.ultima_mensagem||"Sem mensagens"}</span>
                 {(c.etiquetas??[]).length?<div className="wa-tag-row">{c.etiquetas.map((e:any)=><b key={e.id} className="wa-tag" style={{"--tag-color":e.cor||"#64748B"} as any}><i/>{e.nome}</b>)}</div>:null}
               </div>
               {Number(c.nao_lidas||0)>0?<b className="wa-unread">{c.nao_lidas}</b>:null}
@@ -462,11 +462,13 @@ export default function WhatsappPage(){
             </div>:null}
             <div className="wa-messages">
               {mensagens.map(m=>{
-                const autor=m.origem==="CLIENTE"
-                  ?(selecionada.cliente_nome||selecionada.nome||"Cliente")
-                  :m.origem==="USUARIO"
-                    ?(m.enviado_por_nome||"Equipe")
-                    :"IA / Automação";
+                const autor=m.tipo==="SYSTEM"
+                  ?"Sistema"
+                  :m.origem==="CLIENTE"
+                    ?(selecionada.cliente_nome||selecionada.nome||"Cliente")
+                    :m.origem==="USUARIO"
+                      ?(m.enviado_por_nome||"Equipe")
+                      :"IA / Automação";
                 return <div key={m.id} className={"wa-msg "+(m.direcao==="SAIDA"?"out":"in")}>
                   <small style={{display:"block",fontWeight:700,marginBottom:4,opacity:.72}}>{autor}</small>
                   {m.nome_arquivo?<small>📎 {m.nome_arquivo}</small>:null}
@@ -490,7 +492,8 @@ export default function WhatsappPage(){
                   {m.tipo==="AUDIO"?<audio className="wa-media-audio" controls preload="metadata" src={"/api/whatsapp/midia/"+encodeURIComponent(m.id)}/>:null}
                   {m.tipo==="DOCUMENT"?<a className="wa-media-document" href={"/api/whatsapp/midia/"+encodeURIComponent(m.id)} target="_blank" rel="noopener noreferrer">📄 Abrir arquivo</a>:null}
                   {m.texto?<div>{m.texto}</div>:null}
-                  {!m.texto&&!["TEXT","IMAGE","VIDEO","AUDIO","DOCUMENT"].includes(m.tipo)?<div>[{m.tipo}]</div>:null}
+                  {m.tipo==="SYSTEM"&&!m.texto?<div>Atualização do atendimento</div>:null}
+                  {!m.texto&&!["TEXT","IMAGE","VIDEO","AUDIO","DOCUMENT","SYSTEM"].includes(m.tipo)?<div>[{m.tipo}]</div>:null}
                   <time>{new Date(m.criado_em).toLocaleString("pt-BR",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})}</time>
                 </div>
               })}
