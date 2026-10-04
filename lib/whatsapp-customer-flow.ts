@@ -22,7 +22,7 @@ export async function garantirClienteWhatsapp(args:{waId:string;nome?:string|nul
       INSERT INTO clientes
         (tipo_pessoa,nome,whatsapp,recebe_campanhas,ativo)
       VALUES ('PF',$1,$2,true,true)
-      RETURNING id,nome,equipe_empresa,vendedor_padrao_id,foto_url
+      RETURNING id,nome,equipe_empresa,vendedor_padrao_id,foto_url,ativo
     `,[nome,"+"+numero]);
     cliente=criado.rows[0];
   }
