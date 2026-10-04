@@ -464,14 +464,51 @@ export async function getWhatsappProfilePhoto(waId:string){
     if(!opened)continue;
 
     try{
-      const response=await opened.page.goto(opened.url,{waitUntil:"networkidle2",timeout:30000});
-      if(response&&response.ok()){
-        const body=Buffer.from(await response.arrayBuffer());
-        const contentType=response.headers()["content-type"]||"image/jpeg";
-        rt.cache.set(phone,{body,contentType,at:Date.now()});
-        await opened.page.close();
-        return {body,contentType};
+      // Fotos do WhatsApp Web frequentemente usam URL blob:, que só existe
+      // dentro da própria página. Lemos a imagem no contexto do navegador em
+      // vez de tentar navegar diretamente para a URL.
+      const dataUrl=await opened.page.evaluate(async (url:string)=>{
+        try{
+          const response=await fetch(url);
+          if(!response.ok)return null;
+          const blob=await response.blob();
+          return await new Promise<string|null>((resolve)=>{
+            const reader=new FileReader();
+            reader.onload=()=>resolve(typeof reader.result==="string"?reader.result:null);
+            reader.onerror=()=>resolve(null);
+            reader.readAsDataURL(blob);
+          });
+        }catch{
+          return null;
+        }
+      },opened.url).catch(()=>null);
+
+      if(dataUrl&&dataUrl.startsWith("data:")){
+        const match=dataUrl.match(/^data:([^;]+);base64,(.+)$/s);
+        if(match){
+          const contentType=match[1]||"image/jpeg";
+          const body=Buffer.from(match[2],"base64");
+          if(body.length){
+            rt.cache.set(phone,{body,contentType,at:Date.now()});
+            await opened.page.close();
+            return {body,contentType};
+          }
+        }
       }
+
+      // Fallback: captura diretamente a imagem visível no cabeçalho.
+      const img=await opened.page.$("header img");
+      if(img){
+        const shot=Buffer.from(await img.screenshot({type:"png"}));
+        if(shot.length){
+          const contentType="image/png";
+          rt.cache.set(phone,{body:shot,contentType,at:Date.now()});
+          await opened.page.close();
+          return {body:shot,contentType};
+        }
+      }
+
+      await opened.page.close();
     }catch{
       try{await opened.page.close()}catch{}
     }
