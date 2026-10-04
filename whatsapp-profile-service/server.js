@@ -507,7 +507,7 @@ async function recoverBrowser(reason){
 }
 
 setInterval(async()=>{
-  if(!hasLinked()||rt.starting||rt.recovering||rt.activePhotoLookups>0)return;
+  if(!hasLinked()||rt.starting||rt.recovering||rt.activePhotoLookups>0||rt.state==="SINCRONIZANDO"||rt.state==="INICIALIZANDO"||rt.state==="CARREGANDO")return;
 
   if(!rt.browser||!rt.page){
     rt.heartbeatFailures++;
@@ -524,7 +524,12 @@ setInterval(async()=>{
     }
   }
 
-  if(rt.heartbeatFailures>=2){
+  if(["SINCRONIZANDO","INICIALIZANDO","CARREGANDO"].includes(rt.state)){
+    rt.heartbeatFailures=0;
+    return;
+  }
+
+  if(rt.heartbeatFailures>=3){
     await recoverBrowser("heartbeat falhou "+rt.heartbeatFailures+" vezes");
   }
 },60000);
