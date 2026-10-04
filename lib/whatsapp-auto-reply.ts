@@ -40,11 +40,23 @@ async function contextoTemplates(){
   };
 }
 
-async function renderizar(texto:string){
-  const ctx=await contextoTemplates();
+async function renderizar(texto:string,extras:Record<string,string|number|null|undefined>={}){
+  const ctx={...(await contextoTemplates()),...extras};
   let out=String(texto??"");
-  for(const [k,v] of Object.entries(ctx))out=out.replaceAll("{"+k+"}",v);
+  for(const [k,v] of Object.entries(ctx))out=out.replaceAll("{"+k+"}",String(v??""));
   return out;
+}
+
+export async function obterRespostaSistema(codigo:string,extras:Record<string,string|number|null|undefined>={}){
+  await Promise.all([ensureWhatsappSchema(),ensureWhatsappAutomationSchema()]);
+  const r=await db.query(`
+    SELECT codigo,texto,ativo
+    FROM whatsapp_respostas_automaticas
+    WHERE codigo=$1
+    LIMIT 1
+  `,[String(codigo??"").trim().toUpperCase()]);
+  if(!r.rowCount||r.rows[0].ativo===false)return null;
+  return renderizar(r.rows[0].texto,extras);
 }
 
 export async function montarRespostaPorComando(comando:string){
