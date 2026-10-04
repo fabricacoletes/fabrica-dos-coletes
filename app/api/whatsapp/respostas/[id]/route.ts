@@ -34,6 +34,24 @@ export async function DELETE(_request:Request,context:{params:Promise<{id:string
   if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await ensureWhatsappAutomationSchema();
   const {id}=await context.params;
-  await db.query("UPDATE whatsapp_respostas_automaticas SET ativo=false,atualizado_em=now() WHERE id=$1",[id]);
-  return Response.json({ok:true});
+
+  const atual=await db.query("SELECT codigo,nome FROM whatsapp_respostas_automaticas WHERE id=$1 LIMIT 1",[id]);
+  if(!atual.rowCount)return Response.json({ok:false,erro:"Comando não encontrado."},{status:404});
+
+  const client=await db.connect();
+  try{
+    await client.query("BEGIN");
+    await client.query(
+      "INSERT INTO whatsapp_respostas_excluidas(codigo) VALUES($1) ON CONFLICT (codigo) DO NOTHING",
+      [atual.rows[0].codigo]
+    );
+    await client.query("DELETE FROM whatsapp_respostas_automaticas WHERE id=$1",[id]);
+    await client.query("COMMIT");
+    return Response.json({ok:true});
+  }catch(error:any){
+    await client.query("ROLLBACK");
+    return Response.json({ok:false,erro:error?.message??"Não foi possível excluir o comando."},{status:400});
+  }finally{
+    client.release();
+  }
 }
