@@ -88,6 +88,20 @@ export default function WhatsappPage(){
     novoComando();
   }
 
+  async function excluirComando(){
+    if(!editandoComando)return;
+    const nome=editandoComando.comando||editandoComando.nome||"este comando";
+    if(!window.confirm('Excluir definitivamente o comando "'+nome+'"?'))return;
+
+    const r=await fetch("/api/whatsapp/respostas/"+editandoComando.id,{method:"DELETE"});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){alert(d.erro??"Não foi possível excluir o comando.");return}
+
+    await carregarComandos();
+    novoComando();
+  }
+
+
   async function carregarConversas(){
     const r=await fetch("/api/whatsapp/conversas",{cache:"no-store"});
     const d=await r.json();
@@ -785,7 +799,14 @@ export default function WhatsappPage(){
                 <label><input type="checkbox" checked={formComando.automatico} onChange={e=>setFormComando({...formComando,automatico:e.target.checked})}/> Envio Automático</label>
                 <label><input type="checkbox" checked={formComando.ativo} onChange={e=>setFormComando({...formComando,ativo:e.target.checked})}/> Ativo</label>
               </div>
-              <div className="modal-footer"><button className="primary" type="submit">Salvar Comando</button></div>
+              <div className="modal-footer" style={{display:"flex",justifyContent:"flex-end",gap:10}}>
+                {editandoComando?<button
+                  className="button-secondary danger-link"
+                  type="button"
+                  onClick={excluirComando}
+                >Excluir Comando</button>:null}
+                <button className="primary" type="submit">Salvar Comando</button>
+              </div>
             </form>
           </div>
         </div>
