@@ -71,7 +71,7 @@ export async function PATCH(
 
   if(Object.prototype.hasOwnProperty.call(body,"ativo")){
     await db.query(
-      "UPDATE clientes SET ativo=$1,atualizado_em=now() WHERE id=$2",
+      "UPDATE clientes SET ativo=$1,recebe_campanhas=$1,atualizado_em=now() WHERE id=$2",
       [body.ativo===true,id]
     );
   }
