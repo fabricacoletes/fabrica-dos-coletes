@@ -12,6 +12,7 @@ const CACHE_MS=6*60*60*1000;
 const MISS_CACHE_MS=30*60*1000;
 const PHOTO_CACHE_DIR=process.env.WHATSAPP_PROFILE_PHOTO_CACHE_PATH||"/data/profile-photo-cache";
 const PHOTO_ATTEMPTS_FILE=process.env.WHATSAPP_PROFILE_ATTEMPTS_PATH||"/data/profile-photo-attempts.json";
+const ACCESS_TOKEN=String(process.env.WORKER_ACCESS_TOKEN||"");
 
 const rt={browser:null,page:null,state:"INATIVO",error:null,qrData:null,sawQr:false,starting:false,recovering:false,launchPromise:null,recoveryPromise:null,heartbeatFailures:0,activePhotoLookups:0,cache:new Map(),missCache:new Map(),photoQueue:Promise.resolve(),photoPending:new Map()};
 
@@ -590,6 +591,35 @@ setInterval(async()=>{
 },60000);
 
 
+function authorizedRequest(req,url){
+  if(!ACCESS_TOKEN)return true;
+  return String(url.searchParams.get("token")||"")===ACCESS_TOKEN||
+    String(req.headers["x-worker-token"]||"")===ACCESS_TOKEN;
+}
+
+async function debugState(){
+  const page=rt.page;
+  if(!page)return {state:rt.state,hasPage:false,error:rt.error};
+  const dom=await Promise.race([
+    page.evaluate(()=>{
+      const text=(document.body?.innerText||"").replace(/\s+/g," ").slice(0,1200);
+      const imgs=[...document.querySelectorAll("img")].map(img=>{
+        const r=img.getBoundingClientRect();
+        return {
+          src:(img.getAttribute("src")||"").slice(0,240),
+          w:Math.round(r.width),
+          h:Math.round(r.height),
+          alt:img.getAttribute("alt")||"",
+          aria:img.getAttribute("aria-label")||""
+        };
+      }).filter(x=>x.w>=20&&x.h>=20).slice(0,40);
+      return {url:location.href,title:document.title,text,imgs};
+    }),
+    new Promise(resolve=>setTimeout(()=>resolve({timeout:true}),5000))
+  ]).catch(e=>({error:String(e?.message||e)}));
+  return {state:rt.state,hasPage:true,error:rt.error,activePhotoLookups:rt.activePhotoLookups,pending:[...rt.photoPending.keys()],dom};
+}
+
 function send(res,statusCode,body,contentType="application/json"){
   res.writeHead(statusCode,{"content-type":contentType,"cache-control":"no-store"});
   res.end(contentType==="application/json"?JSON.stringify(body):body);
@@ -599,6 +629,8 @@ const server=http.createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,"http://localhost");
     if(url.pathname==="/health")return send(res,200,{ok:true,state:rt.state});
+    if(!authorizedRequest(req,url))return send(res,401,{ok:false,error:"unauthorized"});
+    if(url.pathname==="/debug"&&req.method==="GET")return send(res,200,await debugState());
     if(url.pathname==="/status"&&req.method==="GET")return send(res,200,await status());
     if(url.pathname==="/prepare"&&req.method==="POST"){const x=await prepare();return send(res,x.ok?200:503,x)}
     if(url.pathname==="/reset"&&req.method==="DELETE")return send(res,200,await reset());
