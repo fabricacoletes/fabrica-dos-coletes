@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
 
 function digits(v:string){return String(v??"").replace(/\D/g,"")}
 
@@ -105,6 +106,7 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
         client.release();
       }
     }
+    await definirEtiquetaEtapaWhatsapp(args.threadId,"Orçamento");
     return {id:processoId,numero:atual.rows[0].numero,criado:false};
   }
 
@@ -149,6 +151,7 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
     }
 
     await client.query("COMMIT");
+    await definirEtiquetaEtapaWhatsapp(args.threadId,"Orçamento");
     return {id:p.rows[0].id,numero:p.rows[0].numero,criado:true};
   }catch(error){
     await client.query("ROLLBACK");
