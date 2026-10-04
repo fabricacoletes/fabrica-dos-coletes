@@ -91,6 +91,7 @@ export async function montarRespostaAutomatica(textoRecebido:string){
     SELECT codigo,comando,nome,gatilhos,texto
     FROM whatsapp_respostas_automaticas
     WHERE ativo=true AND automatico=true
+      AND codigo<>'BOAS_VINDAS'
     ORDER BY nome
   `);
 
