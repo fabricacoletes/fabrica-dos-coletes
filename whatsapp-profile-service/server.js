@@ -599,4 +599,17 @@ const server=http.createServer(async(req,res)=>{
   }catch(e){console.error("[profile-worker-request]",e);return send(res,500,{ok:false,error:String(e?.message||e)})}
 });
 
-server.listen(PORT,"0.0.0.0",()=>console.log("[profile-worker] listening",PORT));
+server.listen(PORT,"0.0.0.0",()=>{
+  console.log("[profile-worker] listening",PORT);
+  if(hasLinked()){
+    setTimeout(()=>{
+      ensureBrowser()
+        .then(()=>updateState())
+        .then(()=>{
+          console.log("[profile-worker] inicializacao automatica",rt.state);
+          if(rt.state==="CONECTADO")return warmRecentPhotos();
+        })
+        .catch(e=>console.error("[profile-worker] inicializacao automatica falhou",String(e?.message||e)));
+    },1200);
+  }
+});
