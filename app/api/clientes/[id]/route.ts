@@ -48,6 +48,37 @@ export async function PUT(
   return Response.json({ ok: true });
 }
 
+
+export async function PATCH(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  await ensureClientPhotoSchema();
+  const { id } = await context.params;
+  const body = await request.json().catch(() => ({}));
+
+  const atual = await db.query("SELECT id FROM clientes WHERE id=$1 LIMIT 1",[id]);
+  if(!atual.rowCount){
+    return Response.json({ok:false,erro:"Cliente não encontrado."},{status:404});
+  }
+
+  if(Object.prototype.hasOwnProperty.call(body,"vendedor_padrao_id")){
+    await db.query(
+      "UPDATE clientes SET vendedor_padrao_id=$1,atualizado_em=now() WHERE id=$2",
+      [body.vendedor_padrao_id || null,id]
+    );
+  }
+
+  if(Object.prototype.hasOwnProperty.call(body,"ativo")){
+    await db.query(
+      "UPDATE clientes SET ativo=$1,atualizado_em=now() WHERE id=$2",
+      [body.ativo===true,id]
+    );
+  }
+
+  return Response.json({ok:true});
+}
+
 export async function DELETE(
   _request: Request,
   context: { params: Promise<{ id: string }> }
