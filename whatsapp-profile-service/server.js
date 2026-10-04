@@ -403,7 +403,7 @@ async function status(){
   return {
     ok:rt.state!=="ERRO",
     state:rt.state,
-    ready:rt.state==="CONECTADO",
+    ready:rt.state==="CONECTADO"||(rt.state==="SINCRONIZANDO"&&hasLinked()),
     restoring:["CARREGANDO","INICIALIZANDO","SINCRONIZANDO","RECONECTANDO"].includes(rt.state)&&hasLinked(),
     savedSession:hasLinked(),
     needsPairing:!hasLinked()||rt.state==="AGUARDANDO_QR",
