@@ -178,6 +178,12 @@ export async function ensureWhatsappAutomationSchema(){
       )
     ON CONFLICT (codigo) DO NOTHING;
 
+    UPDATE whatsapp_respostas_automaticas
+       SET ativo=false,
+           automatico=false,
+           atualizado_em=now()
+     WHERE codigo='ARQUIVO_NAO_ARMAZENADO';
+
     CREATE TABLE IF NOT EXISTS whatsapp_arquivos_classificados (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       conversa_id UUID REFERENCES conversas(id) ON DELETE SET NULL,
