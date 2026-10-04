@@ -183,8 +183,8 @@ async function ensureBrowser(){
       const page=pages[0]||await browser.newPage();
       rt.page=page;
 
-      await page.setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36");
       await page.setExtraHTTPHeaders({"accept-language":"pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7"});
+      console.log("[profile-worker] browser",await page.evaluate(()=>navigator.userAgent).catch(()=>"desconhecido"));
       await page.evaluateOnNewDocument(()=>{
         try{Object.defineProperty(navigator,"webdriver",{get:()=>undefined})}catch{}
         try{Object.defineProperty(navigator,"platform",{get:()=>"Win32"})}catch{}
@@ -229,7 +229,30 @@ async function ensureBrowser(){
         }
       });
 
+      const cdp=await page.createCDPSession();
+      try{
+        await cdp.send("Network.enable");
+        await cdp.send("Network.clearBrowserCache");
+      }catch{}
+
+      await page.setCacheEnabled(false);
       await page.goto("https://web.whatsapp.com/",{waitUntil:"domcontentloaded",timeout:90000});
+
+      try{
+        await page.evaluate(async()=>{
+          try{
+            const regs=await navigator.serviceWorker?.getRegistrations?.();
+            if(regs)await Promise.all(regs.map(r=>r.unregister()));
+          }catch{}
+          try{
+            const keys=await caches.keys();
+            await Promise.all(keys.map(k=>caches.delete(k)));
+          }catch{}
+        });
+        await page.reload({waitUntil:"domcontentloaded",timeout:90000});
+      }catch(e){
+        console.warn("[profile-worker] limpeza de cache parcial",String(e?.message||e));
+      }
 
       for(let i=0;i<80;i++){
         await Promise.race([updateState(),wait(1500)]);
