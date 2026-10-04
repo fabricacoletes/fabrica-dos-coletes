@@ -174,7 +174,7 @@ async function ensureBrowser(){
         executablePath:CHROME,
         userDataDir:PROFILE,
         protocolTimeout:120000,
-        args:["--no-sandbox","--disable-setuid-sandbox","--disable-dev-shm-usage","--disable-gpu","--no-first-run","--no-default-browser-check","--disable-quic","--disable-background-timer-throttling","--disable-backgrounding-occluded-windows","--disable-renderer-backgrounding","--disable-features=Translate,MediaRouter","--window-size=1365,900"],
+        args:["--no-sandbox","--disable-setuid-sandbox","--disable-dev-shm-usage","--disable-gpu","--no-first-run","--no-default-browser-check","--disable-background-networking","--disable-features=Translate,MediaRouter","--window-size=1365,900"],
         defaultViewport:null
       });
 
@@ -183,35 +183,13 @@ async function ensureBrowser(){
       const page=pages[0]||await browser.newPage();
       rt.page=page;
 
-      await page.setExtraHTTPHeaders({"accept-language":"pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7"});
+      await page.setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36");
       console.log("[profile-worker] browser",await page.evaluate(()=>navigator.userAgent).catch(()=>"desconhecido"));
+      await page.setExtraHTTPHeaders({"accept-language":"pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7"});
       await page.evaluateOnNewDocument(()=>{
         try{Object.defineProperty(navigator,"webdriver",{get:()=>undefined})}catch{}
         try{Object.defineProperty(navigator,"platform",{get:()=>"Win32"})}catch{}
         try{Object.defineProperty(navigator,"languages",{get:()=>["pt-BR","pt","en-US","en"]})}catch{}
-      });
-      page.on("pageerror",err=>{
-        console.error("[profile-worker-pageerror]",String(err?.message||err));
-      });
-      page.on("console",msg=>{
-        if(["error","warning"].includes(msg.type())){
-          const text=String(msg.text()||"");
-          if(/whatsapp|sync|indexed|database|storage|network|socket|error|fail/i.test(text)){
-            console.warn("[profile-worker-console]",msg.type(),text.slice(0,700));
-          }
-        }
-      });
-      page.on("requestfailed",req=>{
-        const url=String(req.url()||"");
-        if(/whatsapp|facebook|fbcdn|meta/i.test(url)){
-          console.warn("[profile-worker-requestfailed]",req.failure()?.errorText||"falha",url.slice(0,500));
-        }
-      });
-      page.on("response",res=>{
-        const url=String(res.url()||"");
-        if(res.status()>=400&&/whatsapp|facebook|fbcdn|meta/i.test(url)){
-          console.warn("[profile-worker-http]",res.status(),url.slice(0,500));
-        }
       });
 
       browser.on("disconnected",()=>{
@@ -229,30 +207,7 @@ async function ensureBrowser(){
         }
       });
 
-      const cdp=await page.createCDPSession();
-      try{
-        await cdp.send("Network.enable");
-        await cdp.send("Network.clearBrowserCache");
-      }catch{}
-
-      await page.setCacheEnabled(false);
       await page.goto("https://web.whatsapp.com/",{waitUntil:"domcontentloaded",timeout:90000});
-
-      try{
-        await page.evaluate(async()=>{
-          try{
-            const regs=await navigator.serviceWorker?.getRegistrations?.();
-            if(regs)await Promise.all(regs.map(r=>r.unregister()));
-          }catch{}
-          try{
-            const keys=await caches.keys();
-            await Promise.all(keys.map(k=>caches.delete(k)));
-          }catch{}
-        });
-        await page.reload({waitUntil:"domcontentloaded",timeout:90000});
-      }catch(e){
-        console.warn("[profile-worker] limpeza de cache parcial",String(e?.message||e));
-      }
 
       for(let i=0;i<80;i++){
         await Promise.race([updateState(),wait(1500)]);
@@ -346,76 +301,80 @@ async function openChat(phone){
     console.log("[profile-worker] abrindo contato",phone);
 
     await Promise.race([
-      p.goto(target,{waitUntil:"domcontentloaded",timeout:20000}),
-      new Promise((_,reject)=>setTimeout(()=>reject(new Error("navegacao do contato excedeu 20s")),20000))
+      p.goto(target,{waitUntil:"domcontentloaded",timeout:18000}),
+      new Promise((_,reject)=>setTimeout(()=>reject(new Error("navegacao contato timeout")),18000))
     ]);
+    console.log("[profile-worker] contato carregou DOM",phone,p.url());
 
-    for(let i=0;i<16;i++){
+    for(let i=0;i<20;i++){
       const result=await p.evaluate(()=>{
-        const body=(document.body?.innerText||"").toLowerCase();
+        const text=(document.body?.innerText||"");
+        const lower=text.toLowerCase();
         const invalid=
-          body.includes("número de telefone compartilhado por url é inválido")||
-          body.includes("phone number shared via url is invalid")||
-          body.includes("não está no whatsapp")||
-          body.includes("isn't on whatsapp");
+          lower.includes("número de telefone compartilhado por url é inválido")||
+          lower.includes("phone number shared via url is invalid")||
+          lower.includes("não está no whatsapp")||
+          lower.includes("isn't on whatsapp");
 
-        const selectors=[
-          "header img",
-          '[data-testid="conversation-info-header"] img',
-          '[data-testid="default-user"] img',
-          'img[draggable="false"]'
-        ];
+        const allImgs=[...document.querySelectorAll("img")].map(img=>{
+          const r=img.getBoundingClientRect();
+          const src=img.getAttribute("src")||img.src||"";
+          return {src,w:Math.round(r.width),h:Math.round(r.height),alt:img.getAttribute("alt")||"",aria:img.getAttribute("aria-label")||""};
+        }).filter(x=>x.w>=20&&x.h>=20);
 
-        let seenCount=0;
-        for(const selector of selectors){
-          for(const img of [...document.querySelectorAll(selector)]){
-            const src=img.getAttribute("src")||img.src||"";
-            if(src)seenCount++;
-            if(/^https?:|^blob:|^data:image\//i.test(src)){
-              const box=img.getBoundingClientRect();
-              if(box.width>=24&&box.height>=24){
-                return {
-                  src,
-                  invalid,
-                  seenCount,
-                  title:document.title||"",
-                  bodySample:(document.body?.innerText||"").slice(0,250)
-                };
-              }
-            }
-          }
-        }
+        const candidates=allImgs.filter(x=>/^https?:|^blob:|^data:image\//i.test(x.src));
+        const headerCandidates=[...document.querySelectorAll("header img")].map(img=>{
+          const r=img.getBoundingClientRect();
+          return {src:img.getAttribute("src")||img.src||"",w:Math.round(r.width),h:Math.round(r.height)};
+        }).filter(x=>x.w>=20&&x.h>=20&&/^https?:|^blob:|^data:image\//i.test(x.src));
+
+        const chosen=headerCandidates[0]||candidates.find(x=>x.w>=30&&x.h>=30)||null;
+
+        const bg=[...document.querySelectorAll("header *")].map(el=>{
+          const r=el.getBoundingClientRect();
+          const bg=getComputedStyle(el).backgroundImage||"";
+          return {bg,w:Math.round(r.width),h:Math.round(r.height)};
+        }).find(x=>x.w>=24&&x.h>=24&&x.bg&&x.bg!=="none"&&/url\(/i.test(x.bg))||null;
 
         return {
-          src:null,
           invalid,
-          seenCount,
+          chosen,
+          bg,
+          imgCount:allImgs.length,
+          headerImgCount:headerCandidates.length,
           title:document.title||"",
-          bodySample:(document.body?.innerText||"").slice(0,250)
+          sample:text.replace(/\s+/g," ").slice(0,220)
         };
-      }).catch(()=>({src:null,invalid:false,seenCount:0,title:"",bodySample:""}));
+      }).catch(()=>null);
 
-      if(result?.src){
-        console.log("[profile-worker] avatar localizado",phone,result.title||"",result.seenCount||0);
-        return {page:p,url:result.src};
+      if(result?.chosen?.src){
+        console.log("[profile-worker] avatar IMG localizado",phone,result.title,result.chosen.w,result.chosen.h,result.headerImgCount,result.imgCount);
+        return {page:p,url:result.chosen.src};
       }
+
+      if(result?.bg?.bg){
+        const m=String(result.bg.bg).match(/url\(["']?(.*?)["']?\)/i);
+        if(m?.[1]){
+          console.log("[profile-worker] avatar BG localizado",phone,result.bg.w,result.bg.h);
+          return {page:p,url:m[1]};
+        }
+      }
+
       if(result?.invalid){
         console.log("[profile-worker] numero invalido/fora do WhatsApp",phone);
         return null;
       }
 
-      if(i===15){
-        console.log("[profile-worker] contato sem avatar detectado",phone,result?.seenCount||0,String(result?.bodySample||"").replace(/\s+/g," ").slice(0,180));
+      if(i===19){
+        console.log("[profile-worker] sem avatar no DOM",phone,"imgs",result?.imgCount||0,"header",result?.headerImgCount||0,"sample",result?.sample||"");
       }
       await wait(400);
     }
   }catch(e){
     console.warn("[profile-worker] falha ao abrir contato",phone,String(e?.message||e));
   }
-
   return null;
 }
-
 async function fetchPhotoNow(waId){
   const raw=digits(waId);
   rt.activePhotoLookups++;
@@ -553,7 +512,7 @@ async function recoverBrowser(reason){
 }
 
 setInterval(async()=>{
-  if(!hasLinked()||rt.starting||rt.recovering||rt.activePhotoLookups>0||rt.state==="SINCRONIZANDO"||rt.state==="INICIALIZANDO"||rt.state==="CARREGANDO")return;
+  if(!hasLinked()||rt.starting||rt.recovering||rt.activePhotoLookups>0||["SINCRONIZANDO","INICIALIZANDO","CARREGANDO"].includes(rt.state))return;
 
   if(!rt.browser||!rt.page){
     rt.heartbeatFailures++;
@@ -568,11 +527,6 @@ setInterval(async()=>{
     }catch{
       rt.heartbeatFailures++;
     }
-  }
-
-  if(["SINCRONIZANDO","INICIALIZANDO","CARREGANDO"].includes(rt.state)){
-    rt.heartbeatFailures=0;
-    return;
   }
 
   if(rt.heartbeatFailures>=3){
