@@ -72,6 +72,15 @@ export async function ensureWhatsappInboxSchema(){
     CREATE INDEX IF NOT EXISTS idx_whatsapp_thread_etiquetas_etiqueta
       ON whatsapp_thread_etiquetas(etiqueta_id);
 
+    INSERT INTO whatsapp_thread_etiquetas(thread_id,etiqueta_id)
+    SELECT t.id,e.id
+    FROM whatsapp_threads t
+    JOIN processos p ON p.id=t.processo_id
+    JOIN whatsapp_etiquetas e ON e.nome='Orçamento' AND e.ativo=true
+    WHERE p.ativo=true
+      AND p.fase='ORCAMENTO'
+    ON CONFLICT DO NOTHING;
+
     CREATE TABLE IF NOT EXISTS whatsapp_thread_mensagens (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       thread_id UUID NOT NULL REFERENCES whatsapp_threads(id) ON DELETE CASCADE,
