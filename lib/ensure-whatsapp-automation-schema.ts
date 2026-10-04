@@ -124,14 +124,6 @@ export async function ensureWhatsappAutomationSchema(){
         true,true
       ),
       (
-        'ARQUIVO_NAO_ARMAZENADO',
-        '/arquivo-nao-armazenado',
-        'Arquivo recebido que não é comprovante',
-        ARRAY[]::TEXT[],
-        'Recebi o arquivo. Para manter o sistema leve, só armazenamos comprovantes de pagamento. Se este arquivo for um comprovante, envie novamente com a legenda "comprovante". Layouts, artes e outras imagens não são salvos no painel.',
-        true,true
-      ),
-      (
         'MULTIPLOS_PEDIDOS',
         '/multiplos-pedidos',
         'Escolha do pedido para vincular arquivo',
@@ -178,10 +170,7 @@ export async function ensureWhatsappAutomationSchema(){
       )
     ON CONFLICT (codigo) DO NOTHING;
 
-    UPDATE whatsapp_respostas_automaticas
-       SET ativo=false,
-           automatico=false,
-           atualizado_em=now()
+    DELETE FROM whatsapp_respostas_automaticas
      WHERE codigo='ARQUIVO_NAO_ARMAZENADO';
 
     CREATE TABLE IF NOT EXISTS whatsapp_arquivos_classificados (
