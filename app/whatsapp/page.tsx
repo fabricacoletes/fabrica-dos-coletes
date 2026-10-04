@@ -37,11 +37,12 @@ function AvatarWhatsapp({c,large=false,profileReady=false}:{c:any;large?:boolean
 
   function falhou(){
     setVisivel(false);
-    if(!waId||tentativa>=20)return;
+    if(!waId)return;
+    const espera=tentativa<8?15000:60000;
     window.setTimeout(()=>{
       setTentativa(v=>v+1);
       setVisivel(true);
-    },15000);
+    },espera);
   }
 
   return <div className={"wa-avatar "+(large?"large":"")}>
