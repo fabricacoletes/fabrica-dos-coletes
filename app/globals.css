@@ -1731,3 +1731,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   order:2;
   margin-left:auto;
 }
+
+
+.bp-action-item.success{color:#16a34a}
+.bp-action-item.success svg{stroke:#16a34a;fill:none}
+.bp-action-item.success:hover{background:#f0fdf4;color:#15803d}
