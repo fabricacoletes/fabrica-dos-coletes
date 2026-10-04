@@ -3,6 +3,7 @@ const fs=require("fs");
 const path=require("path");
 const puppeteer=require("puppeteer-core");
 const QRCode=require("qrcode");
+const {spawn}=require("child_process");
 // photo-worker-v3
 
 const PORT=Number(process.env.PORT||8080);
@@ -55,6 +56,23 @@ function prepareWorkingProfile(){
 }
 
 function clearLocks(){for(const n of ["SingletonLock","SingletonSocket","SingletonCookie"]){try{fs.rmSync(path.join(PROFILE,n),{force:true,recursive:true})}catch{}}}
+let xvfbProcess=null;
+function ensureVirtualDisplay(){
+  if(process.env.DISPLAY)return;
+  process.env.DISPLAY=":99";
+  try{
+    xvfbProcess=spawn("Xvfb",[":99","-screen","0","1365x900x24","-ac","-nolisten","tcp"],{
+      stdio:"ignore",
+      detached:false
+    });
+    xvfbProcess.on("error",e=>console.error("[profile-worker] Xvfb falhou",String(e?.message||e)));
+    xvfbProcess.on("exit",(code,signal)=>console.warn("[profile-worker] Xvfb encerrou",code,signal));
+    console.log("[profile-worker] tela virtual iniciada",process.env.DISPLAY);
+  }catch(e){
+    console.error("[profile-worker] não foi possível iniciar Xvfb",String(e?.message||e));
+  }
+}
+
 function wait(ms){return new Promise(r=>setTimeout(r,ms))}
 function digits(v){return String(v||"").replace(/\D/g,"")}
 
@@ -237,11 +255,13 @@ async function ensureBrowser(){
     rt.state=hasLinked()?"RECONECTANDO":"INICIALIZANDO";
     rt.error=null;
     try{
+      ensureVirtualDisplay();
+      await wait(700);
       prepareWorkingProfile();
       clearLocks();
 
       const browser=await puppeteer.launch({
-        headless:true,
+        headless:false,
         executablePath:CHROME,
         userDataDir:PROFILE,
         protocolTimeout:120000,
