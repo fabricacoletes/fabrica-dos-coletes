@@ -64,6 +64,91 @@ export async function ensureWhatsappAutomationSchema(){
     )
     ON CONFLICT (codigo) DO NOTHING;
 
+    INSERT INTO whatsapp_respostas_automaticas
+      (codigo,comando,nome,gatilhos,texto,automatico,ativo)
+    VALUES
+      (
+        'BOAS_VINDAS',
+        '/boas-vindas',
+        'Boas-vindas ao cliente',
+        ARRAY[]::TEXT[],
+        'Olá{saudacao_nome}! 👋 Seja bem-vindo(a) à Fábrica dos Coletes. Como posso ajudar? Se você quiser um orçamento, pode me dizer o nome do time/baba/empresa, quais itens deseja e as quantidades. Se já tiver informado algum desses dados, não precisa repetir.',
+        true,true
+      ),
+      (
+        'PEDIDO_VINCULADO',
+        '/pedido-vinculado',
+        'Confirmação de arquivo vinculado ao pedido',
+        ARRAY[]::TEXT[],
+        'Perfeito! Vou vincular o arquivo ao pedido #{numero_pedido}.',
+        true,true
+      ),
+      (
+        'PEDIDO_NAO_IDENTIFICADO',
+        '/pedido-nao-identificado',
+        'Pedido não identificado',
+        ARRAY[]::TEXT[],
+        'Não consegui identificar o pedido. Responda com o número da opção da lista ou com o número do pedido.',
+        true,true
+      ),
+      (
+        'ORCAMENTO_INICIADO',
+        '/orcamento-iniciado',
+        'Orçamento iniciado automaticamente',
+        ARRAY[]::TEXT[],
+        'Seu orçamento foi iniciado com o número #{numero_orcamento}. Vou continuar coletando os dados que faltarem por aqui.',
+        true,true
+      ),
+      (
+        'HUMANO_DISPONIVEL',
+        '/encaminhar-humano',
+        'Encaminhamento para atendimento humano',
+        ARRAY[]::TEXT[],
+        'Vou encaminhar seu atendimento para nossa equipe. Um atendente dará continuidade por aqui.',
+        true,true
+      ),
+      (
+        'HUMANO_INDISPONIVEL',
+        '/humano-indisponivel',
+        'Atendimento humano indisponível',
+        ARRAY[]::TEXT[],
+        'Olá! Recebemos sua mensagem.\nNo momento nosso atendimento humano está indisponível. Sua mensagem ficou registrada e nossa equipe dará continuidade assim que o atendimento estiver disponível.\nFábrica dos Coletes',
+        true,true
+      ),
+      (
+        'FALLBACK',
+        '/fallback',
+        'Resposta de segurança da automação',
+        ARRAY[]::TEXT[],
+        'Olá! Recebi sua mensagem. Para começar seu atendimento, me informe seu nome e a quantidade de coletes que você precisa.',
+        true,true
+      ),
+      (
+        'ARQUIVO_NAO_ARMAZENADO',
+        '/arquivo-nao-armazenado',
+        'Arquivo recebido que não é comprovante',
+        ARRAY[]::TEXT[],
+        'Recebi o arquivo. Para manter o sistema leve, só armazenamos comprovantes de pagamento. Se este arquivo for um comprovante, envie novamente com a legenda "comprovante". Layouts, artes e outras imagens não são salvos no painel.',
+        true,true
+      ),
+      (
+        'MULTIPLOS_PEDIDOS',
+        '/multiplos-pedidos',
+        'Escolha do pedido para vincular arquivo',
+        ARRAY[]::TEXT[],
+        'Você tem mais de um pedido ativo. A qual deles este arquivo pertence?\n\n{lista_pedidos}\n\nResponda com o número da opção ou com o número do pedido.',
+        true,true
+      ),
+      (
+        'SEM_PEDIDO_ATIVO',
+        '/sem-pedido-ativo',
+        'Nenhum pedido ativo encontrado',
+        ARRAY[]::TEXT[],
+        'Não encontrei um pedido ativo para vincular este arquivo. Vou deixar registrado para a equipe conferir.',
+        true,true
+      )
+    ON CONFLICT (codigo) DO NOTHING;
+
     CREATE TABLE IF NOT EXISTS whatsapp_arquivos_classificados (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       conversa_id UUID REFERENCES conversas(id) ON DELETE SET NULL,
