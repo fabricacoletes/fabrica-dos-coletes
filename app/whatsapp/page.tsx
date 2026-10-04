@@ -442,12 +442,20 @@ export default function WhatsappPage(){
               <span>{selecionada.erro_ia}</span>
             </div>:null}
             <div className="wa-messages">
-              {mensagens.map(m=><div key={m.id} className={"wa-msg "+(m.direcao==="SAIDA"?"out":"in")}>
-                {m.nome_arquivo?<small>📎 {m.nome_arquivo}</small>:null}
-                {m.texto?<div>{m.texto}</div>:null}
-                {!m.texto&&m.tipo!=="TEXT"?<div>[{m.tipo}]</div>:null}
-                <time>{new Date(m.criado_em).toLocaleString("pt-BR",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})}</time>
-              </div>)}
+              {mensagens.map(m=>{
+                const autor=m.origem==="CLIENTE"
+                  ?(selecionada.cliente_nome||selecionada.nome||"Cliente")
+                  :m.origem==="USUARIO"
+                    ?(m.enviado_por_nome||"Equipe")
+                    :"IA / Automação";
+                return <div key={m.id} className={"wa-msg "+(m.direcao==="SAIDA"?"out":"in")}>
+                  <small style={{display:"block",fontWeight:700,marginBottom:4,opacity:.72}}>{autor}</small>
+                  {m.nome_arquivo?<small>📎 {m.nome_arquivo}</small>:null}
+                  {m.texto?<div>{m.texto}</div>:null}
+                  {!m.texto&&m.tipo!=="TEXT"?<div>[{m.tipo}]</div>:null}
+                  <time>{new Date(m.criado_em).toLocaleString("pt-BR",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})}</time>
+                </div>
+              })}
               {!mensagens.length?<div className="dashboard-empty">Sem mensagens nesta conversa.</div>:null}
             </div>
 
