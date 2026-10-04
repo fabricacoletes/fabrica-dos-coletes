@@ -8,8 +8,10 @@ const PORT=Number(process.env.PORT||8080);
 const PROFILE=process.env.WHATSAPP_WEB_PROFILE_PATH||"/data/profile";
 const CHROME=process.env.CHROME_PATH||"/usr/bin/chromium";
 const CACHE_MS=6*60*60*1000;
+const MISS_CACHE_MS=30*60*1000;
+const PHOTO_CACHE_DIR=process.env.WHATSAPP_PROFILE_PHOTO_CACHE_PATH||"/data/profile-photo-cache";
 
-const rt={browser:null,page:null,state:"INATIVO",error:null,qrData:null,sawQr:false,starting:false,recovering:false,launchPromise:null,recoveryPromise:null,heartbeatFailures:0,cache:new Map()};
+const rt={browser:null,page:null,photoPage:null,state:"INATIVO",error:null,qrData:null,sawQr:false,starting:false,recovering:false,launchPromise:null,recoveryPromise:null,heartbeatFailures:0,cache:new Map(),missCache:new Map(),photoQueue:Promise.resolve(),photoPending:new Map()};
 
 function marker(){return path.join(PROFILE,".fabrica-linked")}
 function hasLinked(){try{return fs.existsSync(marker())}catch{return false}}
@@ -18,11 +20,58 @@ function clearLocks(){for(const n of ["SingletonLock","SingletonSocket","Singlet
 function wait(ms){return new Promise(r=>setTimeout(r,ms))}
 function digits(v){return String(v||"").replace(/\D/g,"")}
 
+function photoCachePaths(phone){
+  const safe=digits(phone);
+  return {
+    body:path.join(PHOTO_CACHE_DIR,safe+".bin"),
+    meta:path.join(PHOTO_CACHE_DIR,safe+".json")
+  };
+}
+
+function readDiskPhoto(phone){
+  try{
+    const p=photoCachePaths(phone);
+    if(!fs.existsSync(p.body)||!fs.existsSync(p.meta))return null;
+    const meta=JSON.parse(fs.readFileSync(p.meta,"utf8"));
+    if(!meta?.at||Date.now()-Number(meta.at)>CACHE_MS)return null;
+    const body=fs.readFileSync(p.body);
+    if(!body.length)return null;
+    return {body,contentType:meta.contentType||"image/jpeg",at:Number(meta.at)};
+  }catch{return null}
+}
+
+function writeDiskPhoto(phone,item){
+  try{
+    fs.mkdirSync(PHOTO_CACHE_DIR,{recursive:true});
+    const p=photoCachePaths(phone);
+    fs.writeFileSync(p.body,item.body);
+    fs.writeFileSync(p.meta,JSON.stringify({contentType:item.contentType,at:item.at}));
+  }catch{}
+}
+
+function rememberPhoto(phone,item){
+  rt.cache.set(phone,item);
+  writeDiskPhoto(phone,item);
+  rt.missCache.delete(phone);
+  return item;
+}
+
+function photoMissedRecently(phone){
+  const at=rt.missCache.get(phone);
+  return Boolean(at&&Date.now()-at<MISS_CACHE_MS);
+}
+
+function rememberPhotoMiss(phone){
+  rt.missCache.set(phone,Date.now());
+}
+
+
 async function closeBrowser(){
   const b=rt.browser;
   const p=b?.process?.()||null;
   rt.browser=null;
   rt.page=null;
+  rt.photoPage=null;
 
   if(b){
     try{
@@ -140,6 +189,7 @@ async function ensureBrowser(){
         if(rt.browser===browser){
           rt.browser=null;
           rt.page=null;
+          rt.photoPage=null;
           if(rt.state!=="INATIVO")rt.state="RECONECTANDO";
         }
       });
@@ -231,52 +281,156 @@ async function screenshot(){
 async function reset(){
   await closeBrowser();
   try{fs.rmSync(PROFILE,{recursive:true,force:true})}catch{}
-  rt.state="INATIVO";rt.error=null;rt.qrData=null;rt.sawQr=false;rt.cache.clear();
+  rt.state="INATIVO";rt.error=null;rt.qrData=null;rt.sawQr=false;rt.missCache.clear();rt.photoPending.clear();
   return {ok:true};
 }
 
-async function openChat(phone){
-  await ensureBrowser();await updateState();
-  if(!["CONECTADO","SINCRONIZANDO"].includes(rt.state)||!rt.browser)return null;
+async function getPhotoPage(){
+  await ensureBrowser();
+  if(!rt.browser)return null;
+
+  if(rt.photoPage&&!rt.photoPage.isClosed())return rt.photoPage;
+
   const p=await rt.browser.newPage();
+  rt.photoPage=p;
+  p.on("close",()=>{if(rt.photoPage===p)rt.photoPage=null});
+  return p;
+}
+
+async function openChat(phone){
+  if(!rt.browser||!rt.page)await ensureBrowser();
+  if(!["CONECTADO","SINCRONIZANDO"].includes(rt.state)){
+    try{await updateState()}catch{}
+  }
+  if(!["CONECTADO","SINCRONIZANDO"].includes(rt.state)||!rt.browser)return null;
+
+  let p=await getPhotoPage();
+  if(!p)return null;
+
   try{
-    await p.goto("https://web.whatsapp.com/send/?phone="+encodeURIComponent(phone)+"&type=phone_number&app_absent=0",{waitUntil:"domcontentloaded",timeout:60000});
-    for(let i=0;i<80;i++){
-      const url=await p.evaluate(()=>[...document.querySelectorAll("header img")].map(x=>x.src).find(x=>/^https?:|^blob:/.test(x))||null).catch(()=>null);
-      if(url)return {page:p,url};
-      await wait(300);
+    await p.goto(
+      "https://web.whatsapp.com/send/?phone="+encodeURIComponent(phone)+"&type=phone_number&app_absent=0",
+      {waitUntil:"domcontentloaded",timeout:45000}
+    );
+
+    for(let i=0;i<60;i++){
+      const result=await p.evaluate(()=>{
+        const imgs=[...document.querySelectorAll("header img")];
+        const src=imgs.map(x=>x.src).find(x=>/^https?:|^blob:/.test(x))||null;
+        const body=(document.body?.innerText||"").toLowerCase();
+        const invalid=
+          body.includes("número de telefone compartilhado por url é inválido")||
+          body.includes("phone number shared via url is invalid")||
+          body.includes("não está no whatsapp")||
+          body.includes("isn't on whatsapp");
+        return {src,invalid};
+      }).catch(()=>({src:null,invalid:false}));
+
+      if(result?.src)return {page:p,url:result.src};
+      if(result?.invalid)return null;
+      await wait(350);
     }
-  }catch{}
-  try{await p.close()}catch{}
+  }catch(e){
+    console.warn("[profile-worker] falha ao abrir contato",phone,String(e?.message||e));
+    try{await p.close()}catch{}
+    if(rt.photoPage===p)rt.photoPage=null;
+  }
+
+  return null;
+}
+
+async function fetchPhotoNow(waId){
+  const raw=digits(waId);
+  if(!raw)return null;
+
+  const candidates=[raw];
+  if(raw.startsWith("55")&&raw.length===12)candidates.push(raw.slice(0,4)+"9"+raw.slice(4));
+  if(raw.startsWith("55")&&raw.length===13&&raw.charAt(4)==="9")candidates.push(raw.slice(0,4)+raw.slice(5));
+
+  for(const phone of [...new Set(candidates)]){
+    const memory=rt.cache.get(phone);
+    if(memory&&Date.now()-memory.at<CACHE_MS)return memory;
+
+    const disk=readDiskPhoto(phone);
+    if(disk){
+      rt.cache.set(phone,disk);
+      return disk;
+    }
+
+    if(photoMissedRecently(phone))continue;
+
+    const o=await openChat(phone);
+    if(!o){
+      rememberPhotoMiss(phone);
+      continue;
+    }
+
+    try{
+      const data=await o.page.evaluate(async url=>{
+        try{
+          const r=await fetch(url);
+          if(!r.ok)return null;
+          const b=await r.blob();
+          return await new Promise(resolve=>{
+            const fr=new FileReader();
+            fr.onload=()=>resolve(typeof fr.result==="string"?fr.result:null);
+            fr.onerror=()=>resolve(null);
+            fr.readAsDataURL(b);
+          });
+        }catch{return null}
+      },o.url).catch(()=>null);
+
+      if(data&&data.startsWith("data:")){
+        const m=data.match(/^data:([^;]+);base64,(.+)$/);
+        if(m){
+          const body=Buffer.from(m[2],"base64");
+          if(body.length){
+            console.log("[profile-worker] foto encontrada",phone,body.length);
+            return rememberPhoto(phone,{body,contentType:m[1]||"image/jpeg",at:Date.now()});
+          }
+        }
+      }
+
+      const img=await o.page.$("header img");
+      if(img){
+        const body=Buffer.from(await img.screenshot({type:"png"}));
+        if(body.length){
+          console.log("[profile-worker] foto capturada",phone,body.length);
+          return rememberPhoto(phone,{body,contentType:"image/png",at:Date.now()});
+        }
+      }
+    }catch(e){
+      console.warn("[profile-worker] falha ao extrair foto",phone,String(e?.message||e));
+    }
+
+    rememberPhotoMiss(phone);
+  }
+
   return null;
 }
 
 async function photo(waId){
-  const raw=digits(waId);if(!raw)return null;
-  const candidates=[raw];
-  if(raw.startsWith("55")&&raw.length===12)candidates.push(raw.slice(0,4)+"9"+raw.slice(4));
-  if(raw.startsWith("55")&&raw.length===13&&raw.charAt(4)==="9")candidates.push(raw.slice(0,4)+raw.slice(5));
-  for(const phone of [...new Set(candidates)]){
-    const cached=rt.cache.get(phone);
-    if(cached&&Date.now()-cached.at<CACHE_MS)return cached;
-    const o=await openChat(phone);if(!o)continue;
-    try{
-      const data=await o.page.evaluate(async url=>{
-        try{
-          const r=await fetch(url);if(!r.ok)return null;const b=await r.blob();
-          return await new Promise(resolve=>{const fr=new FileReader();fr.onload=()=>resolve(typeof fr.result==="string"?fr.result:null);fr.onerror=()=>resolve(null);fr.readAsDataURL(b)});
-        }catch{return null}
-      },o.url).catch(()=>null);
-      if(data&&data.startsWith("data:")){
-        const m=data.match(/^data:([^;]+);base64,(.+)$/);
-        if(m){const body=Buffer.from(m[2],"base64");if(body.length){const x={body,contentType:m[1]||"image/jpeg",at:Date.now()};rt.cache.set(phone,x);await o.page.close();return x}}
-      }
-      const img=await o.page.$("header img");
-      if(img){const body=Buffer.from(await img.screenshot({type:"png"}));if(body.length){const x={body,contentType:"image/png",at:Date.now()};rt.cache.set(phone,x);await o.page.close();return x}}
-    }catch{}
-    try{await o.page.close()}catch{}
+  const key=digits(waId);
+  if(!key)return null;
+
+  const memory=rt.cache.get(key);
+  if(memory&&Date.now()-memory.at<CACHE_MS)return memory;
+  const disk=readDiskPhoto(key);
+  if(disk){
+    rt.cache.set(key,disk);
+    return disk;
   }
-  return null;
+
+  if(rt.photoPending.has(key))return rt.photoPending.get(key);
+
+  const pending=rt.photoQueue
+    .catch(()=>null)
+    .then(()=>fetchPhotoNow(key))
+    .finally(()=>rt.photoPending.delete(key));
+
+  rt.photoPending.set(key,pending);
+  rt.photoQueue=pending.catch(()=>null);
+  return pending;
 }
 
 async function recoverBrowser(reason){
