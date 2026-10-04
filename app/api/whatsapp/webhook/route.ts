@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
 import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
-import { montarRespostaAutomatica } from "@/lib/whatsapp-auto-reply";
+import { montarRespostaAutomatica, obterRespostaSistema } from "@/lib/whatsapp-auto-reply";
 import { enviarTextoWhatsapp, metaWhatsappConfigured } from "@/lib/meta-whatsapp";
 import { baixarMidiaWhatsapp } from "@/lib/meta-whatsapp-media";
 import { resolverProcessoParaMensagem, resolverSelecaoPedido } from "@/lib/whatsapp-process-resolver";
@@ -100,6 +100,9 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
      WHERE id=$2
   `,[texto||("["+type+"]"),thread.id]);
 
+  const automacaoCfg=await db.query("SELECT automacao_ativa FROM whatsapp_configuracao WHERE id=1");
+  const automacaoAtiva=automacaoCfg.rows[0]?.automacao_ativa!==false;
+
   // Quando o atendimento já foi entregue à equipe humana, nenhuma automação
   // deve responder às mensagens seguintes. Elas continuam sendo registradas
   // normalmente no painel para o atendente acompanhar.
@@ -117,7 +120,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     return;
   }
 
-  if(message?.type==="text" && texto && thread.status_atendimento==="AGUARDANDO_PEDIDO" && cliente?.id){
+  if(automacaoAtiva && message?.type==="text" && texto && thread.status_atendimento==="AGUARDANDO_PEDIDO" && cliente?.id){
     const escolhido=await resolverSelecaoPedido(cliente.id,texto);
     if(escolhido){
       const pendingId=thread.dados_coletados?.arquivo_pendente??null;
@@ -150,7 +153,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
       `,[escolhido.id,thread.id]);
 
       if(metaWhatsappConfigured()){
-        const confirmacao="Perfeito! Vou vincular o arquivo ao pedido #"+escolhido.numero+".";
+        const confirmacao=await obterRespostaSistema("PEDIDO_VINCULADO",{numero_pedido:escolhido.numero})||"Perfeito! Vou vincular o arquivo ao pedido #"+escolhido.numero+".";
         const result=await enviarTextoWhatsapp(waId,confirmacao,phoneNumberId);
         await db.query(`
           INSERT INTO whatsapp_thread_mensagens
@@ -160,7 +163,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
       }
       return;
     }else if(metaWhatsappConfigured()){
-      const aviso="Não consegui identificar o pedido. Responda com o número da opção da lista ou com o número do pedido.";
+      const aviso=await obterRespostaSistema("PEDIDO_NAO_IDENTIFICADO")||"Não consegui identificar o pedido. Responda com o número da opção da lista ou com o número do pedido.";
       const result=await enviarTextoWhatsapp(waId,aviso,phoneNumberId);
       await db.query(`
         INSERT INTO whatsapp_thread_mensagens
@@ -171,9 +174,9 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     }
   }
 
-  if(message?.type==="text" && texto){
+  if(automacaoAtiva && message?.type==="text" && texto){
     if(Number(primeiraEntrada.rows[0]?.total??0)===1 && metaWhatsappConfigured()){
-      const boasVindas="Olá"+(nome?", "+nome:"")+"! 👋 Seja bem-vindo(a) à Fábrica dos Coletes. Como posso ajudar? Se você quiser um orçamento, pode me dizer o nome do time/baba/empresa, quais itens deseja e as quantidades. Se já tiver informado algum desses dados, não precisa repetir.";
+      const boasVindas=await obterRespostaSistema("BOAS_VINDAS",{saudacao_nome:nome?", "+nome:""})||("Olá"+(nome?", "+nome:"")+"! 👋 Seja bem-vindo(a) à Fábrica dos Coletes. Como posso ajudar? Se você quiser um orçamento, pode me dizer o nome do time/baba/empresa, quais itens deseja e as quantidades. Se já tiver informado algum desses dados, não precisa repetir.");
       try{
         const welcome=await enviarTextoWhatsapp(waId,boasVindas,phoneNumberId);
         await db.query(`
@@ -226,7 +229,8 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
 
         let respostaFinal=ai.resposta;
         if(orcamento?.criado){
-          respostaFinal=[respostaFinal,"Seu orçamento foi iniciado com o número #"+orcamento.numero+". Vou continuar coletando os dados que faltarem por aqui."].filter(Boolean).join("\n\n");
+          const msgOrcamento=await obterRespostaSistema("ORCAMENTO_INICIADO",{numero_orcamento:orcamento.numero})||("Seu orçamento foi iniciado com o número #"+orcamento.numero+". Vou continuar coletando os dados que faltarem por aqui.");
+          respostaFinal=[respostaFinal,msgOrcamento].filter(Boolean).join("\n\n");
         }
         if(ai.precisa_humano){
           const conf=await db.query("SELECT * FROM whatsapp_configuracao WHERE id=1");
@@ -240,8 +244,8 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
           },w.timezone):false;
 
           const handoff=humanoAgora
-            ?"Vou encaminhar seu atendimento para nossa equipe. Um atendente dará continuidade por aqui."
-            :"Olá! Recebemos sua mensagem.\nNo momento nosso atendimento humano está indisponível. Sua mensagem ficou registrada e nossa equipe dará continuidade assim que o atendimento estiver disponível.\nFábrica dos Coletes";
+            ?(await obterRespostaSistema("HUMANO_DISPONIVEL")||"Vou encaminhar seu atendimento para nossa equipe. Um atendente dará continuidade por aqui.")
+            :(await obterRespostaSistema("HUMANO_INDISPONIVEL")||"Olá! Recebemos sua mensagem.\nNo momento nosso atendimento humano está indisponível. Sua mensagem ficou registrada e nossa equipe dará continuidade assim que o atendimento estiver disponível.\nFábrica dos Coletes");
 
           respostaFinal=[ai.resposta,handoff].filter(Boolean).join("\n\n");
         }
@@ -256,7 +260,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
           await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[respostaFinal,thread.id]);
         }
       }else if(metaWhatsappConfigured()){
-        const fallback="Olá! Recebi sua mensagem. Para começar seu atendimento, me informe seu nome e a quantidade de coletes que você precisa.";
+        const fallback=await obterRespostaSistema("FALLBACK")||"Olá! Recebi sua mensagem. Para começar seu atendimento, me informe seu nome e a quantidade de coletes que você precisa.";
         const recente=await db.query(`
           SELECT 1
           FROM whatsapp_thread_mensagens
@@ -297,8 +301,8 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
         [inserted.rows[0].id]
       );
 
-      if(classificacao.tipo==="OUTRO" && ["image","document"].includes(message?.type)){
-        const aviso="Recebi o arquivo. Para manter o sistema leve, só armazenamos comprovantes de pagamento. Se este arquivo for um comprovante, envie novamente com a legenda \"comprovante\". Layouts, artes e outras imagens não são salvos no painel.";
+      if(automacaoAtiva && classificacao.tipo==="OUTRO" && ["image","document"].includes(message?.type)){
+        const aviso=await obterRespostaSistema("ARQUIVO_NAO_ARMAZENADO")||'Recebi o arquivo. Para manter o sistema leve, só armazenamos comprovantes de pagamento. Se este arquivo for um comprovante, envie novamente com a legenda "comprovante". Layouts, artes e outras imagens não são salvos no painel.';
         try{
           const result=await enviarTextoWhatsapp(waId,aviso,phoneNumberId);
           await db.query(`
@@ -338,6 +342,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
            WHERE id=$2
         `,[inserted.rows[0].id,thread.id]);
 
+        if(!automacaoAtiva)return;
         const result=await enviarTextoWhatsapp(waId,resolved.mensagem,phoneNumberId);
         await db.query(`
           INSERT INTO whatsapp_thread_mensagens
