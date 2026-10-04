@@ -313,7 +313,7 @@ async function openChat(phone){
       {waitUntil:"domcontentloaded",timeout:45000}
     );
 
-    for(let i=0;i<60;i++){
+    for(let i=0;i<24;i++){
       const result=await p.evaluate(()=>{
         const imgs=[...document.querySelectorAll("header img")];
         const src=imgs.map(x=>x.src).find(x=>/^https?:|^blob:/.test(x))||null;
@@ -415,22 +415,30 @@ async function photo(waId){
 
   const memory=rt.cache.get(key);
   if(memory&&Date.now()-memory.at<CACHE_MS)return memory;
+
   const disk=readDiskPhoto(key);
   if(disk){
     rt.cache.set(key,disk);
     return disk;
   }
 
-  if(rt.photoPending.has(key))return rt.photoPending.get(key);
+  if(!rt.photoPending.has(key)&&!photoMissedRecently(key)){
+    const pending=rt.photoQueue
+      .catch(()=>null)
+      .then(()=>fetchPhotoNow(key))
+      .catch(e=>{
+        console.warn("[profile-worker] busca de foto falhou",key,String(e?.message||e));
+        return null;
+      })
+      .finally(()=>rt.photoPending.delete(key));
 
-  const pending=rt.photoQueue
-    .catch(()=>null)
-    .then(()=>fetchPhotoNow(key))
-    .finally(()=>rt.photoPending.delete(key));
+    rt.photoPending.set(key,pending);
+    rt.photoQueue=pending.catch(()=>null);
+  }
 
-  rt.photoPending.set(key,pending);
-  rt.photoQueue=pending.catch(()=>null);
-  return pending;
+  // Não segura a requisição HTTP enquanto o WhatsApp Web consulta o contato.
+  // O frontend tentará novamente e receberá a foto assim que o cache estiver pronto.
+  return null;
 }
 
 async function recoverBrowser(reason){
