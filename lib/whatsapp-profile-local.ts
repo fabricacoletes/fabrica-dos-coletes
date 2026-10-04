@@ -235,12 +235,33 @@ export async function getWhatsappProfileQr(){
 export async function resetWhatsappProfileSession(){
   const rt=runtime();
   await closeBrowser();
-  try{fs.rmSync(profileDir(),{recursive:true,force:true})}catch{}
+
+  const legacyPaths=[
+    profileDir(),
+    "/data/uploads/.waweb_profile",
+    "/data/uploads/.wwebjs_auth",
+    "/data/uploads/.wwebjs_cache",
+    "/data/uploads/.baileys_auth",
+    "/data/uploads/.whatsapp_profile",
+    "/data/auth",
+    process.env.WWEBJS_AUTH_PATH||"",
+    process.env.BAILEYS_AUTH_PATH||""
+  ].filter(Boolean);
+
+  for(const dir of [...new Set(legacyPaths)]){
+    try{
+      fs.rmSync(dir,{recursive:true,force:true});
+      console.log("[whatsapp-web-profile] removido",dir);
+    }catch(error:any){
+      console.warn("[whatsapp-web-profile] falha ao remover",dir,String(error?.message??error));
+    }
+  }
+
   rt.state="INATIVO";
   rt.error=null;
   rt.cache.clear();
-  console.log("[whatsapp-web-profile] perfil removido");
-  return {ok:true};
+  console.log("[whatsapp-web-profile] todas as sessões de fotos foram removidas");
+  return {ok:true,cleared:true};
 }
 
 async function openChatForPhone(phone:string){
