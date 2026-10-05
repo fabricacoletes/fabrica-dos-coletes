@@ -103,7 +103,64 @@ async function processMessageEcho(echo:any,phoneNumberId?:string|null){
     mimeType=obj?.mime_type??null;
     texto=obj?.caption?String(obj.caption):null;
   }else if(echo?.type==="edit"){
-    texto="[MENSAGEM EDITADA NO CELULAR]";
+    const editObj=echo?.edit??echo?.edited_message??{};
+    const textoEditado=String(
+      editObj?.text?.body??
+      editObj?.body??
+      echo?.text?.body??
+      echo?.body??
+      ""
+    ).trim();
+    const mensagemOriginalId=String(
+      editObj?.message_id??
+      editObj?.id??
+      echo?.context?.id??
+      echo?.message_id??
+      ""
+    ).trim();
+
+    if(textoEditado&&mensagemOriginalId){
+      const atualizado=await db.query(`
+        UPDATE whatsapp_thread_mensagens
+           SET texto=$1,
+               tipo='TEXT',
+               raw_json=$2,
+               status='ENVIADA'
+         WHERE thread_id=$3
+           AND meta_message_id=$4
+         RETURNING id
+      `,[
+        textoEditado,
+        {...echo,origem:"WHATSAPP_BUSINESS_APP",editado:true},
+        thread.id,
+        mensagemOriginalId
+      ]);
+
+      if(atualizado.rowCount){
+        await db.query(`
+          UPDATE whatsapp_threads
+             SET ultima_mensagem=CASE
+                   WHEN ultima_mensagem=(SELECT texto FROM whatsapp_thread_mensagens WHERE id=$1)
+                   THEN $2
+                   ELSE ultima_mensagem
+                 END,
+                 atualizado_em=now()
+           WHERE id=$3
+        `,[atualizado.rows[0].id,textoEditado,thread.id]).catch(()=>{});
+        console.info("[whatsapp-smb-echo-edit] mensagem atualizada",JSON.stringify({
+          threadId:thread.id,
+          originalMessageId:mensagemOriginalId
+        }));
+        return;
+      }
+    }
+
+    // Eventos técnicos de edição sem conteúdo recuperável não viram mensagem no chat.
+    console.info("[whatsapp-smb-echo-edit] evento ignorado sem texto/original",JSON.stringify({
+      threadId:thread.id,
+      metaMessageId:echo?.id??null
+    }));
+    return;
   }else if(echo?.type==="revoke"){
     texto="[MENSAGEM APAGADA NO CELULAR]";
   }

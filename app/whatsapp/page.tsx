@@ -574,7 +574,7 @@ export default function WhatsappPage(){
               <span>{formatarErroIa(selecionada.erro_ia)}</span>
             </div>:null}
             <div className="wa-messages">
-              {mensagens.map(m=>{
+              {mensagens.filter(m=>m.tipo!=="EDIT").map(m=>{
                 const autor=m.tipo==="SYSTEM"
                   ?"Sistema"
                   :m.origem==="CLIENTE"
