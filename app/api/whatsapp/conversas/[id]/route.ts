@@ -3,11 +3,13 @@ import { ensureClientPhotoSchema } from "@/lib/ensure-client-photo-schema";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
 import { garantirClienteWhatsapp } from "@/lib/whatsapp-customer-flow";
+import { normalizarNomeCadastro } from "@/lib/commercial-name";
+import { ensureCommercialNamesNormalized } from "@/lib/ensure-commercial-names";
 
 export async function GET(_request:Request,context:{params:Promise<{id:string}>}){
   const session=await getSession();
   if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
-  await Promise.all([ensureWhatsappInboxSchema(),ensureClientPhotoSchema()]);
+  await Promise.all([ensureWhatsappInboxSchema(),ensureClientPhotoSchema(),ensureCommercialNamesNormalized()]);
 
   const {id}=await context.params;
 
@@ -23,7 +25,7 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
         t.*,
         c.nome AS cliente_nome,c.whatsapp,c.telefone,c.email,c.foto_url,
         p.numero AS processo_numero,
-      p.fase AS processo_fase,p.equipe_empresa,p.status AS processo_status,
+      p.fase AS processo_fase,COALESCE(p.equipe_empresa,c.equipe_empresa) AS equipe_empresa,p.status AS processo_status,
         p.status_financeiro,p.valor_total,p.valor_pago,p.data_prevista_entrega,
         v.nome AS vendedor_nome,
         COALESCE((
@@ -84,12 +86,13 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
     await client.query("BEGIN");
 
     if(typeof body.cliente_nome==="string"&&body.cliente_nome.trim()){
+      const nome=normalizarNomeCadastro(body.cliente_nome);
       const atual=await client.query("SELECT cliente_id FROM whatsapp_threads WHERE id=$1",[id]);
       const clienteId=atual.rows[0]?.cliente_id;
       if(clienteId){
-        await client.query("UPDATE clientes SET nome=$1,atualizado_em=now() WHERE id=$2",[body.cliente_nome.trim(),clienteId]);
+        await client.query("UPDATE clientes SET nome=$1,atualizado_em=now() WHERE id=$2",[nome,clienteId]);
       }
-      await client.query("UPDATE whatsapp_threads SET nome=$1,atualizado_em=now() WHERE id=$2",[body.cliente_nome.trim(),id]);
+      await client.query("UPDATE whatsapp_threads SET nome=$1,atualizado_em=now() WHERE id=$2",[nome,id]);
     }
 
     await client.query(`
