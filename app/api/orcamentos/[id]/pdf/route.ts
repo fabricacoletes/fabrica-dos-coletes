@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { COMPANY_LOGO_DATA_URI } from "@/lib/company-logo";
 import puppeteer from "puppeteer-core";
+import { formatPhone } from "@/lib/phone";
 
 function esc(v:any){
   return String(v??"")
@@ -222,7 +223,7 @@ export async function GET(
       </div>
     </div>
     <div class="company-right">
-      ${emp.whatsapp?esc(emp.whatsapp)+"<br/>":""}
+      ${emp.whatsapp?esc(formatPhone(emp.whatsapp))+"<br/>":""}
       ${emp.email?esc(emp.email)+"<br/>":""}
       ${emp.site?esc(emp.site)+"<br/>":""}
       <div class="seller">Vendedor: ${esc(o.vendedor_nome||"-")}</div>
@@ -263,7 +264,7 @@ export async function GET(
     </tr>
     <tr>
       <td class="label">Telefone:</td>
-      <td>${esc(o.cliente_whatsapp||o.cliente_telefone||"")}</td>
+      <td>${esc(formatPhone(o.cliente_whatsapp||o.cliente_telefone||""))}</td>
       <td class="label">E-mail:</td>
       <td>${esc(o.cliente_email||"")}</td>
     </tr>
