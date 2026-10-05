@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureCompanySchema } from "@/lib/ensure-company-schema";
+import { formatPhone } from "@/lib/phone";
 
 export async function GET() {
   const session = await getSession();
@@ -37,7 +38,7 @@ export async function PUT(request: Request) {
       body?.bairro || null,
       body?.cidade || null,
       body?.uf || null,
-      body?.whatsapp || null,
+      body?.whatsapp ? formatPhone(body.whatsapp) : null,
       body?.email || null,
       session.userId,
     ]
