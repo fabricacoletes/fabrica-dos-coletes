@@ -37,13 +37,13 @@ async function ensureMetaSubscriptions(){
   if(!token||!version||!waba)return;
   try{
     const r=await fetch(
-      "https://graph.facebook.com/"+version+"/"+waba+"/subscribed_apps?subscribed_fields=messages,smb_message_echoes&access_token="+encodeURIComponent(token),
+      "https://graph.facebook.com/"+version+"/"+waba+"/subscribed_apps?subscribed_fields=messages,smb_message_echoes,message_echoes&access_token="+encodeURIComponent(token),
       {method:"POST",cache:"no-store"}
     );
     const d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d?.error?.message||"Falha ao assinar webhooks.");
     metaSubscriptionsEnsured=true;
-    console.info("[whatsapp-meta-subscriptions] messages,smb_message_echoes ativos");
+    console.info("[whatsapp-meta-subscriptions] messages,smb_message_echoes,message_echoes ativos");
   }catch(error:any){
     console.warn("[whatsapp-meta-subscriptions]",String(error?.message??error));
   }
@@ -246,6 +246,16 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   if(automacaoAtiva && message?.type==="text" && texto && thread.status_atendimento==="AGUARDANDO_PEDIDO" && cliente?.id){
     const escolhido=await resolverSelecaoPedido(cliente.id,texto);
     if(escolhido){
+      if((escolhido as any).fase==="ORCAMENTO"){
+        await db.query(`
+          UPDATE processos
+             SET fase='VENDA',
+                 status='LAYOUT_APROVACAO',
+                 data_fechamento=COALESCE(data_fechamento,now()),
+                 atualizado_em=now()
+           WHERE id=$1 AND fase='ORCAMENTO' AND ativo=true
+        `,[escolhido.id]);
+      }
       const pendingId=thread.dados_coletados?.arquivo_pendente??null;
       if(pendingId){
         const pending=await db.query(`
