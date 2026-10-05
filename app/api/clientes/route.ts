@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { ensureClientPhotoSchema } from "@/lib/ensure-client-photo-schema";
+import { formatPhone } from "@/lib/phone";
 
 export async function GET() {
   await ensureClientPhotoSchema();
@@ -45,8 +46,8 @@ export async function POST(request: Request) {
       body.nome.trim(),
       body.cpf_cnpj || null,
       body.email || null,
-      body.telefone || null,
-      body.whatsapp || null,
+      body.telefone ? formatPhone(body.telefone) : null,
+      body.whatsapp ? formatPhone(body.whatsapp) : null,
       body.equipe_empresa || null,
       body.vendedor_padrao_id || null,
       body.endereco_tipo || null,
