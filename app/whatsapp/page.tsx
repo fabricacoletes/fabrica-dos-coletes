@@ -60,7 +60,8 @@ function AvatarWhatsapp({c,large=false,profileReady=false}:{c:any;large?:boolean
 export default function WhatsappPage(){
   const [config,setConfig]=useState<any>(null);
   const [conversas,setConversas]=useState<any[]>([]);
-  const [selecionada,setSelecionada]=useState<any>(null);\n  const [linkInicialProcessado,setLinkInicialProcessado]=useState(false);
+  const [selecionada,setSelecionada]=useState<any>(null);
+  const [linkInicialProcessado,setLinkInicialProcessado]=useState(false);
   const [mensagens,setMensagens]=useState<any[]>([]);
   const [busca,setBusca]=useState("");
   const [texto,setTexto]=useState("");
