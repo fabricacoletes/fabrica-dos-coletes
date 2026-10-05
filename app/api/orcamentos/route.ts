@@ -7,7 +7,7 @@ export async function GET() {
       SELECT
         p.id, p.numero, p.data_criacao, p.prazo_dias_uteis, p.status,
         p.valor_total, p.desconto_total, p.equipe_empresa, p.vendedor_id,
-        c.nome AS cliente_nome, c.whatsapp AS cliente_whatsapp,
+        c.nome AS cliente_nome, c.whatsapp AS cliente_whatsapp, c.cpf_cnpj AS cliente_cpf_cnpj,
         v.nome AS vendedor_nome
       FROM processos p
       LEFT JOIN clientes c ON c.id=p.cliente_id
@@ -15,7 +15,7 @@ export async function GET() {
       WHERE p.fase='ORCAMENTO' AND p.ativo=true
       ORDER BY p.numero DESC
     `),
-    db.query("SELECT id, nome, equipe_empresa FROM clientes WHERE ativo=true ORDER BY nome"),
+    db.query("SELECT id, nome, equipe_empresa, cpf_cnpj FROM clientes WHERE ativo=true ORDER BY nome"),
     db.query("SELECT id, nome FROM vendedores WHERE ativo=true ORDER BY nome"),
     db.query("SELECT id, codigo, nome, preco, tecido, tamanho, manga, publico FROM produtos WHERE ativo=true ORDER BY nome, codigo")
   ]);
