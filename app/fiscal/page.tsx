@@ -88,7 +88,7 @@ export default function FiscalPage(){
     return "badge off";
   }
 
-  return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
+  return <AppShell title="Painel de Controle"><main className="content standalone bs-page fiscal-page">
     <div className="page-head bs-page-head">
       <div>
         <h1>Fiscal</h1>
@@ -100,7 +100,7 @@ export default function FiscalPage(){
       </div>
     </div>
 
-    <div className="summary-strip">
+    <div className="bp-kpi-grid fiscal-kpi-grid">
       <KpiCard label="Documentos Fiscais" value={documentos.length} tone="primary" icon="file"/>
       <KpiCard label="Rascunhos" value={documentos.filter(d=>d.status==="RASCUNHO").length} tone="secondary" icon="file"/>
       <KpiCard label="Autorizadas" value={documentos.filter(d=>d.status==="AUTORIZADA").length} tone="success" icon="check"/>
