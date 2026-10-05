@@ -2458,3 +2458,5 @@ body{
   .wa-list,.wa-chat,.wa-context{height:auto}
   .wa-thread-list{max-height:300px}
 }
+
+.wa-media-sticker{display:block;max-width:180px;max-height:180px;object-fit:contain;background:transparent;margin:2px 0 4px}
