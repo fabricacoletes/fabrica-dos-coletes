@@ -15,7 +15,7 @@ const MISS_CACHE_MS=30*60*1000;
 const PHOTO_CACHE_DIR=process.env.WHATSAPP_PROFILE_PHOTO_CACHE_PATH||"/data/profile-photo-cache";
 const PHOTO_ATTEMPTS_FILE=process.env.WHATSAPP_PROFILE_ATTEMPTS_PATH||"/data/profile-photo-attempts.json";
 const ACCESS_TOKEN=String(process.env.WORKER_ACCESS_TOKEN||"");
-const PHOTO_DISK_MAX_AGE_MS=24*60*60*1000;
+const PHOTO_DISK_MAX_AGE_MS=30*24*60*60*1000;
 const SAFE_CACHE_DIR_NAMES=new Set([
   "Cache","Code Cache","GPUCache","DawnCache","DawnWebGPUCache",
   "GrShaderCache","ShaderCache","GraphiteDawnCache","Media Cache",
@@ -127,7 +127,7 @@ function cleanupPersistentStorage(reason="manual"){
   }));
 }
 
-const rt={browser:null,page:null,apiPage:null,state:"INATIVO",error:null,qrData:null,sawQr:false,starting:false,recovering:false,launchPromise:null,recoveryPromise:null,heartbeatFailures:0,activePhotoLookups:0,warmed:false,cache:new Map(),missCache:new Map(),photoQueue:Promise.resolve(),photoPending:new Map()};
+const rt={browser:null,page:null,apiPage:null,state:"INATIVO",error:null,qrData:null,sawQr:false,starting:false,recovering:false,launchPromise:null,recoveryPromise:null,heartbeatFailures:0,syncSince:0,activePhotoLookups:0,warmed:false,cache:new Map(),missCache:new Map(),photoQueue:Promise.resolve(),photoPending:new Map()};
 
 function marker(dir=PROFILE){return path.join(dir,".fabrica-linked")}
 function hasLinked(){
@@ -262,7 +262,7 @@ function readDiskPhoto(phone){
     const p=photoCachePaths(phone);
     if(!fs.existsSync(p.body)||!fs.existsSync(p.meta))return null;
     const meta=JSON.parse(fs.readFileSync(p.meta,"utf8"));
-    if(!meta?.at||Date.now()-Number(meta.at)>CACHE_MS)return null;
+    if(!meta?.at||Date.now()-Number(meta.at)>PHOTO_DISK_MAX_AGE_MS)return null;
     const body=fs.readFileSync(p.body);
     if(!body.length)return null;
     return {body,contentType:meta.contentType||"image/jpeg",at:Number(meta.at)};
@@ -499,7 +499,7 @@ async function updateState(){
   if(!rt.page)return;
   try{
     if(await connected(rt.page)){
-      rt.state="CONECTADO";rt.error=null;rt.qrData=null;markLinked();return;
+      rt.state="CONECTADO";rt.syncSince=0;rt.error=null;rt.qrData=null;markLinked();return;
     }
     const syncing=await rt.page.evaluate(()=>{
       const t=(document.body?.innerText||"").toLowerCase();
@@ -507,6 +507,7 @@ async function updateState(){
     }).catch(()=>false);
     if(syncing){
       const firstSync=rt.state!=="SINCRONIZANDO";
+      if(firstSync||!rt.syncSince)rt.syncSince=Date.now();
       rt.state="SINCRONIZANDO";rt.error=null;rt.qrData=null;markLinked();
       if(firstSync)setTimeout(()=>probeProfilePicModules().catch(()=>{}),1500);
       return;
@@ -515,7 +516,7 @@ async function updateState(){
     const q=await extractQr(rt.page);
     if(q){rt.qrData=q;rt.sawQr=true;rt.state="AGUARDANDO_QR";rt.error=null;return}
     if(await qrElement(rt.page)){rt.sawQr=true;rt.state="AGUARDANDO_QR";rt.error=null;return}
-    if(rt.sawQr||hasLinked()){rt.state="SINCRONIZANDO";rt.error=null;return}
+    if(rt.sawQr||hasLinked()){if(rt.state!=="SINCRONIZANDO"||!rt.syncSince)rt.syncSince=Date.now();rt.state="SINCRONIZANDO";rt.error=null;return}
     if(rt.state!=="ERRO")rt.state="CARREGANDO";
   }catch(e){rt.state="ERRO";rt.error=String(e?.message||e)}
 }
@@ -1295,6 +1296,15 @@ setInterval(async()=>{
       rt.warmed=true;
       warmRecentPhotos().catch(e=>console.warn("[profile-worker] aquecimento pos-sync falhou",String(e?.message||e)));
     }
+    return;
+  }
+
+  // Se o WhatsApp Web ficar preso em sincronização por muito tempo,
+  // reinicia apenas o navegador mantendo a sessão pareada no volume.
+  if(rt.syncSince&&Date.now()-rt.syncSince>15*60*1000){
+    rt.syncSince=Date.now();
+    console.warn("[profile-worker] sincronizacao travada; reiniciando navegador");
+    await recoverBrowser("sincronizacao travada por mais de 15 minutos");
   }
 },5000);
 
