@@ -1,8 +1,9 @@
 import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
 import { db } from "@/lib/db";
+import { ensureCommercialNamesNormalized } from "@/lib/ensure-commercial-names";
 
 export async function GET() {
-  await ensureProcessLifecycleSchema();
+  await Promise.all([ensureProcessLifecycleSchema(),ensureCommercialNamesNormalized()]);
   const result = await db.query(`
     SELECT
       p.id, p.numero, p.data_fechamento, p.data_prevista_entrega, p.data_aprovacao_layout, p.status,
