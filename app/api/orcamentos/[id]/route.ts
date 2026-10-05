@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { nomeOuNull } from "@/lib/commercial-name";
 
 export async function GET(
   _request:Request,
@@ -104,7 +105,7 @@ export async function PUT(
       fase,
       body.cliente_id,
       body.vendedor_id,
-      body.equipe_empresa||null,
+      nomeOuNull(body.equipe_empresa),
       Number(body.prazo_dias_uteis||0)||null,
       status,
       body.observacoes||null,
