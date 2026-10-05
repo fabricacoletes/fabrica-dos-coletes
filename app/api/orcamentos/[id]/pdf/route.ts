@@ -35,12 +35,12 @@ export async function GET(
   if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
 
   const {id}=await context.params;
-  const [p,itens,empresa]=await Promise.all([
+  const [p,itens,empresa,whatsapp]=await Promise.all([
     db.query(`
       SELECT
         p.numero,p.data_criacao,p.prazo_dias_uteis,p.observacoes,p.valor_total,p.desconto_total,p.equipe_empresa,
         p.forma_pagamento,p.parcelas_cartao,p.data_prevista_entrega,
-        c.nome AS cliente_nome,c.cpf_cnpj AS cliente_documento,c.telefone AS cliente_telefone,
+        c.nome AS cliente_nome,c.equipe_empresa AS cliente_equipe_empresa,c.cpf_cnpj AS cliente_documento,c.telefone AS cliente_telefone,
         c.whatsapp AS cliente_whatsapp,c.email AS cliente_email,c.cep AS cliente_cep,
         c.logradouro AS cliente_logradouro,c.numero AS cliente_numero,c.complemento AS cliente_complemento,
         c.bairro AS cliente_bairro,c.cidade AS cliente_cidade,c.uf AS cliente_uf,
@@ -54,13 +54,14 @@ export async function GET(
     db.query(`
       SELECT
         pi.descricao,pi.quantidade,pi.valor_unitario,pi.desconto,pi.subtotal,
-        pr.codigo,pr.tamanho,pr.unidade
+        pr.codigo,pr.nome AS produto_nome,pr.tamanho,pr.unidade
       FROM processo_itens pi
       LEFT JOIN produtos pr ON pr.id=pi.produto_id
       WHERE pi.processo_id=$1
       ORDER BY pi.id
     `,[id]),
-    db.query("SELECT * FROM empresa_configuracao WHERE id=1").catch(()=>({rows:[] as any[]}))
+    db.query("SELECT * FROM empresa_configuracao WHERE id=1").catch(()=>({rows:[] as any[]})),
+    db.query(`SELECT dados_coletados,resumo_ia FROM whatsapp_threads WHERE processo_id=$1 ORDER BY atualizado_em DESC LIMIT 1`,[id]).catch(()=>({rows:[] as any[]}))
   ]);
 
   const o=p.rows[0];
