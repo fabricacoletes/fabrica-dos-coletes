@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
+import { formatPhone, formatPhoneInput } from "@/lib/phone";
 
 type Vendedor = {
   id:string; usuario:string; nome:string; telefone:string|null; whatsapp:string|null;
@@ -36,7 +37,7 @@ export default function VendedoresPage(){
   function novo(){setForm(vazio);setSelecionado(null);setErro("");setModal("novo")}
   function editar(v:Vendedor){
     setSelecionado(v);setErro("");
-    setForm({usuario:v.usuario,nome:v.nome,telefone:v.telefone??"",whatsapp:v.whatsapp??"",email:v.email??"",senha:"",ativo:v.ativo});
+    setForm({usuario:v.usuario,nome:v.nome,telefone:formatPhone(v.telefone),whatsapp:formatPhone(v.whatsapp),email:v.email??"",senha:"",ativo:v.ativo});
     setModal("editar");
   }
 
@@ -69,7 +70,7 @@ export default function VendedoresPage(){
       <th>Nome</th><th>Usuário</th><th>WhatsApp</th><th>E-mail</th><th>Situação</th><th>Ações</th>
     </tr></thead><tbody>
       {filtrados.map(v=><tr key={v.id}>
-        <td><strong>{v.nome}</strong></td><td>{v.usuario}</td><td>{v.whatsapp||"-"}</td><td>{v.email||"-"}</td>
+        <td><strong>{v.nome}</strong></td><td>{v.usuario}</td><td>{formatPhone(v.whatsapp)||"-"}</td><td>{v.email||"-"}</td>
         <td><span className={v.ativo?"badge ok":"badge off"}>{v.ativo?"Ativo":"Inativo"}</span></td>
         <td className="actions"><ActionsMenu items={[
           {label:"Editar",icon:"edit",tone:"primary",onClick:()=>editar(v)}
@@ -85,8 +86,8 @@ export default function VendedoresPage(){
           <div className="form-grid">
             <label className="span2">Nome *<input required value={form.nome} onChange={e=>setForm({...form,nome:e.target.value})}/></label>
             <label>Usuário *<input required value={form.usuario} onChange={e=>setForm({...form,usuario:e.target.value.toLowerCase()})}/></label>
-            <label>Telefone<input value={form.telefone} onChange={e=>setForm({...form,telefone:e.target.value})}/></label>
-            <label>WhatsApp<input value={form.whatsapp} onChange={e=>setForm({...form,whatsapp:e.target.value})}/></label>
+            <label>Telefone<input inputMode="tel" value={form.telefone} onChange={e=>setForm({...form,telefone:formatPhoneInput(e.target.value)})}/></label>
+            <label>WhatsApp<input inputMode="tel" value={form.whatsapp} onChange={e=>setForm({...form,whatsapp:formatPhoneInput(e.target.value)})}/></label>
             <label>E-mail<input type="email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/></label>
             <label className="span2">{modal==="novo"?"Senha *":"Nova senha (opcional)"}
               <input type="password" required={modal==="novo"} value={form.senha} onChange={e=>setForm({...form,senha:e.target.value})}/>
