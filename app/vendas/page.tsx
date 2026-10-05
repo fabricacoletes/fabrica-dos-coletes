@@ -8,8 +8,9 @@ type Venda = {
   id:string; numero:number; data_fechamento:string|null; data_prevista_entrega:string|null; data_aprovacao_layout:string|null;
   status:string|null; valor_total:string|number; valor_pago:string|number; status_financeiro:string|null;
   forma_pagamento:string|null; parcelas_cartao:number|null; reposicao:boolean; equipe_empresa:string|null;
-  cliente_nome:string|null; cliente_whatsapp:string|null; vendedor_nome:string|null; quantidade_pecas:string|number;
+  cliente_nome:string|null; cliente_whatsapp:string|null; vendedor_id:string|null; vendedor_nome:string|null; quantidade_pecas:string|number;
 };
+type Vendedor = { id:string; nome:string; ativo:boolean };
 
 type Pagamento = {
   id:string; forma:string; valor:string|number; parcelas:number|null; comprovante_nome:string|null;
@@ -27,6 +28,7 @@ const statusLabel:Record<string,string>={
 
 export default function VendasPage(){
   const [vendas,setVendas]=useState<Venda[]>([]);
+  const [vendedores,setVendedores]=useState<Vendedor[]>([]);
   const [busca,setBusca]=useState("");
   const [filtroStatus,setFiltroStatus]=useState("");
   const [selecionada,setSelecionada]=useState<Venda|null>(null);
@@ -37,9 +39,13 @@ export default function VendasPage(){
   const [form,setForm]=useState<any>({forma:"PIX",valor:"",parcelas:"1",observacao:"",comprovante:null});
 
   async function carregar(){
-    const r=await fetch("/api/vendas",{cache:"no-store"});
-    const d=await r.json();
-    setVendas(d.vendas??[]);
+    const [rv,rr]=await Promise.all([
+      fetch("/api/vendas",{cache:"no-store"}),
+      fetch("/api/vendedores",{cache:"no-store"})
+    ]);
+    const [dv,dr]=await Promise.all([rv.json(),rr.json()]);
+    setVendas(dv.vendas??[]);
+    setVendedores((dr.vendedores??[]).filter((v:Vendedor)=>v.ativo!==false));
   }
 
   useEffect(()=>{carregar()},[]);
@@ -84,6 +90,32 @@ export default function VendasPage(){
     const r=await fetch("/api/processos/"+v.id+"/status",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
     const d=await r.json().catch(()=>({}));
     if(!r.ok){alert(d.erro??"Não foi possível alterar o status.");await carregar();return}
+    await carregar();
+  }
+
+  async function alterarVendedor(v:Venda,vendedorId:string){
+    const anterior=v.vendedor_id||"";
+    setVendas(lista=>lista.map(item=>item.id===v.id?{
+      ...item,
+      vendedor_id:vendedorId||null,
+      vendedor_nome:vendedores.find(x=>x.id===vendedorId)?.nome||null
+    }:item));
+
+    const r=await fetch("/api/vendas/"+v.id,{
+      method:"PATCH",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({vendedor_id:vendedorId||null})
+    });
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){
+      setVendas(lista=>lista.map(item=>item.id===v.id?{
+        ...item,
+        vendedor_id:anterior||null,
+        vendedor_nome:vendedores.find(x=>x.id===anterior)?.nome||v.vendedor_nome
+      }:item));
+      alert(d.erro??"Não foi possível trocar o vendedor.");
+      return;
+    }
     await carregar();
   }
 
@@ -164,16 +196,24 @@ export default function VendasPage(){
     </div>
 
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
-      <th>Nº</th><th>Cliente</th><th>Equipe</th><th>Fechamento</th><th>Entrega Prevista</th>
-      <th>Vendedor</th><th>Status</th><th>Financeiro</th><th>Valor</th><th>Pago</th><th>Peças</th><th>Ações</th>
+      <th>Nº</th><th>Cliente</th><th>Equipe</th><th>Fechamento</th>
+      <th>Vendedor</th><th>Status</th><th>Financeiro</th><th>Valor</th><th>Pago</th><th>Ações</th>
     </tr></thead><tbody>
       {filtradas.map(v=><tr key={v.id}>
         <td data-label="Nº"><strong>#{v.numero}</strong></td>
         <td data-label="Cliente">{v.cliente_nome||"-"}</td>
         <td data-label="Equipe">{v.equipe_empresa||"-"}</td>
         <td data-label="Fechamento">{v.data_fechamento?new Date(v.data_fechamento).toLocaleDateString("pt-BR"):"-"}</td>
-        <td data-label="Entrega Prevista">{v.data_prevista_entrega?new Date(v.data_prevista_entrega+"T12:00:00").toLocaleDateString("pt-BR"):v.data_aprovacao_layout?"Calculando":"Aguardando layout"}</td>
-        <td data-label="Vendedor">{v.vendedor_nome||"-"}</td>
+        <td data-label="Vendedor">
+          <select
+            value={v.vendedor_id||""}
+            onChange={e=>alterarVendedor(v,e.target.value)}
+            aria-label={"Vendedor responsável da venda #"+v.numero}
+          >
+            <option value="">Sem vendedor</option>
+            {vendedores.map(x=><option key={x.id} value={x.id}>{x.nome}</option>)}
+          </select>
+        </td>
         <td data-label="Status">
           <select value={v.status||"LAYOUT_APROVACAO"} onChange={e=>alterarStatus(v,e.target.value)}>
             <option value="LAYOUT_APROVACAO">Layout Aprovação</option>
@@ -187,7 +227,6 @@ export default function VendasPage(){
         <td data-label="Financeiro">{badgeFinanceiro(v.status_financeiro)}</td>
         <td data-label="Valor">{Number(v.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td data-label="Pago">{Number(v.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
-        <td data-label="Peças">{Number(v.quantidade_pecas||0).toLocaleString("pt-BR")}</td>
         <td className="actions" data-label="Ações">
           <ActionsMenu items={[
             ...(v.cliente_whatsapp?[{label:"Abrir What's App",icon:"whatsapp" as const,tone:"success" as const,onClick:()=>window.location.href="/whatsapp?wa="+encodeURIComponent(String(v.cliente_whatsapp).replace(/\D/g,""))}]:[]),
@@ -196,7 +235,7 @@ export default function VendasPage(){
           ]}/>
         </td>
       </tr>)}
-      {!filtradas.length&&<tr><td colSpan={12} className="empty">Nenhuma venda encontrada.</td></tr>}
+      {!filtradas.length&&<tr><td colSpan={10} className="empty">Nenhuma venda encontrada.</td></tr>}
     </tbody></table></div>
 
     {modal==="pagamento"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
