@@ -40,10 +40,11 @@ export default function VendasPage(){
   const [filtroStatus,setFiltroStatus]=useState("");
   const [selecionada,setSelecionada]=useState<Venda|null>(null);
   const [pagamentos,setPagamentos]=useState<Pagamento[]>([]);
-  const [modal,setModal]=useState<"pagamento"|null>(null);
+  const [modal,setModal]=useState<"pagamento"|"editar"|null>(null);
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
   const [form,setForm]=useState<any>({forma:"PIX",valor:"",parcelas:"1",observacao:"",comprovante:null});
+  const [editForm,setEditForm]=useState<any>({equipe_empresa:"",vendedor_id:"",status:"LAYOUT_APROVACAO"});
 
   async function carregar(){
     const [rv,rr]=await Promise.all([
@@ -123,6 +124,33 @@ export default function VendasPage(){
       alert(d.erro??"Não foi possível trocar o vendedor.");
       return;
     }
+    await carregar();
+  }
+
+  function abrirEdicao(v:Venda){
+    setSelecionada(v);
+    setErro("");
+    setEditForm({
+      equipe_empresa:v.equipe_empresa||"",
+      vendedor_id:v.vendedor_id||"",
+      status:v.status||"LAYOUT_APROVACAO"
+    });
+    setModal("editar");
+  }
+
+  async function salvarEdicao(e:FormEvent){
+    e.preventDefault();
+    if(!selecionada)return;
+    setSalvando(true);setErro("");
+    const r=await fetch("/api/vendas/"+selecionada.id,{
+      method:"PATCH",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(editForm)
+    });
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){setErro(d.erro??"Não foi possível editar a venda.");setSalvando(false);return}
+    setSalvando(false);
+    setModal(null);
     await carregar();
   }
 
@@ -245,12 +273,47 @@ export default function VendasPage(){
         <td data-label="Pago">{Number(v.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td className="actions" data-label="Ações">
           <ActionsMenu items={[
+            {label:"Editar",icon:"edit",onClick:()=>abrirEdicao(v)},
             {label:"Pagamentos",icon:"payment",onClick:()=>abrirPagamento(v)}
           ]}/>
         </td>
       </tr>)}
       {!filtradas.length&&<tr><td colSpan={11} className="empty">Nenhuma venda encontrada.</td></tr>}
     </tbody></table></div>
+
+    {modal==="editar"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
+      <div className="modal" onMouseDown={e=>e.stopPropagation()}>
+        <div className="modal-head"><h2>Editar venda #{selecionada.numero}</h2><button onClick={()=>setModal(null)}>✕</button></div>
+        <form onSubmit={salvarEdicao}>
+          <div className="form-grid">
+            <label>Equipe/Empresa
+              <input value={editForm.equipe_empresa} onChange={e=>setEditForm({...editForm,equipe_empresa:e.target.value})}/>
+            </label>
+            <label>Vendedor
+              <select value={editForm.vendedor_id} onChange={e=>setEditForm({...editForm,vendedor_id:e.target.value})}>
+                <option value="">Sem vendedor</option>
+                {vendedores.map(x=><option key={x.id} value={x.id}>{x.nome}</option>)}
+              </select>
+            </label>
+            <label>Status
+              <select value={editForm.status} onChange={e=>setEditForm({...editForm,status:e.target.value})}>
+                <option value="LAYOUT_APROVACAO">Layout Aprovação</option>
+                <option value="PRENSA">Prensa</option>
+                <option value="COSTURA">Costura</option>
+                <option value="MATERIAL_EM_LOJA">Material em Loja</option>
+                <option value="ENTREGUE">Entregue</option>
+                <option value="CANCELADA">Cancelada</option>
+              </select>
+            </label>
+          </div>
+          {erro&&<div className="login-error">{erro}</div>}
+          <div className="modal-footer">
+            <button type="button" onClick={()=>setModal(null)}>Cancelar</button>
+            <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Salvar"}</button>
+          </div>
+        </form>
+      </div>
+    </div>}
 
     {modal==="pagamento"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
       <div className="modal large" onMouseDown={e=>e.stopPropagation()}>
