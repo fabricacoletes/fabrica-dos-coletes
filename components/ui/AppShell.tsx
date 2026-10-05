@@ -13,15 +13,15 @@ const menu:{label:string;href:string;icon:IconName}[] = [
   {label:"Calendário",href:"/calendario",icon:"calendar"},
   {label:"Orçamentos",href:"/orcamentos",icon:"quote"},
   {label:"Vendas",href:"/vendas",icon:"sales"},
+  {label:"Produção",href:"/producao",icon:"factory"},
   {label:"Clientes",href:"/clientes",icon:"users"},
-  {label:"Fornecedores",href:"/fornecedores",icon:"truck"},
-  {label:"Vendedores",href:"/vendedores",icon:"seller"},
   {label:"Produtos",href:"/produtos",icon:"box"},
   {label:"Estoque",href:"/estoque",icon:"stock"},
-  {label:"Produção",href:"/producao",icon:"factory"},
+  {label:"Fornecedores",href:"/fornecedores",icon:"truck"},
   {label:"Financeiro",href:"/financeiro",icon:"money"},
   {label:"Fiscal",href:"/fiscal",icon:"file"},
   {label:"Relatórios",href:"/relatorios",icon:"chart"},
+  {label:"Vendedores",href:"/vendedores",icon:"seller"},
   {label:"Configurações",href:"/configuracoes",icon:"settings"},
 ];
 
