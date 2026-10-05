@@ -1758,3 +1758,63 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   word-break:break-all;
 }
 
+
+
+/* Produtos */
+.product-size-pill{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:26px;
+  padding:4px 9px;
+  border:1px solid #d0d7de;
+  border-radius:999px;
+  background:#f8fafc;
+  color:#344054;
+  font-size:11px;
+  font-weight:700;
+  white-space:nowrap;
+}
+.product-size-options{
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+  margin-top:7px;
+}
+.product-size-options button{
+  border:1px solid #d0d7de;
+  border-radius:999px;
+  background:#fff;
+  color:#344054;
+  padding:7px 10px;
+  font-size:11px;
+  font-weight:700;
+  cursor:pointer;
+}
+.product-size-options button.active{
+  border-color:#0d6efd;
+  background:#eaf2ff;
+  color:#0d6efd;
+}
+.product-status-control{
+  margin-top:18px;
+  padding:14px;
+  border:1px solid #e5e7eb;
+  border-radius:10px;
+  background:#f8fafc;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+}
+.product-status-control>div{
+  display:grid;
+  gap:3px;
+}
+.product-status-control strong{
+  font-size:13px;
+}
+.product-status-control span{
+  font-size:11px;
+  color:#667085;
+}
