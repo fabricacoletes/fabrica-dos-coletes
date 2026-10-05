@@ -201,6 +201,22 @@ function recentAttempts(){
   return [...new Set([...diagnostic,...list.map(digits).filter(Boolean)])].slice(0,12);
 }
 
+async function warmRecentPhotosDuringSync(){
+  const list=recentAttempts();
+  if(!list.length)return;
+  console.log("[profile-worker] testando fotos diretas durante sincronizacao",list.length);
+
+  for(const phone of list){
+    if(rt.state!=="SINCRONIZANDO")break;
+    try{
+      const item=await fetchPhotoDuringSync(phone);
+      console.log("[profile-worker] teste resync",phone,item?.body?.length?"OK "+item.body.length:"SEM FOTO");
+    }catch(e){
+      console.warn("[profile-worker] teste resync falhou",phone,String(e?.message||e));
+    }
+  }
+}
+
 async function warmRecentPhotos(){
   const list=recentAttempts();
   if(!list.length)return;
@@ -1221,6 +1237,9 @@ server.listen(PORT,"0.0.0.0",()=>{
         .then(async()=>{
           console.log("[profile-worker] inicializacao automatica",rt.state);
           await probeProfilePicModules();
+          if(rt.state==="SINCRONIZANDO"){
+            return warmRecentPhotosDuringSync();
+          }
           if(rt.state==="CONECTADO"){
             rt.warmed=true;
             return warmRecentPhotos();
