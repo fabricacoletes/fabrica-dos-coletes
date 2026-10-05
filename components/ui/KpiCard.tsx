@@ -19,7 +19,7 @@ function KpiIcon({name}:{name:Icon}){
 }
 
 export default function KpiCard({label,value,tone="primary",icon}:{label:string;value:ReactNode;tone?:Tone;icon?:Icon}){
-  return <div className={"bp-kpi bp-kpi-"+tone}>
+  return <div className={"bp-kpi-card "+tone}>
     <div>
       <span>{label}</span>
       <strong>{value}</strong>
