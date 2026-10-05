@@ -280,7 +280,7 @@ export default function OrcamentosPage(){
             <ActionsMenu items={[
               {label:"Ver PDF",icon:"view" as const,tone:"success" as const,onClick:()=>window.open("/api/orcamentos/"+o.id+"/pdf","_blank")},
               {label:"Editar",icon:"edit",tone:"primary",onClick:()=>abrirEditar(o)},
-              {label:"Aprovar / Converter",icon:"approve",onClick:()=>abrirAprovar(o)},
+              {label:"Aprovar",icon:"approve",tone:"warning",onClick:()=>abrirAprovar(o)},
               {label:"Excluir",icon:"delete",tone:"danger",confirmTitle:"Confirmar Exclusão",confirmMessage:'Tem certeza que deseja excluir a solicitação de orçamento #'+o.numero+' de '+(o.cliente_nome||"cliente")+'? Esta ação removerá a solicitação da listagem e não pode ser desfeita.',onClick:()=>excluir(o)}
             ]}/>
           </div>
