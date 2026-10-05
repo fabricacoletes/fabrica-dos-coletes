@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { formatPhone } from "@/lib/phone";
 
 export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
@@ -14,7 +15,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
       WHERE id=$18`,
     [
       body.nome_razao_social.trim(), body.nome_fantasia || null, body.cpf_cnpj || null,
-      body.telefone || null, body.whatsapp || null, body.email || null, body.contato || null,
+      body.telefone ? formatPhone(body.telefone) : null, body.whatsapp ? formatPhone(body.whatsapp) : null, body.email || null, body.contato || null,
       body.cep || null, body.logradouro || null, body.numero || null, body.complemento || null,
       body.bairro || null, body.cidade || null, body.uf || null, body.tipo || null,
       body.observacoes || null, body.ativo !== false, id
