@@ -93,12 +93,12 @@ export default function ProducaoPage(){
     return <span className={s==="PAGO"?"badge ok":s==="PARCIAL"?"badge partial":"badge off"}>{s==="PAGO"?"Pago":s==="PARCIAL"?"Parcial":"Pendente"}</span>;
   }
 
-  return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
+  return <AppShell title="Painel de Controle"><main className="content standalone bs-page production-page">
     <div className="page-head bs-page-head">
       <div><h1>Produção</h1><p className="muted">Acompanhamento dos pedidos em fabricação.</p></div>
     </div>
 
-    <div className="summary-strip kpi-grid-production">
+    <div className="bp-kpi-grid production-kpi-grid">
       <KpiCard label="Layout Aprovação" value={contadores.layout_aprovacao??0} tone="primary" icon="file"/>
       <KpiCard label="Prensa" value={contadores.prensa??0} tone="accent" icon="factory"/>
       <KpiCard label="Costura" value={contadores.costura??0} tone="warning" icon="factory"/>
