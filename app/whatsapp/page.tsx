@@ -5,7 +5,7 @@ import AppShell from "@/components/ui/AppShell";
 import { formatPhone } from "@/lib/phone";
 
 function nomeConversa(c:any){
-  const nome=c?.cliente_nome||c?.nome||c?.wa_id||"Cliente";
+  const nome=c?.cliente_nome||c?.nome||formatPhone(c?.wa_id)||"Cliente";
   return c?.processo_numero?nome+" - "+c.processo_numero:nome;
 }
 
@@ -501,7 +501,7 @@ export default function WhatsappPage(){
             <header className="wa-chat-head">
               <div>
                 <strong>{nomeConversa(selecionada)}</strong>
-                <span>{selecionada.wa_id}{selecionada.processo_numero?" · "+(selecionada.processo_fase==="ORCAMENTO"?"Orçamento #":"Pedido #")+selecionada.processo_numero:""}</span>
+                <span>{formatPhone(selecionada.wa_id)}{selecionada.processo_numero?" · "+(selecionada.processo_fase==="ORCAMENTO"?"Orçamento #":"Pedido #")+selecionada.processo_numero:""}</span>
               </div>
               <div className="wa-mode">
                 <button className={selecionada.modo_atendimento==="IA"?"active":""} onClick={()=>modo("IA")}>IA</button>
