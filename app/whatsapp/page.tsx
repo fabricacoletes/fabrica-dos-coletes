@@ -5,8 +5,10 @@ import AppShell from "@/components/ui/AppShell";
 import { formatPhone } from "@/lib/phone";
 
 function nomeConversa(c:any){
-  const nome=c?.cliente_nome||c?.nome||formatPhone(c?.wa_id)||"Cliente";
-  return c?.processo_numero?nome+" - "+c.processo_numero:nome;
+  const nome=String(c?.cliente_nome||c?.nome||formatPhone(c?.wa_id)||"CLIENTE").toLocaleUpperCase("pt-BR");
+  const equipe=String(c?.equipe_empresa||"").trim().toLocaleUpperCase("pt-BR");
+  const partes=[nome,equipe||null,c?.processo_numero?"#"+c.processo_numero:null].filter(Boolean);
+  return partes.join(" - ");
 }
 
 function renderizarTextoMensagem(texto:string){
