@@ -7,7 +7,7 @@ import ActionsMenu from "@/components/ui/ActionsMenu";
 type Orcamento = {
   id:string; numero:number; data_criacao:string; prazo_dias_uteis:number|null; status:string|null;
   valor_total:string|number; desconto_total:string|number; equipe_empresa:string|null;
-  cliente_nome:string|null; cliente_whatsapp:string|null; vendedor_nome:string|null;
+  cliente_nome:string|null; cliente_whatsapp:string|null; vendedor_id:string|null; vendedor_nome:string|null;
 };
 type Cliente = { id:string; nome:string; equipe_empresa:string|null };
 type Vendedor = { id:string; nome:string };
@@ -132,6 +132,32 @@ export default function OrcamentosPage(){
     setModal("editar");
   }
 
+  async function atualizarVendedor(o:Orcamento,vendedorId:string){
+    const anterior=o.vendedor_id||"";
+    setOrcamentos(lista=>lista.map(item=>item.id===o.id?{
+      ...item,
+      vendedor_id:vendedorId||null,
+      vendedor_nome:vendedores.find(v=>v.id===vendedorId)?.nome||null
+    }:item));
+
+    const r=await fetch("/api/orcamentos/"+o.id,{
+      method:"PATCH",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({vendedor_id:vendedorId||null})
+    });
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){
+      setOrcamentos(lista=>lista.map(item=>item.id===o.id?{
+        ...item,
+        vendedor_id:anterior||null,
+        vendedor_nome:vendedores.find(v=>v.id===anterior)?.nome||o.vendedor_nome
+      }:item));
+      alert(d.erro??"Não foi possível trocar o vendedor.");
+      return;
+    }
+    await carregar();
+  }
+
   async function excluir(o:Orcamento){
     const r=await fetch("/api/orcamentos/"+o.id,{method:"DELETE"});
     const d=await r.json().catch(()=>({}));
@@ -180,7 +206,16 @@ export default function OrcamentosPage(){
         <td>{o.equipe_empresa||"-"}</td>
         <td>{new Date(o.data_criacao).toLocaleDateString("pt-BR")}</td>
         <td>{o.prazo_dias_uteis?o.prazo_dias_uteis+" dias úteis":"-"}</td>
-        <td>{o.vendedor_nome||"-"}</td>
+        <td>
+          <select
+            value={o.vendedor_id||""}
+            onChange={e=>atualizarVendedor(o,e.target.value)}
+            aria-label={"Vendedor responsável do orçamento #"+o.numero}
+          >
+            <option value="">Sem vendedor</option>
+            {vendedores.map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}
+          </select>
+        </td>
         <td>{statusLabel[o.status||""]||o.status||"-"}</td>
         <td>{Number(o.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td className="actions">
