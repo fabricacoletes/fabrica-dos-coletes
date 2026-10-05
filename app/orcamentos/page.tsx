@@ -3,7 +3,6 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
-import WhatsAppButton from "@/components/ui/WhatsAppButton";
 
 type Orcamento = {
   id:string; numero:number; data_criacao:string; prazo_dias_uteis:number|null; status:string|null;
@@ -186,8 +185,9 @@ export default function OrcamentosPage(){
         <td>{Number(o.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td className="actions">
           <div className="bp-actions-cell">
-            <WhatsAppButton numero={o.cliente_whatsapp}/>
             <ActionsMenu items={[
+              ...(o.cliente_whatsapp?[{label:"Abrir What's App",icon:"whatsapp" as const,tone:"success" as const,onClick:()=>window.location.href="/whatsapp?wa="+encodeURIComponent(String(o.cliente_whatsapp).replace(/\D/g,""))}]:[]),
+              {label:"Ver PDF",icon:"view" as const,tone:"success" as const,onClick:()=>window.open("/api/orcamentos/"+o.id+"/pdf","_blank")},
               {label:"Editar",icon:"edit",tone:"primary",onClick:()=>abrirEditar(o)},
               {label:"Aprovar / Converter",icon:"approve",onClick:()=>abrirAprovar(o)},
               {label:"Excluir",icon:"delete",tone:"danger",confirmTitle:"Confirmar Exclusão",confirmMessage:'Tem certeza que deseja excluir a solicitação de orçamento #'+o.numero+' de '+(o.cliente_nome||"cliente")+'? Esta ação removerá a solicitação da listagem e não pode ser desfeita.',onClick:()=>excluir(o)}
