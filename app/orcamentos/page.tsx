@@ -12,7 +12,7 @@ type Orcamento = {
 type Cliente = { id:string; nome:string; equipe_empresa:string|null };
 type Vendedor = { id:string; nome:string };
 type Produto = { id:string; codigo:string; nome:string; preco:string|number|null; tecido:string|null; tamanho:string|null; manga:string|null; publico:string|null };
-type ItemForm = { produto_id:string; descricao:string; quantidade:string; valor_unitario:string; desconto:string };
+type ItemForm = { produto_id:string; produto_busca:string; descricao:string; quantidade:string; valor_unitario:string; desconto:string };
 
 const statusLabel:Record<string,string>={
   EM_ABERTO:"Em aberto",
@@ -79,7 +79,7 @@ export default function OrcamentosPage(){
   }
 
   function addItem(){
-    const item:ItemForm={produto_id:"",descricao:"",quantidade:"1",valor_unitario:"",desconto:"0"};
+    const item:ItemForm={produto_id:"",produto_busca:"",descricao:"",quantidade:"1",valor_unitario:"",desconto:"0"};
     setForm((f:any)=>({...f,itens:[...f.itens,item]}));
   }
 
@@ -90,12 +90,39 @@ export default function OrcamentosPage(){
       if(campo==="produto_id"){
         const p=produtos.find(x=>x.id===valor);
         if(p){
+          itens[index].produto_busca=produtoLabel(p);
           if(!String(itens[index].descricao||"").trim()){
             itens[index].descricao=p.nome;
           }
           itens[index].valor_unitario=p.preco==null?"":String(p.preco);
         }
       }
+      return {...f,itens};
+    });
+  }
+
+  function buscarProdutoItem(index:number,valor:string){
+    setForm((f:any)=>{
+      const itens=[...f.itens];
+      const atual={...itens[index],produto_busca:valor};
+      const termo=valor.trim().toLowerCase();
+      const encontrado=produtos.find(p=>
+        produtoLabel(p).toLowerCase()===termo ||
+        String(p.codigo).toLowerCase()===termo
+      );
+
+      if(encontrado){
+        atual.produto_id=encontrado.id;
+        atual.produto_busca=produtoLabel(encontrado);
+        if(!String(atual.descricao||"").trim()){
+          atual.descricao=encontrado.nome;
+        }
+        atual.valor_unitario=encontrado.preco==null?"":String(encontrado.preco);
+      }else{
+        atual.produto_id="";
+      }
+
+      itens[index]=atual;
       return {...f,itens};
     });
   }
@@ -139,6 +166,7 @@ export default function OrcamentosPage(){
       desconto_total:String(x.desconto_total||0),
       itens:(x.itens||[]).map((i:any)=>({
         produto_id:i.produto_id||"",
+        produto_busca:produtos.find(p=>p.id===i.produto_id)?produtoLabel(produtos.find(p=>p.id===i.produto_id)!):"",
         descricao:i.descricao||"",
         quantidade:String(i.quantidade||1),
         valor_unitario:String(i.valor_unitario||0),
@@ -265,14 +293,20 @@ export default function OrcamentosPage(){
           <div className="page-head bs-page-head" style={{marginTop:22,marginBottom:10}}><h3 style={{margin:0}}>Produtos</h3><button type="button" onClick={addItem}>+ Adicionar Produto</button></div>
           {form.itens.map((i:ItemForm,index:number)=><div key={index} className="form-grid" style={{marginBottom:12}}>
             <label className="span2">Produto
-              <select value={i.produto_id} onChange={e=>alterarItem(index,"produto_id",e.target.value)}>
-                <option value="">Selecione</option>
-                {produtos.map(p=><option key={p.id} value={p.id}>{produtoLabel(p)}</option>)}
-              </select>
+              <input
+                list={"produtos-orcamento-"+index}
+                placeholder="Digite código, produto ou tamanho..."
+                value={i.produto_busca||""}
+                onChange={e=>buscarProdutoItem(index,e.target.value)}
+                autoComplete="off"
+              />
+              <datalist id={"produtos-orcamento-"+index}>
+                {produtos.map(p=><option key={p.id} value={produtoLabel(p)}/>)}
+              </datalist>
               {i.produto_id?(()=>{
                 const p=produtos.find(x=>x.id===i.produto_id);
-                return p?<small className="muted">Produto cadastrado: <strong>{p.nome}</strong> · {p.tamanho||"Sem tamanho"} · {moedaProduto(p.preco)}</small>:null;
-              })():null}
+                return p?<small className="muted">Selecionado: <strong>{p.codigo} — {p.nome}</strong> · {p.tamanho||"Sem tamanho"} · {moedaProduto(p.preco)}</small>:null;
+              })():<small className="muted">Pesquise por código, nome do produto ou tamanho.</small>}
             </label>
             <label>Quantidade<input type="number" step="0.001" min="0.001" value={i.quantidade} onChange={e=>alterarItem(index,"quantidade",e.target.value)}/></label>
             <label className="span2">Descrição<input value={i.descricao} onChange={e=>alterarItem(index,"descricao",e.target.value)}/></label>
