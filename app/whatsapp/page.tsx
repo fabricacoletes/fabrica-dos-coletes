@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
+import { formatPhone } from "@/lib/phone";
 
 function nomeConversa(c:any){
   const nome=c?.cliente_nome||c?.nome||c?.wa_id||"Cliente";
@@ -569,7 +570,7 @@ export default function WhatsappPage(){
                 <strong>{nomeConversa(selecionada)}</strong>
               </div>
               <button type="button" className="button-secondary wa-edit-name" onClick={editarNomeCliente}>Editar Nome</button>
-              <span>{selecionada.whatsapp||selecionada.wa_id}</span>
+              <span>{formatPhone(selecionada.whatsapp||selecionada.wa_id)}</span>
               {selecionada.email?<span>{selecionada.email}</span>:null}
             </div>
 
