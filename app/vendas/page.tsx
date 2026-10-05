@@ -232,7 +232,7 @@ export default function VendasPage(){
 
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Equipe/Empresa</th><th>Nº</th><th>Cliente</th><th>Fechamento</th>
-      <th>Vendedor</th><th>Contato</th><th>Status</th><th>Financeiro</th><th>Valor</th><th>Pago</th><th>Ações</th>
+      <th>Vendedor</th><th>Contato</th><th>Status</th><th>Financeiro</th><th>Pago</th><th>Total</th><th>Ações</th>
     </tr></thead><tbody>
       {filtradas.map(v=><tr key={v.id}>
         <td data-label="Equipe/Empresa"><strong>{v.equipe_empresa||"-"}</strong></td>
@@ -269,8 +269,8 @@ export default function VendasPage(){
           </select>
         </td>
         <td data-label="Financeiro">{badgeFinanceiro(v.status_financeiro)}</td>
-        <td data-label="Valor">{Number(v.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td data-label="Pago">{Number(v.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
+        <td data-label="Total">{Number(v.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td className="actions" data-label="Ações">
           <ActionsMenu items={[
             {label:"Editar",icon:"edit",onClick:()=>abrirEdicao(v)},
