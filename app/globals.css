@@ -1971,3 +1971,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(max-width:480px){
   .dashboard-page .bp-kpi-grid{grid-template-columns:1fr!important}
 }
+
+
+/* SIDEBAR-BRAND-TEXT-2026-10-05 */
+.sidebar-brand-text{
+  display:block;
+  width:100%;
+  text-align:center;
+  font-size:16px;
+  font-weight:800;
+  letter-spacing:.01em;
+  color:#111827;
+  white-space:nowrap;
+}
