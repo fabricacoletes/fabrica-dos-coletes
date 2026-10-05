@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
+import { formatPhone, formatPhoneInput } from "@/lib/phone";
 
 type Cliente = {
   id: string;
@@ -90,8 +91,8 @@ export default function ClientesPage() {
       nome: c.nome ?? "",
       cpf_cnpj: c.cpf_cnpj ?? "",
       email: c.email ?? "",
-      telefone: c.telefone ?? "",
-      whatsapp: c.whatsapp ?? "",
+      telefone: formatPhone(c.telefone),
+      whatsapp: formatPhone(c.whatsapp),
       equipe_empresa: c.equipe_empresa ?? "",
       endereco_tipo: c.endereco_tipo ?? "COMERCIAL",
       cep: c.cep ?? "",
@@ -217,7 +218,7 @@ export default function ClientesPage() {
                 <td><strong>{c.nome}</strong></td>
                 <td>{c.tipo_pessoa || "-"}</td>
                 <td>{c.cpf_cnpj || "-"}</td>
-                <td>{c.whatsapp || "-"}</td>
+                <td>{formatPhone(c.whatsapp) || "-"}</td>
                 <td>{c.equipe_empresa || "-"}</td>
                 <td>
                   <span className={c.ativo ? "badge ok" : "badge off"}>
@@ -266,10 +267,10 @@ export default function ClientesPage() {
                   <input type="email" value={form.email} onChange={(e)=>setForm({...form,email:e.target.value})}/>
                 </label>
                 <label>Telefone
-                  <input value={form.telefone} onChange={(e)=>setForm({...form,telefone:e.target.value})}/>
+                  <input inputMode="tel" value={form.telefone} onChange={(e)=>setForm({...form,telefone:formatPhoneInput(e.target.value)})}/>
                 </label>
                 <label>Celular / WhatsApp
-                  <input value={form.whatsapp} onChange={(e)=>setForm({...form,whatsapp:e.target.value})}/>
+                  <input inputMode="tel" value={form.whatsapp} onChange={(e)=>setForm({...form,whatsapp:formatPhoneInput(e.target.value)})}/>
                 </label>
                 <label>Equipe / Empresa
                   <input value={form.equipe_empresa} onChange={(e)=>setForm({...form,equipe_empresa:e.target.value})}/>
@@ -344,7 +345,7 @@ export default function ClientesPage() {
             <div className="detail-grid">
               <div><span>Tipo</span><strong>{selecionado.tipo_pessoa || "-"}</strong></div>
               <div><span>Documento</span><strong>{selecionado.cpf_cnpj || "-"}</strong></div>
-              <div><span>WhatsApp</span><strong>{selecionado.whatsapp || "-"}</strong></div>
+              <div><span>WhatsApp</span><strong>{formatPhone(selecionado.whatsapp) || "-"}</strong></div>
               <div><span>Equipe / Empresa</span><strong>{selecionado.equipe_empresa || "-"}</strong></div>
               <div><span>Foto</span><strong>{selecionado.foto_url ? "Cadastrada" : "-"}</strong></div>
             </div>
