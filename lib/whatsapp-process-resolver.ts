@@ -49,9 +49,9 @@ export async function resolverSelecaoPedido(clienteId:string,resposta:string){
     FROM processos
     WHERE cliente_id=$1
       AND ativo=true
-      AND fase='VENDA'
+      AND fase IN ('ORCAMENTO','VENDA')
       AND status NOT IN ('CANCELADA','ENTREGUE')
-    ORDER BY COALESCE(data_fechamento,data_criacao) DESC
+    ORDER BY CASE WHEN fase='ORCAMENTO' THEN 0 ELSE 1 END, COALESCE(data_fechamento,data_criacao) DESC
   `,[clienteId]);
 
   if(!result.rowCount)return null;
