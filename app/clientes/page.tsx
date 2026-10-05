@@ -13,8 +13,6 @@ type Cliente = {
   telefone: string | null;
   whatsapp: string | null;
   equipe_empresa: string | null;
-  vendedor_padrao_id: string | null;
-  vendedor_nome: string | null;
   endereco_tipo: string | null;
   cep: string | null;
   logradouro: string | null;
@@ -29,8 +27,6 @@ type Cliente = {
   criado_em: string;
 };
 
-type Vendedor = { id: string; nome: string };
-
 const vazio = {
   tipo_pessoa: "PF",
   nome: "",
@@ -39,7 +35,6 @@ const vazio = {
   telefone: "",
   whatsapp: "",
   equipe_empresa: "",
-  vendedor_padrao_id: "",
   endereco_tipo: "COMERCIAL",
   cep: "",
   logradouro: "",
@@ -55,7 +50,6 @@ const vazio = {
 
 export default function ClientesPage() {
   const [clientes, setClientes] = useState<Cliente[]>([]);
-  const [vendedores, setVendedores] = useState<Vendedor[]>([]);
   const [busca, setBusca] = useState("");
   const [modal, setModal] = useState<"novo" | "editar" | "visualizar" | null>(null);
   const [form, setForm] = useState<any>(vazio);
@@ -67,7 +61,6 @@ export default function ClientesPage() {
     const response = await fetch("/api/clientes", { cache: "no-store" });
     const data = await response.json();
     setClientes(data.clientes ?? []);
-    setVendedores(data.vendedores ?? []);
   }
 
   useEffect(() => { carregar(); }, []);
@@ -100,7 +93,6 @@ export default function ClientesPage() {
       telefone: c.telefone ?? "",
       whatsapp: c.whatsapp ?? "",
       equipe_empresa: c.equipe_empresa ?? "",
-      vendedor_padrao_id: c.vendedor_padrao_id ?? "",
       endereco_tipo: c.endereco_tipo ?? "COMERCIAL",
       cep: c.cep ?? "",
       logradouro: c.logradouro ?? "",
@@ -146,21 +138,6 @@ export default function ClientesPage() {
     setModal(null);
     setSalvando(false);
     await carregar();
-  }
-
-  async function atualizarRapido(id:string,payload:Record<string,unknown>){
-    const response=await fetch("/api/clientes/"+id,{
-      method:"PATCH",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify(payload)
-    });
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok){
-      alert(data.erro??"Não foi possível atualizar o cliente.");
-      return false;
-    }
-    await carregar();
-    return true;
   }
 
   function linkWhatsapp(numero?:string|null){
@@ -231,7 +208,7 @@ export default function ClientesPage() {
           <thead>
             <tr>
               <th>Nome</th><th>Tipo</th><th>Documento</th><th>WhatsApp</th>
-              <th>Equipe / Empresa</th><th>Vendedor</th><th>Situação</th><th>Ações</th>
+              <th>Equipe / Empresa</th><th>Situação</th><th>Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -242,16 +219,6 @@ export default function ClientesPage() {
                 <td>{c.cpf_cnpj || "-"}</td>
                 <td>{c.whatsapp || "-"}</td>
                 <td>{c.equipe_empresa || "-"}</td>
-                <td>
-                  <select
-                    value={c.vendedor_padrao_id||""}
-                    onChange={e=>atualizarRapido(c.id,{vendedor_padrao_id:e.target.value||null})}
-                    aria-label={"Vendedor responsável de "+c.nome}
-                  >
-                    <option value="">Sem vendedor</option>
-                    {vendedores.map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}
-                  </select>
-                </td>
                 <td>
                   <span className={c.ativo ? "badge ok" : "badge off"}>
                     {c.ativo ? "Ativo" : "Inativo"}
@@ -268,7 +235,7 @@ export default function ClientesPage() {
                 </td>
               </tr>
             ))}
-            {!filtrados.length && <tr><td colSpan={8} className="empty">Nenhum cliente encontrado.</td></tr>}
+            {!filtrados.length && <tr><td colSpan={7} className="empty">Nenhum cliente encontrado.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -306,12 +273,6 @@ export default function ClientesPage() {
                 </label>
                 <label>Equipe / Empresa
                   <input value={form.equipe_empresa} onChange={(e)=>setForm({...form,equipe_empresa:e.target.value})}/>
-                </label>
-                <label>Vendedor responsável
-                  <select value={form.vendedor_padrao_id} onChange={(e)=>setForm({...form,vendedor_padrao_id:e.target.value})}>
-                    <option value="">Sem vendedor padrão</option>
-                    {vendedores.map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}
-                  </select>
                 </label>
               </div>
 
@@ -385,7 +346,6 @@ export default function ClientesPage() {
               <div><span>Documento</span><strong>{selecionado.cpf_cnpj || "-"}</strong></div>
               <div><span>WhatsApp</span><strong>{selecionado.whatsapp || "-"}</strong></div>
               <div><span>Equipe / Empresa</span><strong>{selecionado.equipe_empresa || "-"}</strong></div>
-              <div><span>Vendedor</span><strong>{selecionado.vendedor_nome || "-"}</strong></div>
               <div><span>Foto</span><strong>{selecionado.foto_url ? "Cadastrada" : "-"}</strong></div>
             </div>
             <p><strong>Endereço:</strong> {[selecionado.logradouro, selecionado.numero, selecionado.bairro, selecionado.cidade, selecionado.uf].filter(Boolean).join(", ") || "-"}</p>
