@@ -37,8 +37,8 @@ function AvatarWhatsapp({c,large=false,profileReady=false}:{c:any;large?:boolean
 
   function falhou(){
     setVisivel(false);
-    if(!waId)return;
-    const espera=tentativa<8?15000:60000;
+    if(!waId||tentativa>=8)return;
+    const espera=15000;
     window.setTimeout(()=>{
       setTentativa(v=>v+1);
       setVisivel(true);
