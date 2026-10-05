@@ -234,12 +234,18 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
           threadId:thread.id,
           clienteId:cliente.id,
           solicitouOrcamento:ai.solicitou_orcamento,
+          solicitouReposicao:ai.solicitou_reposicao,
           dados:ai.dados_coletados as Record<string,any>,
           resumo:ai.resumo
         }):null;
 
         let respostaFinal=ai.resposta;
-        if(orcamento?.criado){
+        if(orcamento?.criado&&orcamento?.reposicao){
+          const equipeTexto=orcamento.equipe?" da equipe "+orcamento.equipe:"";
+          const anteriorTexto=orcamento.pedidoAnteriorNumero?" e localizei o pedido anterior #"+orcamento.pedidoAnteriorNumero:"";
+          const msgReposicao="Perfeito! Criamos um novo orçamento de reposição #"+orcamento.numero+equipeTexto+anteriorTexto+". Agora me informe qual peça deseja repor, a quantidade, o tamanho e, se houver personalização, o nome e o número.";
+          respostaFinal=msgReposicao;
+        }else if(orcamento?.criado){
           const msgOrcamento=await obterRespostaSistema("ORCAMENTO_INICIADO",{numero_orcamento:orcamento.numero})||("Seu orçamento foi iniciado com o número #"+orcamento.numero+". Vou continuar coletando os dados que faltarem por aqui.");
           respostaFinal=[respostaFinal,msgOrcamento].filter(Boolean).join("\n\n");
         }
