@@ -1,7 +1,10 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { nomeOuNull } from "@/lib/commercial-name";
+import { ensureCommercialNamesNormalized } from "@/lib/ensure-commercial-names";
 
 export async function GET() {
+  await ensureCommercialNamesNormalized();
   const [orcamentos, clientes, vendedores, produtos] = await Promise.all([
     db.query(`
       SELECT
@@ -92,7 +95,7 @@ export async function POST(request: Request) {
       [
         body.cliente_id,
         body.vendedor_id,
-        body.equipe_empresa || null,
+        nomeOuNull(body.equipe_empresa),
         body.origem || "SISTEMA",
         Number(body.prazo_dias_uteis || 0) || null,
         body.observacoes || null,
