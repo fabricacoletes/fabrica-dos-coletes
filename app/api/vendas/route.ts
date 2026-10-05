@@ -8,7 +8,7 @@ export async function GET() {
       p.id, p.numero, p.data_fechamento, p.data_prevista_entrega, p.data_aprovacao_layout, p.status,
       p.valor_total, p.valor_pago, p.status_financeiro, p.forma_pagamento,
       p.parcelas_cartao, p.reposicao, p.equipe_empresa,
-      c.nome AS cliente_nome,
+      c.nome AS cliente_nome, c.whatsapp AS cliente_whatsapp,
       v.nome AS vendedor_nome,
       COALESCE(SUM(pi.quantidade),0) AS quantidade_pecas
     FROM processos p
@@ -16,7 +16,7 @@ export async function GET() {
     LEFT JOIN vendedores v ON v.id=p.vendedor_id
     LEFT JOIN processo_itens pi ON pi.processo_id=p.id
     WHERE p.fase='VENDA' AND p.ativo=true
-    GROUP BY p.id, c.nome, v.nome
+    GROUP BY p.id, c.nome, c.whatsapp, v.nome
     ORDER BY p.numero DESC
   `);
 
