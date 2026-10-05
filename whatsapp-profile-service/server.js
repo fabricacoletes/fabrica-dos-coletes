@@ -4,7 +4,7 @@ const path=require("path");
 const puppeteer=require("puppeteer-core");
 const QRCode=require("qrcode");
 const {spawn}=require("child_process");
-// photo-worker-v3
+// photo-worker-v4-volume-cleanup
 
 const PORT=Number(process.env.PORT||8080);
 const PERSIST_PROFILE=process.env.WHATSAPP_WEB_PROFILE_PATH||"/data/profile";
@@ -15,6 +15,117 @@ const MISS_CACHE_MS=30*60*1000;
 const PHOTO_CACHE_DIR=process.env.WHATSAPP_PROFILE_PHOTO_CACHE_PATH||"/data/profile-photo-cache";
 const PHOTO_ATTEMPTS_FILE=process.env.WHATSAPP_PROFILE_ATTEMPTS_PATH||"/data/profile-photo-attempts.json";
 const ACCESS_TOKEN=String(process.env.WORKER_ACCESS_TOKEN||"");
+const PHOTO_DISK_MAX_AGE_MS=24*60*60*1000;
+const SAFE_CACHE_DIR_NAMES=new Set([
+  "Cache","Code Cache","GPUCache","DawnCache","DawnWebGPUCache",
+  "GrShaderCache","ShaderCache","GraphiteDawnCache","Media Cache",
+  "CacheStorage"
+]);
+
+function safeStatSize(target){
+  try{
+    const st=fs.lstatSync(target);
+    if(st.isSymbolicLink())return 0;
+    if(st.isFile())return st.size;
+    if(!st.isDirectory())return 0;
+    let total=0;
+    for(const name of fs.readdirSync(target)){
+      total+=safeStatSize(path.join(target,name));
+    }
+    return total;
+  }catch{return 0}
+}
+
+function topLevelUsage(root){
+  const out={};
+  try{
+    if(!fs.existsSync(root))return out;
+    for(const name of fs.readdirSync(root)){
+      out[name]=safeStatSize(path.join(root,name));
+    }
+  }catch{}
+  return out;
+}
+
+function formatMB(bytes){return Math.round(bytes/1024/1024*10)/10}
+
+function removeSafeCacheDirs(root){
+  let removedBytes=0;
+  let removedDirs=0;
+  function walk(dir){
+    let names=[];
+    try{names=fs.readdirSync(dir)}catch{return}
+    for(const name of names){
+      const full=path.join(dir,name);
+      let st;
+      try{st=fs.lstatSync(full)}catch{continue}
+      if(st.isSymbolicLink())continue;
+      if(st.isDirectory()&&SAFE_CACHE_DIR_NAMES.has(name)){
+        const size=safeStatSize(full);
+        try{
+          fs.rmSync(full,{recursive:true,force:true});
+          removedBytes+=size;
+          removedDirs++;
+        }catch{}
+        continue;
+      }
+      if(st.isDirectory())walk(full);
+    }
+  }
+  if(fs.existsSync(root))walk(root);
+  return {removedBytes,removedDirs};
+}
+
+function prunePhotoDiskCache(){
+  let removedBytes=0;
+  let removedFiles=0;
+  try{
+    if(!fs.existsSync(PHOTO_CACHE_DIR))return {removedBytes,removedFiles};
+    const now=Date.now();
+    for(const name of fs.readdirSync(PHOTO_CACHE_DIR)){
+      const full=path.join(PHOTO_CACHE_DIR,name);
+      let st;
+      try{st=fs.statSync(full)}catch{continue}
+      if(!st.isFile())continue;
+      let stale=now-st.mtimeMs>PHOTO_DISK_MAX_AGE_MS;
+      if(name.endsWith(".json")){
+        try{
+          const meta=JSON.parse(fs.readFileSync(full,"utf8"));
+          if(meta?.at)stale=now-Number(meta.at)>PHOTO_DISK_MAX_AGE_MS;
+        }catch{}
+      }
+      if(stale){
+        try{
+          removedBytes+=st.size;
+          fs.rmSync(full,{force:true});
+          removedFiles++;
+        }catch{}
+      }
+    }
+  }catch{}
+  return {removedBytes,removedFiles};
+}
+
+function cleanupPersistentStorage(reason="manual"){
+  const before=topLevelUsage("/data");
+  const profileClean=removeSafeCacheDirs(PERSIST_PROFILE);
+  const photoClean=prunePhotoDiskCache();
+  const after=topLevelUsage("/data");
+  const beforeTotal=Object.values(before).reduce((a,b)=>a+Number(b||0),0);
+  const afterTotal=Object.values(after).reduce((a,b)=>a+Number(b||0),0);
+  console.log("[profile-worker-storage]",JSON.stringify({
+    reason,
+    beforeMB:formatMB(beforeTotal),
+    afterMB:formatMB(afterTotal),
+    freedMB:formatMB(Math.max(0,beforeTotal-afterTotal)),
+    profileCacheFreedMB:formatMB(profileClean.removedBytes),
+    profileCacheDirsRemoved:profileClean.removedDirs,
+    photoCacheFreedMB:formatMB(photoClean.removedBytes),
+    photoFilesRemoved:photoClean.removedFiles,
+    topBefore:Object.fromEntries(Object.entries(before).map(([k,v])=>[k,formatMB(v)])),
+    topAfter:Object.fromEntries(Object.entries(after).map(([k,v])=>[k,formatMB(v)]))
+  }));
+}
 
 const rt={browser:null,page:null,apiPage:null,state:"INATIVO",error:null,qrData:null,sawQr:false,starting:false,recovering:false,launchPromise:null,recoveryPromise:null,heartbeatFailures:0,activePhotoLookups:0,warmed:false,cache:new Map(),missCache:new Map(),photoQueue:Promise.resolve(),photoPending:new Map()};
 
@@ -35,6 +146,7 @@ function persistWorkingProfile(){
   const skipNames=new Set(["SingletonLock","SingletonSocket","SingletonCookie"]);
   try{
     fs.mkdirSync(PERSIST_PROFILE,{recursive:true});
+    removeSafeCacheDirs(PERSIST_PROFILE);
     fs.cpSync(PROFILE,PERSIST_PROFILE,{
       recursive:true,
       force:true,
@@ -1191,6 +1303,11 @@ setInterval(()=>{
   persistWorkingProfile();
 },45000);
 
+setInterval(()=>{
+  if(rt.starting||rt.recovering||rt.activePhotoLookups>0)return;
+  try{cleanupPersistentStorage("periodic")}catch(e){console.warn("[profile-worker-storage] limpeza periodica falhou",String(e?.message||e))}
+},6*60*60*1000);
+
 async function gracefulShutdown(signal){
   console.log("[profile-worker] encerramento gracioso",signal);
   try{await closeBrowser()}catch{}
@@ -1230,6 +1347,7 @@ const server=http.createServer(async(req,res)=>{
 
 server.listen(PORT,"0.0.0.0",()=>{
   console.log("[profile-worker] listening",PORT);
+  try{cleanupPersistentStorage("startup")}catch(e){console.warn("[profile-worker-storage] startup cleanup falhou",String(e?.message||e))}
   if(hasLinked()){
     setTimeout(()=>{
       ensureBrowser()
