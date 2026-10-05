@@ -183,8 +183,8 @@ export default function ProdutosPage(){
           <th>Produto</th>
           <th>Tamanho</th>
           <th>Unidade</th>
-          <th>Situação</th>
           <th>Valor</th>
+          <th>Status</th>
           <th>Ações</th>
         </tr></thead>
         <tbody>
@@ -193,8 +193,8 @@ export default function ProdutosPage(){
             <td>{p.nome}</td>
             <td><span className="product-size-pill">{p.tamanho||"-"}</span></td>
             <td>{unidadeLabel(p.unidade)}</td>
-            <td><span className={p.ativo?"badge ok":"badge off"}>{p.ativo?"Ativo":"Inativo"}</span></td>
             <td>{p.preco!=null?Number(p.preco).toLocaleString("pt-BR",{style:"currency",currency:"BRL"}):"-"}</td>
+            <td><span className={p.ativo?"badge ok":"badge off"}>{p.ativo?"Ativo":"Inativo"}</span></td>
             <td className="actions">
               <ActionsMenu items={[
                 {label:"Editar",icon:"edit",tone:"primary",onClick:()=>editar(p)},
