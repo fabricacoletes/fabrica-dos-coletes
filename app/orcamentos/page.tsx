@@ -21,6 +21,20 @@ const statusLabel:Record<string,string>={
   EM_NEGOCIACAO:"Em negociação",
 };
 
+function moedaProduto(valor:string|number|null){
+  if(valor==null||valor==="")return "Sem valor";
+  return Number(valor).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+}
+
+function produtoLabel(p:Produto){
+  return [
+    p.codigo,
+    p.nome,
+    p.tamanho||"SEM TAMANHO",
+    moedaProduto(p.preco)
+  ].join(" — ");
+}
+
 export default function OrcamentosPage(){
   const [orcamentos,setOrcamentos]=useState<Orcamento[]>([]);
   const [clientes,setClientes]=useState<Cliente[]>([]);
@@ -76,7 +90,9 @@ export default function OrcamentosPage(){
       if(campo==="produto_id"){
         const p=produtos.find(x=>x.id===valor);
         if(p){
-          itens[index].descricao=p.nome;
+          if(!String(itens[index].descricao||"").trim()){
+            itens[index].descricao=p.nome;
+          }
           itens[index].valor_unitario=p.preco==null?"":String(p.preco);
         }
       }
@@ -248,7 +264,16 @@ export default function OrcamentosPage(){
 
           <div className="page-head bs-page-head" style={{marginTop:22,marginBottom:10}}><h3 style={{margin:0}}>Produtos</h3><button type="button" onClick={addItem}>+ Adicionar Produto</button></div>
           {form.itens.map((i:ItemForm,index:number)=><div key={index} className="form-grid" style={{marginBottom:12}}>
-            <label className="span2">Produto<select value={i.produto_id} onChange={e=>alterarItem(index,"produto_id",e.target.value)}><option value="">Selecione</option>{produtos.map(p=><option key={p.id} value={p.id}>{p.codigo} — {p.nome}</option>)}</select></label>
+            <label className="span2">Produto
+              <select value={i.produto_id} onChange={e=>alterarItem(index,"produto_id",e.target.value)}>
+                <option value="">Selecione</option>
+                {produtos.map(p=><option key={p.id} value={p.id}>{produtoLabel(p)}</option>)}
+              </select>
+              {i.produto_id?(()=>{
+                const p=produtos.find(x=>x.id===i.produto_id);
+                return p?<small className="muted">Produto cadastrado: <strong>{p.nome}</strong> · {p.tamanho||"Sem tamanho"} · {moedaProduto(p.preco)}</small>:null;
+              })():null}
+            </label>
             <label>Quantidade<input type="number" step="0.001" min="0.001" value={i.quantidade} onChange={e=>alterarItem(index,"quantidade",e.target.value)}/></label>
             <label className="span2">Descrição<input value={i.descricao} onChange={e=>alterarItem(index,"descricao",e.target.value)}/></label>
             <label>Valor unitário<input type="number" step="0.01" min="0" value={i.valor_unitario} onChange={e=>alterarItem(index,"valor_unitario",e.target.value)}/></label>
