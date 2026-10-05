@@ -21,6 +21,8 @@ const statusLabel:Record<string,string>={
   EM_NEGOCIACAO:"Em negociação",
 };
 
+const statusOrcamento=Object.entries(statusLabel).map(([value,label])=>({value,label}));
+
 function moedaProduto(valor:string|number|null){
   if(valor==null||valor==="")return "Sem valor";
   return Number(valor).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
@@ -176,6 +178,24 @@ export default function OrcamentosPage(){
     setModal("editar");
   }
 
+  async function atualizarStatus(o:Orcamento,status:string){
+    const anterior=o.status||"EM_ABERTO";
+    setOrcamentos(lista=>lista.map(item=>item.id===o.id?{...item,status}:item));
+
+    const r=await fetch("/api/orcamentos/"+o.id,{
+      method:"PATCH",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({status})
+    });
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){
+      setOrcamentos(lista=>lista.map(item=>item.id===o.id?{...item,status:anterior}:item));
+      alert(d.erro??"Não foi possível alterar o status.");
+      return;
+    }
+    await carregar();
+  }
+
   async function atualizarVendedor(o:Orcamento,vendedorId:string){
     const anterior=o.vendedor_id||"";
     setOrcamentos(lista=>lista.map(item=>item.id===o.id?{
@@ -273,7 +293,15 @@ export default function OrcamentosPage(){
             {vendedores.map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}
           </select>
         </td>
-        <td>{statusLabel[o.status||""]||o.status||"-"}</td>
+        <td>
+          <select
+            value={o.status||"EM_ABERTO"}
+            onChange={e=>atualizarStatus(o,e.target.value)}
+            aria-label={"Status do orçamento #"+o.numero}
+          >
+            {statusOrcamento.map(s=><option key={s.value} value={s.value}>{s.label}</option>)}
+          </select>
+        </td>
         <td>{Number(o.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td className="actions">
           <div className="bp-actions-cell">
@@ -295,7 +323,11 @@ export default function OrcamentosPage(){
         <form onSubmit={salvar}>
           <div className="form-grid">
             {modal==="editar"?<label>Fase<select value={form.fase||"ORCAMENTO"} onChange={e=>setForm({...form,fase:e.target.value})}><option value="ORCAMENTO">Orçamento</option><option value="VENDA">Venda</option></select></label>:null}
-            {modal==="editar"?<label>Status<input value={form.status||""} onChange={e=>setForm({...form,status:e.target.value})}/></label>:null}
+            {modal==="editar"?<label>Status
+              <select value={form.status||"EM_ABERTO"} onChange={e=>setForm({...form,status:e.target.value})}>
+                {statusOrcamento.map(s=><option key={s.value} value={s.value}>{s.label}</option>)}
+              </select>
+            </label>:null}
             <label className="span2">Cliente *<select required value={form.cliente_id} onChange={e=>escolherCliente(e.target.value)}><option value="">Selecione</option>{clientes.map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
             <label>Vendedor *<select required value={form.vendedor_id} onChange={e=>setForm({...form,vendedor_id:e.target.value})}><option value="">Selecione</option>{vendedores.map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}</select></label>
             <label>Equipe / Empresa<input value={form.equipe_empresa} onChange={e=>setForm({...form,equipe_empresa:e.target.value})}/></label>
