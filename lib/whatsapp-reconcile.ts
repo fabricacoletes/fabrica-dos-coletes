@@ -3,6 +3,7 @@ import { baixarMidiaWhatsapp } from "@/lib/meta-whatsapp-media";
 import { classificarArquivoWhatsapp } from "@/lib/whatsapp-automation";
 import { classificarImagemPagamentoWhatsapp } from "@/lib/whatsapp-payment-vision";
 import { garantirEtiquetasComerciaisWhatsapp, definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
+import { registrarPagamentoWhatsappAutomatico } from "@/lib/whatsapp-payment-register";
 
 let running=false;
 let lastRun=0;
@@ -22,7 +23,12 @@ async function promoverParaVenda(processoId:string){
 
 async function etiqueta(threadId:string,p:any|null){
   if(!p)return definirEtiquetaEtapaWhatsapp(threadId,"GERAR ORÇAMENTO");
-  if(p.fase==="VENDA")return definirEtiquetaEtapaWhatsapp(threadId,"EM PRODUÇÃO");
+  if(p.fase==="VENDA"){
+    if(["PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"].includes(String(p.status||"").toUpperCase())){
+      return definirEtiquetaEtapaWhatsapp(threadId,"EM PRODUÇÃO");
+    }
+    return definirEtiquetaEtapaWhatsapp(threadId,"LAYOUT EM DESENVOLVIMENTO");
+  }
   if(["PROPOSTA_ENVIADA","EM_NEGOCIACAO"].includes(String(p.status||"").toUpperCase())){
     return definirEtiquetaEtapaWhatsapp(threadId,"EM NEGOCIAÇÃO");
   }
@@ -59,7 +65,7 @@ export async function reconciliarWhatsappOperacao(opts?:{force?:boolean;maxMidia
     resumo.iaReativada=reativadas.rowCount||0;
 
     const threads=await db.query(`
-      SELECT t.id,t.processo_id,p.fase,p.status,p.numero
+      SELECT t.id,t.processo_id,p.fase,p.status,p.numero,p.valor_pago,p.status_financeiro
       FROM whatsapp_threads t
       LEFT JOIN processos p ON p.id=t.processo_id AND p.ativo=true
       WHERE t.ativo=true
@@ -79,7 +85,7 @@ export async function reconciliarWhatsappOperacao(opts?:{force?:boolean;maxMidia
     for(const x of comprovados.rows){
       try{
         if(await promoverParaVenda(x.processo_id))resumo.convertidos++;
-        await definirEtiquetaEtapaWhatsapp(x.thread_id,"EM PRODUÇÃO");
+        await definirEtiquetaEtapaWhatsapp(x.thread_id,"LAYOUT EM DESENVOLVIMENTO");
       }catch{resumo.erros++}
     }
 
@@ -94,15 +100,23 @@ export async function reconciliarWhatsappOperacao(opts?:{force?:boolean;maxMidia
     `);
 
     const midias=await db.query(`
-      SELECT m.id,m.thread_id,m.media_id,m.media_path,m.mime_type,m.nome_arquivo,m.texto,t.processo_id
+      SELECT m.id,m.thread_id,m.media_id,m.media_path,m.mime_type,m.nome_arquivo,m.texto,
+             t.processo_id,p.fase,p.valor_total,p.valor_pago,p.status_financeiro
       FROM whatsapp_thread_mensagens m
       JOIN whatsapp_threads t ON t.id=m.thread_id
-      JOIN processos p ON p.id=t.processo_id AND p.ativo=true AND p.fase='ORCAMENTO'
+      JOIN processos p ON p.id=t.processo_id AND p.ativo=true AND p.fase IN ('ORCAMENTO','VENDA')
       LEFT JOIN whatsapp_midia_revisoes r ON r.mensagem_id=m.id
-      WHERE r.mensagem_id IS NULL
-        AND m.direcao='ENTRADA'
+      WHERE m.direcao='ENTRADA'
         AND m.tipo IN ('IMAGE','DOCUMENT')
         AND m.criado_em>now()-interval '45 days'
+        AND COALESCE(p.status_financeiro,'PENDENTE')<>'PAGO'
+        AND (r.mensagem_id IS NULL OR r.resultado='PAGAMENTO')
+        AND NOT EXISTS (
+          SELECT 1 FROM pagamentos pg
+          WHERE pg.processo_id=p.id
+            AND pg.comprovante_path IS NOT NULL
+            AND pg.comprovante_path=m.media_path
+        )
       ORDER BY m.criado_em DESC
       LIMIT $1
     `,[Number(opts?.maxMidias||30)]);
@@ -121,7 +135,10 @@ export async function reconciliarWhatsappOperacao(opts?:{force?:boolean;maxMidia
           }
           if(mime.toLowerCase().startsWith("image/")){
             const visual=await classificarImagemPagamentoWhatsapp({arquivoPath:path,mimeType:mime});
-            if(visual.pagamento&&visual.confianca>=80)cl={tipo:"PAGAMENTO",confianca:visual.confianca,motivo:visual.motivo};
+            if(visual.pagamento&&visual.confianca>=80){
+              cl={tipo:"PAGAMENTO",confianca:visual.confianca,motivo:visual.motivo} as any;
+              (cl as any).valor=visual.valor;
+            }
           }
         }
 
@@ -129,14 +146,44 @@ export async function reconciliarWhatsappOperacao(opts?:{force?:boolean;maxMidia
 
         if(cl.tipo==="PAGAMENTO"){
           resumo.pagamentosDetectados++;
+          let visual:any=null;
+          if(path&&mime.toLowerCase().startsWith("image/")){
+            try{visual=await classificarImagemPagamentoWhatsapp({arquivoPath:path,mimeType:mime})}catch{}
+          }
+
           if(path){
             await db.query(`
-              INSERT INTO whatsapp_arquivos_classificados(processo_id,tipo,nome_arquivo,mime_type,arquivo_path,legenda,classificacao_origem,confianca,anexado_automaticamente)
-              VALUES($1,'PAGAMENTO',$2,$3,$4,$5,$6,$7,false)
-            `,[m.processo_id,m.nome_arquivo,mime,path,m.texto,cl.motivo.startsWith("Nome/")?"HEURISTICA":"IA_VISAO",cl.confianca]).catch(()=>{});
+              INSERT INTO whatsapp_arquivos_classificados
+                (conversa_id,mensagem_id,processo_id,tipo,nome_arquivo,mime_type,arquivo_path,legenda,classificacao_origem,confianca,anexado_automaticamente)
+              VALUES($1,$2,$3,'PAGAMENTO',$4,$5,$6,$7,$8,$9,false)
+            `,[
+              m.thread_id,m.id,m.processo_id,m.nome_arquivo,mime,path,m.texto,
+              cl.motivo.startsWith("Nome/")?"HEURISTICA":"IA_VISAO",cl.confianca
+            ]).catch(()=>{});
+
+            if(visual?.pagamento&&visual?.valor&&Number(visual.confianca)>=85){
+              const reg=await registrarPagamentoWhatsappAutomatico({
+                processoId:m.processo_id,
+                conversaId:m.thread_id,
+                mensagemId:m.id,
+                valor:Number(visual.valor),
+                confianca:Number(visual.confianca),
+                nomeArquivo:m.nome_arquivo,
+                mimeType:mime,
+                arquivoPath:path,
+                legenda:m.texto,
+                origem:"IA_VISAO"
+              });
+              console.info("[whatsapp-payment-register]",JSON.stringify({
+                processoId:m.processo_id,mensagemId:m.id,registrado:reg.registrado,
+                valor:(reg as any).valor??null,status:(reg as any).statusFinanceiro??null,
+                motivo:(reg as any).motivo??null
+              }));
+            }
           }
+
           if(await promoverParaVenda(m.processo_id))resumo.convertidos++;
-          await definirEtiquetaEtapaWhatsapp(m.thread_id,"EM PRODUÇÃO");
+          await definirEtiquetaEtapaWhatsapp(m.thread_id,"LAYOUT EM DESENVOLVIMENTO");
         }
       }catch(error:any){
         resumo.erros++;

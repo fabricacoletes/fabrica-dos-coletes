@@ -4,6 +4,8 @@ const ETAPAS=[
   "GERAR ORÇAMENTO",
   "EM NEGOCIAÇÃO",
   "EM PRODUÇÃO",
+  "LAYOUT EM DESENVOLVIMENTO",
+  "LAYOUT EM APROVAÇÃO",
   "Novo contato",
   "Orçamento",
   "Aguardando cliente",
@@ -19,7 +21,9 @@ export async function garantirEtiquetasComerciaisWhatsapp(){
     VALUES
       ('GERAR ORÇAMENTO','#F59E0B',true),
       ('EM NEGOCIAÇÃO','#2563EB',true),
-      ('EM PRODUÇÃO','#16A34A',true)
+      ('EM PRODUÇÃO','#16A34A',true),
+      ('LAYOUT EM DESENVOLVIMENTO','#8B5CF6',true),
+      ('LAYOUT EM APROVAÇÃO','#EC4899',true)
     ON CONFLICT (nome) DO UPDATE SET ativo=true
   `);
 }

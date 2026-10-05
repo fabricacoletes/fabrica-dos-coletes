@@ -11,6 +11,7 @@ import { atendimentoHumanoDisponivel } from "@/lib/whatsapp-hours";
 import { classificarArquivoWhatsapp } from "@/lib/whatsapp-automation";
 import { classificarImagemPagamentoWhatsapp } from "@/lib/whatsapp-payment-vision";
 import { reconciliarWhatsappOperacao } from "@/lib/whatsapp-reconcile";
+import { registrarPagamentoWhatsappAutomatico } from "@/lib/whatsapp-payment-register";
 import { garantirClienteWhatsapp, criarOuAtualizarOrcamentoWhatsapp } from "@/lib/whatsapp-customer-flow";
 import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
 import { nomeOuNull } from "@/lib/commercial-name";
@@ -505,7 +506,9 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
         try{
           const visual=await classificarImagemPagamentoWhatsapp({arquivoPath:media.path,mimeType:media.mimeType});
           if(visual.pagamento&&visual.confianca>=80){
-            classificacao={tipo:"PAGAMENTO",confianca:visual.confianca,motivo:visual.motivo};
+            classificacao={tipo:"PAGAMENTO",confianca:visual.confianca,motivo:visual.motivo} as any;
+            (classificacao as any).valor=visual.valor;
+            (classificacao as any).visual=visual;
           }
         }catch(error:any){
           console.warn("[whatsapp-payment-vision]",String(error?.message??error));
@@ -539,14 +542,32 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
              WHERE id=$1 AND fase='ORCAMENTO' AND ativo=true
           `,[resolved.processoId]);
         }
-        await registrarArquivoWhatsapp({
-          processoId:resolved.processoId,
-          nomeArquivo:nomeArquivo||media.filename,
-          mimeType:media.mimeType,
-          arquivoPath:media.path,
-          legenda
-        });
-        await definirEtiquetaEtapaWhatsapp(thread.id,"Layout / Arte");
+        const visualPagamento=(classificacao as any).visual;
+        if(visualPagamento?.pagamento&&visualPagamento?.valor&&Number(visualPagamento.confianca)>=85){
+          await registrarPagamentoWhatsappAutomatico({
+            processoId:resolved.processoId,
+            conversaId:thread.id,
+            mensagemId:inserted.rows[0].id,
+            valor:Number(visualPagamento.valor),
+            confianca:Number(visualPagamento.confianca),
+            nomeArquivo:nomeArquivo||media.filename,
+            mimeType:media.mimeType,
+            arquivoPath:media.path,
+            legenda,
+            origem:"IA_VISAO"
+          });
+        }else{
+          await registrarArquivoWhatsapp({
+            processoId:resolved.processoId,
+            conversaId:thread.id,
+            mensagemId:inserted.rows[0].id,
+            nomeArquivo:nomeArquivo||media.filename,
+            mimeType:media.mimeType,
+            arquivoPath:media.path,
+            legenda
+          });
+        }
+        await definirEtiquetaEtapaWhatsapp(thread.id,"LAYOUT EM DESENVOLVIMENTO");
       }else if(resolved.tipo==="MULTIPLOS"){
         await db.query(`
           UPDATE whatsapp_threads
