@@ -16,15 +16,15 @@ type Produto = {
 
 const TAMANHOS=[
   "INFANTIL",
-  "TAMANHO P AO GG",
-  "TAMANHO XG",
-  "TAMANHO XGG"
+  "TAM. P AO GG",
+  "TAM. XG",
+  "TAM. XGG"
 ];
 
 const vazio={
   codigo:"",
   nome:"",
-  tamanho:"TAMANHO P AO GG",
+  tamanho:"",
   preco:"",
   unidade:"UN",
   ativo:true
@@ -32,6 +32,27 @@ const vazio={
 
 function unidadeLabel(unidade:string|null){
   return String(unidade||"UN").toUpperCase()==="M²"?"m²":"und";
+}
+
+function moedaBRL(valor:string|number|null|undefined){
+  if(valor==null||valor==="") return "";
+  const n=Number(valor);
+  if(!Number.isFinite(n)) return "";
+  return n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+}
+
+function formatarCampoMoeda(valor:string){
+  const digitos=valor.replace(/\D/g,"");
+  if(!digitos) return "";
+  const n=Number(digitos)/100;
+  return n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+}
+
+function moedaParaNumero(valor:string){
+  if(!valor) return "";
+  const limpo=valor.replace(/[^0-9,]/g,"").replace(/\./g,"").replace(",",".");
+  const n=Number(limpo);
+  return Number.isFinite(n)?n:"";
 }
 
 export default function ProdutosPage(){
@@ -74,8 +95,8 @@ export default function ProdutosPage(){
     setForm({
       codigo:p.codigo??"",
       nome:p.nome??"",
-      tamanho:p.tamanho&&TAMANHOS.includes(p.tamanho)?p.tamanho:"TAMANHO P AO GG",
-      preco:p.preco??"",
+      tamanho:p.tamanho&&TAMANHOS.includes(p.tamanho)?p.tamanho:"",
+      preco:moedaBRL(p.preco),
       unidade:String(p.unidade||"UN").toUpperCase()==="M²"?"M²":"UN",
       ativo:p.ativo
     });
@@ -89,6 +110,7 @@ export default function ProdutosPage(){
 
     const payload={
       ...form,
+      preco:moedaParaNumero(form.preco),
       tipo:null,
       tecido:null,
       publico:null,
@@ -219,7 +241,7 @@ export default function ProdutosPage(){
                   key={tamanho}
                   type="button"
                   className={form.tamanho===tamanho?"active":""}
-                  onClick={()=>setForm({...form,tamanho})}
+                  onClick={()=>setForm({...form,tamanho:form.tamanho===tamanho?"":tamanho})}
                 >{tamanho}</button>)}
               </div>
             </label>
@@ -235,11 +257,11 @@ export default function ProdutosPage(){
             <label>
               Valor
               <input
-                type="number"
-                step="0.01"
-                min="0"
+                type="text"
+                inputMode="numeric"
+                placeholder="R$ 0,00"
                 value={form.preco}
-                onChange={e=>setForm({...form,preco:e.target.value})}
+                onChange={e=>setForm({...form,preco:formatarCampoMoeda(e.target.value)})}
               />
             </label>
           </div>
