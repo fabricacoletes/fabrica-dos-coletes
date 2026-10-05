@@ -6,7 +6,7 @@ export async function GET() {
     db.query(`
       SELECT
         p.id, p.numero, p.data_criacao, p.prazo_dias_uteis, p.status,
-        p.valor_total, p.desconto_total, p.equipe_empresa,
+        p.valor_total, p.desconto_total, p.equipe_empresa, p.vendedor_id,
         c.nome AS cliente_nome, c.whatsapp AS cliente_whatsapp,
         v.nome AS vendedor_nome
       FROM processos p
