@@ -15,8 +15,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libgbm1 \
     libasound2 \
     xdg-utils \
-    xvfb \
-    xauth \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -25,4 +23,4 @@ RUN npm install --omit=dev
 COPY server.js ./
 
 EXPOSE 8080
-CMD ["xvfb-run","-a","npm","start"]
+CMD ["npm","start"]

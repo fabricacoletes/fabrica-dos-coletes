@@ -530,13 +530,11 @@ async function ensureBrowser(){
     rt.state=hasLinked()?"RECONECTANDO":"INICIALIZANDO";
     rt.error=null;
     try{
-      ensureVirtualDisplay();
-      await wait(700);
       prepareWorkingProfile();
       clearLocks();
 
       const browser=await puppeteer.launch({
-        headless:false,
+        headless:true,
         executablePath:CHROME,
         userDataDir:PROFILE,
         protocolTimeout:120000,
