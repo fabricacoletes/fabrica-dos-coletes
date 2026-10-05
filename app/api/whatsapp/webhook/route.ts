@@ -11,6 +11,7 @@ import { atendimentoHumanoDisponivel } from "@/lib/whatsapp-hours";
 import { classificarArquivoWhatsapp } from "@/lib/whatsapp-automation";
 import { garantirClienteWhatsapp, criarOuAtualizarOrcamentoWhatsapp } from "@/lib/whatsapp-customer-flow";
 import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
+import { nomeOuNull } from "@/lib/commercial-name";
 
 export async function GET(request:Request){
   const url=new URL(request.url);
@@ -45,7 +46,7 @@ async function findClient(waId:string){
 async function processMessage(message:any,contact:any,phoneNumberId?:string|null){
   const waId=String(message?.from??contact?.wa_id??"");
   if(!waId)return;
-  const nome=String(contact?.profile?.name??"").trim()||null;
+  const nome=nomeOuNull(contact?.profile?.name);
   const clienteExistente=await findClient(waId);
 
   const threadResult=await db.query(`
