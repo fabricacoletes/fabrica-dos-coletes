@@ -687,22 +687,29 @@ export default function WhatsappPage(){
 
           <div className="wa-profile-status">
             <span className={perfilStatus?.ready?"badge ok":"badge partial"}>
-              {perfilStatus?.ready
-                ?"Conectado"
-                :perfilStatus?.restoring
-                  ?"Reconectando sessão..."
-                  :perfilStatus?.state==="AGUARDANDO_PAREAMENTO"
-                    ?"Aguardando pareamento"
-                    :perfilStatus?.hasQr
-                      ?"Aguardando leitura do QR"
-                      :["CARREGANDO","INICIALIZANDO"].includes(perfilStatus?.state)
-                        ?"Abrindo What's App Web..."
-                        :"Não conectado"}
+              {perfilStatus===null
+                ?"Verificando conexão..."
+                :perfilStatus?.ready
+                  ?"Conectado"
+                  :perfilStatus?.restoring
+                    ?"Reconectando sessão..."
+                    :perfilStatus?.state==="AGUARDANDO_PAREAMENTO"
+                      ?"Aguardando pareamento"
+                      :perfilStatus?.hasQr
+                        ?"Aguardando leitura do QR"
+                        :["CARREGANDO","INICIALIZANDO"].includes(perfilStatus?.state)
+                          ?"Abrindo What's App Web..."
+                          :"Não conectado"}
             </span>
             {perfilStatus?.error?<small>{perfilStatus.error}</small>:null}
           </div>
 
-          {perfilStatus?.ready
+          {perfilStatus===null
+            ?<div className="wa-profile-ready">
+              <strong>Verificando a conexão salva...</strong>
+              <p>O sistema está consultando a sessão do What's App Web usada somente para as fotos.</p>
+            </div>
+            :perfilStatus?.ready
             ?<div className="wa-profile-ready">
               <strong>What's App conectado para consulta de fotos.</strong>
               <p>As fotos que estiverem disponíveis pelas configurações de privacidade dos clientes aparecerão automaticamente na lista e no perfil do atendimento.</p>
