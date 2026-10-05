@@ -2288,3 +2288,64 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .fiscal-page .fiscal-integration-status{display:grid;gap:12px}
   .fiscal-page .fiscal-integration-status>div{min-width:0}
 }
+
+
+/* WHATSAPP-FULL-HEIGHT-LIST-2026-10-05 */
+.whatsapp-page{
+  height:calc(100dvh - 49px);
+  min-height:0!important;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  padding-bottom:12px!important;
+}
+.whatsapp-page .page-head,
+.whatsapp-page .wa-diagnostic{
+  flex:0 0 auto;
+}
+.whatsapp-page .whatsapp-shell{
+  flex:1 1 auto;
+  min-height:0!important;
+  height:auto!important;
+}
+.whatsapp-page .wa-list,
+.whatsapp-page .wa-chat,
+.whatsapp-page .wa-context{
+  min-height:0!important;
+  height:100%;
+}
+.whatsapp-page .wa-list{
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+.whatsapp-page .wa-list-head,
+.whatsapp-page .wa-search{
+  flex:0 0 auto;
+}
+.whatsapp-page .wa-thread-list{
+  flex:1 1 auto;
+  min-height:0;
+  max-height:none!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+}
+.whatsapp-page .wa-chat{
+  overflow:hidden;
+}
+.whatsapp-page .wa-messages{
+  min-height:0;
+}
+@media(max-width:760px){
+  .whatsapp-page{
+    height:auto;
+    min-height:calc(100dvh - 49px)!important;
+    overflow:visible;
+  }
+  .whatsapp-page .whatsapp-shell{
+    min-height:0!important;
+  }
+  .whatsapp-page .wa-thread-list{
+    max-height:320px!important;
+  }
+}
