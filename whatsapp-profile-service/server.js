@@ -751,6 +751,94 @@ async function getInternalApiPage(){
   return p;
 }
 
+async function fetchProfileViaResync(phone){
+  await ensureBrowser();
+  const p=rt.page;
+  if(!p)return null;
+  const contactId=digits(phone)+"@c.us";
+
+  try{
+    const result=await Promise.race([
+      p.evaluate(async contactId=>{
+        try{
+          if(typeof window.require!=="function")return {ok:false,stage:"no-require"};
+          const WidFactory=window.require("WAWebWidFactory");
+          const Bridge=window.require("WAWebContactProfilePicThumbBridge");
+          if(!WidFactory?.createWid||typeof Bridge?.profilePicResync!=="function"){
+            return {ok:false,stage:"module-shape"};
+          }
+
+          const wid=WidFactory.createWid(contactId);
+          const rows=await Bridge.profilePicResync([{id:wid}]);
+          const row=Array.isArray(rows)?rows[0]:rows;
+          const url=row?.eurl||row?.previewEurl||row?.url||null;
+          if(!url){
+            return {ok:false,stage:"no-picture",row:row?{
+              id:String(row.id||""),
+              tag:row.tag||null,
+              stale:row.stale,
+              eurlStale:row.eurlStale
+            }:null};
+          }
+
+          let data=null;
+          try{
+            const response=await fetch(url);
+            if(response.ok){
+              const blob=await response.blob();
+              data=await new Promise(resolve=>{
+                const fr=new FileReader();
+                fr.onload=()=>resolve(typeof fr.result==="string"?fr.result:null);
+                fr.onerror=()=>resolve(null);
+                fr.readAsDataURL(blob);
+              });
+            }
+          }catch{}
+
+          return {ok:true,url,data};
+        }catch(e){
+          return {ok:false,stage:"exception",error:String(e?.message||e),name:String(e?.name||"")};
+        }
+      },contactId),
+      new Promise(resolve=>setTimeout(()=>resolve({ok:false,stage:"timeout"}),10000))
+    ]);
+
+    if(!result?.ok){
+      console.log("[profile-worker] resync sem foto",phone,result?.stage||"desconhecido",result?.error||"",JSON.stringify(result?.row||null));
+      return null;
+    }
+
+    if(result.data&&String(result.data).startsWith("data:")){
+      const m=String(result.data).match(/^data:([^;]+);base64,(.+)$/);
+      if(m){
+        const body=Buffer.from(m[2],"base64");
+        if(body.length){
+          console.log("[profile-worker] foto via resync",phone,body.length);
+          return {body,contentType:m[1]||"image/jpeg",at:Date.now()};
+        }
+      }
+    }
+
+    if(result.url){
+      try{
+        const response=await fetch(result.url);
+        if(response.ok){
+          const body=Buffer.from(await response.arrayBuffer());
+          if(body.length){
+            console.log("[profile-worker] foto URL resync",phone,body.length);
+            return {body,contentType:response.headers.get("content-type")||"image/jpeg",at:Date.now()};
+          }
+        }
+      }catch(e){
+        console.warn("[profile-worker] fetch URL resync falhou",phone,String(e?.message||e));
+      }
+    }
+  }catch(e){
+    console.warn("[profile-worker] resync falhou",phone,String(e?.message||e));
+  }
+  return null;
+}
+
 async function fetchProfileViaInternalApi(phone){
   const page=await getInternalApiPage();
   if(!page)return null;
@@ -847,6 +935,26 @@ async function fetchProfileViaInternalApi(phone){
   return null;
 }
 
+async function fetchPhotoDuringSync(waId){
+  const raw=digits(waId);
+  if(!raw)return null;
+
+  rt.activePhotoLookups++;
+  console.log("[profile-worker] busca direta durante sincronizacao",raw);
+  try{
+    const cached=findCachedPhoto(raw);
+    if(cached)return cached;
+
+    for(const phone of phoneCandidates(raw)){
+      const item=await fetchProfileViaResync(phone);
+      if(item)return rememberPhotoAliases(raw,phone,item);
+    }
+    return null;
+  }finally{
+    rt.activePhotoLookups=Math.max(0,rt.activePhotoLookups-1);
+  }
+}
+
 async function fetchPhotoNow(waId){
   const raw=digits(waId);
   rt.activePhotoLookups++;
@@ -860,6 +968,9 @@ async function fetchPhotoNow(waId){
   for(const phone of phoneCandidates(raw)){
 
     if(photoMissedRecently(phone))continue;
+
+    const resyncPhoto=await fetchProfileViaResync(phone);
+    if(resyncPhoto)return rememberPhotoAliases(raw,phone,resyncPhoto);
 
     const networkPhoto=await fetchProfileViaNetwork(phone);
     if(networkPhoto)return rememberPhotoAliases(raw,phone,networkPhoto);
@@ -932,14 +1043,15 @@ async function photo(waId){
     return cached;
   }
 
-  if(rt.state!=="CONECTADO"){
+  if(!["CONECTADO","SINCRONIZANDO"].includes(rt.state)){
     return null;
   }
 
   if(!rt.photoPending.has(key)&&!photoMissedRecently(key)){
+    const lookup=rt.state==="CONECTADO"?fetchPhotoNow:fetchPhotoDuringSync;
     const pending=rt.photoQueue
       .catch(()=>null)
-      .then(()=>fetchPhotoNow(key))
+      .then(()=>lookup(key))
       .catch(e=>{
         console.warn("[profile-worker] busca de foto falhou",key,String(e?.message||e));
         return null;
