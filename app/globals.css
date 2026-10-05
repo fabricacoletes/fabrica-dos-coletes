@@ -1984,3 +1984,25 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   color:#111827;
   white-space:nowrap;
 }
+
+
+/* DASHBOARD-KPI-ALIGN-2026-10-05 */
+.dashboard-page .bp-kpi-card{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  text-align:left!important;
+}
+.dashboard-page .bp-kpi-card>div:first-child{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  justify-content:center!important;
+  text-align:left!important;
+  flex:1 1 auto!important;
+}
+.dashboard-page .bp-kpi-card>div:first-child span,
+.dashboard-page .bp-kpi-card>div:first-child strong{
+  width:100%!important;
+  text-align:left!important;
+}
