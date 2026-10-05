@@ -7,9 +7,9 @@ import ActionsMenu from "@/components/ui/ActionsMenu";
 type Orcamento = {
   id:string; numero:number; data_criacao:string; prazo_dias_uteis:number|null; status:string|null;
   valor_total:string|number; desconto_total:string|number; equipe_empresa:string|null;
-  cliente_nome:string|null; cliente_whatsapp:string|null; vendedor_id:string|null; vendedor_nome:string|null;
+  cliente_nome:string|null; cliente_whatsapp:string|null; cliente_cpf_cnpj:string|null; vendedor_id:string|null; vendedor_nome:string|null;
 };
-type Cliente = { id:string; nome:string; equipe_empresa:string|null };
+type Cliente = { id:string; nome:string; equipe_empresa:string|null; cpf_cnpj:string|null };
 type Vendedor = { id:string; nome:string };
 type Produto = { id:string; codigo:string; nome:string; preco:string|number|null; tecido:string|null; tamanho:string|null; manga:string|null; publico:string|null };
 type ItemForm = { produto_id:string; produto_busca:string; descricao:string; quantidade:string; valor_unitario:string; desconto:string };
@@ -266,7 +266,7 @@ export default function OrcamentosPage(){
     </tr></thead><tbody>
       {filtrados.map(o=><tr key={o.id}>
         <td><strong>#{o.numero}</strong></td>
-        <td>{o.cliente_nome||"-"}</td>
+        <td><strong>{o.cliente_nome||"-"}</strong>{o.cliente_cpf_cnpj?<small className="muted" style={{display:"block",marginTop:2}}>CPF/CNPJ: {o.cliente_cpf_cnpj}</small>:null}</td>
         <td>{o.equipe_empresa||"-"}</td>
         <td>
           {o.cliente_whatsapp?<a
@@ -328,7 +328,7 @@ export default function OrcamentosPage(){
                 {statusOrcamento.map(s=><option key={s.value} value={s.value}>{s.label}</option>)}
               </select>
             </label>:null}
-            <label className="span2">Cliente *<select required value={form.cliente_id} onChange={e=>escolherCliente(e.target.value)}><option value="">Selecione</option>{clientes.map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
+            <label className="span2">Cliente *<select required value={form.cliente_id} onChange={e=>escolherCliente(e.target.value)}><option value="">Selecione</option>{clientes.map(c=><option key={c.id} value={c.id}>{c.nome}{c.cpf_cnpj?" — "+c.cpf_cnpj:""}</option>)}</select></label>
             <label>Vendedor *<select required value={form.vendedor_id} onChange={e=>setForm({...form,vendedor_id:e.target.value})}><option value="">Selecione</option>{vendedores.map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}</select></label>
             <label>Equipe / Empresa<input value={form.equipe_empresa} onChange={e=>setForm({...form,equipe_empresa:e.target.value})}/></label>
             <label>Prazo em dias úteis<input type="number" min="1" value={form.prazo_dias_uteis} onChange={e=>setForm({...form,prazo_dias_uteis:e.target.value})}/></label>
