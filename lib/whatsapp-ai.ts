@@ -98,24 +98,39 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
     mensagem_atual:textoRecebido
   };
 
-  const r=await fetch("https://api.openai.com/v1/responses",{
-    method:"POST",
-    headers:{
-      "Authorization":"Bearer "+process.env.OPENAI_API_KEY,
-      "Content-Type":"application/json"
-    },
-    body:JSON.stringify({
-      model:process.env.OPENAI_MODEL,
-      instructions,
-      input:JSON.stringify(input),
-      max_output_tokens:900
-    })
-  });
+  const modelos=[process.env.OPENAI_MODEL,"gpt-4.1-mini"].filter((x,i,a):x is string=>Boolean(x)&&a.indexOf(x)===i);
+  let parsed:any=null;
+  let ultimoErro="Falha ao processar atendimento com IA.";
 
-  const data=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(data?.error?.message||"Falha ao processar atendimento com IA.");
+  for(const model of modelos){
+    try{
+      const r=await fetch("https://api.openai.com/v1/responses",{
+        method:"POST",
+        headers:{
+          "Authorization":"Bearer "+process.env.OPENAI_API_KEY,
+          "Content-Type":"application/json"
+        },
+        body:JSON.stringify({
+          model,
+          instructions,
+          input:JSON.stringify(input),
+          max_output_tokens:1200
+        })
+      });
 
-  const parsed=extractJson(outputText(data));
+      const data=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(data?.error?.message||"Falha ao processar atendimento com IA.");
+
+      parsed=extractJson(outputText(data));
+      console.info("[whatsapp-ai-model]",model);
+      break;
+    }catch(error:any){
+      ultimoErro=String(error?.message??error);
+      console.warn("[whatsapp-ai-model-fallback]",model,ultimoErro);
+    }
+  }
+
+  if(!parsed)throw new Error(ultimoErro);
 
   return {
     resposta:String(parsed.resposta??"").trim(),
