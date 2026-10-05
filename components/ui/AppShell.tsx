@@ -2,7 +2,6 @@
 
 import { ReactNode, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import CompanyLogo from "@/components/ui/CompanyLogo";
 
 type IconName =
   | "home" | "chat" | "calendar" | "quote" | "sales" | "users" | "truck"
@@ -60,7 +59,7 @@ export default function AppShell({children,title}:{children:ReactNode;title?:str
       </div>
 
       <div className="sidebar-brand">
-        <CompanyLogo className="sidebar-company-logo"/>
+        <span className="sidebar-brand-text">Fábrica dos Coletes</span>
       </div>
 
       <nav className="sidebar-nav">
