@@ -48,16 +48,33 @@ export async function ensureWhatsappInboxSchema(){
 
     ALTER TABLE whatsapp_etiquetas ADD COLUMN IF NOT EXISTS cor TEXT NOT NULL DEFAULT '#64748B';
 
-    INSERT INTO whatsapp_etiquetas(nome,cor,ativo) VALUES
-      ('Novo contato','#2563EB',true),
-      ('Orçamento','#7C3AED',true),
-      ('Aguardando cliente','#F59E0B',true),
-      ('Prioridade','#DC2626',true),
-      ('Layout / Arte','#EC4899',true),
-      ('Pagamento pendente','#EA580C',true),
-      ('Em produção','#0891B2',true),
-      ('Pós-venda','#16A34A',true)
-    ON CONFLICT (nome) DO UPDATE SET cor=EXCLUDED.cor,ativo=true;
+    /* Remove etiquetas legadas que eram recriadas automaticamente.
+       As etiquetas atuais passam a ser somente as cadastradas no novo gerenciador. */
+    DELETE FROM whatsapp_thread_etiquetas wte
+    USING whatsapp_etiquetas e
+    WHERE wte.etiqueta_id=e.id
+      AND e.nome = ANY(ARRAY[
+        'Novo contato',
+        'Orçamento',
+        'Aguardando cliente',
+        'Prioridade',
+        'Layout / Arte',
+        'Pagamento pendente',
+        'Em produção',
+        'Pós-venda'
+      ]::text[]);
+
+    DELETE FROM whatsapp_etiquetas
+    WHERE nome = ANY(ARRAY[
+      'Novo contato',
+      'Orçamento',
+      'Aguardando cliente',
+      'Prioridade',
+      'Layout / Arte',
+      'Pagamento pendente',
+      'Em produção',
+      'Pós-venda'
+    ]::text[]);
 
     CREATE TABLE IF NOT EXISTS whatsapp_thread_etiquetas (
       thread_id UUID NOT NULL REFERENCES whatsapp_threads(id) ON DELETE CASCADE,
