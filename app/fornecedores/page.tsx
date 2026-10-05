@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
+import { formatPhone, formatPhoneInput } from "@/lib/phone";
 
 type Fornecedor = {
   id:string; nome_razao_social:string; nome_fantasia:string|null; cpf_cnpj:string|null;
@@ -46,7 +47,7 @@ export default function FornecedoresPage() {
     setSelecionado(f);setErro("");
     setForm({
       nome_razao_social:f.nome_razao_social??"",nome_fantasia:f.nome_fantasia??"",
-      cpf_cnpj:f.cpf_cnpj??"",telefone:f.telefone??"",whatsapp:f.whatsapp??"",
+      cpf_cnpj:f.cpf_cnpj??"",telefone:formatPhone(f.telefone),whatsapp:formatPhone(f.whatsapp),
       email:f.email??"",contato:f.contato??"",cep:f.cep??"",logradouro:f.logradouro??"",
       numero:f.numero??"",complemento:f.complemento??"",bairro:f.bairro??"",
       cidade:f.cidade??"",uf:f.uf??"BA",tipo:f.tipo??"",observacoes:f.observacoes??"",ativo:f.ativo
@@ -102,7 +103,7 @@ export default function FornecedoresPage() {
     </tr></thead><tbody>
       {filtrados.map(f=><tr key={f.id}>
         <td><strong>{f.nome_razao_social}</strong></td><td>{f.nome_fantasia||"-"}</td><td>{f.cpf_cnpj||"-"}</td>
-        <td>{f.whatsapp||"-"}</td><td>{f.tipo||"-"}</td>
+        <td>{formatPhone(f.whatsapp)||"-"}</td><td>{f.tipo||"-"}</td>
         <td><span className={f.ativo?"badge ok":"badge off"}>{f.ativo?"Ativo":"Inativo"}</span></td>
         <td className="actions">
           <ActionsMenu items={[
@@ -123,8 +124,8 @@ export default function FornecedoresPage() {
             <label className="span2">Nome / Razão social *<input required value={form.nome_razao_social} onChange={e=>setForm({...form,nome_razao_social:e.target.value})}/></label>
             <label>Nome fantasia<input value={form.nome_fantasia} onChange={e=>setForm({...form,nome_fantasia:e.target.value})}/></label>
             <label>CPF / CNPJ<input value={form.cpf_cnpj} onChange={e=>setForm({...form,cpf_cnpj:e.target.value})}/></label>
-            <label>Telefone<input value={form.telefone} onChange={e=>setForm({...form,telefone:e.target.value})}/></label>
-            <label>Celular / WhatsApp<input value={form.whatsapp} onChange={e=>setForm({...form,whatsapp:e.target.value})}/></label>
+            <label>Telefone<input inputMode="tel" value={form.telefone} onChange={e=>setForm({...form,telefone:formatPhoneInput(e.target.value)})}/></label>
+            <label>Celular / WhatsApp<input inputMode="tel" value={form.whatsapp} onChange={e=>setForm({...form,whatsapp:formatPhoneInput(e.target.value)})}/></label>
             <label>E-mail<input type="email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/></label>
             <label>Contato responsável<input value={form.contato} onChange={e=>setForm({...form,contato:e.target.value})}/></label>
             <label>Tipo de fornecedor
@@ -158,7 +159,7 @@ export default function FornecedoresPage() {
         <div className="detail-grid">
           <div><span>Fantasia</span><strong>{selecionado.nome_fantasia||"-"}</strong></div>
           <div><span>Documento</span><strong>{selecionado.cpf_cnpj||"-"}</strong></div>
-          <div><span>WhatsApp</span><strong>{selecionado.whatsapp||"-"}</strong></div>
+          <div><span>WhatsApp</span><strong>{formatPhone(selecionado.whatsapp)||"-"}</strong></div>
           <div><span>Tipo</span><strong>{selecionado.tipo||"-"}</strong></div>
         </div>
         <p><strong>Endereço:</strong> {[selecionado.logradouro,selecionado.numero,selecionado.bairro,selecionado.cidade,selecionado.uf].filter(Boolean).join(", ")||"-"}</p>
