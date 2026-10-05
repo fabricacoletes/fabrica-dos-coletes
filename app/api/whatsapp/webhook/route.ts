@@ -9,6 +9,8 @@ import { registrarArquivoWhatsapp } from "@/lib/whatsapp-file-router";
 import { processarMensagemIA } from "@/lib/whatsapp-ai";
 import { atendimentoHumanoDisponivel } from "@/lib/whatsapp-hours";
 import { classificarArquivoWhatsapp } from "@/lib/whatsapp-automation";
+import { classificarImagemPagamentoWhatsapp } from "@/lib/whatsapp-payment-vision";
+import { reconciliarWhatsappOperacao } from "@/lib/whatsapp-reconcile";
 import { garantirClienteWhatsapp, criarOuAtualizarOrcamentoWhatsapp } from "@/lib/whatsapp-customer-flow";
 import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
 import { nomeOuNull } from "@/lib/commercial-name";
@@ -134,7 +136,6 @@ async function processMessageEcho(echo:any,phoneNumberId?:string|null){
              WHEN $2::bigint IS NOT NULL THEN to_timestamp($2::bigint)
              ELSE now()
            END,
-           modo_atendimento='HUMANO',
            aguardando_humano=false,
            motivo_humano=NULL,
            status_atendimento='ABERTO',
@@ -233,7 +234,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     thread.modo_atendimento==="AGUARDANDO" ||
     thread.modo_atendimento==="HUMANO";
 
-  if(atendimentoHumanoAtivo){
+  if(atendimentoHumanoAtivo && !mediaId){
     console.info("[whatsapp-handoff] mensagem registrada sem resposta automática",JSON.stringify({
       threadId:thread.id,
       status:thread.status_atendimento,
@@ -262,7 +263,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
             arquivoPath:arq.media_path,
             legenda:arq.texto
           });
-          await definirEtiquetaEtapaWhatsapp(thread.id,"Layout / Arte");
+          await definirEtiquetaEtapaWhatsapp(thread.id,"EM PRODUÇÃO");
         }
       }
 
@@ -425,23 +426,32 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   }
 
   if(mediaId && cliente?.id && metaWhatsappConfigured()){
-    const classificacao=classificarArquivoWhatsapp({
+    let classificacao=classificarArquivoWhatsapp({
       nomeArquivo,
       legenda,
       mimeType
     });
 
-    if(classificacao.tipo!=="PAGAMENTO"){
-      await db.query(
-        "UPDATE whatsapp_thread_mensagens SET status='NAO_ARMAZENADO' WHERE id=$1",
-        [inserted.rows[0].id]
-      );
-
-      return;
-    }
-
     try{
       const media=await baixarMidiaWhatsapp(mediaId);
+      if(classificacao.tipo!=="PAGAMENTO" && String(media.mimeType||mimeType||"").toLowerCase().startsWith("image/")){
+        try{
+          const visual=await classificarImagemPagamentoWhatsapp({arquivoPath:media.path,mimeType:media.mimeType});
+          if(visual.pagamento&&visual.confianca>=80){
+            classificacao={tipo:"PAGAMENTO",confianca:visual.confianca,motivo:visual.motivo};
+          }
+        }catch(error:any){
+          console.warn("[whatsapp-payment-vision]",String(error?.message??error));
+        }
+      }
+
+      if(classificacao.tipo!=="PAGAMENTO"){
+        await db.query(
+          "UPDATE whatsapp_thread_mensagens SET status='NAO_ARMAZENADO',media_path=$2,mime_type=COALESCE(mime_type,$3),nome_arquivo=COALESCE(nome_arquivo,$4) WHERE id=$1",
+          [inserted.rows[0].id,media.path,media.mimeType,nomeArquivo||media.filename]
+        );
+        return;
+      }
       await db.query(`
         UPDATE whatsapp_thread_mensagens
            SET media_path=$1,mime_type=COALESCE(mime_type,$2),nome_arquivo=COALESCE(nome_arquivo,$3)
@@ -452,6 +462,16 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
 
       if(resolved.tipo==="UNICO" && resolved.processoId){
         await db.query("UPDATE whatsapp_threads SET processo_id=$1 WHERE id=$2",[resolved.processoId,thread.id]);
+        if((resolved as any).processo?.fase==="ORCAMENTO"){
+          await db.query(`
+            UPDATE processos
+               SET fase='VENDA',
+                   status='LAYOUT_APROVACAO',
+                   data_fechamento=COALESCE(data_fechamento,now()),
+                   atualizado_em=now()
+             WHERE id=$1 AND fase='ORCAMENTO' AND ativo=true
+          `,[resolved.processoId]);
+        }
         await registrarArquivoWhatsapp({
           processoId:resolved.processoId,
           nomeArquivo:nomeArquivo||media.filename,
@@ -484,6 +504,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
 
 export async function POST(request:Request){
   await ensureWhatsappInboxSchema();
+  reconciliarWhatsappOperacao({maxMidias:30}).catch(error=>console.error("[whatsapp-reconcile-trigger]",String(error?.message??error)));
 
   const raw=await request.text();
   const appSecret=process.env.META_APP_SECRET;
