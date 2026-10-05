@@ -242,12 +242,25 @@ export default function OrcamentosPage(){
     </div>
 
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
-      <th>Nº</th><th>Cliente</th><th>Equipe</th><th>Data</th><th>Prazo</th><th>Vendedor</th><th>Status</th><th>Valor</th><th>Ações</th>
+      <th>Nº</th><th>Cliente</th><th>Equipe</th><th>Contato</th><th>Data</th><th>Prazo</th><th>Vendedor</th><th>Status</th><th>Valor</th><th>Ações</th>
     </tr></thead><tbody>
       {filtrados.map(o=><tr key={o.id}>
         <td><strong>#{o.numero}</strong></td>
         <td>{o.cliente_nome||"-"}</td>
         <td>{o.equipe_empresa||"-"}</td>
+        <td>
+          {o.cliente_whatsapp?<a
+            className="bp-whatsapp-circle"
+            href={"/whatsapp?wa="+encodeURIComponent(String(o.cliente_whatsapp).replace(/\D/g,""))}
+            aria-label={"Abrir conversa de "+(o.cliente_nome||"cliente")}
+            title="Abrir conversa no What's App do sistema"
+          >
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M16 4.2A11.5 11.5 0 0 0 6.2 21.7L4.5 27.8l6.3-1.6A11.5 11.5 0 1 0 16 4.2Z"/>
+              <path d="M12.4 10.1c-.3-.7-.7-.7-1-.7h-.8c-.3 0-.7.1-1 .5-.4.4-1.4 1.3-1.4 3.2s1.4 3.7 1.6 4c.2.3 2.7 4.3 6.7 5.8 3.3 1.2 4 .9 4.7.8.7-.1 2.3-1 2.6-1.8.3-.9.3-1.6.2-1.8-.1-.2-.4-.3-.8-.5l-2.4-1.1c-.4-.2-.7-.3-1 .3-.3.5-1.1 1.4-1.4 1.7-.3.3-.5.3-1 .1-.4-.2-1.8-.7-3.4-2.1-1.3-1.1-2.1-2.5-2.3-2.9-.2-.4 0-.6.2-.8l.7-.8c.2-.3.3-.5.5-.8.2-.3.1-.6 0-.8l-1.1-2.3Z"/>
+            </svg>
+          </a>:"-"}
+        </td>
         <td>{new Date(o.data_criacao).toLocaleDateString("pt-BR")}</td>
         <td>{o.prazo_dias_uteis?o.prazo_dias_uteis+" dias úteis":"-"}</td>
         <td>
@@ -265,7 +278,6 @@ export default function OrcamentosPage(){
         <td className="actions">
           <div className="bp-actions-cell">
             <ActionsMenu items={[
-              ...(o.cliente_whatsapp?[{label:"Abrir What's App",icon:"whatsapp" as const,tone:"success" as const,onClick:()=>window.location.href="/whatsapp?wa="+encodeURIComponent(String(o.cliente_whatsapp).replace(/\D/g,""))}]:[]),
               {label:"Ver PDF",icon:"view" as const,tone:"success" as const,onClick:()=>window.open("/api/orcamentos/"+o.id+"/pdf","_blank")},
               {label:"Editar",icon:"edit",tone:"primary",onClick:()=>abrirEditar(o)},
               {label:"Aprovar / Converter",icon:"approve",onClick:()=>abrirAprovar(o)},
@@ -274,7 +286,7 @@ export default function OrcamentosPage(){
           </div>
         </td>
       </tr>)}
-      {!filtrados.length&&<tr><td colSpan={9} className="empty">Nenhum orçamento encontrado.</td></tr>}
+      {!filtrados.length&&<tr><td colSpan={10} className="empty">Nenhum orçamento encontrado.</td></tr>}
     </tbody></table></div>
 
     {(modal==="novo"||modal==="editar")&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
