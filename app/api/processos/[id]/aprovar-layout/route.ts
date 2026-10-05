@@ -71,6 +71,41 @@ export async function POST(
       ]
     );
 
+    const eventoExistente=await client.query(
+      `SELECT id FROM eventos_calendario
+        WHERE processo_id=$1 AND origem='ENTREGA_AUTOMATICA'
+        ORDER BY criado_em DESC
+        LIMIT 1`,
+      [id]
+    );
+
+    if(eventoExistente.rowCount){
+      await client.query(
+        `UPDATE eventos_calendario
+            SET titulo=$1,tipo='ENTREGA',data_inicio=$2,data_fim=NULL,
+                descricao=$3,origem='ENTREGA_AUTOMATICA',concluido=false,ativo=true,atualizado_em=now()
+          WHERE id=$4`,
+        [
+          `Entrega Pedido #${processo.numero}`,
+          entrega,
+          `Entrega prevista do pedido #${processo.numero}, calculada após aprovação do layout.`,
+          eventoExistente.rows[0].id
+        ]
+      );
+    }else{
+      await client.query(
+        `INSERT INTO eventos_calendario
+          (titulo,tipo,data_inicio,data_fim,descricao,processo_id,origem,concluido,ativo)
+         VALUES ($1,'ENTREGA',$2,NULL,$3,$4,'ENTREGA_AUTOMATICA',false,true)`,
+        [
+          `Entrega Pedido #${processo.numero}`,
+          entrega,
+          `Entrega prevista do pedido #${processo.numero}, calculada após aprovação do layout.`,
+          id
+        ]
+      );
+    }
+
     await client.query("COMMIT");
 
     return Response.json({
