@@ -624,6 +624,15 @@ export async function POST(request:Request){
         const field=String(change?.field??"");
         const contacts=value.contacts??[];
 
+        console.info("[whatsapp-webhook-change]",JSON.stringify({
+          field,
+          messages:Array.isArray(value.messages)?value.messages.length:0,
+          message_echoes:Array.isArray(value.message_echoes)?value.message_echoes.length:0,
+          statuses:Array.isArray(value.statuses)?value.statuses.length:0,
+          has_metadata:Boolean(value.metadata),
+          keys:Object.keys(value||{})
+        }));
+
         if(field==="smb_message_echoes"||field==="message_echoes"||Array.isArray(value.message_echoes)){
           for(const echo of value.message_echoes??[]){
             await processMessageEcho(echo,value?.metadata?.phone_number_id??null);
