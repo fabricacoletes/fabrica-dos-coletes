@@ -581,13 +581,14 @@ export default function WhatsappPage(){
                     />
                     <span className="wa-media-fallback" style={{display:"none"}}>Imagem indisponível — clique para tentar abrir</span>
                   </a>:null}
+                  {m.tipo==="STICKER"?<img className="wa-media-sticker" src={"/api/whatsapp/midia/"+encodeURIComponent(m.id)} alt="Sticker"/>:null}
                   {m.tipo==="VIDEO"?<video className="wa-media-video" controls preload="metadata" src={"/api/whatsapp/midia/"+encodeURIComponent(m.id)}/>:null}
                   {m.tipo==="AUDIO"?<audio className="wa-media-audio" controls preload="metadata" src={"/api/whatsapp/midia/"+encodeURIComponent(m.id)}/>:null}
                   {m.tipo==="DOCUMENT"?<a className="wa-media-document" href={"/api/whatsapp/midia/"+encodeURIComponent(m.id)} target="_blank" rel="noopener noreferrer">📄 Abrir arquivo</a>:null}
                   {m.texto?<div className="wa-message-text">{renderizarTextoMensagem(m.texto)}</div>:null}
                   {m.tipo==="SYSTEM"&&!m.texto?<div>Atualização do atendimento</div>:null}
                   {m.tipo==="UNSUPPORTED"&&!m.texto?<div>Mensagem não suportada pelo WhatsApp/Meta.</div>:null}
-                  {!m.texto&&!["TEXT","IMAGE","VIDEO","AUDIO","DOCUMENT","SYSTEM","UNSUPPORTED"].includes(m.tipo)?<div>Tipo de mensagem: {m.tipo}</div>:null}
+                  {!m.texto&&!["TEXT","IMAGE","STICKER","VIDEO","AUDIO","DOCUMENT","SYSTEM","UNSUPPORTED"].includes(m.tipo)?<div>Tipo de mensagem: {m.tipo}</div>:null}
                   <time>{new Date(m.criado_em).toLocaleString("pt-BR",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})}</time>
                 </div>
               })}
