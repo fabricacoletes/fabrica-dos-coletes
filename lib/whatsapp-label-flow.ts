@@ -1,8 +1,31 @@
 import { db } from "@/lib/db";
 
-const ETAPAS=["Novo contato","Orçamento","Aguardando cliente","Layout / Arte","Pagamento pendente","Em produção","Pós-venda"];
+const ETAPAS=[
+  "GERAR ORÇAMENTO",
+  "EM NEGOCIAÇÃO",
+  "EM PRODUÇÃO",
+  "Novo contato",
+  "Orçamento",
+  "Aguardando cliente",
+  "Layout / Arte",
+  "Pagamento pendente",
+  "Em produção",
+  "Pós-venda"
+];
+
+export async function garantirEtiquetasComerciaisWhatsapp(){
+  await db.query(`
+    INSERT INTO whatsapp_etiquetas(nome,cor,ativo)
+    VALUES
+      ('GERAR ORÇAMENTO','#F59E0B',true),
+      ('EM NEGOCIAÇÃO','#2563EB',true),
+      ('EM PRODUÇÃO','#16A34A',true)
+    ON CONFLICT (nome) DO UPDATE SET ativo=true
+  `);
+}
 
 export async function definirEtiquetaEtapaWhatsapp(threadId:string,nomeEtiqueta:string){
+  await garantirEtiquetasComerciaisWhatsapp();
   if(!ETAPAS.includes(nomeEtiqueta))return;
 
   const etiqueta=await db.query(
