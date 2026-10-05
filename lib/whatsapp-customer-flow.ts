@@ -1,11 +1,12 @@
 import { db } from "@/lib/db";
 import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
+import { nomeOuNull, normalizarNomeCadastro } from "@/lib/commercial-name";
 
 function digits(v:string){return String(v??"").replace(/\D/g,"")}
 
 export async function garantirClienteWhatsapp(args:{waId:string;nome?:string|null;threadId?:string|null}){
   const numero=digits(args.waId);
-  const nome=String(args.nome??"").trim()||("Cliente "+numero.slice(-4));
+  const nome=normalizarNomeCadastro(args.nome)||("CLIENTE "+numero.slice(-4));
 
   const existente=await db.query(`
     SELECT id,nome,equipe_empresa,vendedor_padrao_id,foto_url
@@ -66,8 +67,8 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
     WHERE t.id=$1
   `,[args.threadId]);
 
-  const nomeCliente=String(args.dados?.nome_cliente??args.dados?.nome??"").trim()||null;
-  let equipe=String(args.dados?.equipe_empresa??args.dados?.equipe??args.dados?.time??"").trim()||null;
+  const nomeCliente=nomeOuNull(args.dados?.nome_cliente??args.dados?.nome);
+  let equipe=nomeOuNull(args.dados?.equipe_empresa??args.dados?.equipe??args.dados?.time);
   const itens=normalizarItens(args.dados?.itens_orcamento);
   const reposicao=Boolean(args.solicitouReposicao);
 
@@ -90,11 +91,10 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
 
     if(!equipe){
       const clienteEquipe=await db.query("SELECT equipe_empresa FROM clientes WHERE id=$1",[args.clienteId]);
-      equipe=String(
+      equipe=nomeOuNull(
         pedidoAnterior?.equipe_empresa||
-        clienteEquipe.rows[0]?.equipe_empresa||
-        ""
-      ).trim()||null;
+        clienteEquipe.rows[0]?.equipe_empresa
+      );
     }
   }
 
@@ -144,7 +144,7 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
   }
 
   const cliente=await db.query("SELECT vendedor_padrao_id,equipe_empresa FROM clientes WHERE id=$1",[args.clienteId]);
-  if(!equipe)equipe=String(cliente.rows[0]?.equipe_empresa||"").trim()||null;
+  if(!equipe)equipe=nomeOuNull(cliente.rows[0]?.equipe_empresa);
   let vendedorId=cliente.rows[0]?.vendedor_padrao_id??null;
   if(!vendedorId){
     const coluna=await db.query(`
