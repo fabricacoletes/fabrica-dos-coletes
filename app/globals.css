@@ -2044,3 +2044,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .whatsapp-page .wa-media-fallback{font-size:12px!important}
 .whatsapp-page .wa-media-document{font-size:12.5px!important}
 .whatsapp-page .wa-profile-steps ol{font-size:14px!important}
+
+
+/* ACTION-WARNING-2026-10-05 */
+.bp-action-item.warning{color:#b77900!important}
+.bp-action-item.warning svg{stroke:#b77900!important;fill:none!important}
+.bp-action-item.warning:hover{background:#fff8db!important;color:#8a5d00!important}
