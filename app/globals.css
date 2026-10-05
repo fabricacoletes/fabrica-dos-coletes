@@ -1818,3 +1818,33 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   font-size:11px;
   color:#667085;
 }
+
+
+/* BRAND-LOGO-2026-10-05 */
+.sidebar-brand{
+  min-height:78px!important;
+  height:78px!important;
+  padding:10px 16px!important;
+  justify-content:center!important;
+}
+.sidebar-company-logo{
+  width:100%!important;
+  max-width:180px!important;
+  height:54px!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+.login-logo-wrap{
+  display:flex!important;
+  justify-content:center!important;
+  margin:0 0 24px!important;
+}
+.login-company-logo{
+  display:block!important;
+  width:min(250px,82%)!important;
+  height:88px!important;
+  object-fit:contain!important;
+  object-position:center!important;
+}
