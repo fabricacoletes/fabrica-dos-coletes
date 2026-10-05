@@ -245,7 +245,6 @@ export default function VendasPage(){
         <td data-label="Pago">{Number(v.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td className="actions" data-label="Ações">
           <ActionsMenu items={[
-            ...(v.status==="LAYOUT_APROVACAO"&&!v.data_aprovacao_layout?[{label:"Aprovar Layout",icon:"approve" as const,onClick:()=>aprovarLayout(v)}]:[]),
             {label:"Pagamentos",icon:"payment",onClick:()=>abrirPagamento(v)}
           ]}/>
         </td>
