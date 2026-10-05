@@ -152,14 +152,22 @@ export async function PATCH(
 
   const {id}=await context.params;
   const body=await request.json().catch(()=>({}));
+  const temVendedor=Object.prototype.hasOwnProperty.call(body,"vendedor_id");
+  const temStatus=Object.prototype.hasOwnProperty.call(body,"status");
 
-  if(!Object.prototype.hasOwnProperty.call(body,"vendedor_id")){
+  if(!temVendedor&&!temStatus){
     return Response.json({ok:false,erro:"Nenhuma alteração informada."},{status:400});
   }
 
-  const vendedorId=body.vendedor_id||null;
+  const vendedorId=temVendedor?(body.vendedor_id||null):undefined;
+  const status=temStatus?String(body.status||"").toUpperCase():undefined;
+  const statusPermitidos=["EM_ABERTO","PROPOSTA_ENVIADA","AGUARDANDO_CLIENTE","EM_NEGOCIACAO"];
 
-  if(vendedorId){
+  if(temStatus&&!statusPermitidos.includes(status!)){
+    return Response.json({ok:false,erro:"Status de orçamento inválido."},{status:400});
+  }
+
+  if(temVendedor&&vendedorId){
     const vendedor=await db.query(
       "SELECT id FROM vendedores WHERE id=$1 AND ativo=true LIMIT 1",
       [vendedorId]
@@ -173,7 +181,7 @@ export async function PATCH(
   try{
     await client.query("BEGIN");
     const atual=await client.query(
-      "SELECT vendedor_id,numero FROM processos WHERE id=$1 AND fase='ORCAMENTO' AND ativo=true FOR UPDATE",
+      "SELECT vendedor_id,status,numero FROM processos WHERE id=$1 AND fase='ORCAMENTO' AND ativo=true FOR UPDATE",
       [id]
     );
     if(!atual.rows[0]){
@@ -181,27 +189,31 @@ export async function PATCH(
       return Response.json({ok:false,erro:"Orçamento não encontrado."},{status:404});
     }
 
+    const novoVendedor=temVendedor?vendedorId:atual.rows[0].vendedor_id;
+    const novoStatus=temStatus?status:atual.rows[0].status;
+
     await client.query(
-      "UPDATE processos SET vendedor_id=$1,atualizado_em=now() WHERE id=$2",
-      [vendedorId,id]
+      "UPDATE processos SET vendedor_id=$1,status=$2,atualizado_em=now() WHERE id=$3",
+      [novoVendedor,novoStatus,id]
     );
 
     await client.query(`
       INSERT INTO processo_historico
         (processo_id,tipo_evento,descricao,usuario_id,dados_anteriores,dados_novos)
-      VALUES ($1,'EDICAO','Vendedor do orçamento alterado',$2,$3,$4)
+      VALUES ($1,'EDICAO',$2,$3,$4,$5)
     `,[
       id,
+      temVendedor&&temStatus?"Vendedor e status do orçamento alterados":temVendedor?"Vendedor do orçamento alterado":"Status do orçamento alterado",
       session.userId,
-      {vendedor_id:atual.rows[0].vendedor_id},
-      {vendedor_id:vendedorId}
+      {vendedor_id:atual.rows[0].vendedor_id,status:atual.rows[0].status},
+      {vendedor_id:novoVendedor,status:novoStatus}
     ]);
 
     await client.query("COMMIT");
     return Response.json({ok:true});
   }catch(error:any){
     await client.query("ROLLBACK");
-    return Response.json({ok:false,erro:error?.message??"Não foi possível trocar o vendedor."},{status:400});
+    return Response.json({ok:false,erro:error?.message??"Não foi possível atualizar o orçamento."},{status:400});
   }finally{
     client.release();
   }
