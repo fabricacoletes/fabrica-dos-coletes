@@ -8,7 +8,7 @@ type Venda = {
   id:string; numero:number; data_fechamento:string|null; data_prevista_entrega:string|null; data_aprovacao_layout:string|null;
   status:string|null; valor_total:string|number; valor_pago:string|number; status_financeiro:string|null;
   forma_pagamento:string|null; parcelas_cartao:number|null; reposicao:boolean; equipe_empresa:string|null;
-  cliente_nome:string|null; vendedor_nome:string|null; quantidade_pecas:string|number;
+  cliente_nome:string|null; cliente_whatsapp:string|null; vendedor_nome:string|null; quantidade_pecas:string|number;
 };
 
 type Pagamento = {
@@ -190,6 +190,7 @@ export default function VendasPage(){
         <td data-label="Peças">{Number(v.quantidade_pecas||0).toLocaleString("pt-BR")}</td>
         <td className="actions" data-label="Ações">
           <ActionsMenu items={[
+            ...(v.cliente_whatsapp?[{label:"Abrir What's App",icon:"whatsapp" as const,tone:"success" as const,onClick:()=>window.location.href="/whatsapp?wa="+encodeURIComponent(String(v.cliente_whatsapp).replace(/\D/g,""))}]:[]),
             ...(v.status==="LAYOUT_APROVACAO"&&!v.data_aprovacao_layout?[{label:"Aprovar Layout",icon:"approve" as const,onClick:()=>aprovarLayout(v)}]:[]),
             {label:"Pagamentos",icon:"payment",onClick:()=>abrirPagamento(v)}
           ]}/>
