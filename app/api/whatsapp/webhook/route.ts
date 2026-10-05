@@ -196,7 +196,14 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
             (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
           VALUES ($1,$2,\'SAIDA\',\'TEXT\',$3,\'ENVIADA\',$4)
         `,[thread.id,welcome?.messages?.[0]?.id??null,boasVindas,welcome]);
-      }catch{}
+        await db.query(
+          "UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now(),atualizado_em=now() WHERE id=$2",
+          [boasVindas,thread.id]
+        );
+        return;
+      }catch(error:any){
+        console.error("[whatsapp-boas-vindas]",String(error?.message??error));
+      }
     }
     const auto=await montarRespostaAutomatica(texto);
     if(auto?.pronta_para_envio && metaWhatsappConfigured()){
