@@ -143,6 +143,70 @@ export async function PUT(
   }
 }
 
+export async function PATCH(
+  request:Request,
+  context:{params:Promise<{id:string}>}
+){
+  const session=await getSession();
+  if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
+
+  const {id}=await context.params;
+  const body=await request.json().catch(()=>({}));
+
+  if(!Object.prototype.hasOwnProperty.call(body,"vendedor_id")){
+    return Response.json({ok:false,erro:"Nenhuma alteração informada."},{status:400});
+  }
+
+  const vendedorId=body.vendedor_id||null;
+
+  if(vendedorId){
+    const vendedor=await db.query(
+      "SELECT id FROM vendedores WHERE id=$1 AND ativo=true LIMIT 1",
+      [vendedorId]
+    );
+    if(!vendedor.rowCount){
+      return Response.json({ok:false,erro:"Vendedor inválido ou inativo."},{status:400});
+    }
+  }
+
+  const client=await db.connect();
+  try{
+    await client.query("BEGIN");
+    const atual=await client.query(
+      "SELECT vendedor_id,numero FROM processos WHERE id=$1 AND fase='ORCAMENTO' AND ativo=true FOR UPDATE",
+      [id]
+    );
+    if(!atual.rows[0]){
+      await client.query("ROLLBACK");
+      return Response.json({ok:false,erro:"Orçamento não encontrado."},{status:404});
+    }
+
+    await client.query(
+      "UPDATE processos SET vendedor_id=$1,atualizado_em=now() WHERE id=$2",
+      [vendedorId,id]
+    );
+
+    await client.query(`
+      INSERT INTO processo_historico
+        (processo_id,tipo_evento,descricao,usuario_id,dados_anteriores,dados_novos)
+      VALUES ($1,'EDICAO','Vendedor do orçamento alterado',$2,$3,$4)
+    `,[
+      id,
+      session.userId,
+      {vendedor_id:atual.rows[0].vendedor_id},
+      {vendedor_id:vendedorId}
+    ]);
+
+    await client.query("COMMIT");
+    return Response.json({ok:true});
+  }catch(error:any){
+    await client.query("ROLLBACK");
+    return Response.json({ok:false,erro:error?.message??"Não foi possível trocar o vendedor."},{status:400});
+  }finally{
+    client.release();
+  }
+}
+
 export async function DELETE(
   _request:Request,
   context:{params:Promise<{id:string}>}
