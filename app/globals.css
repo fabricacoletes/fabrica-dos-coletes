@@ -2006,3 +2006,41 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   width:100%!important;
   text-align:left!important;
 }
+
+
+/* WHATSAPP-FONT-UP-2026-10-05 */
+.whatsapp-page .wa-list-head strong{font-size:16px!important}
+.whatsapp-page .wa-list-head span{font-size:12px!important}
+.whatsapp-page .wa-search input,
+.whatsapp-page .wa-compose input{font-size:14px!important}
+.whatsapp-page .wa-thread-main strong{font-size:14px!important}
+.whatsapp-page .wa-thread-main small{font-size:10.5px!important}
+.whatsapp-page .wa-thread-main>span{font-size:12px!important}
+.whatsapp-page .wa-unread{font-size:11px!important}
+.whatsapp-page .wa-chat-head strong{font-size:15px!important}
+.whatsapp-page .wa-chat-head span{font-size:11.5px!important}
+.whatsapp-page .wa-mode button{font-size:12px!important}
+.whatsapp-page .wa-msg{font-size:13.5px!important}
+.whatsapp-page .wa-msg small{font-size:11px!important}
+.whatsapp-page .wa-msg time{font-size:10px!important}
+.whatsapp-page .wa-context-block h3{font-size:12px!important}
+.whatsapp-page .wa-context-block>strong{font-size:15px!important}
+.whatsapp-page .wa-context-block>span,
+.whatsapp-page .wa-context-block p{font-size:12.5px!important}
+.whatsapp-page .wa-data-row span{font-size:11.5px!important}
+.whatsapp-page .wa-data-row strong{font-size:12px!important}
+.whatsapp-page .wa-filters button,
+.whatsapp-page .wa-filters select{font-size:13px!important}
+.whatsapp-page .wa-tag{font-size:11px!important}
+.whatsapp-page .wa-tag-picker button{font-size:12px!important}
+.whatsapp-page .wa-command-item strong{font-size:16px!important}
+.whatsapp-page .wa-command-item span{font-size:13px!important}
+.whatsapp-page .wa-command-item small{font-size:12px!important}
+.whatsapp-page .wa-command-field{font-size:14px!important}
+.whatsapp-page .wa-command-field>span{font-size:13px!important}
+.whatsapp-page .wa-command-field input,
+.whatsapp-page .wa-command-field textarea,
+.whatsapp-page .wa-command-field select{font-size:14px!important}
+.whatsapp-page .wa-media-fallback{font-size:12px!important}
+.whatsapp-page .wa-media-document{font-size:12.5px!important}
+.whatsapp-page .wa-profile-steps ol{font-size:14px!important}
