@@ -5,10 +5,14 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
   const body = await request.json().catch(() => null);
 
   const nome = String(body?.nome ?? "").trim();
-  const codigo = String(body?.codigo ?? "").trim().toUpperCase();
+  const codigo = String(body?.codigo ?? "").trim();
 
   if (!nome || !codigo) {
     return Response.json({ ok: false, erro: "Código e nome são obrigatórios." }, { status: 400 });
+  }
+
+  if (!/^[0-9]{4}$/.test(codigo)) {
+    return Response.json({ ok: false, erro: "O código deve ter exatamente 4 números." }, { status: 400 });
   }
 
   const exists = await db.query(
