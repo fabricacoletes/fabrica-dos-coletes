@@ -25,6 +25,28 @@ export async function GET(request:Request){
   return new Response("Forbidden",{status:403});
 }
 
+let metaSubscriptionsEnsured=false;
+
+async function ensureMetaSubscriptions(){
+  if(metaSubscriptionsEnsured)return;
+  const token=process.env.META_ACCESS_TOKEN;
+  const version=process.env.META_GRAPH_VERSION;
+  const waba=process.env.META_WABA_ID;
+  if(!token||!version||!waba)return;
+  try{
+    const r=await fetch(
+      "https://graph.facebook.com/"+version+"/"+waba+"/subscribed_apps?subscribed_fields=messages,smb_message_echoes&access_token="+encodeURIComponent(token),
+      {method:"POST",cache:"no-store"}
+    );
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d?.error?.message||"Falha ao assinar webhooks.");
+    metaSubscriptionsEnsured=true;
+    console.info("[whatsapp-meta-subscriptions] messages,smb_message_echoes ativos");
+  }catch(error:any){
+    console.warn("[whatsapp-meta-subscriptions]",String(error?.message??error));
+  }
+}
+
 function normalizePhone(v:string){
   return v.replace(/\D/g,"");
 }
@@ -474,6 +496,8 @@ export async function POST(request:Request){
     const b=Buffer.from(expected);
     if(a.length!==b.length||!timingSafeEqual(a,b))return new Response("Unauthorized",{status:401});
   }
+
+  await ensureMetaSubscriptions();
 
   const payload=(()=>{try{return JSON.parse(raw)}catch{return null}})();
   if(!payload)return Response.json({ok:false},{status:400});
