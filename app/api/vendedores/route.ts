@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
+import { formatPhone } from "@/lib/phone";
 
 export async function GET() {
   const reviewerUser=String(process.env.META_REVIEWER_USER??"").trim().toLowerCase();
@@ -34,7 +35,7 @@ export async function POST(request: Request) {
     `INSERT INTO vendedores (usuario, senha_hash, nome, telefone, whatsapp, email, ativo)
      VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
     [
-      usuario, senhaHash, nome, body.telefone || null, body.whatsapp || null,
+      usuario, senhaHash, nome, body.telefone ? formatPhone(body.telefone) : null, body.whatsapp ? formatPhone(body.whatsapp) : null,
       body.email || null, body.ativo !== false
     ]
   );
