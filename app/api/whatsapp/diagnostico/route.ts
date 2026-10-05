@@ -88,14 +88,23 @@ async function checkOpenAI(){
   const model=process.env.OPENAI_MODEL;
   if(!key||!model)return {ok:false,erro:"OpenAI não configurada."};
 
-  const r=await fetch("https://api.openai.com/v1/models/"+encodeURIComponent(model),{
-    headers:{Authorization:"Bearer "+key},
+  const r=await fetch("https://api.openai.com/v1/responses",{
+    method:"POST",
+    headers:{
+      Authorization:"Bearer "+key,
+      "Content-Type":"application/json"
+    },
+    body:JSON.stringify({
+      model,
+      input:"Responda apenas com OK.",
+      max_output_tokens:20
+    }),
     cache:"no-store"
   });
   const d=await r.json().catch(()=>({}));
-  if(!r.ok)return {ok:false,modelo:model,erro:d?.error?.message||"Falha ao validar modelo OpenAI."};
+  if(!r.ok)return {ok:false,modelo:model,erro:d?.error?.message||"Falha ao validar uso real da OpenAI."};
 
-  return {ok:true,modelo:d.id??model};
+  return {ok:true,modelo:model,resposta_real:true};
 }
 
 async function runDiagnostic(ensureSubscription:boolean){
@@ -130,5 +139,17 @@ export async function GET(){
 export async function POST(){
   const session=await getSession();
   if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
-  return Response.json(await runDiagnostic(true));
+  const diagnostico=await runDiagnostic(true);
+  if(diagnostico.openai?.ok){
+    await db.query(`
+      UPDATE whatsapp_threads
+         SET erro_ia=NULL,
+             atualizado_em=now()
+       WHERE erro_ia ILIKE '%rate limit%'
+          OR erro_ia='Unexpected end of JSON input'
+          OR erro_ia ILIKE '%resposta vazia%'
+          OR erro_ia ILIKE '%formato inválido%'
+    `).catch(()=>{});
+  }
+  return Response.json(diagnostico);
 }
