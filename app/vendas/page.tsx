@@ -196,13 +196,13 @@ export default function VendasPage(){
     </div>
 
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
-      <th>Nº</th><th>Cliente</th><th>Equipe</th><th>Fechamento</th>
+      <th>Equipe/Empresa</th><th>Nº</th><th>Cliente</th><th>Fechamento</th>
       <th>Vendedor</th><th>Status</th><th>Financeiro</th><th>Valor</th><th>Pago</th><th>Ações</th>
     </tr></thead><tbody>
       {filtradas.map(v=><tr key={v.id}>
+        <td data-label="Equipe/Empresa"><strong>{v.equipe_empresa||"-"}</strong></td>
         <td data-label="Nº"><strong>#{v.numero}</strong></td>
         <td data-label="Cliente">{v.cliente_nome||"-"}</td>
-        <td data-label="Equipe">{v.equipe_empresa||"-"}</td>
         <td data-label="Fechamento">{v.data_fechamento?new Date(v.data_fechamento).toLocaleDateString("pt-BR"):"-"}</td>
         <td data-label="Vendedor">
           <select
