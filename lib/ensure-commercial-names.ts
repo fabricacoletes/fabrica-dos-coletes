@@ -10,7 +10,7 @@ export async function ensureCommercialNamesNormalized(){
     const [clientes,processos,threads]=await Promise.all([
       db.query("SELECT id,nome,equipe_empresa FROM clientes"),
       db.query("SELECT id,equipe_empresa FROM processos WHERE equipe_empresa IS NOT NULL"),
-      db.query("SELECT id,nome FROM whatsapp_threads WHERE nome IS NOT NULL")
+      db.query("SELECT id,nome FROM whatsapp_threads WHERE nome IS NOT NULL").catch(()=>({rows:[] as any[]}))
     ]);
 
     const client=await db.connect();
