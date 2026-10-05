@@ -161,7 +161,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   let legenda:string|null=null;
 
   if(message?.type==="text")texto=String(message?.text?.body??"");
-  else if(["image","document","audio","video"].includes(message?.type)){
+  else if(["image","document","audio","video","sticker"].includes(message?.type)){
     const obj=message[message.type]??{};
     mediaId=obj.id??null;
     nomeArquivo=obj.filename??null;
@@ -491,7 +491,7 @@ export async function POST(request:Request){
         const field=String(change?.field??"");
         const contacts=value.contacts??[];
 
-        if(field==="smb_message_echoes"){
+        if(field==="smb_message_echoes"||field==="message_echoes"||Array.isArray(value.message_echoes)){
           for(const echo of value.message_echoes??[]){
             await processMessageEcho(echo,value?.metadata?.phone_number_id??null);
           }
