@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { movimentarEstoque } from "@/lib/estoque";
 import { entrouEmProducao, validarAvancoStatus } from "@/lib/processo";
+import { notificarMaterialEmLoja } from "@/lib/material-em-loja-notification";
 
 const STATUS_VALIDOS = new Set([
   "LAYOUT_APROVACAO",
@@ -153,7 +154,20 @@ export async function POST(
     );
 
     await client.query("COMMIT");
-    return Response.json({ ok:true, status:novoStatus });
+
+    let avisoRetirada:any=null;
+    if(processo.status!=="MATERIAL_EM_LOJA"&&novoStatus==="MATERIAL_EM_LOJA"){
+      avisoRetirada=await notificarMaterialEmLoja(id,session.userId,session.nome).catch((error:any)=>({
+        ok:false,
+        error:error?.message??"Falha ao enviar aviso de retirada"
+      }));
+    }
+
+    return Response.json({
+      ok:true,
+      status:novoStatus,
+      aviso_retirada:avisoRetirada
+    });
   } catch (error:any) {
     await client.query("ROLLBACK");
     return Response.json(
