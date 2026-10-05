@@ -293,6 +293,54 @@ async function qrElement(page){
   return null;
 }
 
+async function probeProfilePicModules(){
+  const p=rt.page;
+  if(!p)return;
+  try{
+    const info=await Promise.race([
+      p.evaluate(()=>{
+        const out={hasRequire:typeof window.require==="function",keys:[],known:{}};
+        if(typeof window.require!=="function")return out;
+
+        try{
+          const dbg=window.require("__debug");
+          const map=dbg?.modulesMap;
+          const keys=map
+            ?(typeof map.keys==="function"?Array.from(map.keys()):Object.keys(map))
+            :[];
+          out.keys=keys.filter(k=>/profile|pic|thumb/i.test(String(k))).slice(0,80).map(String);
+        }catch(e){
+          out.debugError=String(e?.message||e);
+        }
+
+        for(const name of [
+          "WAWebContactProfilePicThumbBridge",
+          "WAWebWidFactory",
+          "WAWebFindChatAction",
+          "WAWebProfilePicThumbStore",
+          "WAWebProfilePicThumb",
+          "WAWebProfilePicStore"
+        ]){
+          try{
+            const mod=window.require(name);
+            out.known[name]={
+              ok:true,
+              keys:Object.keys(mod||{}).slice(0,40)
+            };
+          }catch(e){
+            out.known[name]={ok:false,error:String(e?.message||e)};
+          }
+        }
+        return out;
+      }),
+      new Promise(resolve=>setTimeout(()=>resolve({timeout:true}),5000))
+    ]);
+    console.log("[profile-worker-profile-modules]",JSON.stringify(info));
+  }catch(e){
+    console.warn("[profile-worker-profile-modules] falhou",String(e?.message||e));
+  }
+}
+
 async function updateState(){
   if(!rt.page)return;
   try{
@@ -303,7 +351,12 @@ async function updateState(){
       const t=(document.body?.innerText||"").toLowerCase();
       return t.includes("carregando suas conversas")||t.includes("loading your chats")||t.includes("suas mensagens estão sendo baixadas");
     }).catch(()=>false);
-    if(syncing){rt.state="SINCRONIZANDO";rt.error=null;rt.qrData=null;markLinked();return}
+    if(syncing){
+      const firstSync=rt.state!=="SINCRONIZANDO";
+      rt.state="SINCRONIZANDO";rt.error=null;rt.qrData=null;markLinked();
+      if(firstSync)setTimeout(()=>probeProfilePicModules().catch(()=>{}),1500);
+      return;
+    }
 
     const q=await extractQr(rt.page);
     if(q){rt.qrData=q;rt.sawQr=true;rt.state="AGUARDANDO_QR";rt.error=null;return}
