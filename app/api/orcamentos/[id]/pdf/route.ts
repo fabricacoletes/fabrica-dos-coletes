@@ -179,6 +179,7 @@ export async function GET(
   }
   .bar.title .budget-title{width:100%;text-align:center}
   .bar.title .budget-date{position:absolute;right:7px;top:50%;transform:translateY(-50%);font-size:10px;text-align:right}
+  .delivery-bar span{font-weight:400}
   .inline-row{
     display:grid;
     grid-template-columns:128px 1fr;
@@ -202,9 +203,9 @@ export async function GET(
   .client-table{table-layout:fixed}
   .client-table td.label{font-weight:800;background:#fafafa}
   .client-table td:nth-child(1){width:10%}
-  .client-table td:nth-child(2){width:48%}
-  .client-table td:nth-child(3){width:13%;text-align:center}
-  .client-table td:nth-child(4){width:29%;text-align:center}
+  .client-table td:nth-child(2){width:40%}
+  .client-table td:nth-child(3){width:16%;text-align:center}
+  .client-table td:nth-child(4){width:34%;text-align:center}
   .products th{font-size:9.5px}
   .products td{font-size:9.5px}
   .products .name{width:40%}
@@ -241,7 +242,7 @@ export async function GET(
   .payment th:nth-child(1),.payment td:nth-child(1){width:16%}
   .payment th:nth-child(2),.payment td:nth-child(2){width:18%}
   .payment th:nth-child(3),.payment td:nth-child(3){width:66%}
-  .payment td.value{text-align:right;font-weight:700;white-space:nowrap}
+  .payment td.value{text-align:right;font-weight:400;white-space:nowrap}
   .signature{
     margin-top:14px;
     height:58px;
@@ -301,10 +302,10 @@ export async function GET(
     <span class="budget-date">${dataBR(o.data_criacao)}</span>
   </div>
 
-  <div class="bar">PREVISÃO DE ENTREGA: &nbsp;${previsao}</div>
+  <div class="bar delivery-bar"><strong>PREVISÃO DE ENTREGA:</strong>&nbsp;<span>${previsao}</span></div>
 
   <div class="inline-row">
-    <b>NOME DA EQUIPE/EMPRESA:</b>
+    <b>NOME DA EQUIPE:</b>
     <span>${esc(equipeEmpresa)}</span>
   </div>
 
