@@ -13,6 +13,23 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
 
   const {id}=await context.params;
 
+  // Limpa avisos antigos já superados. Se um problema real voltar a ocorrer,
+  // o webhook grava novamente o erro atual na própria conversa.
+  await db.query(`
+    UPDATE whatsapp_threads
+       SET erro_ia=NULL,
+           atualizado_em=now()
+     WHERE id=$1
+       AND erro_ia IS NOT NULL
+       AND (
+         erro_ia ILIKE '%rate limit%'
+         OR erro_ia ILIKE '%requests per day%'
+         OR erro_ia='Unexpected end of JSON input'
+         OR erro_ia ILIKE '%resposta vazia%'
+         OR erro_ia ILIKE '%formato inválido%'
+       )
+  `,[id]).catch(()=>{});
+
   const base=await db.query("SELECT id,wa_id,nome,cliente_id FROM whatsapp_threads WHERE id=$1",[id]);
   if(!base.rowCount)return Response.json({ok:false,erro:"Conversa não encontrada."},{status:404});
   if(!base.rows[0].cliente_id){

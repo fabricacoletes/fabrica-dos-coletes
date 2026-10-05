@@ -11,6 +11,26 @@ function nomeConversa(c:any){
   return partes.join(" - ");
 }
 
+function formatarDadoColetado(valor:any){
+  if(valor==null)return "-";
+  if(Array.isArray(valor)){
+    if(!valor.length)return "-";
+    return valor.map((item:any)=>{
+      if(item&&typeof item==="object"){
+        const quantidade=item.quantidade!=null?String(item.quantidade)+"x ":"";
+        const descricao=item.descricao||item.produto||item.nome||item.item;
+        if(descricao)return quantidade+String(descricao);
+        return Object.entries(item).map(([k,v])=>k.replaceAll("_"," ")+": "+String(v)).join(" · ");
+      }
+      return String(item);
+    }).join("\n");
+  }
+  if(typeof valor==="object"){
+    return Object.entries(valor).map(([k,v])=>k.replaceAll("_"," ")+": "+String(v)).join(" · ");
+  }
+  return String(valor);
+}
+
 function formatarErroIa(erro:string){
   const texto=String(erro||"");
   if(/rate limit reached|requests per day|\bRPD\b/i.test(texto)){
@@ -581,7 +601,15 @@ export default function WhatsappPage(){
                     />
                     <span className="wa-media-fallback" style={{display:"none"}}>Imagem indisponível — clique para tentar abrir</span>
                   </a>:null}
-                  {m.tipo==="STICKER"?<img className="wa-media-sticker" src={"/api/whatsapp/midia/"+encodeURIComponent(m.id)} alt="Sticker"/>:null}
+                  {m.tipo==="STICKER"?<div className="wa-sticker-wrap">
+                    <img
+                      className="wa-media-sticker"
+                      src={"/api/whatsapp/midia/"+encodeURIComponent(m.id)}
+                      alt="Sticker"
+                      onError={e=>{e.currentTarget.style.display="none";const f=e.currentTarget.nextElementSibling as HTMLElement|null;if(f)f.style.display="block"}}
+                    />
+                    <span className="wa-media-fallback" style={{display:"none"}}>Sticker indisponível</span>
+                  </div>:null}
                   {m.tipo==="VIDEO"?<video className="wa-media-video" controls preload="metadata" src={"/api/whatsapp/midia/"+encodeURIComponent(m.id)}/>:null}
                   {m.tipo==="AUDIO"?<audio className="wa-media-audio" controls preload="metadata" src={"/api/whatsapp/midia/"+encodeURIComponent(m.id)}/>:null}
                   {m.tipo==="DOCUMENT"?<a className="wa-media-document" href={"/api/whatsapp/midia/"+encodeURIComponent(m.id)} target="_blank" rel="noopener noreferrer">📄 Abrir arquivo</a>:null}
@@ -650,7 +678,7 @@ export default function WhatsappPage(){
             <div className="wa-context-block">
               <h3>Dados coletados</h3>
               {selecionada.dados_coletados&&Object.keys(selecionada.dados_coletados).length
-                ?Object.entries(selecionada.dados_coletados).map(([k,v])=><div className="wa-data-row" key={k}><span>{k.replaceAll("_"," ")}</span><strong>{String(v)}</strong></div>)
+                ?Object.entries(selecionada.dados_coletados).map(([k,v])=><div className="wa-data-row" key={k}><span>{k.replaceAll("_"," ")}</span><strong style={{whiteSpace:"pre-line"}}>{formatarDadoColetado(v)}</strong></div>)
                 :<span>Nenhum dado estruturado ainda.</span>}
             </div>
           </>:<div className="dashboard-empty">Dados do cliente e do pedido aparecerão aqui.</div>}
