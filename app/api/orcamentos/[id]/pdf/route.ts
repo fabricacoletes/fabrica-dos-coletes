@@ -71,7 +71,54 @@ export async function GET(
   const empresaEndereco=[emp.logradouro,emp.numero,emp.complemento,emp.bairro].filter(Boolean).join(", ");
   const empresaCidade=[emp.cidade,emp.uf].filter(Boolean).join("/");
   const clienteEndereco=[o.cliente_logradouro,o.cliente_numero,o.cliente_complemento,o.cliente_bairro].filter(Boolean).join(", ");
-  const previsao=o.data_prevista_entrega?dataBR(o.data_prevista_entrega):(o.prazo_dias_uteis?esc(o.prazo_dias_uteis)+" dias úteis":"A combinar");
+  const previsao="7 dias úteis após aprovação do layout";
+  const dadosWhatsapp=(whatsapp as any).rows?.[0]?.dados_coletados??{};
+  const equipeWhatsapp=String(
+    dadosWhatsapp?.equipe_empresa??dadosWhatsapp?.equipe??dadosWhatsapp?.time??dadosWhatsapp?.empresa??""
+  ).trim();
+  const equipeEmpresa=String(o.equipe_empresa||o.cliente_equipe_empresa||equipeWhatsapp||"-").trim();
+
+  const descricaoLinhas:string[]=[];
+  const adicionarDescricao=(rotulo:string,valor:any)=>{
+    if(valor==null||valor==="")return;
+    if(Array.isArray(valor)){
+      const itens=valor.map((v:any)=>{
+        if(v&&typeof v==="object"){
+          return Object.entries(v)
+            .filter(([,x])=>x!=null&&x!=="")
+            .map(([k,x])=>k.replace(/_/g," ")+": "+String(x))
+            .join(" | ");
+        }
+        return String(v);
+      }).filter(Boolean);
+      if(itens.length)descricaoLinhas.push(rotulo+": "+itens.join("; "));
+      return;
+    }
+    if(typeof valor==="object"){
+      const partes=Object.entries(valor)
+        .filter(([,x])=>x!=null&&x!=="")
+        .map(([k,x])=>k.replace(/_/g," ")+": "+String(x));
+      if(partes.length)descricaoLinhas.push(rotulo+": "+partes.join(" | "));
+      return;
+    }
+    descricaoLinhas.push(rotulo+": "+String(valor));
+  };
+
+  adicionarDescricao("Nomes e números",dadosWhatsapp?.nomes_numeros);
+  adicionarDescricao("Nomes",dadosWhatsapp?.nomes);
+  adicionarDescricao("Números",dadosWhatsapp?.numeros);
+  adicionarDescricao("Tamanhos",dadosWhatsapp?.tamanhos);
+  adicionarDescricao("Personalização",dadosWhatsapp?.personalizacao);
+  adicionarDescricao("Jogadores",dadosWhatsapp?.jogadores);
+  adicionarDescricao("Atletas",dadosWhatsapp?.atletas);
+
+  if(!descricaoLinhas.length&&Array.isArray(dadosWhatsapp?.itens_orcamento)){
+    for(const item of dadosWhatsapp.itens_orcamento){
+      const descricao=String(item?.descricao??item?.produto??"").trim();
+      if(descricao)descricaoLinhas.push(descricao);
+    }
+  }
+  const descricaoWhatsapp=descricaoLinhas.join("\n");
 
   const totalQuantidade=itens.rows.reduce((s:number,i:any)=>s+Number(i.quantidade||0),0);
   const totalBruto=itens.rows.reduce((s:number,i:any)=>s+(Number(i.quantidade||0)*Number(i.valor_unitario||0)),0);
@@ -81,7 +128,7 @@ export async function GET(
   const rows=itens.rows.map((i:any,index:number)=>`
     <tr>
       <td class="center">${index+1}</td>
-      <td>${esc(i.descricao||"Produto")}${i.tamanho?`<div class="sub">${esc(i.tamanho)}</div>`:""}</td>
+      <td>${esc(i.produto_nome||"Produto não vinculado")}${i.tamanho?`<div class="sub">Tamanho: ${esc(i.tamanho)}</div>`:""}</td>
       <td class="center">${esc(String(i.unidade||"UN").toUpperCase()==="M²"?"M²":"UN")}</td>
       <td class="num">${numero(i.quantidade)}</td>
       <td class="num">${numero(i.valor_unitario)}</td>
@@ -89,9 +136,7 @@ export async function GET(
       <td class="num">${numero(i.subtotal)}</td>
     </tr>`).join("");
 
-  const pagamento=o.forma_pagamento
-    ? esc(o.forma_pagamento)+(o.forma_pagamento==="CARTAO"&&o.parcelas_cartao?" - "+esc(o.parcelas_cartao)+"x":"")
-    : "";
+  const pagamento="60% de entrada para início do pedido e 40% na entrega. Cartão de crédito em até 3x (Sem Juros).";
 
   const html=`<!doctype html>
 <html lang="pt-BR">
