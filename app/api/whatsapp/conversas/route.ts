@@ -3,12 +3,14 @@ import { ensureClientPhotoSchema } from "@/lib/ensure-client-photo-schema";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
 import { ensureCommercialNamesNormalized } from "@/lib/ensure-commercial-names";
+import { reconciliarWhatsappOperacao } from "@/lib/whatsapp-reconcile";
 
 export async function GET(){
   const session=await getSession();
   if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
 
   await Promise.all([ensureWhatsappInboxSchema(),ensureClientPhotoSchema(),ensureCommercialNamesNormalized()]);
+  await reconciliarWhatsappOperacao({maxMidias:30}).catch(error=>console.error("[whatsapp-reconcile-list]",String(error?.message??error)));
 
   const r=await db.query(`
     SELECT
