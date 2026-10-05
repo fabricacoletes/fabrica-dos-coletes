@@ -3,14 +3,14 @@ import { db } from "@/lib/db";
 
 export async function resolverProcessoParaMensagem(clienteId:string){
   const result=await db.query(`
-    SELECT id,numero,equipe_empresa,status,data_fechamento,data_criacao
+    SELECT id,numero,equipe_empresa,status,fase,data_fechamento,data_criacao
     FROM processos
     WHERE cliente_id=$1
       AND ativo=true
-      AND fase='VENDA'
+      AND fase IN ('ORCAMENTO','VENDA')
       AND status <> 'CANCELADA'
       AND status <> 'ENTREGUE'
-    ORDER BY COALESCE(data_fechamento,data_criacao) DESC
+    ORDER BY CASE WHEN fase='ORCAMENTO' THEN 0 ELSE 1 END, COALESCE(data_fechamento,data_criacao) DESC
   `,[clienteId]);
 
   if(result.rowCount===0){
@@ -45,7 +45,7 @@ export async function resolverProcessoParaMensagem(clienteId:string){
 
 export async function resolverSelecaoPedido(clienteId:string,resposta:string){
   const result=await db.query(`
-    SELECT id,numero,equipe_empresa,status,data_fechamento,data_criacao
+    SELECT id,numero,equipe_empresa,status,fase,data_fechamento,data_criacao
     FROM processos
     WHERE cliente_id=$1
       AND ativo=true
