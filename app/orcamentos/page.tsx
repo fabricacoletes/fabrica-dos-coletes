@@ -262,12 +262,12 @@ export default function OrcamentosPage(){
     </div>
 
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
-      <th>Nº</th><th>Cliente</th><th>Equipe</th><th>Contato</th><th>Data</th><th>Prazo</th><th>Vendedor</th><th>Status</th><th>Valor</th><th>Ações</th>
+      <th>Equipe/Empresa</th><th>Nº</th><th>Cliente</th><th>Contato</th><th>Data</th><th>Prazo</th><th>Vendedor</th><th>Status</th><th>Valor</th><th>Ações</th>
     </tr></thead><tbody>
       {filtrados.map(o=><tr key={o.id}>
-        <td><strong>#{o.numero}</strong></td>
-        <td><strong>{o.cliente_nome||"-"}</strong>{o.cliente_cpf_cnpj?<small className="muted" style={{display:"block",marginTop:2}}>CPF/CNPJ: {o.cliente_cpf_cnpj}</small>:null}</td>
-        <td>{o.equipe_empresa||"-"}</td>
+        <td data-label="Equipe/Empresa"><strong>{o.equipe_empresa||"-"}</strong></td>
+        <td data-label="Nº"><strong>#{o.numero}</strong></td>
+        <td data-label="Cliente"><strong>{o.cliente_nome||"-"}</strong>{o.cliente_cpf_cnpj?<small className="muted" style={{display:"block",marginTop:2}}>CPF/CNPJ: {o.cliente_cpf_cnpj}</small>:null}</td>
         <td>
           {o.cliente_whatsapp?<a
             className="bp-whatsapp-circle"
