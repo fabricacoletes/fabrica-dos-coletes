@@ -549,7 +549,7 @@ export default function WhatsappPage(){
               </div>
             </header>
 
-            {selecionada.erro_ia?<div className="wa-ai-error">
+            {selecionada.erro_ia&&selecionada.erro_ia!=="Unexpected end of JSON input"?<div className="wa-ai-error">
               <strong>IA precisa de atenção</strong>
               <span>{formatarErroIa(selecionada.erro_ia)}</span>
             </div>:null}
