@@ -245,7 +245,6 @@ export default function VendasPage(){
         <td data-label="Pago">{Number(v.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td className="actions" data-label="Ações">
           <ActionsMenu items={[
-            ...(v.cliente_whatsapp?[{label:"Abrir What's App",icon:"whatsapp" as const,tone:"success" as const,onClick:()=>window.location.href="/whatsapp?wa="+encodeURIComponent(String(v.cliente_whatsapp).replace(/\D/g,""))}]:[]),
             ...(v.status==="LAYOUT_APROVACAO"&&!v.data_aprovacao_layout?[{label:"Aprovar Layout",icon:"approve" as const,onClick:()=>aprovarLayout(v)}]:[]),
             {label:"Pagamentos",icon:"payment",onClick:()=>abrirPagamento(v)}
           ]}/>
