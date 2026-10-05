@@ -172,12 +172,13 @@ export async function GET(
     font-weight:800;
   }
   .bar.title{
-    justify-content:space-between;
+    position:relative;
+    justify-content:center;
     font-size:13px;
     text-align:center;
   }
-  .bar.title span:first-child{flex:1;text-align:center}
-  .bar.title span:last-child{min-width:110px;text-align:right}
+  .bar.title .budget-title{width:100%;text-align:center}
+  .bar.title .budget-date{position:absolute;right:7px;top:50%;transform:translateY(-50%);font-size:10px;text-align:right}
   .inline-row{
     display:grid;
     grid-template-columns:128px 1fr;
@@ -198,7 +199,12 @@ export async function GET(
   table{width:100%;border-collapse:collapse}
   th,td{border:1px solid #c9c9c9;padding:5px 5px;vertical-align:middle}
   th{font-weight:800;background:#f8f8f8}
-  .client-table td.label{width:70px;font-weight:800;background:#fafafa}
+  .client-table{table-layout:fixed}
+  .client-table td.label{font-weight:800;background:#fafafa}
+  .client-table td:nth-child(1){width:10%}
+  .client-table td:nth-child(2){width:48%}
+  .client-table td:nth-child(3){width:13%;text-align:center}
+  .client-table td:nth-child(4){width:29%;text-align:center}
   .products th{font-size:9.5px}
   .products td{font-size:9.5px}
   .products .name{width:40%}
@@ -221,7 +227,21 @@ export async function GET(
     font-weight:800;
   }
   .summary-right div+div{border-top:1px solid #d5d5d5}
-  .payment td,.payment th{height:24px}
+  .description-box{
+    border:1px solid #c9c9c9;
+    border-top:0;
+    min-height:48px;
+    padding:7px 8px;
+    white-space:pre-wrap;
+    line-height:1.45;
+    font-size:9.5px;
+  }
+  .payment{table-layout:fixed}
+  .payment td,.payment th{height:28px}
+  .payment th:nth-child(1),.payment td:nth-child(1){width:16%}
+  .payment th:nth-child(2),.payment td:nth-child(2){width:18%}
+  .payment th:nth-child(3),.payment td:nth-child(3){width:66%}
+  .payment td.value{text-align:right;font-weight:700;white-space:nowrap}
   .signature{
     margin-top:14px;
     height:58px;
@@ -271,21 +291,21 @@ export async function GET(
     <div class="company-right">
       ${emp.whatsapp?esc(formatPhone(emp.whatsapp))+"<br/>":""}
       ${emp.email?esc(emp.email)+"<br/>":""}
-      ${emp.site?esc(emp.site)+"<br/>":""}
+      www.staffsport.com.br<br/>
       <div class="seller">Vendedor: ${esc(o.vendedor_nome||"-")}</div>
     </div>
   </div>
 
   <div class="bar title">
-    <span>ORÇAMENTO Nº ${esc(o.numero)}</span>
-    <span>${dataBR(o.data_criacao)}</span>
+    <span class="budget-title">ORÇAMENTO Nº ${esc(o.numero)}</span>
+    <span class="budget-date">${dataBR(o.data_criacao)}</span>
   </div>
 
   <div class="bar">PREVISÃO DE ENTREGA: &nbsp;${previsao}</div>
 
   <div class="inline-row">
-    <b>NOME DA EQUIPE:</b>
-    <span>${esc(o.equipe_empresa||"-")}</span>
+    <b>NOME DA EQUIPE/EMPRESA:</b>
+    <span>${esc(equipeEmpresa)}</span>
   </div>
 
   <div class="section-title">DADOS DO CLIENTE</div>
@@ -344,27 +364,29 @@ export async function GET(
   <div class="summary">
     <div></div>
     <div class="summary-right">
-      <div><span>PRODUTOS:</span><span>${numero(totalLiquido)}</span></div>
+      <div><span>PRODUTOS:</span><span>${moeda(totalBruto)}</span></div>
+      <div><span>DESCONTOS:</span><span>${moeda(totalDesconto)}</span></div>
       <div><span>TOTAL:</span><span>${moeda(totalLiquido)}</span></div>
     </div>
   </div>
+
+  ${descricaoWhatsapp?`<div class="section-title">DESCRIÇÃO</div>
+  <div class="description-box">${esc(descricaoWhatsapp)}</div>`:""}
 
   <div class="section-title">DADOS DO PAGAMENTO</div>
   <table class="payment">
     <thead>
       <tr>
-        <th>VENCIMENTO</th>
+        <th>VALIDADE</th>
         <th>VALOR</th>
         <th>FORMA DE PAGAMENTO</th>
-        <th>OBSERVAÇÃO</th>
       </tr>
     </thead>
     <tbody>
       <tr>
-        <td></td>
-        <td>${numero(totalLiquido)}</td>
+        <td class="center">10 dias</td>
+        <td class="value">${moeda(totalLiquido)}</td>
         <td>${pagamento}</td>
-        <td></td>
       </tr>
     </tbody>
   </table>
