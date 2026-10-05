@@ -299,19 +299,32 @@ async function probeProfilePicModules(){
   try{
     const info=await Promise.race([
       p.evaluate(()=>{
-        const out={hasRequire:typeof window.require==="function",keys:[],known:{}};
-        if(typeof window.require!=="function")return out;
+        const describe=(mod)=>{
+          const safeOwn=x=>{try{return Object.getOwnPropertyNames(x||{}).slice(0,80)}catch{return []}};
+          const fnInfo=(obj,key)=>{
+            try{
+              const fn=obj?.[key];
+              return typeof fn==="function"
+                ?{type:"function",length:fn.length,source:String(fn).slice(0,700)}
+                :{type:typeof fn};
+            }catch(e){return {error:String(e?.message||e)}}
+          };
+          return {
+            type:typeof mod,
+            own:safeOwn(mod),
+            protoOwn:safeOwn(mod?.prototype),
+            defaultType:typeof mod?.default,
+            defaultOwn:safeOwn(mod?.default),
+            defaultProtoOwn:safeOwn(mod?.default?.prototype),
+            find:fnInfo(mod,"find"),
+            get:fnInfo(mod,"get"),
+            findDefault:fnInfo(mod?.default,"find"),
+            getDefault:fnInfo(mod?.default,"get")
+          };
+        };
 
-        try{
-          const dbg=window.require("__debug");
-          const map=dbg?.modulesMap;
-          const keys=map
-            ?(typeof map.keys==="function"?Array.from(map.keys()):Object.keys(map))
-            :[];
-          out.keys=keys.filter(k=>/profile|pic|thumb/i.test(String(k))).slice(0,80).map(String);
-        }catch(e){
-          out.debugError=String(e?.message||e);
-        }
+        const out={hasRequire:typeof window.require==="function",modules:{}};
+        if(typeof window.require!=="function")return out;
 
         for(const name of [
           "WAWebContactProfilePicThumbBridge",
@@ -319,25 +332,38 @@ async function probeProfilePicModules(){
           "WAWebFindChatAction",
           "WAWebProfilePicThumbStore",
           "WAWebProfilePicThumb",
-          "WAWebProfilePicStore"
+          "WAWebProfilePicStore",
+          "WAWebProfilePicThumbCollection",
+          "WAWebGetProfilePicJob",
+          "WAWebDBBulkPersistProfilePic",
+          "WAWebSchemaProfilePicThumb"
         ]){
           try{
             const mod=window.require(name);
-            out.known[name]={
-              ok:true,
-              keys:Object.keys(mod||{}).slice(0,40)
-            };
+            out.modules[name]=describe(mod);
+            if(name==="WAWebContactProfilePicThumbBridge"){
+              out.modules[name].profilePicResync={
+                type:typeof mod?.profilePicResync,
+                length:typeof mod?.profilePicResync==="function"?mod.profilePicResync.length:null,
+                source:typeof mod?.profilePicResync==="function"?String(mod.profilePicResync).slice(0,900):null
+              };
+              out.modules[name].requestProfilePicFromServer={
+                type:typeof mod?.requestProfilePicFromServer,
+                length:typeof mod?.requestProfilePicFromServer==="function"?mod.requestProfilePicFromServer.length:null,
+                source:typeof mod?.requestProfilePicFromServer==="function"?String(mod.requestProfilePicFromServer).slice(0,900):null
+              };
+            }
           }catch(e){
-            out.known[name]={ok:false,error:String(e?.message||e)};
+            out.modules[name]={error:String(e?.message||e)};
           }
         }
         return out;
       }),
       new Promise(resolve=>setTimeout(()=>resolve({timeout:true}),5000))
     ]);
-    console.log("[profile-worker-profile-modules]",JSON.stringify(info));
+    console.log("[profile-worker-profile-shapes]",JSON.stringify(info));
   }catch(e){
-    console.warn("[profile-worker-profile-modules] falhou",String(e?.message||e));
+    console.warn("[profile-worker-profile-shapes] falhou",String(e?.message||e));
   }
 }
 
