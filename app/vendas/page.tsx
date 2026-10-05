@@ -17,6 +17,13 @@ type Pagamento = {
   observacao:string|null; criado_em:string; registrado_por_nome:string|null;
 };
 
+function WhatsappContatoIcon(){
+  return <svg viewBox="0 0 24 24" aria-hidden="true" style={{width:20,height:20,fill:"none",stroke:"currentColor",strokeWidth:1.8,strokeLinecap:"round",strokeLinejoin:"round"}}>
+    <path d="M12 3a9 9 0 0 0-7.7 13.7L3 21l4.5-1.2A9 9 0 1 0 12 3Z"/>
+    <path d="M8.8 7.9c-.2-.5-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.2 3c.2.2 2 3.2 5 4.4 2.5.9 3 .7 3.5.6.5-.1 1.7-.7 2-1.4.2-.6.2-1.2.1-1.3-.1-.2-.3-.2-.6-.4l-1.8-.8c-.3-.1-.5-.2-.8.2-.2.4-.8 1.1-1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-1-.8-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.4.4-.6.1-.2.1-.4 0-.6l-.8-1.8Z"/>
+  </svg>;
+}
+
 const statusLabel:Record<string,string>={
   LAYOUT_APROVACAO:"Layout Aprovação",
   PRENSA:"Prensa",
@@ -197,7 +204,7 @@ export default function VendasPage(){
 
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Equipe/Empresa</th><th>Nº</th><th>Cliente</th><th>Fechamento</th>
-      <th>Vendedor</th><th>Status</th><th>Financeiro</th><th>Valor</th><th>Pago</th><th>Ações</th>
+      <th>Vendedor</th><th>Contato</th><th>Status</th><th>Financeiro</th><th>Valor</th><th>Pago</th><th>Ações</th>
     </tr></thead><tbody>
       {filtradas.map(v=><tr key={v.id}>
         <td data-label="Equipe/Empresa"><strong>{v.equipe_empresa||"-"}</strong></td>
@@ -213,6 +220,15 @@ export default function VendasPage(){
             <option value="">Sem vendedor</option>
             {vendedores.map(x=><option key={x.id} value={x.id}>{x.nome}</option>)}
           </select>
+        </td>
+        <td data-label="Contato">
+          {v.cliente_whatsapp?<button
+            type="button"
+            title="Abrir conversa no WhatsApp do sistema"
+            aria-label={"Abrir conversa de "+(v.cliente_nome||"cliente")+" no WhatsApp do sistema"}
+            onClick={()=>window.location.href="/whatsapp?wa="+encodeURIComponent(String(v.cliente_whatsapp).replace(/\D/g,""))}
+            style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:36,height:36,borderRadius:18,border:"1px solid #d1d5db",background:"#fff",cursor:"pointer"}}
+          ><WhatsappContatoIcon/></button>:"-"}
         </td>
         <td data-label="Status">
           <select value={v.status||"LAYOUT_APROVACAO"} onChange={e=>alterarStatus(v,e.target.value)}>
@@ -235,7 +251,7 @@ export default function VendasPage(){
           ]}/>
         </td>
       </tr>)}
-      {!filtradas.length&&<tr><td colSpan={10} className="empty">Nenhuma venda encontrada.</td></tr>}
+      {!filtradas.length&&<tr><td colSpan={11} className="empty">Nenhuma venda encontrada.</td></tr>}
     </tbody></table></div>
 
     {modal==="pagamento"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
