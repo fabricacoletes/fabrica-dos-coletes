@@ -141,10 +141,11 @@ export default function ClientesPage() {
     await carregar();
   }
 
-  function linkWhatsapp(numero?:string|null){
+  function linkWhatsappSistema(numero?:string|null){
     const raw=String(numero||"").replace(/\D/g,"");
     if(!raw)return null;
-    return "https://wa.me/"+(raw.startsWith("55")?raw:"55"+raw);
+    const wa=raw.startsWith("55")?raw:"55"+raw;
+    return "/whatsapp?wa="+encodeURIComponent(wa);
   }
 
   async function excluir(c: Cliente) {
@@ -228,7 +229,7 @@ export default function ClientesPage() {
                 <td className="actions">
                   <div className="bp-actions-cell">
                     <ActionsMenu items={[
-                      ...(c.ativo&&linkWhatsapp(c.whatsapp)?[{label:"Abrir What's App",icon:"whatsapp" as const,tone:"success" as const,onClick:()=>window.open(linkWhatsapp(c.whatsapp)!,"_blank","noopener,noreferrer")}]:[]),
+                      ...(c.ativo&&linkWhatsappSistema(c.whatsapp)?[{label:"Abrir no What's App",icon:"whatsapp" as const,tone:"success" as const,onClick:()=>{window.location.href=linkWhatsappSistema(c.whatsapp)!}}]:[]),
                       {label:"Editar",icon:"edit",tone:"primary",onClick:()=>abrirEditar(c)},
                       {label:"Excluir",icon:"delete",tone:"danger",confirmTitle:"Confirmar Exclusão",confirmMessage:'Tem certeza que deseja excluir o cliente "'+c.nome+'"? Esta ação excluirá o cadastro do cliente e não pode ser desfeita.',onClick:()=>excluir(c)}
                     ]}/>
