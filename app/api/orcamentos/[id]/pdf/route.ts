@@ -15,6 +15,17 @@ function moeda(v:any){
   return Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 }
 
+function numero(v:any){
+  return Number(v||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function dataBR(v:any){
+  if(!v)return "";
+  const d=new Date(v);
+  if(Number.isNaN(d.getTime()))return "";
+  return d.toLocaleDateString("pt-BR");
+}
+
 export async function GET(
   _request:Request,
   context:{params:Promise<{id:string}>}
@@ -25,9 +36,14 @@ export async function GET(
   const {id}=await context.params;
   const [p,itens,empresa]=await Promise.all([
     db.query(`
-      SELECT p.numero,p.data_criacao,p.prazo_dias_uteis,p.observacoes,p.valor_total,p.desconto_total,p.equipe_empresa,
-             c.nome AS cliente_nome,c.whatsapp AS cliente_whatsapp,c.email AS cliente_email,
-             v.nome AS vendedor_nome
+      SELECT
+        p.numero,p.data_criacao,p.prazo_dias_uteis,p.observacoes,p.valor_total,p.desconto_total,p.equipe_empresa,
+        p.forma_pagamento,p.parcelas_cartao,p.data_prevista_entrega,
+        c.nome AS cliente_nome,c.cpf_cnpj AS cliente_documento,c.telefone AS cliente_telefone,
+        c.whatsapp AS cliente_whatsapp,c.email AS cliente_email,c.cep AS cliente_cep,
+        c.logradouro AS cliente_logradouro,c.numero AS cliente_numero,c.complemento AS cliente_complemento,
+        c.bairro AS cliente_bairro,c.cidade AS cliente_cidade,c.uf AS cliente_uf,
+        v.nome AS vendedor_nome
       FROM processos p
       LEFT JOIN clientes c ON c.id=p.cliente_id
       LEFT JOIN vendedores v ON v.id=p.vendedor_id
@@ -35,8 +51,9 @@ export async function GET(
       LIMIT 1
     `,[id]),
     db.query(`
-      SELECT pi.descricao,pi.quantidade,pi.valor_unitario,pi.desconto,pi.subtotal,
-             pr.codigo,pr.tamanho,pr.unidade
+      SELECT
+        pi.descricao,pi.quantidade,pi.valor_unitario,pi.desconto,pi.subtotal,
+        pr.codigo,pr.tamanho,pr.unidade
       FROM processo_itens pi
       LEFT JOIN produtos pr ON pr.id=pi.produto_id
       WHERE pi.processo_id=$1
@@ -49,15 +66,30 @@ export async function GET(
   if(!o)return Response.json({ok:false,erro:"Orçamento não encontrado."},{status:404});
 
   const emp=(empresa as any).rows?.[0]??{};
-  const endereco=[emp.logradouro,emp.numero,emp.bairro,emp.cidade,emp.uf].filter(Boolean).join(", ");
-  const rows=itens.rows.map((i:any)=>`
+  const empresaEndereco=[emp.logradouro,emp.numero,emp.complemento,emp.bairro].filter(Boolean).join(", ");
+  const empresaCidade=[emp.cidade,emp.uf].filter(Boolean).join("/");
+  const clienteEndereco=[o.cliente_logradouro,o.cliente_numero,o.cliente_complemento,o.cliente_bairro].filter(Boolean).join(", ");
+  const previsao=o.data_prevista_entrega?dataBR(o.data_prevista_entrega):(o.prazo_dias_uteis?esc(o.prazo_dias_uteis)+" dias úteis":"A combinar");
+
+  const totalQuantidade=itens.rows.reduce((s:number,i:any)=>s+Number(i.quantidade||0),0);
+  const totalBruto=itens.rows.reduce((s:number,i:any)=>s+(Number(i.quantidade||0)*Number(i.valor_unitario||0)),0);
+  const totalDesconto=itens.rows.reduce((s:number,i:any)=>s+Number(i.desconto||0),0)+Number(o.desconto_total||0);
+  const totalLiquido=Number(o.valor_total||0)-Number(o.desconto_total||0);
+
+  const rows=itens.rows.map((i:any,index:number)=>`
     <tr>
-      <td><strong>${esc(i.codigo||"")}</strong></td>
+      <td class="center">${index+1}</td>
       <td>${esc(i.descricao||"Produto")}${i.tamanho?`<div class="sub">${esc(i.tamanho)}</div>`:""}</td>
-      <td class="num">${Number(i.quantidade||0).toLocaleString("pt-BR")}</td>
-      <td class="num">${moeda(i.valor_unitario)}</td>
-      <td class="num">${moeda(i.subtotal)}</td>
+      <td class="center">${esc(String(i.unidade||"UN").toUpperCase()==="M²"?"M²":"UN")}</td>
+      <td class="num">${numero(i.quantidade)}</td>
+      <td class="num">${numero(i.valor_unitario)}</td>
+      <td class="num">${Number(i.desconto||0)>0?numero(i.desconto):"------"}</td>
+      <td class="num">${numero(i.subtotal)}</td>
     </tr>`).join("");
+
+  const pagamento=o.forma_pagamento
+    ? esc(o.forma_pagamento)+(o.forma_pagamento==="CARTAO"&&o.parcelas_cartao?" - "+esc(o.parcelas_cartao)+"x":"")
+    : "";
 
   const html=`<!doctype html>
 <html lang="pt-BR">
@@ -65,74 +97,236 @@ export async function GET(
 <meta charset="utf-8"/>
 <style>
   *{box-sizing:border-box}
-  body{font-family:Arial,Helvetica,sans-serif;color:#20242a;margin:0;padding:0;font-size:12px}
-  .page{padding:28px 32px}
-  .header{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:18px;border-bottom:2px solid #111827}
-  .logo{width:190px;height:76px;object-fit:contain;object-position:left center}
-  .company{text-align:right;max-width:310px;line-height:1.45;color:#525866}
-  .company strong{display:block;color:#16191f;font-size:13px}
-  .title{margin:24px 0 14px;display:flex;justify-content:space-between;align-items:flex-end}
-  .title h1{margin:0;font-size:24px;letter-spacing:-.4px}
-  .title .number{font-size:16px;font-weight:700}
-  .box{border:1px solid #dfe3e8;border-radius:9px;padding:14px 16px;margin-bottom:16px}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px}
-  .label{font-size:10px;text-transform:uppercase;color:#717784;font-weight:700;margin-bottom:3px}
-  .value{font-size:12px;font-weight:700}
-  table{width:100%;border-collapse:collapse;margin-top:8px}
-  th{background:#f4f6f8;text-align:left;color:#4c5561;font-size:10px;text-transform:uppercase;letter-spacing:.03em}
-  th,td{padding:9px 8px;border-bottom:1px solid #e6e9ed;vertical-align:top}
+  @page{size:A4;margin:8mm}
+  body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0;background:#fff;font-size:10px}
+  .sheet{width:100%;padding:0}
+  .header{
+    display:grid;
+    grid-template-columns:88px 1fr 210px;
+    gap:10px;
+    align-items:center;
+    min-height:82px;
+    border:1px solid #cfcfcf;
+    padding:8px 10px;
+  }
+  .logo{width:78px;height:66px;object-fit:contain}
+  .company-name{font-size:15px;font-weight:800;margin-bottom:2px}
+  .company-data{font-size:9.5px;line-height:1.28}
+  .company-right{text-align:right;font-size:9.5px;line-height:1.28;font-weight:600}
+  .seller{margin-top:4px}
+  .bar{
+    margin-top:9px;
+    background:#e6e6e6;
+    border:1px solid #c9c9c9;
+    min-height:24px;
+    display:flex;
+    align-items:center;
+    padding:4px 7px;
+    font-weight:800;
+  }
+  .bar.title{
+    justify-content:space-between;
+    font-size:13px;
+    text-align:center;
+  }
+  .bar.title span:first-child{flex:1;text-align:center}
+  .bar.title span:last-child{min-width:110px;text-align:right}
+  .inline-row{
+    display:grid;
+    grid-template-columns:128px 1fr;
+    min-height:25px;
+    border:1px solid #c9c9c9;
+    border-top:0;
+  }
+  .inline-row b,.inline-row span{padding:5px 6px}
+  .inline-row b{border-right:1px solid #c9c9c9}
+  .section-title{
+    margin-top:8px;
+    padding:4px 6px;
+    background:#e6e6e6;
+    border:1px solid #c9c9c9;
+    font-weight:800;
+    font-size:10px;
+  }
+  table{width:100%;border-collapse:collapse}
+  th,td{border:1px solid #c9c9c9;padding:5px 5px;vertical-align:middle}
+  th{font-weight:800;background:#f8f8f8}
+  .client-table td.label{width:70px;font-weight:800;background:#fafafa}
+  .products th{font-size:9.5px}
+  .products td{font-size:9.5px}
+  .products .name{width:40%}
+  .sub{font-size:8px;color:#555;margin-top:2px}
+  .center{text-align:center}
   .num{text-align:right;white-space:nowrap}
-  .sub{margin-top:3px;color:#707784;font-size:10px}
-  .totals{margin:14px 0 0 auto;width:310px}
-  .totals div{display:flex;justify-content:space-between;padding:5px 0}
-  .totals .grand{font-size:17px;font-weight:800;border-top:2px solid #111827;margin-top:5px;padding-top:9px}
-  .obs{margin-top:20px;padding:13px 15px;background:#f8f9fb;border-radius:8px;line-height:1.5}
-  .footer{margin-top:26px;padding-top:12px;border-top:1px solid #e1e5ea;color:#727986;font-size:10px;display:flex;justify-content:space-between}
+  .total-row td{background:#e6e6e6;font-weight:800}
+  .summary{
+    margin-top:8px;
+    display:grid;
+    grid-template-columns:1fr 230px;
+  }
+  .summary-right{border:1px solid #d5d5d5}
+  .summary-right div{
+    display:flex;
+    justify-content:space-between;
+    gap:12px;
+    padding:4px 8px;
+    background:#efefef;
+    font-weight:800;
+  }
+  .summary-right div+div{border-top:1px solid #d5d5d5}
+  .payment td,.payment th{height:24px}
+  .signature{
+    margin-top:14px;
+    height:58px;
+    border:2px solid #222;
+    display:flex;
+    align-items:flex-end;
+    justify-content:center;
+    padding-bottom:8px;
+    position:relative;
+  }
+  .signature:before{
+    content:"";
+    position:absolute;
+    width:60%;
+    border-top:1px solid #777;
+    bottom:23px;
+  }
+  .signature span{font-size:9px}
+  .obs{
+    margin-top:8px;
+    border:1px solid #c9c9c9;
+    padding:6px;
+    min-height:28px;
+    line-height:1.35;
+  }
+  .footer{
+    margin-top:9px;
+    text-align:right;
+    font-size:7.5px;
+    font-style:italic;
+    color:#555;
+  }
 </style>
 </head>
 <body>
-<div class="page">
+<div class="sheet">
   <div class="header">
-    <img class="logo" src="${COMPANY_LOGO_DATA_URI}"/>
-    <div class="company">
-      <strong>${esc(emp.nome_fantasia||emp.razao_social||"")}</strong>
-      ${emp.cnpj?`CNPJ: ${esc(emp.cnpj)}<br/>`:""}
-      ${endereco?`${esc(endereco)}<br/>`:""}
-      ${emp.whatsapp?`WhatsApp: ${esc(emp.whatsapp)}<br/>`:""}
-      ${emp.email?esc(emp.email):""}
+    <img class="logo" src="${COMPANY_LOGO_DATA_URI}" alt="Logo"/>
+    <div>
+      <div class="company-name">${esc(emp.nome_fantasia||emp.razao_social||"FÁBRICA DOS COLETES")}</div>
+      <div class="company-data">
+        ${emp.cnpj?`CNPJ: ${esc(emp.cnpj)}<br/>`:""}
+        ${empresaEndereco?esc(empresaEndereco)+"<br/>":""}
+        ${empresaCidade?esc(empresaCidade)+(emp.cep?" - CEP: "+esc(emp.cep):"")+"<br/>":""}
+      </div>
+    </div>
+    <div class="company-right">
+      ${emp.whatsapp?esc(emp.whatsapp)+"<br/>":""}
+      ${emp.email?esc(emp.email)+"<br/>":""}
+      ${emp.site?esc(emp.site)+"<br/>":""}
+      <div class="seller">Vendedor: ${esc(o.vendedor_nome||"-")}</div>
     </div>
   </div>
 
-  <div class="title">
-    <div><div class="label">Proposta comercial</div><h1>Orçamento</h1></div>
-    <div class="number">#${esc(o.numero)}</div>
+  <div class="bar title">
+    <span>ORÇAMENTO Nº ${esc(o.numero)}</span>
+    <span>${dataBR(o.data_criacao)}</span>
   </div>
 
-  <div class="box grid">
-    <div><div class="label">Cliente</div><div class="value">${esc(o.cliente_nome||"-")}</div></div>
-    <div><div class="label">Equipe / Empresa</div><div class="value">${esc(o.equipe_empresa||"-")}</div></div>
-    <div><div class="label">Data</div><div class="value">${new Date(o.data_criacao).toLocaleDateString("pt-BR")}</div></div>
-    <div><div class="label">Prazo</div><div class="value">${o.prazo_dias_uteis?esc(o.prazo_dias_uteis)+" dias úteis":"A combinar"}</div></div>
-    <div><div class="label">Vendedor</div><div class="value">${esc(o.vendedor_nome||"-")}</div></div>
-    <div><div class="label">WhatsApp</div><div class="value">${esc(o.cliente_whatsapp||"-")}</div></div>
+  <div class="bar">PREVISÃO DE ENTREGA: &nbsp;${previsao}</div>
+
+  <div class="inline-row">
+    <b>NOME DA EQUIPE:</b>
+    <span>${esc(o.equipe_empresa||"-")}</span>
   </div>
 
-  <table>
-    <thead><tr><th>Código</th><th>Produto</th><th class="num">Qtd.</th><th class="num">Unitário</th><th class="num">Subtotal</th></tr></thead>
-    <tbody>${rows}</tbody>
+  <div class="section-title">DADOS DO CLIENTE</div>
+  <table class="client-table">
+    <tr>
+      <td class="label">Cliente:</td>
+      <td>${esc(o.cliente_nome||"-")}</td>
+      <td class="label">CNPJ/CPF:</td>
+      <td>${esc(o.cliente_documento||"")}</td>
+    </tr>
+    <tr>
+      <td class="label">Endereço:</td>
+      <td>${esc(clienteEndereco)}</td>
+      <td class="label">CEP:</td>
+      <td>${esc(o.cliente_cep||"")}</td>
+    </tr>
+    <tr>
+      <td class="label">Cidade:</td>
+      <td>${esc(o.cliente_cidade||"")}</td>
+      <td class="label">Estado:</td>
+      <td>${esc(o.cliente_uf||"")}</td>
+    </tr>
+    <tr>
+      <td class="label">Telefone:</td>
+      <td>${esc(o.cliente_whatsapp||o.cliente_telefone||"")}</td>
+      <td class="label">E-mail:</td>
+      <td>${esc(o.cliente_email||"")}</td>
+    </tr>
   </table>
 
-  <div class="totals">
-    ${Number(o.desconto_total||0)>0?`<div><span>Desconto</span><strong>-${moeda(o.desconto_total)}</strong></div>`:""}
-    <div class="grand"><span>Total</span><span>${moeda(o.valor_total)}</span></div>
+  <div class="section-title">PRODUTOS</div>
+  <table class="products">
+    <thead>
+      <tr>
+        <th style="width:34px">ITEM</th>
+        <th class="name">NOME</th>
+        <th style="width:48px">UND.</th>
+        <th style="width:60px">QTD.</th>
+        <th style="width:75px">VR. UNIT.</th>
+        <th style="width:62px">DESC.</th>
+        <th style="width:78px">SUBTOTAL</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rows}
+      <tr class="total-row">
+        <td colspan="3">TOTAL</td>
+        <td class="num">${numero(totalQuantidade)}</td>
+        <td class="num">${numero(totalBruto)}</td>
+        <td class="num">${totalDesconto>0?numero(totalDesconto):"0,00"}</td>
+        <td class="num">${numero(totalLiquido)}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="summary">
+    <div></div>
+    <div class="summary-right">
+      <div><span>PRODUTOS:</span><span>${numero(totalLiquido)}</span></div>
+      <div><span>TOTAL:</span><span>${moeda(totalLiquido)}</span></div>
+    </div>
   </div>
 
-  ${o.observacoes?`<div class="obs"><div class="label">Observações</div>${esc(o.observacoes)}</div>`:""}
+  <div class="section-title">DADOS DO PAGAMENTO</div>
+  <table class="payment">
+    <thead>
+      <tr>
+        <th>VENCIMENTO</th>
+        <th>VALOR</th>
+        <th>FORMA DE PAGAMENTO</th>
+        <th>OBSERVAÇÃO</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td></td>
+        <td>${numero(totalLiquido)}</td>
+        <td>${pagamento}</td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
 
-  <div class="footer">
-    <span>Orçamento #${esc(o.numero)}</span>
-    <span>Documento gerado pelo sistema</span>
-  </div>
+  ${o.observacoes?`<div class="obs"><b>OBSERVAÇÕES:</b> ${esc(o.observacoes)}</div>`:""}
+
+  <div class="signature"><span>Assinatura do cliente</span></div>
+
+  <div class="footer">Orçamento emitido pelo sistema Fábrica dos Coletes</div>
 </div>
 </body>
 </html>`;
@@ -149,7 +343,7 @@ export async function GET(
     const pdf=await page.pdf({
       format:"A4",
       printBackground:true,
-      margin:{top:"10mm",right:"10mm",bottom:"10mm",left:"10mm"}
+      margin:{top:"8mm",right:"8mm",bottom:"8mm",left:"8mm"}
     });
     return new Response(pdf as any,{
       headers:{
