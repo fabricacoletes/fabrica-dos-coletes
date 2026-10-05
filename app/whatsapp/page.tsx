@@ -30,16 +30,37 @@ function AvatarWhatsapp({c,large=false,profileReady=false}:{c:any;large?:boolean
   const waId=String(c?.wa_id||c?.whatsapp||"").replace(/\D/g,"");
   const [tentativa,setTentativa]=useState(0);
   const [visivel,setVisivel]=useState(true);
+  const [carregou,setCarregou]=useState(false);
 
   useEffect(()=>{
     setTentativa(0);
     setVisivel(true);
+    setCarregou(false);
   },[waId]);
+
+  // Quando o serviço termina de conectar/sincronizar, força uma nova tentativa.
+  useEffect(()=>{
+    if(!waId||carregou||!profileReady)return;
+    setVisivel(false);
+    const timer=window.setTimeout(()=>{
+      setTentativa(v=>v+1);
+      setVisivel(true);
+    },1200);
+    return ()=>window.clearTimeout(timer);
+  },[profileReady,waId,carregou]);
 
   function falhou(){
     setVisivel(false);
-    if(!waId||tentativa>=8)return;
-    const espera=15000;
+    if(!waId)return;
+
+    // O WhatsApp Web pode levar alguns minutos para sincronizar as fotos.
+    // Não desistimos após um número fixo de tentativas: usamos backoff e
+    // continuamos consultando até a foto ficar disponível.
+    const espera=Math.min(60000,profileReady
+      ?Math.max(6000,6000*Math.min(tentativa+1,5))
+      :Math.max(15000,15000*Math.min(tentativa+1,4))
+    );
+
     window.setTimeout(()=>{
       setTentativa(v=>v+1);
       setVisivel(true);
@@ -52,7 +73,7 @@ function AvatarWhatsapp({c,large=false,profileReady=false}:{c:any;large?:boolean
       key={waId+"-"+tentativa}
       src={"/api/whatsapp/perfil/foto/"+encodeURIComponent(waId)+"?tentativa="+tentativa}
       alt=""
-      onLoad={e=>{e.currentTarget.style.display=""}}
+      onLoad={e=>{setCarregou(true);e.currentTarget.style.display=""}}
       onError={falhou}
     />:null}
   </div>
@@ -487,7 +508,11 @@ export default function WhatsappPage(){
               <AvatarWhatsapp c={c} profileReady={Boolean(perfilStatus?.ready||perfilStatus?.state==="SINCRONIZANDO")}/>
               <div className="wa-thread-main">
                 <div><strong>{nomeConversa(c)}</strong><small>{c.ultima_mensagem_em?new Date(c.ultima_mensagem_em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):""}</small></div>
-                <span>{c.processo_numero?"#"+c.processo_numero+" · ":""}{c.ultima_mensagem==="[SYSTEM]"?"Atualização do atendimento":c.ultima_mensagem||"Sem mensagens"}</span>
+                <span>{c.processo_numero?"#"+c.processo_numero+" · ":""}{c.ultima_mensagem==="[SYSTEM]"
+  ?"Atualização do atendimento"
+  :c.ultima_mensagem==="[UNSUPPORTED]"
+    ?"Mensagem não suportada"
+    :c.ultima_mensagem||"Sem mensagens"}</span>
                 {(c.etiquetas??[]).length?<div className="wa-tag-row">{c.etiquetas.map((e:any)=><b key={e.id} className="wa-tag" style={{"--tag-color":e.cor||"#64748B"} as any}><i/>{e.nome}</b>)}</div>:null}
               </div>
               {Number(c.nao_lidas||0)>0?<b className="wa-unread">{c.nao_lidas}</b>:null}
@@ -547,7 +572,8 @@ export default function WhatsappPage(){
                   {m.tipo==="DOCUMENT"?<a className="wa-media-document" href={"/api/whatsapp/midia/"+encodeURIComponent(m.id)} target="_blank" rel="noopener noreferrer">📄 Abrir arquivo</a>:null}
                   {m.texto?<div className="wa-message-text">{renderizarTextoMensagem(m.texto)}</div>:null}
                   {m.tipo==="SYSTEM"&&!m.texto?<div>Atualização do atendimento</div>:null}
-                  {!m.texto&&!["TEXT","IMAGE","VIDEO","AUDIO","DOCUMENT","SYSTEM"].includes(m.tipo)?<div>[{m.tipo}]</div>:null}
+                  {m.tipo==="UNSUPPORTED"&&!m.texto?<div>Mensagem não suportada pelo WhatsApp/Meta.</div>:null}
+                  {!m.texto&&!["TEXT","IMAGE","VIDEO","AUDIO","DOCUMENT","SYSTEM","UNSUPPORTED"].includes(m.tipo)?<div>Tipo de mensagem: {m.tipo}</div>:null}
                   <time>{new Date(m.criado_em).toLocaleString("pt-BR",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})}</time>
                 </div>
               })}
