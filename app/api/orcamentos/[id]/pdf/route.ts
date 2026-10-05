@@ -129,7 +129,7 @@ export async function GET(
     <tr>
       <td class="center">${index+1}</td>
       <td>${esc(i.produto_nome||"Produto não vinculado")}${i.tamanho?`<div class="sub">Tamanho: ${esc(i.tamanho)}</div>`:""}</td>
-      <td class="center">${esc(String(i.unidade||"UN").toUpperCase()==="M²"?"M²":"UN")}</td>
+      <td class="num">${esc(String(i.unidade||"UN").toUpperCase()==="M²"?"M²":"UN")}</td>
       <td class="num">${numero(i.quantidade)}</td>
       <td class="num">${numero(i.valor_unitario)}</td>
       <td class="num">${Number(i.desconto||0)>0?numero(i.desconto):"------"}</td>
@@ -204,8 +204,8 @@ export async function GET(
   .client-table td.label{font-weight:800;background:#fafafa}
   .client-table td:nth-child(1){width:10%}
   .client-table td:nth-child(2){width:40%}
-  .client-table td:nth-child(3){width:16%;text-align:center}
-  .client-table td:nth-child(4){width:34%;text-align:center}
+  .client-table td:nth-child(3){width:16%;text-align:left}
+  .client-table td:nth-child(4){width:34%;text-align:left}
   .products th{font-size:9.5px}
   .products td{font-size:9.5px}
   .products .name{width:40%}
@@ -385,7 +385,7 @@ export async function GET(
     </thead>
     <tbody>
       <tr>
-        <td class="center">10 dias</td>
+        <td class="num">10 dias</td>
         <td class="value">${moeda(totalLiquido)}</td>
         <td>${pagamento}</td>
       </tr>
