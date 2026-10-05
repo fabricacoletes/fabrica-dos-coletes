@@ -31,7 +31,9 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
   }
 
   try{
-    const enviado=await enviarTextoWhatsapp(thread.rows[0].wa_id,texto,thread.rows[0].phone_number_id);
+    const assinatura="*"+session.nome+" - Vendedor*";
+    const textoEnviado=assinatura+"\n"+texto;
+    const enviado=await enviarTextoWhatsapp(thread.rows[0].wa_id,textoEnviado,thread.rows[0].phone_number_id);
     const metaId=enviado?.messages?.[0]?.id??null;
 
     const m=await db.query(`
@@ -39,13 +41,13 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
         (thread_id,meta_message_id,direcao,tipo,texto,status,enviado_por,enviado_por_nome,raw_json)
       VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4,$5,$6)
       RETURNING *
-    `,[id,metaId,texto,session.userId,session.nome,enviado]);
+    `,[id,metaId,textoEnviado,session.userId,session.nome,enviado]);
 
     await db.query(`
       UPDATE whatsapp_threads
          SET ultima_mensagem=$1,ultima_mensagem_em=now(),atualizado_em=now()
        WHERE id=$2
-    `,[texto,id]);
+    `,[textoEnviado,id]);
 
     return Response.json({ok:true,mensagem:m.rows[0]});
   }catch(error:any){
