@@ -67,16 +67,16 @@ export default function VendedoresPage(){
       <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
     </div>
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
-      <th>Nome</th><th>Usuário</th><th>WhatsApp</th><th>E-mail</th><th>Situação</th><th>Ações</th>
+      <th>Nome</th><th>Usuário</th><th>E-mail</th><th>Situação</th><th>Ações</th>
     </tr></thead><tbody>
       {filtrados.map(v=><tr key={v.id}>
-        <td><strong>{v.nome}</strong></td><td>{v.usuario}</td><td>{formatPhone(v.whatsapp)||"-"}</td><td>{v.email||"-"}</td>
+        <td><strong>{v.nome}</strong></td><td>{v.usuario}</td><td>{v.email||"-"}</td>
         <td><span className={v.ativo?"badge ok":"badge off"}>{v.ativo?"Ativo":"Inativo"}</span></td>
         <td className="actions"><ActionsMenu items={[
           {label:"Editar",icon:"edit",tone:"primary",onClick:()=>editar(v)}
         ]}/></td>
       </tr>)}
-      {!filtrados.length&&<tr><td colSpan={6} className="empty">Nenhum vendedor encontrado.</td></tr>}
+      {!filtrados.length&&<tr><td colSpan={5} className="empty">Nenhum vendedor encontrado.</td></tr>}
     </tbody></table></div>
 
     {modal&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
