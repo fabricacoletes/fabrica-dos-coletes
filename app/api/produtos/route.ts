@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { migrarCatalogoProdutos20261005 } from "@/lib/migrate-product-catalog-20261005";
 
 async function proximoCodigo() {
   const result = await db.query(
@@ -11,6 +12,7 @@ async function proximoCodigo() {
 }
 
 export async function GET(request: Request) {
+  await migrarCatalogoProdutos20261005();
   const url = new URL(request.url);
 
   if (url.searchParams.get("suggest") === "1") {
@@ -20,6 +22,7 @@ export async function GET(request: Request) {
   const result = await db.query(
     `SELECT *
        FROM produtos
+      WHERE ativo=true
       ORDER BY
         CASE WHEN codigo ~ '^[0-9]{4}$' THEN codigo::int ELSE 99999 END,
         nome ASC`
