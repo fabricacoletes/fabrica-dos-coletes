@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
+import { formatPhone } from "@/lib/phone";
 
 export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
@@ -26,7 +27,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
         usuario=$1, nome=$2, telefone=$3, whatsapp=$4, email=$5, ativo=$6,
         senha_hash=$7, atualizado_em=now()
        WHERE id=$8`,
-      [usuario, nome, body.telefone || null, body.whatsapp || null, body.email || null, body.ativo !== false, senhaHash, id]
+      [usuario, nome, body.telefone ? formatPhone(body.telefone) : null, body.whatsapp ? formatPhone(body.whatsapp) : null, body.email || null, body.ativo !== false, senhaHash, id]
     );
   } else {
     await db.query(
@@ -34,7 +35,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
         usuario=$1, nome=$2, telefone=$3, whatsapp=$4, email=$5, ativo=$6,
         atualizado_em=now()
        WHERE id=$7`,
-      [usuario, nome, body.telefone || null, body.whatsapp || null, body.email || null, body.ativo !== false, id]
+      [usuario, nome, body.telefone ? formatPhone(body.telefone) : null, body.whatsapp ? formatPhone(body.whatsapp) : null, body.email || null, body.ativo !== false, id]
     );
   }
 
