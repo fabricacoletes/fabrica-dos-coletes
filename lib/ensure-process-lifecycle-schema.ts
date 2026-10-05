@@ -17,6 +17,7 @@ export async function ensureProcessLifecycleSchema(){
     ALTER TABLE processos ADD COLUMN IF NOT EXISTS liberacao_financeira_por UUID REFERENCES vendedores(id) ON DELETE SET NULL;
     ALTER TABLE processos ADD COLUMN IF NOT EXISTS liberacao_financeira_em TIMESTAMPTZ;
     ALTER TABLE processos ADD COLUMN IF NOT EXISTS data_aprovacao_layout TIMESTAMPTZ;
+    ALTER TABLE processos ADD COLUMN IF NOT EXISTS data_inicio_producao TIMESTAMPTZ;
     ALTER TABLE processos ADD COLUMN IF NOT EXISTS layout_aprovado_por UUID REFERENCES vendedores(id) ON DELETE SET NULL;
   `);
 

@@ -1,6 +1,8 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { nomeOuNull } from "@/lib/commercial-name";
+import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
+import { iniciarProducaoProcesso } from "@/lib/production-start";
 
 const STATUS_VENDA=["LAYOUT_APROVACAO","PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE","CANCELADA"];
 
@@ -10,6 +12,8 @@ export async function PATCH(
 ) {
   const session = await getSession();
   if (!session) return Response.json({ ok:false, erro:"Não autorizado." }, { status:401 });
+
+  await ensureProcessLifecycleSchema();
 
   const { id } = await context.params;
   const body = await request.json().catch(() => null);
@@ -49,10 +53,18 @@ export async function PATCH(
     const novaEquipe=temEquipe?equipe:atual.rows[0].equipe_empresa;
     const novoStatus=temStatus?status:atual.rows[0].status;
 
-    await client.query(
-      "UPDATE processos SET vendedor_id=$1,equipe_empresa=$2,status=$3,atualizado_em=now() WHERE id=$4",
-      [novoVendedor,novaEquipe,novoStatus,id]
-    );
+    if(novoStatus==="PRENSA"){
+      await client.query(
+        "UPDATE processos SET vendedor_id=$1,equipe_empresa=$2,atualizado_em=now() WHERE id=$3",
+        [novoVendedor,novaEquipe,id]
+      );
+      await iniciarProducaoProcesso(client,id,session.userId);
+    }else{
+      await client.query(
+        "UPDATE processos SET vendedor_id=$1,equipe_empresa=$2,status=$3,atualizado_em=now() WHERE id=$4",
+        [novoVendedor,novaEquipe,novoStatus,id]
+      );
+    }
 
     await client.query(
       `INSERT INTO processo_historico

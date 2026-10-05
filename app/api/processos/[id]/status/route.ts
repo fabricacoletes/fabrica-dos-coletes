@@ -3,6 +3,8 @@ import { getSession } from "@/lib/auth";
 import { movimentarEstoque } from "@/lib/estoque";
 import { entrouEmProducao, validarAvancoStatus } from "@/lib/processo";
 import { notificarMaterialEmLoja } from "@/lib/material-em-loja-notification";
+import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
+import { iniciarProducaoProcesso } from "@/lib/production-start";
 
 const STATUS_VALIDOS = new Set([
   "LAYOUT_APROVACAO",
@@ -21,6 +23,8 @@ export async function POST(
   if (!session) {
     return Response.json({ ok:false, erro:"Não autorizado." }, { status:401 });
   }
+
+  await ensureProcessLifecycleSchema();
 
   const { id } = await context.params;
   const body = await request.json().catch(() => null);
@@ -138,6 +142,10 @@ export async function POST(
       "UPDATE processos SET status=$1, atualizado_em=now() WHERE id=$2",
       [novoStatus, id]
     );
+
+    if(cruzandoParaProducao){
+      await iniciarProducaoProcesso(client,id,session.userId);
+    }
 
     await client.query(
       `INSERT INTO processo_historico

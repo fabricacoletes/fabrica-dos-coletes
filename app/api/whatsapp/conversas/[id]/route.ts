@@ -5,6 +5,8 @@ import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
 import { garantirClienteWhatsapp } from "@/lib/whatsapp-customer-flow";
 import { normalizarNomeCadastro } from "@/lib/commercial-name";
 import { ensureCommercialNamesNormalized } from "@/lib/ensure-commercial-names";
+import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
+import { iniciarProducaoProcesso } from "@/lib/production-start";
 
 export async function GET(_request:Request,context:{params:Promise<{id:string}>}){
   const session=await getSession();
@@ -93,7 +95,7 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
 export async function PUT(request:Request,context:{params:Promise<{id:string}>}){
   const session=await getSession();
   if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
-  await ensureWhatsappInboxSchema();
+  await Promise.all([ensureWhatsappInboxSchema(),ensureProcessLifecycleSchema()]);
 
   const {id}=await context.params;
   const body=await request.json().catch(()=>({}));
@@ -135,6 +137,20 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
           WHERE EXISTS (SELECT 1 FROM whatsapp_etiquetas WHERE id=$2 AND ativo=true)
           ON CONFLICT DO NOTHING
         `,[id,etiquetaId]);
+      }
+
+      const selecionadas=await client.query(`
+        SELECT e.nome
+        FROM whatsapp_thread_etiquetas wte
+        JOIN whatsapp_etiquetas e ON e.id=wte.etiqueta_id
+        WHERE wte.thread_id=$1 AND e.ativo=true
+      `,[id]);
+      const nomes=selecionadas.rows.map((x:any)=>String(x.nome));
+      if(nomes.includes("EM PRODUÇÃO")){
+        const t=await client.query("SELECT processo_id FROM whatsapp_threads WHERE id=$1 FOR UPDATE",[id]);
+        const processoId=t.rows[0]?.processo_id;
+        if(!processoId)throw new Error("Vincule uma venda a esta conversa antes de colocá-la em produção.");
+        await iniciarProducaoProcesso(client,processoId,session.userId);
       }
     }
 
