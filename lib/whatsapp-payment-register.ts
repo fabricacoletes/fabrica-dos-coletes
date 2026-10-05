@@ -41,17 +41,14 @@ export async function registrarPagamentoWhatsappAutomatico(args:{
     const pago=Number(p.valor_pago??0);
     const saldo=Math.max(0,total-pago);
 
-    if(total<=0){
-      await client.query("ROLLBACK");
-      return {ok:false,registrado:false,motivo:"Pedido sem valor total definido."};
-    }
-    if(saldo<=0.005){
+    const totalPendente=total<=0;
+    if(!totalPendente&&saldo<=0.005){
       await client.query("ROLLBACK");
       return {ok:true,registrado:false,jaQuitado:true,motivo:"Pedido já está quitado."};
     }
-    if(valorLido>saldo+0.005){
+    if(!totalPendente&&valorLido>saldo+0.005){
       await client.query("ROLLBACK");
-      return {ok:false,registrado:false,motivo:"Valor lido é maior que o saldo do pedido.",valorLido,saldo};
+      return {ok:false,registrado:false,motivo:"Valor lido é maior que o saldo do pedido.",valorLido,saldo,numero:p.numero};
     }
 
     const duplicado=await client.query(`
@@ -77,11 +74,13 @@ export async function registrarPagamentoWhatsappAutomatico(args:{
       valorLido,
       args.nomeArquivo||"comprovante-whatsapp",
       args.arquivoPath,
-      "Pagamento identificado automaticamente a partir de comprovante recebido no WhatsApp."
+      totalPendente
+        ?"Pagamento identificado automaticamente pelo WhatsApp. O pedido ainda está sem valor total; conferir orçamento."
+        :"Pagamento identificado automaticamente a partir de comprovante recebido no WhatsApp."
     ]);
 
-    const novoPago=Math.min(total,pago+valorLido);
-    const status=calcularStatusFinanceiro(total,novoPago);
+    const novoPago=totalPendente?(pago+valorLido):Math.min(total,pago+valorLido);
+    const status=totalPendente?"PARCIAL":calcularStatusFinanceiro(total,novoPago);
 
     await client.query(`
       UPDATE processos
@@ -133,8 +132,9 @@ export async function registrarPagamentoWhatsappAutomatico(args:{
 
     await client.query("COMMIT");
     return {
-      ok:true,registrado:true,pagamentoId:ins.rows[0].id,
-      valor:valorLido,valorPago:novoPago,statusFinanceiro:status,saldo:Math.max(0,total-novoPago)
+      ok:true,registrado:true,pagamentoId:ins.rows[0].id,numero:p.numero,
+      valor:valorLido,valorPago:novoPago,statusFinanceiro:status,
+      totalPendente,saldo:totalPendente?null:Math.max(0,total-novoPago)
     };
   }catch(error){
     await client.query("ROLLBACK");
