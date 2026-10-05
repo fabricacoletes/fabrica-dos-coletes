@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import CompanyLogo from "@/components/ui/CompanyLogo";
 
 export default function LoginPage() {
   const [erro, setErro] = useState("");
@@ -35,7 +36,7 @@ export default function LoginPage() {
   return (
     <main className="login-page">
       <section className="login-card">
-        <div className="login-brand">Fábrica dos Coletes</div>
+        <div className="login-logo-wrap"><CompanyLogo className="login-company-logo"/></div>
         <h1>Acesso ao sistema</h1>
         <p className="muted">Entre com seu usuário e senha.</p>
 
