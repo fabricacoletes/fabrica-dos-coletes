@@ -53,28 +53,61 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
   threadId:string;
   clienteId:string;
   solicitouOrcamento:boolean;
+  solicitouReposicao?:boolean;
   dados:Record<string,any>;
   resumo?:string|null;
 }){
   if(!args.solicitouOrcamento)return null;
 
   const atual=await db.query(`
-    SELECT p.id,p.numero,p.fase
+    SELECT p.id,p.numero,p.fase,COALESCE(p.reposicao,false) AS reposicao,p.equipe_empresa
     FROM whatsapp_threads t
     LEFT JOIN processos p ON p.id=t.processo_id
     WHERE t.id=$1
   `,[args.threadId]);
 
   const nomeCliente=String(args.dados?.nome_cliente??args.dados?.nome??"").trim()||null;
-  const equipe=String(args.dados?.equipe_empresa??args.dados?.equipe??args.dados?.time??"").trim()||null;
+  let equipe=String(args.dados?.equipe_empresa??args.dados?.equipe??args.dados?.time??"").trim()||null;
   const itens=normalizarItens(args.dados?.itens_orcamento);
+  const reposicao=Boolean(args.solicitouReposicao);
+
+  let pedidoAnterior:any=null;
+  if(reposicao){
+    const anterior=await db.query(`
+      SELECT id,numero,fase,equipe_empresa
+      FROM processos
+      WHERE cliente_id=$1
+        AND ativo=true
+        AND id IS DISTINCT FROM $2
+        AND fase IN ('VENDA','ORCAMENTO')
+      ORDER BY
+        CASE WHEN fase='VENDA' THEN 0 ELSE 1 END,
+        COALESCE(data_fechamento,data_criacao) DESC,
+        numero DESC
+      LIMIT 1
+    `,[args.clienteId,atual.rows[0]?.id??null]);
+    pedidoAnterior=anterior.rows[0]??null;
+
+    if(!equipe){
+      const clienteEquipe=await db.query("SELECT equipe_empresa FROM clientes WHERE id=$1",[args.clienteId]);
+      equipe=String(
+        pedidoAnterior?.equipe_empresa||
+        clienteEquipe.rows[0]?.equipe_empresa||
+        ""
+      ).trim()||null;
+    }
+  }
 
   if(nomeCliente){
     await db.query("UPDATE clientes SET nome=$1,atualizado_em=now() WHERE id=$2",[nomeCliente,args.clienteId]);
     await db.query("UPDATE whatsapp_threads SET nome=$1,atualizado_em=now() WHERE id=$2",[nomeCliente,args.threadId]);
   }
 
-  if(atual.rows[0]?.id&&atual.rows[0]?.fase==="ORCAMENTO"){
+  if(
+    atual.rows[0]?.id &&
+    atual.rows[0]?.fase==="ORCAMENTO" &&
+    (!reposicao || Boolean(atual.rows[0]?.reposicao))
+  ){
     const processoId=atual.rows[0].id;
     if(equipe){
       await db.query("UPDATE processos SET equipe_empresa=$1,atualizado_em=now() WHERE id=$2",[equipe,processoId]);
@@ -107,10 +140,11 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
       }
     }
     await definirEtiquetaEtapaWhatsapp(args.threadId,"Orçamento");
-    return {id:processoId,numero:atual.rows[0].numero,criado:false};
+    return {id:processoId,numero:atual.rows[0].numero,criado:false,reposicao:Boolean(atual.rows[0]?.reposicao),equipe};
   }
 
-  const cliente=await db.query("SELECT vendedor_padrao_id FROM clientes WHERE id=$1",[args.clienteId]);
+  const cliente=await db.query("SELECT vendedor_padrao_id,equipe_empresa FROM clientes WHERE id=$1",[args.clienteId]);
+  if(!equipe)equipe=String(cliente.rows[0]?.equipe_empresa||"").trim()||null;
   let vendedorId=cliente.rows[0]?.vendedor_padrao_id??null;
   if(!vendedorId){
     const coluna=await db.query(`
@@ -130,11 +164,20 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
     await client.query("BEGIN");
     const p=await client.query(`
       INSERT INTO processos
-        (numero,fase,cliente_id,vendedor_id,equipe_empresa,origem,prazo_dias_uteis,status,observacoes,valor_total,desconto_total,ativo)
+        (numero,fase,cliente_id,vendedor_id,equipe_empresa,origem,prazo_dias_uteis,status,observacoes,valor_total,desconto_total,reposicao,ativo)
       VALUES
-        (NULL,'ORCAMENTO',$1,$2,$3,'WHATSAPP',NULL,'EM_ABERTO',$4,0,0,true)
+        (NULL,'ORCAMENTO',$1,$2,$3,$4,NULL,'EM_ABERTO',$5,0,0,$6,true)
       RETURNING id,numero
-    `,[args.clienteId,vendedorId,equipe,args.resumo||"Orçamento iniciado automaticamente pelo atendimento do WhatsApp."]);
+    `,[
+      args.clienteId,
+      vendedorId,
+      equipe,
+      reposicao?"WHATSAPP_REPOSICAO":"WHATSAPP",
+      reposicao
+        ?("Orçamento de reposição iniciado automaticamente pelo WhatsApp."+(pedidoAnterior?.numero?" Pedido anterior #"+pedidoAnterior.numero+".":""))
+        :(args.resumo||"Orçamento iniciado automaticamente pelo atendimento do WhatsApp."),
+      reposicao
+    ]);
 
     for(const item of itens){
       await client.query(`
@@ -152,7 +195,14 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
 
     await client.query("COMMIT");
     await definirEtiquetaEtapaWhatsapp(args.threadId,"Orçamento");
-    return {id:p.rows[0].id,numero:p.rows[0].numero,criado:true};
+    return {
+      id:p.rows[0].id,
+      numero:p.rows[0].numero,
+      criado:true,
+      reposicao,
+      equipe,
+      pedidoAnteriorNumero:pedidoAnterior?.numero??null
+    };
   }catch(error){
     await client.query("ROLLBACK");
     console.error("[whatsapp-orcamento]",error);
