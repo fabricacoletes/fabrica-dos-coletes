@@ -185,7 +185,7 @@ export default async function Home() {
           <div className="dashboard-welcome">Bem-vindo(a), <strong>{session.nome}</strong></div>
         </div>
 
-        <div className="summary-strip kpi-grid-dashboard">
+        <div className="bp-kpi-grid">
           <KpiCard label="Valor do Caixa" value={moeda(caixa)} tone="primary" icon="cash"/>
           <KpiCard label="A Receber Hoje" value={moeda(aReceberHoje)} tone="success" icon="receive"/>
           <KpiCard label="A Pagar Hoje" value={moeda(Number(pagarHoje.rows[0]?.total ?? 0))} tone="danger" icon="pay"/>
