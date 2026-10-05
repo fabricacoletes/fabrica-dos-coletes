@@ -1,9 +1,11 @@
 import { db } from "@/lib/db";
 import { ensureClientPhotoSchema } from "@/lib/ensure-client-photo-schema";
 import { formatPhone } from "@/lib/phone";
+import { nomeOuNull, normalizarNomeCadastro } from "@/lib/commercial-name";
+import { ensureCommercialNamesNormalized } from "@/lib/ensure-commercial-names";
 
 export async function GET() {
-  await ensureClientPhotoSchema();
+  await Promise.all([ensureClientPhotoSchema(),ensureCommercialNamesNormalized()]);
   const [clientes, vendedores] = await Promise.all([
     db.query(`
       SELECT c.*, v.nome AS vendedor_nome
@@ -43,12 +45,12 @@ export async function POST(request: Request) {
     ) RETURNING id`,
     [
       body.tipo_pessoa || null,
-      body.nome.trim(),
+      normalizarNomeCadastro(body.nome),
       body.cpf_cnpj || null,
       body.email || null,
       body.telefone ? formatPhone(body.telefone) : null,
       body.whatsapp ? formatPhone(body.whatsapp) : null,
-      body.equipe_empresa || null,
+      nomeOuNull(body.equipe_empresa),
       body.vendedor_padrao_id || null,
       body.endereco_tipo || null,
       body.cep || null,
