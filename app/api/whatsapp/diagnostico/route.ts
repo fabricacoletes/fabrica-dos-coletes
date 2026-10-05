@@ -58,7 +58,7 @@ async function checkMeta(ensureSubscription=false){
 
   if(ensureSubscription&&!subscribed){
     try{
-      const {r,d}=await graph(waba+"/subscribed_apps",{method:"POST"});
+      const {r,d}=await graph(waba+"/subscribed_apps?subscribed_fields=messages,smb_message_echoes",{method:"POST"});
       if(r.ok&&d?.success!==false){
         subscribed=true;
         subscriptionError=null;
