@@ -438,28 +438,31 @@ export default function ProdutosPage(){
                 </select>
               </label>
 
-              <label>
+              <label className="product-automation-check">
                 <input
                   type="checkbox"
                   checked={Boolean(form.automacao_personalizacao)}
                   onChange={e=>setForm({...form,automacao_personalizacao:e.target.checked})}
-                /> Exige personalização
+                />
+                <span>Exige personalização</span>
               </label>
 
-              <label>
+              <label className="product-automation-check">
                 <input
                   type="checkbox"
                   checked={Boolean(form.automacao_reaproveita_lista)}
                   onChange={e=>setForm({...form,automacao_reaproveita_lista:e.target.checked})}
-                /> Pode reaproveitar lista
+                />
+                <span>Pode reaproveitar lista</span>
               </label>
 
-              <label>
+              <label className="product-automation-check">
                 <input
                   type="checkbox"
                   checked={Boolean(form.automacao_adicional_xg_xgg)}
                   onChange={e=>setForm({...form,automacao_adicional_xg_xgg:e.target.checked})}
-                /> Aplicar adicionais XG/XGG
+                />
+                <span>Aplicar adicionais XG/XGG</span>
               </label>
 
               <label className="span2">

@@ -11,6 +11,18 @@ function nomeConversa(c:any){
   return partes.join(" - ");
 }
 
+function formatarErroIa(erro:string){
+  const texto=String(erro||"");
+  if(/rate limit reached|requests per day|\bRPD\b/i.test(texto)){
+    const retry=texto.match(/try again in\s+([^\.]+)/i)?.[1]?.trim();
+    return "Limite de uso da IA atingido. O atendimento pelo WhatsApp continua funcionando, mas as respostas automáticas da IA estão temporariamente indisponíveis"+(retry?" por aproximadamente "+retry:"")+".";
+  }
+  if(/insufficient_quota|quota/i.test(texto)){
+    return "A cota da IA está indisponível no momento. O WhatsApp continua funcionando normalmente; apenas as respostas automáticas da IA foram pausadas.";
+  }
+  return texto;
+}
+
 function renderizarTextoMensagem(texto:string){
   const partes=String(texto||"").split(/(https?:\/\/[^\s]+)/g);
   return partes.map((parte,i)=>{
@@ -539,7 +551,7 @@ export default function WhatsappPage(){
 
             {selecionada.erro_ia?<div className="wa-ai-error">
               <strong>IA precisa de atenção</strong>
-              <span>{selecionada.erro_ia}</span>
+              <span>{formatarErroIa(selecionada.erro_ia)}</span>
             </div>:null}
             <div className="wa-messages">
               {mensagens.map(m=>{
