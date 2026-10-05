@@ -2,12 +2,13 @@ import { db } from "@/lib/db";
 import { ensureClientPhotoSchema } from "@/lib/ensure-client-photo-schema";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
+import { ensureCommercialNamesNormalized } from "@/lib/ensure-commercial-names";
 
 export async function GET(){
   const session=await getSession();
   if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
 
-  await Promise.all([ensureWhatsappInboxSchema(),ensureClientPhotoSchema()]);
+  await Promise.all([ensureWhatsappInboxSchema(),ensureClientPhotoSchema(),ensureCommercialNamesNormalized()]);
 
   const r=await db.query(`
     SELECT
@@ -16,7 +17,7 @@ export async function GET(){
       c.foto_url,
       p.numero AS processo_numero,
       p.fase AS processo_fase,
-      p.equipe_empresa,
+      COALESCE(p.equipe_empresa,c.equipe_empresa) AS equipe_empresa,
       p.status AS processo_status,
       p.status_financeiro,
       COALESCE((
