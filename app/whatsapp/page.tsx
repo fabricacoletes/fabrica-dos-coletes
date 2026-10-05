@@ -153,6 +153,24 @@ export default function WhatsappPage(){
   }
 
   useEffect(()=>{
+    if(linkInicialProcessado||!conversas.length)return;
+    const params=new URLSearchParams(window.location.search);
+    const alvo=String(params.get("wa")||"").replace(/\D/g,"");
+    if(!alvo){setLinkInicialProcessado(true);return}
+    const local=alvo.startsWith("55")?alvo.slice(2):alvo;
+    const encontrada=conversas.find((c:any)=>{
+      const numero=String(c?.wa_id||c?.whatsapp||"").replace(/\D/g,"");
+      const numeroLocal=numero.startsWith("55")?numero.slice(2):numero;
+      return numero===alvo||numeroLocal===local;
+    });
+    setLinkInicialProcessado(true);
+    if(encontrada){
+      abrir(encontrada.id);
+      window.history.replaceState({}, "", "/whatsapp");
+    }
+  },[conversas,linkInicialProcessado]);
+
+  useEffect(()=>{
     let ativo=true;
 
     async function atualizar(){
