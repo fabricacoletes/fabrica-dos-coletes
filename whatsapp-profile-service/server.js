@@ -1080,8 +1080,9 @@ server.listen(PORT,"0.0.0.0",()=>{
     setTimeout(()=>{
       ensureBrowser()
         .then(()=>updateState())
-        .then(()=>{
+        .then(async()=>{
           console.log("[profile-worker] inicializacao automatica",rt.state);
+          await probeProfilePicModules();
           if(rt.state==="CONECTADO"){
             rt.warmed=true;
             return warmRecentPhotos();
