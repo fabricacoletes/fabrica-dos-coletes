@@ -43,6 +43,95 @@ async function findClient(waId:string){
   return r.rows[0]??null;
 }
 
+async function processMessageEcho(echo:any,phoneNumberId?:string|null){
+  const waId=String(echo?.to??"");
+  if(!waId)return;
+
+  const clienteExistente=await findClient(waId);
+
+  const threadResult=await db.query(`
+    INSERT INTO whatsapp_threads
+      (wa_id,phone_number_id,nome,cliente_id,ultima_mensagem_em,atualizado_em)
+    VALUES ($1,$2,$3,$4,now(),now())
+    ON CONFLICT (wa_id) DO UPDATE SET
+      phone_number_id=COALESCE(EXCLUDED.phone_number_id,whatsapp_threads.phone_number_id),
+      cliente_id=COALESCE(EXCLUDED.cliente_id,whatsapp_threads.cliente_id),
+      atualizado_em=now()
+    RETURNING *
+  `,[waId,phoneNumberId??null,clienteExistente?.nome??null,clienteExistente?.id??null]);
+
+  const thread=threadResult.rows[0];
+  const cliente=clienteExistente??await garantirClienteWhatsapp({waId,nome:null,threadId:thread.id});
+  if(!thread.cliente_id&&cliente?.id)thread.cliente_id=cliente.id;
+
+  const type=String(echo?.type??"text").toUpperCase();
+  let texto:string|null=null;
+  let mediaId:string|null=null;
+  let nomeArquivo:string|null=null;
+  let mimeType:string|null=null;
+
+  if(echo?.type==="text"){
+    texto=String(echo?.text?.body??echo?.text??"");
+  }else if(["image","document","audio","video","sticker"].includes(echo?.type)){
+    const obj=echo?.[echo.type]??{};
+    mediaId=obj?.id??null;
+    nomeArquivo=obj?.filename??null;
+    mimeType=obj?.mime_type??null;
+    texto=obj?.caption?String(obj.caption):null;
+  }else if(echo?.type==="edit"){
+    texto="[MENSAGEM EDITADA NO CELULAR]";
+  }else if(echo?.type==="revoke"){
+    texto="[MENSAGEM APAGADA NO CELULAR]";
+  }
+
+  const inserted=await db.query(`
+    INSERT INTO whatsapp_thread_mensagens
+      (thread_id,meta_message_id,direcao,tipo,texto,media_id,mime_type,nome_arquivo,status,raw_json)
+    VALUES ($1,$2,'SAIDA',$3,$4,$5,$6,$7,'ENVIADA',$8)
+    ON CONFLICT (meta_message_id) DO NOTHING
+    RETURNING id
+  `,[
+    thread.id,
+    echo?.id??null,
+    type,
+    texto,
+    mediaId,
+    mimeType,
+    nomeArquivo,
+    {...echo,origem:"WHATSAPP_BUSINESS_APP"}
+  ]);
+
+  if(!inserted.rowCount)return;
+
+  const preview=texto||("["+type+"]");
+
+  await db.query(`
+    UPDATE whatsapp_threads
+       SET ultima_mensagem=$1,
+           ultima_mensagem_em=CASE
+             WHEN $2::bigint IS NOT NULL THEN to_timestamp($2::bigint)
+             ELSE now()
+           END,
+           modo_atendimento='HUMANO',
+           aguardando_humano=false,
+           motivo_humano=NULL,
+           status_atendimento='ABERTO',
+           atualizado_em=now()
+     WHERE id=$3
+  `,[
+    preview,
+    /^\d+$/.test(String(echo?.timestamp??""))?String(echo.timestamp):null,
+    thread.id
+  ]);
+
+  console.info("[whatsapp-smb-echo] mensagem do WhatsApp Business registrada",JSON.stringify({
+    threadId:thread.id,
+    waId,
+    metaMessageId:echo?.id??null,
+    type
+  }));
+}
+
 async function processMessage(message:any,contact:any,phoneNumberId?:string|null){
   const waId=String(message?.from??contact?.wa_id??"");
   if(!waId)return;
@@ -399,7 +488,16 @@ export async function POST(request:Request){
     for(const entry of payload.entry??[]){
       for(const change of entry.changes??[]){
         const value=change.value??{};
+        const field=String(change?.field??"");
         const contacts=value.contacts??[];
+
+        if(field==="smb_message_echoes"){
+          for(const echo of value.message_echoes??[]){
+            await processMessageEcho(echo,value?.metadata?.phone_number_id??null);
+          }
+          continue;
+        }
+
         for(const message of value.messages??[]){
           const contact=contacts.find((c:any)=>String(c.wa_id)===String(message.from))??contacts[0]??null;
           await processMessage(message,contact,value?.metadata?.phone_number_id??null);
