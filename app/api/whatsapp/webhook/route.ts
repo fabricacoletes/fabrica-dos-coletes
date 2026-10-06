@@ -129,9 +129,43 @@ async function ensureMetaSubscriptions(callbackUrl?:string){
 
     const appId=process.env.META_APP_ID;
     const appSecret=process.env.META_APP_SECRET;
-    if(appId&&appSecret){
+    if(appId&&appSecret&&verifyToken&&callbackUrl){
       try{
         const appAccessToken=appId+"|"+appSecret;
+        const appWebhookFields=[
+          "messages",
+          "message_echoes",
+          "smb_message_echoes",
+          "smb_app_state_sync",
+          "history"
+        ];
+        const form=new URLSearchParams();
+        form.set("object","whatsapp_business_account");
+        form.set("callback_url",callbackUrl);
+        form.set("verify_token",verifyToken);
+        form.set("fields",appWebhookFields.join(","));
+        form.set("access_token",appAccessToken);
+        const appSubscribeRes=await fetch(
+          "https://graph.facebook.com/"+version+"/"+appId+"/subscriptions",
+          {
+            method:"POST",
+            headers:{"Content-Type":"application/x-www-form-urlencoded"},
+            body:form.toString(),
+            cache:"no-store"
+          }
+        );
+        const appSubscribeData=await appSubscribeRes.json().catch(()=>({}));
+        console.info("[whatsapp-app-subscribe]",JSON.stringify({
+          ok:appSubscribeRes.ok,
+          appId,
+          fields:appWebhookFields,
+          response:appSubscribeData
+        }));
+        if(!appSubscribeRes.ok||appSubscribeData?.success!==true){
+          console.warn("[whatsapp-app-subscribe] falhou",String(appSubscribeData?.error?.message||"Falha ao configurar Webhooks do app."));
+        }
+
+
         const subscriptionsRes=await fetch(
           "https://graph.facebook.com/"+version+"/"+appId+"/subscriptions?access_token="+encodeURIComponent(appAccessToken),
           {cache:"no-store"}
