@@ -30,12 +30,15 @@ export async function GET(request:Request){
 
 let metaSubscriptionsEnsured=false;
 
-async function ensureMetaSubscriptions(){
+async function ensureMetaSubscriptions(callbackUrl?:string){
   if(metaSubscriptionsEnsured)return;
   const token=process.env.META_ACCESS_TOKEN;
   const version=process.env.META_GRAPH_VERSION;
   const waba=process.env.META_WABA_ID;
+  const phoneNumberId=process.env.META_PHONE_NUMBER_ID;
+  const verifyToken=process.env.META_WEBHOOK_VERIFY_TOKEN;
   if(!token||!version||!waba)return;
+
   try{
     const r=await fetch(
       "https://graph.facebook.com/"+version+"/"+waba+"/subscribed_apps?subscribed_fields=messages,smb_message_echoes,message_echoes&access_token="+encodeURIComponent(token),
@@ -43,6 +46,33 @@ async function ensureMetaSubscriptions(){
     );
     const d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d?.error?.message||"Falha ao assinar webhooks.");
+
+    // Em números que usam coexistência com o WhatsApp Business App,
+    // smb_message_echoes é entregue no webhook do nível do número.
+    // Garantimos aqui que ele aponte para este mesmo endpoint.
+    if(phoneNumberId&&verifyToken&&callbackUrl){
+      const override=await fetch(
+        "https://graph.facebook.com/"+version+"/"+phoneNumberId+"?access_token="+encodeURIComponent(token),
+        {
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({
+            webhook_configuration:{
+              override_callback_uri:callbackUrl,
+              verify_token:verifyToken
+            }
+          }),
+          cache:"no-store"
+        }
+      );
+      const od=await override.json().catch(()=>({}));
+      if(!override.ok){
+        console.warn("[whatsapp-phone-webhook-override]",String(od?.error?.message||"Falha ao configurar webhook no número."));
+      }else{
+        console.info("[whatsapp-phone-webhook-override] ativo",JSON.stringify({phoneNumberId,callbackUrl}));
+      }
+    }
+
     metaSubscriptionsEnsured=true;
     console.info("[whatsapp-meta-subscriptions] messages,smb_message_echoes,message_echoes ativos");
   }catch(error:any){
@@ -607,7 +637,10 @@ export async function POST(request:Request){
     if(a.length!==b.length||!timingSafeEqual(a,b))return new Response("Unauthorized",{status:401});
   }
 
-  await ensureMetaSubscriptions();
+  const webhookUrl=new URL(request.url);
+  webhookUrl.search="";
+  webhookUrl.hash="";
+  await ensureMetaSubscriptions(webhookUrl.toString());
 
   const payload=(()=>{try{return JSON.parse(raw)}catch{return null}})();
   if(!payload)return Response.json({ok:false},{status:400});
@@ -635,7 +668,18 @@ export async function POST(request:Request){
         }));
 
         if(field==="smb_message_echoes"||field==="message_echoes"||Array.isArray(value.message_echoes)){
-          for(const echo of value.message_echoes??[]){
+          // O formato oficial usa value.message_echoes. Alguns intermediários/versões
+          // podem normalizar a coleção como value.messages; aceitamos ambos sem
+          // jamais tratar eco de mensagem do atendente como entrada do cliente.
+          const echoes=Array.isArray(value.message_echoes)
+            ?value.message_echoes
+            :(Array.isArray(value.messages)?value.messages:[]);
+          console.info("[whatsapp-smb-echo-batch]",JSON.stringify({
+            field,
+            echoes:echoes.length,
+            source:Array.isArray(value.message_echoes)?"message_echoes":"messages"
+          }));
+          for(const echo of echoes){
             await processMessageEcho(echo,value?.metadata?.phone_number_id??null);
           }
           continue;
