@@ -75,7 +75,7 @@ export async function iniciarProducaoProcesso(
   }
 
   const agora=new Date();
-  const prazo=Number(p.prazo_dias_uteis??7);
+  const prazo=Number(options?.prazoDiasOverride??p.prazo_dias_uteis??7);
   const entrega=calcularDataPrevistaEntrega(agora,prazo);
 
   await client.query(`
