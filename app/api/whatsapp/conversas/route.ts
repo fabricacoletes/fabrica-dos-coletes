@@ -4,7 +4,7 @@ import { getSession } from "@/lib/auth";
 import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
 import { ensureCommercialNamesNormalized } from "@/lib/ensure-commercial-names";
 import { reconciliarWhatsappOperacao } from "@/lib/whatsapp-reconcile";
-import { mapearConversasParadasPorFluxoAntigo } from "@/lib/whatsapp-recovery";
+import { mapearConversasParadasPorFluxoAntigo, recuperarConversasParadasPorFluxoAntigo } from "@/lib/whatsapp-recovery";
 
 export async function GET(){
   const session=await getSession();
@@ -13,6 +13,7 @@ export async function GET(){
   await Promise.all([ensureWhatsappInboxSchema(),ensureClientPhotoSchema(),ensureCommercialNamesNormalized()]);
   await reconciliarWhatsappOperacao({maxMidias:30}).catch(error=>console.error("[whatsapp-reconcile-list]",String(error?.message??error)));
   await mapearConversasParadasPorFluxoAntigo().catch(error=>console.error("[whatsapp-recovery-audit-error]",String(error?.message??error)));
+  await recuperarConversasParadasPorFluxoAntigo().catch(error=>console.error("[whatsapp-recovery-run-error]",String(error?.message??error)));
 
   const r=await db.query(`
     SELECT
