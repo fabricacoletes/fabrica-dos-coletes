@@ -115,15 +115,15 @@ function AvatarWhatsapp({c,large=false,profileReady=false}:{c:any;large?:boolean
 }
 
 const CATALOGO_CATEGORIAS=[
+  ["INICIO","Início"],
   ["CAMISA_FACE_UNICA","Camisa face única"],
   ["CAMISA_DUPLA_FACE","Camisa dupla face"],
   ["COLETE_FACE_UNICA","Colete face única"],
   ["COLETE_DUPLA_FACE","Colete dupla face"],
   ["SHORT_FACE_UNICA","Short face única"],
   ["SHORT_DUPLA_FACE","Short dupla face"],
-  ["UNIFORMES_COMPLETOS","Uniformes completos"],
-  ["PERSONALIZADOS","Personalizados"],
-  ["VIDEOS_APRESENTACAO","Vídeos de apresentação"]
+  ["ABADA","Abadá"],
+  ["PERSONALIZADOS","Tab. Tamanhos"]
 ] as const;
 
 function rotuloCategoriaCatalogo(valor:string){
