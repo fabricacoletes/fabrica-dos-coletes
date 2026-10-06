@@ -130,6 +130,19 @@ function rotuloCategoriaCatalogo(valor:string){
   return CATALOGO_CATEGORIAS.find(([id])=>id===valor)?.[1]||valor;
 }
 
+function formatarMoedaInput(valor:string){
+  const digitos=String(valor??"").replace(/\D/g,"");
+  if(!digitos)return "";
+  const centavos=Number(digitos)/100;
+  return centavos.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+}
+
+function moedaInputParaNumero(valor:string){
+  const digitos=String(valor??"").replace(/\D/g,"");
+  if(!digitos)return 0;
+  return Number(digitos)/100;
+}
+
 export default function WhatsappPage(){
   const [config,setConfig]=useState<any>(null);
   const [conversas,setConversas]=useState<any[]>([]);
@@ -545,7 +558,7 @@ export default function WhatsappPage(){
     e.preventDefault();
     if(!pagamentoMensagem?.id)return;
     setSalvandoPagamento(true);
-    const valor=Number(String(pagamentoForm.valor||"").replace(",","."));
+    const valor=moedaInputParaNumero(pagamentoForm.valor);
     const r=await fetch("/api/whatsapp/mensagens/"+pagamentoMensagem.id+"/pagamento",{
       method:"POST",
       headers:{"Content-Type":"application/json"},
@@ -1293,10 +1306,10 @@ export default function WhatsappPage(){
                   <input
                     autoFocus
                     required
-                    inputMode="decimal"
-                    placeholder="0,00"
+                    inputMode="numeric"
+                    placeholder="R$ 0,00"
                     value={pagamentoForm.valor}
-                    onChange={e=>setPagamentoForm({...pagamentoForm,valor:e.target.value})}
+                    onChange={e=>setPagamentoForm({...pagamentoForm,valor:formatarMoedaInput(e.target.value)})}
                   />
                 </label>
                 <label>Forma
