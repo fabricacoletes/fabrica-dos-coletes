@@ -6,7 +6,7 @@ import { garantirClienteWhatsapp } from "@/lib/whatsapp-customer-flow";
 import { normalizarNomeCadastro } from "@/lib/commercial-name";
 import { ensureCommercialNamesNormalized } from "@/lib/ensure-commercial-names";
 import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
-import { iniciarProducaoProcesso } from "@/lib/production-start";
+import { aprovarLayoutEIniciarProducao } from "@/lib/production-start";
 
 export async function GET(_request:Request,context:{params:Promise<{id:string}>}){
   const session=await getSession();
@@ -162,7 +162,7 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
         const t=await client.query("SELECT processo_id FROM whatsapp_threads WHERE id=$1 FOR UPDATE",[id]);
         const processoId=t.rows[0]?.processo_id;
         if(!processoId)throw new Error("Vincule uma venda a esta conversa antes de colocá-la em produção.");
-        await iniciarProducaoProcesso(client,processoId,session.userId);
+        await aprovarLayoutEIniciarProducao(client,processoId,session.userId);
       }
     }
 
