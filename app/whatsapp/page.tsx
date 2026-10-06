@@ -489,7 +489,11 @@ export default function WhatsappPage(){
     }
     setPagamentoMensagem(null);
     await abrir(selecionada.id);
-    alert("Pagamento de R$ "+Number(d.valor||valor).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})+" registrado na venda #"+d.numero+".");
+    alert(
+      (d.convertido_em_venda?"Orçamento convertido em venda. ":"")+
+      "Pagamento de R$ "+Number(d.valor||valor).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})+
+      " registrado na venda #"+d.numero+"."
+    );
   }
 
 
@@ -1153,8 +1157,8 @@ export default function WhatsappPage(){
               <h2>Registrar pagamento</h2>
               <p className="muted">
                 {selecionada?.processo_numero
-                  ?"Venda #"+selecionada.processo_numero+" · "+(selecionada.cliente_nome||selecionada.nome||"Cliente")
-                  :"Conversa sem venda vinculada"}
+                  ?(selecionada.processo_fase==="ORCAMENTO"?"Orçamento #":"Venda #")+selecionada.processo_numero+" · "+(selecionada.cliente_nome||selecionada.nome||"Cliente")
+                  :"Conversa sem processo vinculado"}
               </p>
             </div>
             <button type="button" disabled={salvandoPagamento} onClick={()=>setPagamentoMensagem(null)}>✕</button>
@@ -1186,8 +1190,11 @@ export default function WhatsappPage(){
                 </label>
               </div>
 
+              {selecionada?.processo_fase==="ORCAMENTO"?<div style={{marginTop:12,padding:10,border:"1px solid #fde68a",borderRadius:10,background:"#fffbeb",fontSize:13}}>
+                Ao registrar este pagamento, o orçamento será convertido automaticamente em venda.
+              </div>:null}
               {selecionada?.valor_total!=null?<div className="muted" style={{marginTop:12,fontSize:13}}>
-                Total da venda: R$ {Number(selecionada.valor_total||0).toLocaleString("pt-BR",{minimumFractionDigits:2})}
+                Total do processo: R$ {Number(selecionada.valor_total||0).toLocaleString("pt-BR",{minimumFractionDigits:2})}
                 {" · "}Já pago: R$ {Number(selecionada.valor_pago||0).toLocaleString("pt-BR",{minimumFractionDigits:2})}
                 {" · "}Saldo: R$ {Math.max(0,Number(selecionada.valor_total||0)-Number(selecionada.valor_pago||0)).toLocaleString("pt-BR",{minimumFractionDigits:2})}
               </div>:null}
