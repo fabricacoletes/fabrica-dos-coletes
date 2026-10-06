@@ -397,7 +397,9 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   }
 
   if(automacaoAtiva && message?.type==="text" && texto){
-    if(Number(primeiraEntrada.rows[0]?.total??0)===1 && metaWhatsappConfigured()){
+    // A mensagem de boas-vindas faz parte do atendimento automático da IA.
+    // Se a IA dinâmica estiver desligada, não deve haver saudação automática.
+    if(iaDinamicaAtiva && Number(primeiraEntrada.rows[0]?.total??0)===1 && metaWhatsappConfigured()){
       const boasVindas=await obterRespostaSistema("BOAS_VINDAS",{saudacao_nome:nome?", "+nome:""})||("Olá"+(nome?", "+nome:"")+"! 👋 Seja bem-vindo(a) à Fábrica dos Coletes. Como posso ajudar? Se você quiser um orçamento, pode me dizer o nome do time/baba/empresa, quais itens deseja e as quantidades. Se já tiver informado algum desses dados, não precisa repetir.");
       try{
         const welcome=await enviarTextoWhatsapp(waId,boasVindas,phoneNumberId);
