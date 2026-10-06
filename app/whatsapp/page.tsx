@@ -123,7 +123,7 @@ const CATALOGO_CATEGORIAS=[
   ["SHORT_FACE_UNICA","Short face única"],
   ["SHORT_DUPLA_FACE","Short dupla face"],
   ["ABADA","Abadá"],
-  ["PERSONALIZADOS","Tab. Tamanhos"]
+  ["PERSONALIZADOS","Tamanhos"]
 ] as const;
 
 function rotuloCategoriaCatalogo(valor:string){
@@ -187,7 +187,7 @@ export default function WhatsappPage(){
   const [gerandoOrcamento,setGerandoOrcamento]=useState(false);
   const [modalCatalogo,setModalCatalogo]=useState(false);
   const [catalogoMidias,setCatalogoMidias]=useState<any[]>([]);
-  const [catalogoFiltro,setCatalogoFiltro]=useState("");
+  const [catalogoFiltro,setCatalogoFiltro]=useState("INICIO");
   const [catalogoSalvando,setCatalogoSalvando]=useState(false);
   const [catalogoEnviando,setCatalogoEnviando]=useState<string|null>(null);
   const [catalogoEditando,setCatalogoEditando]=useState<any>(null);
@@ -1540,7 +1540,6 @@ export default function WhatsappPage(){
           </form>
 
           <div style={{display:"flex",gap:6,alignItems:"center",marginBottom:10,flexWrap:"wrap"}}>
-            <button type="button" className={!catalogoFiltro?"primary":"button-secondary"} style={{padding:"5px 9px",fontSize:11,minHeight:28}} onClick={()=>setCatalogoFiltro("")}>Todos</button>
             {CATALOGO_CATEGORIAS.map(([id,nome])=><button
               key={id}
               type="button"
