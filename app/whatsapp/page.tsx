@@ -170,6 +170,8 @@ export default function WhatsappPage(){
   const [qrNonce,setQrNonce]=useState(0);
   const [gerandoQr,setGerandoQr]=useState(false);
   const [editandoComando,setEditandoComando]=useState<any>(null);
+  const [confirmarEnvioComando,setConfirmarEnvioComando]=useState(false);
+  const [enviandoComando,setEnviandoComando]=useState(false);
   const [formComando,setFormComando]=useState<any>({comando:"/",nome:"",gatilhos:"",texto:"",automatico:false,ativo:true,arquivo:null});
   const [editandoMensagem,setEditandoMensagem]=useState<any>(null);
   const [excluindoMensagem,setExcluindoMensagem]=useState<any>(null);
@@ -326,6 +328,29 @@ export default function WhatsappPage(){
       arquivo_nome:c.arquivo_nome??null,
       arquivo_tipo:c.arquivo_tipo??null
     });
+  }
+
+  function abrirConfirmacaoEnvioComando(){
+    if(!selecionada?.id||!editandoComando?.id)return;
+    setConfirmarEnvioComando(true);
+  }
+
+  async function confirmarEnvioComandoAtual(){
+    if(!selecionada?.id||!editandoComando?.id||!formComando.comando)return;
+    setEnviandoComando(true);
+    const r=await fetch("/api/whatsapp/conversas/"+selecionada.id+"/mensagens",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({texto:String(formComando.comando).trim()})
+    });
+    const d=await r.json().catch(()=>({}));
+    setEnviandoComando(false);
+    if(!r.ok){
+      alert(d.erro??"Não foi possível enviar o comando.");
+      return;
+    }
+    setConfirmarEnvioComando(false);
+    await abrir(selecionada.id);
   }
 
   async function salvarComando(e:FormEvent){
@@ -1734,6 +1759,44 @@ export default function WhatsappPage(){
         </div>
       </div>:null}
 
+      {confirmarEnvioComando?<div className="modal-backdrop" style={{zIndex:1300}} onMouseDown={()=>!enviandoComando&&setConfirmarEnvioComando(false)}>
+        <div className="modal" onMouseDown={e=>e.stopPropagation()} style={{maxWidth:520}}>
+          <div className="modal-head">
+            <div>
+              <h2>Confirmar envio</h2>
+              <p className="muted">Confirme o comando e a conversa antes de enviar.</p>
+            </div>
+            <button type="button" disabled={enviandoComando} onClick={()=>setConfirmarEnvioComando(false)}>✕</button>
+          </div>
+
+          <div style={{padding:"0 14px 14px"}}>
+            <div style={{padding:12,border:"1px solid #e5e7eb",borderRadius:10,background:"#f8fafc",marginBottom:12}}>
+              <small className="muted" style={{display:"block",marginBottom:4}}>Conversa</small>
+              <strong>{selecionada?nomeConversa(selecionada):"-"}</strong>
+            </div>
+            <div style={{padding:12,border:"1px solid #e5e7eb",borderRadius:10,background:"#f8fafc"}}>
+              <small className="muted" style={{display:"block",marginBottom:4}}>Comando</small>
+              <strong>{formComando.comando}</strong>
+              <div style={{marginTop:6,fontSize:13,whiteSpace:"pre-wrap"}}>
+                {formComando.texto?.trim()||(
+                  formComando.arquivo_nome
+                    ?"Este comando enviará somente o anexo cadastrado."
+                    :"Sem texto cadastrado."
+                )}
+              </div>
+              {formComando.arquivo_nome?<small className="muted" style={{display:"block",marginTop:8}}>📎 {formComando.arquivo_nome}</small>:null}
+            </div>
+          </div>
+
+          <div className="modal-footer">
+            <button type="button" className="button-secondary" disabled={enviandoComando} onClick={()=>setConfirmarEnvioComando(false)}>Cancelar</button>
+            <button type="button" className="primary" disabled={enviandoComando} onClick={confirmarEnvioComandoAtual}>
+              {enviandoComando?"Enviando...":"Confirmar envio"}
+            </button>
+          </div>
+        </div>
+      </div>:null}
+
       {modalComandos?<div className="modal-backdrop" onMouseDown={()=>setModalComandos(false)}>
         <div className="modal large wa-command-modal" onMouseDown={e=>e.stopPropagation()}>
           <div className="modal-head">
@@ -1809,13 +1872,21 @@ export default function WhatsappPage(){
                   className="button-secondary danger-link"
                   type="button"
                   onClick={excluirComando}
-                  style={{minWidth:150,height:36}}
-                >Excluir Comando</button>:null}
+                  style={{minWidth:110,height:36}}
+                >Excluir</button>:null}
+
+                {selecionada?.id&&editandoComando?<button
+                  className="button-secondary"
+                  type="button"
+                  onClick={abrirConfirmacaoEnvioComando}
+                  style={{minWidth:110,height:36}}
+                >Enviar</button>:null}
+
                 <button
                   className="primary"
                   type="submit"
-                  style={{minWidth:150,height:36}}
-                >Salvar Comando</button>
+                  style={{minWidth:110,height:36}}
+                >Salvar</button>
               </div>
             </form>
           </div>
