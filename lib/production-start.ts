@@ -18,7 +18,7 @@ export async function iniciarProducaoProcesso(
     SELECT
       p.id,p.numero,p.status,p.valor_total,p.valor_pago,p.forma_pagamento,p.reposicao,
       p.estoque_baixado_em,p.data_inicio_producao,p.data_prevista_entrega,
-      p.prazo_dias_uteis,p.cliente_id,c.nome AS cliente_nome
+      p.prazo_dias_uteis,p.cliente_id,p.equipe_empresa,c.nome AS cliente_nome
     FROM processos p
     LEFT JOIN clientes c ON c.id=p.cliente_id
     WHERE p.id=$1 AND p.ativo=true AND p.fase='VENDA'
@@ -86,7 +86,8 @@ export async function iniciarProducaoProcesso(
     WHERE id=$3
   `,[agora,entrega,processoId]);
 
-  const titulo=`Pedido #${p.numero} - ${p.cliente_nome||"Cliente"}`;
+  const equipeEmpresa=String(p.equipe_empresa||"").trim();
+  const titulo=equipeEmpresa||`Pedido #${p.numero} - ${p.cliente_nome||"Cliente"}`;
   const descricao=options?.origem==="APROVACAO_LAYOUT"
     ?`Entrega prevista do pedido #${p.numero}, calculada em ${prazo} dias úteis a partir da aprovação do layout.`
     :`Entrega prevista do pedido #${p.numero}, calculada em ${prazo} dias úteis a partir da entrada em produção.`;
