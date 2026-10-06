@@ -1,0 +1,138 @@
+import { db } from "@/lib/db";
+import { getSession } from "@/lib/auth";
+import { enviarDocumentoWhatsapp } from "@/lib/meta-whatsapp";
+import { GET as gerarPdfOrcamento } from "@/app/api/orcamentos/[id]/pdf/route";
+
+export async function POST(
+  request:Request,
+  context:{params:Promise<{id:string}>}
+){
+  const session=await getSession();
+  if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
+
+  const {id}=await context.params;
+
+  const processo=await db.query(`
+    SELECT p.id,p.numero,p.cliente_id,p.fase,
+           c.nome AS cliente_nome,c.whatsapp AS cliente_whatsapp
+    FROM processos p
+    LEFT JOIN clientes c ON c.id=p.cliente_id
+    WHERE p.id=$1 AND p.ativo=true AND p.fase='ORCAMENTO'
+    LIMIT 1
+  `,[id]);
+
+  const o=processo.rows[0];
+  if(!o)return Response.json({ok:false,erro:"Orçamento não encontrado."},{status:404});
+
+  const conversa=await db.query(`
+    SELECT t.id,t.wa_id,t.phone_number_id
+    FROM whatsapp_threads t
+    WHERE t.ativo=true
+      AND (
+        t.processo_id=$1
+        OR (
+          t.cliente_id=$2
+          AND RIGHT(regexp_replace(COALESCE(t.wa_id,''),'\\D','','g'),11)=
+              RIGHT(regexp_replace(COALESCE($3,''),'\\D','','g'),11)
+        )
+      )
+    ORDER BY
+      CASE WHEN t.processo_id=$1 THEN 0 ELSE 1 END,
+      t.ultima_mensagem_em DESC NULLS LAST,
+      t.atualizado_em DESC
+    LIMIT 1
+  `,[id,o.cliente_id,o.cliente_whatsapp||""]);
+
+  const thread=conversa.rows[0];
+  if(!thread){
+    return Response.json({
+      ok:false,
+      erro:"Não encontrei uma conversa de WhatsApp vinculada a este cliente."
+    },{status:409});
+  }
+
+  const pdfResponse=await gerarPdfOrcamento(request,{params:Promise.resolve({id})});
+  if(!pdfResponse.ok){
+    const erro=await pdfResponse.json().catch(()=>({}));
+    return Response.json({
+      ok:false,
+      erro:erro?.erro||"Não foi possível gerar o PDF do orçamento."
+    },{status:400});
+  }
+
+  const bytes=Buffer.from(await pdfResponse.arrayBuffer());
+  const filename="orcamento-"+o.numero+".pdf";
+  const caption="Orçamento #"+o.numero+" - Fábrica dos Coletes";
+
+  try{
+    const enviado=await enviarDocumentoWhatsapp({
+      waId:thread.wa_id,
+      bytes,
+      filename,
+      mimeType:"application/pdf",
+      caption,
+      phoneNumberIdOverride:thread.phone_number_id
+    });
+    const metaId=enviado?.messages?.[0]?.id??null;
+
+    const mensagem=await db.query(`
+      INSERT INTO whatsapp_thread_mensagens
+        (thread_id,meta_message_id,direcao,tipo,texto,mime_type,nome_arquivo,status,enviado_por,enviado_por_nome,raw_json)
+      VALUES
+        ($1,$2,'SAIDA','DOCUMENT',$3,'application/pdf',$4,'ENVIADA',$5,$6,$7)
+      RETURNING id
+    `,[
+      thread.id,
+      metaId,
+      caption,
+      filename,
+      session.userId,
+      session.nome,
+      enviado
+    ]);
+
+    await db.query(`
+      UPDATE whatsapp_threads
+         SET processo_id=COALESCE(processo_id,$1),
+             ultima_mensagem=$2,
+             ultima_mensagem_em=now(),
+             atualizado_em=now()
+       WHERE id=$3
+    `,[id,"[ORÇAMENTO #"+o.numero+" ENVIADO]",thread.id]);
+
+    await db.query(`
+      UPDATE processos
+         SET status='PROPOSTA_ENVIADA',
+             atualizado_em=now()
+       WHERE id=$1 AND fase='ORCAMENTO'
+    `,[id]);
+
+    await db.query(`
+      INSERT INTO processo_historico
+        (processo_id,tipo_evento,descricao,usuario_id,dados_novos)
+      VALUES
+        ($1,'ORCAMENTO_ENVIADO','Orçamento compartilhado pelo WhatsApp',$2,$3)
+    `,[
+      id,
+      session.userId,
+      {
+        thread_id:thread.id,
+        mensagem_id:mensagem.rows[0]?.id??null,
+        meta_message_id:metaId,
+        arquivo:filename
+      }
+    ]).catch(()=>{});
+
+    return Response.json({
+      ok:true,
+      conversa_id:thread.id,
+      meta_message_id:metaId,
+      numero:o.numero
+    });
+  }catch(error:any){
+    return Response.json({
+      ok:false,
+      erro:error?.message??"Não foi possível compartilhar o orçamento no WhatsApp."
+    },{status:400});
+  }
+}
