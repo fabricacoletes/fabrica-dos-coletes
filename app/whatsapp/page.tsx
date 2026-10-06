@@ -337,6 +337,11 @@ export default function WhatsappPage(){
 
   async function salvarComando(e:FormEvent){
     e.preventDefault();
+    const temAnexo=Boolean(formComando.arquivo||formComando.arquivo_nome);
+    if(!String(formComando.texto||"").trim()&&!temAnexo){
+      alert("Informe um texto ou adicione uma imagem/documento ao comando.");
+      return;
+    }
     const payload={
       ...formComando,
       arquivo:undefined,
@@ -1557,8 +1562,8 @@ export default function WhatsappPage(){
               <label className="wa-command-field">Gatilhos automáticos <span>Um por linha. Use aspas para frase exata. Ex.: "Gostaria de conhecer o catálogo de produtos."</span>
                 <textarea rows={4} value={formComando.gatilhos} onChange={e=>setFormComando({...formComando,gatilhos:e.target.value})}/>
               </label>
-              <label className="wa-command-field">Texto da resposta
-                <textarea required rows={8} value={formComando.texto} onChange={e=>setFormComando({...formComando,texto:e.target.value})}/>
+              <label className="wa-command-field">Texto da resposta <span>Opcional quando houver imagem ou documento</span>
+                <textarea rows={8} value={formComando.texto} onChange={e=>setFormComando({...formComando,texto:e.target.value})}/>
               </label>
               <label className="wa-command-field">Imagem ou documento <span>Opcional · JPG, PNG, WEBP, PDF, DOC, DOCX, XLS ou XLSX · até 20 MB</span>
                 <input
