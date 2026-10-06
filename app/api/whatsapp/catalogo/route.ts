@@ -1,0 +1,139 @@
+export const runtime="nodejs";
+
+import { randomUUID } from "crypto";
+import { mkdir, unlink, writeFile } from "fs/promises";
+import path from "path";
+import { db } from "@/lib/db";
+import { getSession } from "@/lib/auth";
+
+const UPLOAD_DIR=process.env.UPLOAD_DIR||process.env.UPLOADS_DIR||"/data/uploads";
+const MAX_FILE_SIZE=50*1024*1024;
+const MIME_IMAGE=new Set(["image/jpeg","image/png","image/webp"]);
+const MIME_VIDEO=new Set(["video/mp4"]);
+
+async function ensureCatalogo(){
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS whatsapp_catalogo_midias (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      categoria TEXT NOT NULL,
+      tipo TEXT NOT NULL CHECK (tipo IN ('IMAGEM','VIDEO')),
+      nome_arquivo TEXT NOT NULL,
+      mime_type TEXT NOT NULL,
+      arquivo_path TEXT NOT NULL,
+      legenda TEXT,
+      ordem INTEGER NOT NULL DEFAULT 0,
+      ativo BOOLEAN NOT NULL DEFAULT true,
+      criado_por UUID REFERENCES vendedores(id) ON DELETE SET NULL,
+      criado_em TIMESTAMPTZ NOT NULL DEFAULT now(),
+      atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS idx_whatsapp_catalogo_categoria
+      ON whatsapp_catalogo_midias(categoria,ativo,ordem,criado_em);
+  `);
+}
+
+export async function GET(){
+  const session=await getSession();
+  if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
+  await ensureCatalogo();
+
+  const r=await db.query(`
+    SELECT id,categoria,tipo,nome_arquivo,mime_type,legenda,ordem,ativo,criado_em
+    FROM whatsapp_catalogo_midias
+    ORDER BY categoria,ordem,criado_em
+  `);
+
+  return Response.json({ok:true,midias:r.rows});
+}
+
+export async function POST(request:Request){
+  const session=await getSession();
+  if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
+  await ensureCatalogo();
+
+  const form=await request.formData();
+  const arquivo=form.get("arquivo");
+  const categoria=String(form.get("categoria")||"").trim().toUpperCase();
+  const legenda=String(form.get("legenda")||"").trim()||null;
+  const ordem=Number(form.get("ordem")||0);
+
+  if(!(arquivo instanceof File)||arquivo.size<=0){
+    return Response.json({ok:false,erro:"Selecione uma foto ou vídeo."},{status:400});
+  }
+  if(!categoria){
+    return Response.json({ok:false,erro:"Selecione a categoria."},{status:400});
+  }
+  if(arquivo.size>MAX_FILE_SIZE){
+    return Response.json({ok:false,erro:"O arquivo deve ter no máximo 50 MB."},{status:400});
+  }
+
+  const tipo=MIME_IMAGE.has(arquivo.type)?"IMAGEM":MIME_VIDEO.has(arquivo.type)?"VIDEO":null;
+  if(!tipo){
+    return Response.json({ok:false,erro:"Use JPG, PNG, WEBP ou vídeo MP4."},{status:400});
+  }
+
+  const ext=path.extname(arquivo.name).toLowerCase()||(tipo==="VIDEO"?".mp4":".jpg");
+  const dir=path.join(UPLOAD_DIR,"whatsapp-catalogo");
+  await mkdir(dir,{recursive:true});
+  const destino=path.join(dir,randomUUID()+ext);
+  await writeFile(destino,Buffer.from(await arquivo.arrayBuffer()));
+
+  const r=await db.query(`
+    INSERT INTO whatsapp_catalogo_midias
+      (categoria,tipo,nome_arquivo,mime_type,arquivo_path,legenda,ordem,ativo,criado_por)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,true,$8)
+    RETURNING id,categoria,tipo,nome_arquivo,mime_type,legenda,ordem,ativo,criado_em
+  `,[
+    categoria,tipo,arquivo.name,arquivo.type,destino,legenda,
+    Number.isFinite(ordem)?Math.trunc(ordem):0,session.userId
+  ]);
+
+  return Response.json({ok:true,midia:r.rows[0]},{status:201});
+}
+
+export async function PATCH(request:Request){
+  const session=await getSession();
+  if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
+  await ensureCatalogo();
+
+  const body=await request.json().catch(()=>null);
+  if(!body?.id)return Response.json({ok:false,erro:"Mídia inválida."},{status:400});
+
+  const r=await db.query(`
+    UPDATE whatsapp_catalogo_midias
+       SET categoria=COALESCE(NULLIF($2,''),categoria),
+           legenda=$3,
+           ordem=$4,
+           ativo=$5,
+           atualizado_em=now()
+     WHERE id=$1
+     RETURNING id,categoria,tipo,nome_arquivo,mime_type,legenda,ordem,ativo,criado_em
+  `,[
+    body.id,
+    String(body.categoria||"").trim().toUpperCase(),
+    String(body.legenda||"").trim()||null,
+    Number.isFinite(Number(body.ordem))?Math.trunc(Number(body.ordem)):0,
+    body.ativo!==false
+  ]);
+
+  if(!r.rowCount)return Response.json({ok:false,erro:"Mídia não encontrada."},{status:404});
+  return Response.json({ok:true,midia:r.rows[0]});
+}
+
+export async function DELETE(request:Request){
+  const session=await getSession();
+  if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
+  await ensureCatalogo();
+
+  const body=await request.json().catch(()=>null);
+  if(!body?.id)return Response.json({ok:false,erro:"Mídia inválida."},{status:400});
+
+  const r=await db.query(
+    "DELETE FROM whatsapp_catalogo_midias WHERE id=$1 RETURNING arquivo_path",
+    [body.id]
+  );
+  if(!r.rowCount)return Response.json({ok:false,erro:"Mídia não encontrada."},{status:404});
+
+  try{await unlink(r.rows[0].arquivo_path)}catch{}
+  return Response.json({ok:true});
+}
