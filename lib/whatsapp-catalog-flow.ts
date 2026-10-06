@@ -8,13 +8,14 @@ const FRASE_ANUNCIO="gostaria de conhecer o catálogo de produtos";
 export const MENSAGEM_INICIAL_CATALOGO=[
   "Olá! 😊 Seja bem-vindo à Fábrica dos Coletes.",
   "Me chamo Tainá e vou te ajudar por aqui.",
-  "Claro! Temos várias opções de materiais esportivos.",
-  "Qual é o seu nome e o que você está procurando hoje? Trabalhamos com:",
-  "🦺 Coletes",
-  "👕 Camisas",
-  "🩳 Shorts",
-  "⚽ Uniforme completo"
-].join("\n");
+  "",
+  "Temos várias opções de materiais esportivos.",
+  "Para um melhor atendimento, me informe seu nome e o que você está procurando:",
+  "",
+  "🦺 Coletes face única ou dupla face",
+  "👕 Camisas face única ou dupla face",
+  "🩳 Shorts face única ou dupla face"
+].join("\n"););
 
 function normalizarTexto(v:any){
   return String(v??"")
