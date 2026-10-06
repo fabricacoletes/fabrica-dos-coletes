@@ -161,6 +161,7 @@ export default function WhatsappPage(){
   const [editandoMensagem,setEditandoMensagem]=useState<any>(null);
   const [excluindoMensagem,setExcluindoMensagem]=useState<any>(null);
   const [salvandoMensagem,setSalvandoMensagem]=useState(false);
+  const [visualizandoMidia,setVisualizandoMidia]=useState<any>(null);
   const [pagamentoMensagem,setPagamentoMensagem]=useState<any>(null);
   const [pagamentoForm,setPagamentoForm]=useState({valor:"",forma:"PIX"});
   const [salvandoPagamento,setSalvandoPagamento]=useState(false);
@@ -496,6 +497,7 @@ export default function WhatsappPage(){
 
 
   function abrirPagamentoMensagem(m:any){
+    setVisualizandoMidia(null);
     setPagamentoMensagem(m);
     setPagamentoForm({valor:"",forma:"PIX"});
   }
@@ -856,12 +858,12 @@ export default function WhatsappPage(){
                 return <div key={m.id} className={"wa-msg "+(m.direcao==="SAIDA"?"out":"in")}>
                   <small style={{display:"block",fontWeight:700,marginBottom:4,opacity:.72}}>{autor}</small>
                   {m.nome_arquivo?<small>📎 {m.nome_arquivo}</small>:null}
-                  {m.tipo==="IMAGE"?<a
+                  {m.tipo==="IMAGE"?<button
+                    type="button"
                     className="wa-media-image-link"
-                    href={"/api/whatsapp/midia/"+encodeURIComponent(m.id)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="Abrir imagem"
+                    onClick={()=>setVisualizandoMidia(m)}
+                    title="Visualizar imagem"
+                    style={{border:0,padding:0,background:"transparent",cursor:"pointer",display:"block"}}
                   >
                     <img
                       className="wa-media-image"
@@ -871,7 +873,7 @@ export default function WhatsappPage(){
                       onError={e=>{e.currentTarget.style.display="none";const fallback=e.currentTarget.nextElementSibling as HTMLElement|null;if(fallback)fallback.style.display="block"}}
                     />
                     <span className="wa-media-fallback" style={{display:"none"}}>Imagem indisponível — clique para tentar abrir</span>
-                  </a>:null}
+                  </button>:null}
                   {m.tipo==="STICKER"?<div className="wa-sticker-wrap">
                     <img
                       className="wa-media-sticker"
@@ -883,13 +885,12 @@ export default function WhatsappPage(){
                   </div>:null}
                   {m.tipo==="VIDEO"?<video className="wa-media-video" controls preload="metadata" src={"/api/whatsapp/midia/"+encodeURIComponent(m.id)}/>:null}
                   {m.tipo==="AUDIO"?<audio className="wa-media-audio" controls preload="metadata" src={"/api/whatsapp/midia/"+encodeURIComponent(m.id)}/>:null}
-                  {m.tipo==="DOCUMENT"?<a className="wa-media-document" href={"/api/whatsapp/midia/"+encodeURIComponent(m.id)} target="_blank" rel="noopener noreferrer">📄 Abrir arquivo</a>:null}
-                  {m.direcao==="ENTRADA"&&["IMAGE","DOCUMENT"].includes(m.tipo)?<button
+                  {m.tipo==="DOCUMENT"?<button
                     type="button"
-                    className="button-secondary"
-                    style={{marginTop:8,padding:"5px 9px",fontSize:12}}
-                    onClick={()=>abrirPagamentoMensagem(m)}
-                  >Registrar como pagamento</button>:null}
+                    className="wa-media-document"
+                    onClick={()=>setVisualizandoMidia(m)}
+                    style={{cursor:"pointer"}}
+                  >📄 Abrir arquivo</button>:null}
                   {m.texto?<div className="wa-message-text">{renderizarTextoMensagem(m.texto)}</div>:null}
                   {m.tipo==="SYSTEM"&&!m.texto?<div>Atualização do atendimento</div>:null}
                   {m.tipo==="UNSUPPORTED"&&!m.texto?<div>Mensagem não suportada pelo WhatsApp/Meta.</div>:null}
@@ -1176,6 +1177,54 @@ export default function WhatsappPage(){
                   ?<button type="button" className="button-secondary" onClick={limparSessaoFotos}>Limpar sessão salva</button>
                   :null}
             </div>}
+        </div>
+      </div>:null}
+
+      {visualizandoMidia?<div className="modal-backdrop" onMouseDown={()=>setVisualizandoMidia(null)}>
+        <div className="modal" onMouseDown={e=>e.stopPropagation()} style={{maxWidth:760}}>
+          <div className="modal-head">
+            <div>
+              <h2>{visualizandoMidia.tipo==="IMAGE"?"Visualizar imagem":"Visualizar documento"}</h2>
+              <p className="muted">{visualizandoMidia.nome_arquivo||"Anexo recebido no WhatsApp"}</p>
+            </div>
+            <button type="button" onClick={()=>setVisualizandoMidia(null)}>✕</button>
+          </div>
+
+          <div style={{padding:"0 14px 14px"}}>
+            {visualizandoMidia.tipo==="IMAGE"?<div style={{display:"flex",justifyContent:"center",background:"#f8fafc",borderRadius:12,padding:10}}>
+              <img
+                src={"/api/whatsapp/midia/"+encodeURIComponent(visualizandoMidia.id)}
+                alt={visualizandoMidia.nome_arquivo||"Imagem do WhatsApp"}
+                style={{maxWidth:"100%",maxHeight:"68vh",objectFit:"contain",borderRadius:8}}
+              />
+            </div>:<div style={{padding:20,border:"1px solid #e5e7eb",borderRadius:12,background:"#f8fafc",textAlign:"center"}}>
+              <div style={{fontSize:42,marginBottom:10}}>📄</div>
+              <strong style={{display:"block",marginBottom:12}}>{visualizandoMidia.nome_arquivo||"Documento recebido"}</strong>
+              <a
+                className="button-secondary"
+                href={"/api/whatsapp/midia/"+encodeURIComponent(visualizandoMidia.id)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >Abrir documento</a>
+            </div>}
+          </div>
+
+          <div className="modal-footer" style={{display:"flex",justifyContent:"space-between",gap:10}}>
+            <a
+              className="button-secondary"
+              href={"/api/whatsapp/midia/"+encodeURIComponent(visualizandoMidia.id)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >Abrir em nova aba</a>
+            <div style={{display:"flex",gap:10}}>
+              <button type="button" className="button-secondary" onClick={()=>setVisualizandoMidia(null)}>Fechar</button>
+              {visualizandoMidia.direcao==="ENTRADA"&&["IMAGE","DOCUMENT"].includes(visualizandoMidia.tipo)?<button
+                type="button"
+                className="primary"
+                onClick={()=>abrirPagamentoMensagem(visualizandoMidia)}
+              >Registrar como pagamento</button>:null}
+            </div>
+          </div>
         </div>
       </div>:null}
 
