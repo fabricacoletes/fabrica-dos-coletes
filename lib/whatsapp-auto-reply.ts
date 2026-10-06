@@ -8,6 +8,20 @@ function normalizar(v:string){
     .normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 }
 
+export async function whatsappAutomaticMessagingEnabled(){
+  await ensureWhatsappSchema();
+  const r=await db.query(`
+    SELECT automacao_ativa,ia_24h
+    FROM whatsapp_configuracao
+    WHERE id=1
+    LIMIT 1
+  `);
+  const c=r.rows[0]??{};
+  // Regra global: IA desligada significa silêncio automático total.
+  // Mensagens manuais enviadas por usuários do sistema não passam por esta trava.
+  return c.automacao_ativa!==false && c.ia_24h!==false;
+}
+
 async function contextoTemplates(){
   await ensureCompanySchema();
   const [config,empresa]=await Promise.all([
