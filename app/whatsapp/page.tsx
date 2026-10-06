@@ -140,7 +140,7 @@ export default function WhatsappPage(){
   const [qrNonce,setQrNonce]=useState(0);
   const [gerandoQr,setGerandoQr]=useState(false);
   const [editandoComando,setEditandoComando]=useState<any>(null);
-  const [formComando,setFormComando]=useState<any>({comando:"/",nome:"",gatilhos:"",texto:"",automatico:true,ativo:true});
+  const [formComando,setFormComando]=useState<any>({comando:"/",nome:"",gatilhos:"",texto:"",automatico:false,ativo:true});
   const [editandoMensagem,setEditandoMensagem]=useState<any>(null);
   const [excluindoMensagem,setExcluindoMensagem]=useState<any>(null);
   const [salvandoMensagem,setSalvandoMensagem]=useState(false);
@@ -153,7 +153,7 @@ export default function WhatsappPage(){
 
   function novoComando(){
     setEditandoComando(null);
-    setFormComando({comando:"/",nome:"",gatilhos:"",texto:"",automatico:true,ativo:true});
+    setFormComando({comando:"/",nome:"",gatilhos:"",texto:"",automatico:false,ativo:true});
   }
 
   function editarComando(c:any){
