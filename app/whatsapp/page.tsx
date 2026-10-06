@@ -157,7 +157,7 @@ export default function WhatsappPage(){
   const [qrNonce,setQrNonce]=useState(0);
   const [gerandoQr,setGerandoQr]=useState(false);
   const [editandoComando,setEditandoComando]=useState<any>(null);
-  const [formComando,setFormComando]=useState<any>({comando:"/",nome:"",gatilhos:"",texto:"",automatico:false,ativo:true});
+  const [formComando,setFormComando]=useState<any>({comando:"/",nome:"",gatilhos:"",texto:"",automatico:false,ativo:true,arquivo:null});
   const [editandoMensagem,setEditandoMensagem]=useState<any>(null);
   const [excluindoMensagem,setExcluindoMensagem]=useState<any>(null);
   const [salvandoMensagem,setSalvandoMensagem]=useState(false);
@@ -264,7 +264,7 @@ export default function WhatsappPage(){
 
   function novoComando(){
     setEditandoComando(null);
-    setFormComando({comando:"/",nome:"",gatilhos:"",texto:"",automatico:false,ativo:true});
+    setFormComando({comando:"/",nome:"",gatilhos:"",texto:"",automatico:false,ativo:true,arquivo:null});
   }
 
   function editarComando(c:any){
@@ -275,7 +275,10 @@ export default function WhatsappPage(){
       gatilhos:(c.gatilhos??[]).join("\n"),
       texto:c.texto??"",
       automatico:c.automatico!==false,
-      ativo:c.ativo!==false
+      ativo:c.ativo!==false,
+      arquivo:null,
+      arquivo_nome:c.arquivo_nome??null,
+      arquivo_tipo:c.arquivo_tipo??null
     });
   }
 
@@ -283,14 +286,40 @@ export default function WhatsappPage(){
     e.preventDefault();
     const payload={
       ...formComando,
+      arquivo:undefined,
       gatilhos:String(formComando.gatilhos??"").split(/\n|,/).map((x:string)=>x.trim()).filter(Boolean)
     };
     const url=editandoComando?"/api/whatsapp/respostas/"+editandoComando.id:"/api/whatsapp/respostas";
     const r=await fetch(url,{method:editandoComando?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
     const d=await r.json().catch(()=>({}));
     if(!r.ok){alert(d.erro??"Não foi possível salvar o comando.");return}
+
+    const respostaId=editandoComando?.id||d?.resposta?.id;
+    if(formComando.arquivo&&respostaId){
+      const fd=new FormData();
+      fd.set("arquivo",formComando.arquivo);
+      const ar=await fetch("/api/whatsapp/respostas/"+respostaId+"/arquivo",{method:"POST",body:fd});
+      const ad=await ar.json().catch(()=>({}));
+      if(!ar.ok){
+        alert("Comando salvo, mas o anexo não foi enviado: "+(ad.erro??"erro no arquivo."));
+        await carregarComandos();
+        return;
+      }
+    }
+
     await carregarComandos();
     novoComando();
+  }
+
+  async function removerAnexoComando(){
+    if(!editandoComando?.id)return;
+    if(!window.confirm("Remover o anexo deste comando?"))return;
+    const r=await fetch("/api/whatsapp/respostas/"+editandoComando.id+"/arquivo",{method:"DELETE"});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){alert(d.erro??"Não foi possível remover o anexo.");return}
+    await carregarComandos();
+    setFormComando((v:any)=>({...v,arquivo:null,arquivo_nome:null,arquivo_tipo:null}));
+    setEditandoComando((v:any)=>v?{...v,arquivo_nome:null,arquivo_tipo:null}:v);
   }
 
   async function excluirComando(){
@@ -1349,7 +1378,7 @@ export default function WhatsappPage(){
               <div className="wa-command-list-head"><strong>Mensagens fixas</strong><button className="button-secondary" onClick={novoComando}>+ Novo Comando</button></div>
               {comandos.map(c=><button key={c.id} className={"wa-command-item "+(editandoComando?.id===c.id?"active":"")} onClick={()=>editarComando(c)}>
                 <div><strong>{c.comando||"-"}</strong><span>{c.nome}</span></div>
-                <small>{c.automatico?"Automático":"Manual"} · {c.ativo?"Ativo":"Inativo"}</small>
+                <small>{c.automatico?"Automático":"Manual"} · {c.ativo?"Ativo":"Inativo"}{c.arquivo_nome?" · 📎 Anexo":""}</small>
               </button>)}
               {!comandos.length?<div className="dashboard-empty">Nenhum comando cadastrado.</div>:null}
             </div>
@@ -1370,6 +1399,19 @@ export default function WhatsappPage(){
               <label className="wa-command-field">Texto da resposta
                 <textarea required rows={8} value={formComando.texto} onChange={e=>setFormComando({...formComando,texto:e.target.value})}/>
               </label>
+              <label className="wa-command-field">Imagem ou documento <span>Opcional · JPG, PNG, WEBP, PDF, DOC, DOCX, XLS ou XLSX · até 20 MB</span>
+                <input
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx,.xls,.xlsx,image/jpeg,image/png,image/webp,application/pdf"
+                  onChange={e=>setFormComando({...formComando,arquivo:e.target.files?.[0]??null})}
+                />
+              </label>
+              {formComando.arquivo?<div style={{padding:"8px 10px",border:"1px solid #e5e7eb",borderRadius:10,marginBottom:10}}>
+                <strong>Arquivo selecionado:</strong> {formComando.arquivo.name}
+              </div>:formComando.arquivo_nome?<div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,padding:"8px 10px",border:"1px solid #e5e7eb",borderRadius:10,marginBottom:10}}>
+                <span><strong>Anexo atual:</strong> {formComando.arquivo_nome}</span>
+                <button type="button" className="button-secondary danger-link" onClick={removerAnexoComando}>Remover anexo</button>
+              </div>:null}
               <div className="checks">
                 <label><input type="checkbox" checked={formComando.automatico} onChange={e=>setFormComando({...formComando,automatico:e.target.checked})}/> Envio Automático</label>
                 <label><input type="checkbox" checked={formComando.ativo} onChange={e=>setFormComando({...formComando,ativo:e.target.checked})}/> Ativo</label>
