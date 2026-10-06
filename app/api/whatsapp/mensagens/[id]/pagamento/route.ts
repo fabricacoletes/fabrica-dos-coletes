@@ -1,0 +1,172 @@
+export const runtime="nodejs";
+
+import { db } from "@/lib/db";
+import { getSession } from "@/lib/auth";
+import { calcularStatusFinanceiro } from "@/lib/financeiro";
+import { baixarMidiaWhatsapp } from "@/lib/meta-whatsapp-media";
+
+export async function POST(
+  request:Request,
+  context:{params:Promise<{id:string}>}
+){
+  const session=await getSession();
+  if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
+
+  const {id}=await context.params;
+  const body=await request.json().catch(()=>({}));
+  const valor=Number(body?.valor??0);
+  const forma=String(body?.forma??"PIX").toUpperCase();
+
+  if(!Number.isFinite(valor)||valor<=0){
+    return Response.json({ok:false,erro:"Informe um valor de pagamento válido."},{status:400});
+  }
+  if(!["PIX","CARTAO"].includes(forma)){
+    return Response.json({ok:false,erro:"Forma de pagamento inválida."},{status:400});
+  }
+
+  const msg=await db.query(`
+    SELECT
+      m.id,m.thread_id,m.direcao,m.tipo,m.media_id,m.media_path,m.mime_type,m.nome_arquivo,m.texto,
+      t.processo_id,
+      p.numero,p.fase,p.ativo,p.valor_total,p.valor_pago,p.status_financeiro
+    FROM whatsapp_thread_mensagens m
+    JOIN whatsapp_threads t ON t.id=m.thread_id
+    LEFT JOIN processos p ON p.id=t.processo_id
+    WHERE m.id=$1
+      AND m.excluido_em IS NULL
+    LIMIT 1
+  `,[id]);
+
+  if(!msg.rowCount)return Response.json({ok:false,erro:"Anexo não encontrado."},{status:404});
+  const row=msg.rows[0];
+
+  if(row.direcao!=="ENTRADA"||!["IMAGE","DOCUMENT"].includes(String(row.tipo||"").toUpperCase())){
+    return Response.json({ok:false,erro:"Somente imagens ou documentos recebidos do cliente podem ser registrados como pagamento."},{status:400});
+  }
+  if(!row.processo_id){
+    return Response.json({ok:false,erro:"Esta conversa ainda não possui uma venda vinculada."},{status:409});
+  }
+  if(row.fase!=="VENDA"||row.ativo===false){
+    return Response.json({ok:false,erro:"O processo vinculado a esta conversa ainda não é uma venda ativa."},{status:409});
+  }
+
+  let arquivoPath=row.media_path as string|null;
+  let mimeType=row.mime_type as string|null;
+  let nomeArquivo=row.nome_arquivo as string|null;
+
+  if(!arquivoPath&&row.media_id){
+    try{
+      const media=await baixarMidiaWhatsapp(row.media_id);
+      arquivoPath=media.path;
+      mimeType=mimeType||media.mimeType;
+      nomeArquivo=nomeArquivo||media.filename;
+      await db.query(`
+        UPDATE whatsapp_thread_mensagens
+           SET media_path=$1,
+               mime_type=COALESCE(mime_type,$2),
+               nome_arquivo=COALESCE(nome_arquivo,$3)
+         WHERE id=$4
+      `,[arquivoPath,media.mimeType,media.filename,id]);
+    }catch(error:any){
+      return Response.json({ok:false,erro:error?.message??"Não foi possível baixar o anexo do WhatsApp."},{status:502});
+    }
+  }
+
+  if(!arquivoPath){
+    return Response.json({ok:false,erro:"O anexo não está disponível para ser usado como comprovante."},{status:409});
+  }
+
+  const client=await db.connect();
+  try{
+    await client.query("BEGIN");
+
+    const proc=await client.query(`
+      SELECT id,numero,valor_total,valor_pago,status_financeiro
+      FROM processos
+      WHERE id=$1 AND fase='VENDA' AND ativo=true
+      FOR UPDATE
+    `,[row.processo_id]);
+    if(!proc.rowCount)throw new Error("Venda vinculada não encontrada.");
+
+    const p=proc.rows[0];
+    const total=Number(p.valor_total??0);
+    const pagoAtual=Number(p.valor_pago??0);
+    const saldo=Math.max(0,total-pagoAtual);
+
+    if(total<=0)throw new Error("A venda precisa ter valor total antes de registrar o pagamento.");
+    if(saldo<=0.005)throw new Error("Esta venda já está quitada.");
+    if(valor>saldo+0.005)throw new Error("O valor informado é maior que o saldo da venda.");
+
+    const duplicado=await client.query(`
+      SELECT id,valor
+      FROM pagamentos
+      WHERE processo_id=$1
+        AND comprovante_path=$2
+      LIMIT 1
+    `,[row.processo_id,arquivoPath]);
+    if(duplicado.rowCount){
+      await client.query("ROLLBACK");
+      return Response.json({
+        ok:false,
+        erro:"Este anexo já foi registrado como pagamento nesta venda.",
+        pagamento_id:duplicado.rows[0].id
+      },{status:409});
+    }
+
+    const ins=await client.query(`
+      INSERT INTO pagamentos
+        (processo_id,forma,valor,parcelas,comprovante_nome,comprovante_path,observacao,registrado_por)
+      VALUES ($1,$2,$3,NULL,$4,$5,$6,$7)
+      RETURNING id
+    `,[
+      row.processo_id,
+      forma,
+      valor,
+      nomeArquivo||"comprovante-whatsapp",
+      arquivoPath,
+      "Pagamento registrado manualmente a partir de anexo recebido no WhatsApp.",
+      session.userId
+    ]);
+
+    const novoPago=Math.min(total,pagoAtual+valor);
+    const status=calcularStatusFinanceiro(total,novoPago);
+
+    await client.query(`
+      UPDATE processos
+         SET forma_pagamento=$1,
+             valor_pago=$2,
+             status_financeiro=$3,
+             atualizado_em=now()
+       WHERE id=$4
+    `,[forma,novoPago,status,row.processo_id]);
+
+    await client.query(`
+      INSERT INTO processo_historico
+        (processo_id,tipo_evento,descricao,usuario_id,dados_novos)
+      VALUES ($1,'PAGAMENTO_WHATSAPP_MANUAL',$2,$3,$4)
+    `,[
+      row.processo_id,
+      "Pagamento registrado manualmente pelo WhatsApp",
+      session.userId,
+      {valor,forma,pagamento_id:ins.rows[0].id,mensagem_id:id,status_financeiro:status}
+    ]).catch(()=>{});
+
+    await client.query("COMMIT");
+
+    return Response.json({
+      ok:true,
+      pagamento_id:ins.rows[0].id,
+      processo_id:row.processo_id,
+      numero:p.numero,
+      valor,
+      valor_pago:novoPago,
+      saldo:Math.max(0,total-novoPago),
+      status_financeiro:status
+    });
+  }catch(error:any){
+    await client.query("ROLLBACK");
+    return Response.json({ok:false,erro:error?.message??"Não foi possível registrar o pagamento."},{status:400});
+  }finally{
+    client.release();
+  }
+}
