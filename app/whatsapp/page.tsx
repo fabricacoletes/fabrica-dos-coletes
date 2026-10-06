@@ -1804,13 +1804,18 @@ export default function WhatsappPage(){
                 <label><input type="checkbox" checked={formComando.automatico} onChange={e=>setFormComando({...formComando,automatico:e.target.checked})}/> Envio Automático</label>
                 <label><input type="checkbox" checked={formComando.ativo} onChange={e=>setFormComando({...formComando,ativo:e.target.checked})}/> Ativo</label>
               </div>
-              <div className="modal-footer" style={{display:"flex",justifyContent:"flex-end",gap:10}}>
+              <div className="modal-footer" style={{display:"flex",justifyContent:"flex-end",alignItems:"center",gap:8}}>
                 {editandoComando?<button
                   className="button-secondary danger-link"
                   type="button"
                   onClick={excluirComando}
+                  style={{minWidth:150,height:36}}
                 >Excluir Comando</button>:null}
-                <button className="primary" type="submit">Salvar Comando</button>
+                <button
+                  className="primary"
+                  type="submit"
+                  style={{minWidth:150,height:36}}
+                >Salvar Comando</button>
               </div>
             </form>
           </div>
