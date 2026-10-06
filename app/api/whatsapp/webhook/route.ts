@@ -14,7 +14,17 @@ import { reconciliarWhatsappOperacao } from "@/lib/whatsapp-reconcile";
 import { registrarPagamentoWhatsappAutomatico } from "@/lib/whatsapp-payment-register";
 import { garantirClienteWhatsapp, criarOuAtualizarOrcamentoWhatsapp } from "@/lib/whatsapp-customer-flow";
 import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
-import { nomeOuNull } from "@/lib/commercial-name";
+import { nomeOuNull, normalizarNomeCadastro } from "@/lib/commercial-name";
+import {
+  MENSAGEM_INICIAL_CATALOGO,
+  ehEntradaCatalogoAnuncio,
+  categoriasCatalogoDaMensagem,
+  extrairNomeRespostaCatalogo,
+  marcarFluxoCatalogo,
+  fluxoCatalogoAtivo,
+  salvarNomeCatalogo,
+  enviarCatalogos
+} from "@/lib/whatsapp-catalog-flow";
 
 export async function GET(request:Request){
   const url=new URL(request.url);
@@ -416,6 +426,117 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   }
 
   if(iaDinamicaAtiva && message?.type==="text" && texto){
+    // Fluxo determinístico para leads que chegam pelo anúncio pedindo catálogo.
+    // A IA não improvisa a saudação nem escolhe arquivos: o backend envia
+    // somente as mídias aprovadas na Biblioteca de Catálogo.
+    if(ehEntradaCatalogoAnuncio(texto) && metaWhatsappConfigured()){
+      await marcarFluxoCatalogo(thread.id);
+      const result=await enviarTextoWhatsapp(
+        waId,
+        MENSAGEM_INICIAL_CATALOGO,
+        phoneNumberId,
+        {automatico:true,origem:"CATALOGO_ANUNCIO_ENTRADA"}
+      );
+      await db.query(`
+        INSERT INTO whatsapp_thread_mensagens
+          (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
+        VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
+      `,[
+        thread.id,
+        result?.messages?.[0]?.id??null,
+        MENSAGEM_INICIAL_CATALOGO,
+        result
+      ]);
+      await db.query(
+        "UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now(),atualizado_em=now() WHERE id=$2",
+        [MENSAGEM_INICIAL_CATALOGO,thread.id]
+      );
+      return;
+    }
+
+    if(await fluxoCatalogoAtivo(thread.id)){
+      const categorias=categoriasCatalogoDaMensagem(texto);
+      const nomeExtraido=extrairNomeRespostaCatalogo(texto);
+      const nomeAtual=normalizarNomeCadastro(cliente?.nome||thread.nome);
+      const nomeFinal=nomeExtraido||nomeAtual||null;
+
+      if(nomeExtraido){
+        await salvarNomeCatalogo(thread.id,cliente?.id??null,nomeExtraido);
+      }
+
+      if(categorias.length && metaWhatsappConfigured()){
+        const apresentacao=nomeFinal
+          ?"Claro, "+nomeFinal+"! Vou te mostrar nossas opções. 😊"
+          :"Claro! Vou te mostrar nossas opções. 😊";
+
+        const result=await enviarTextoWhatsapp(
+          waId,
+          apresentacao,
+          phoneNumberId,
+          {automatico:true,origem:"CATALOGO_ANUNCIO_CATEGORIA"}
+        );
+        await db.query(`
+          INSERT INTO whatsapp_thread_mensagens
+            (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
+          VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
+        `,[thread.id,result?.messages?.[0]?.id??null,apresentacao,result]);
+
+        const enviados=await enviarCatalogos({
+          threadId:thread.id,
+          waId,
+          phoneNumberId,
+          categorias
+        });
+
+        await db.query(`
+          UPDATE whatsapp_threads
+             SET dados_coletados=jsonb_set(
+                   jsonb_set(
+                     COALESCE(dados_coletados,'{}'::jsonb),
+                     '{catalogo_categorias}',
+                     to_jsonb($1::text[]),
+                     true
+                   ),
+                   '{fluxo_catalogo_anuncio}',
+                   'false'::jsonb,
+                   true
+                 ),
+                 ultima_mensagem=$2,
+                 ultima_mensagem_em=now(),
+                 atualizado_em=now()
+           WHERE id=$3
+        `,[
+          categorias,
+          enviados.enviadas
+            ?"[CATÁLOGO ENVIADO]"
+            :"[CATÁLOGO SEM MÍDIAS CADASTRADAS]",
+          thread.id
+        ]);
+        return;
+      }
+
+      // Se o cliente informou só o nome, salvamos e pedimos somente a categoria.
+      if(nomeExtraido && metaWhatsappConfigured()){
+        const pergunta="Perfeito, "+nomeExtraido+". Qual opção você quer conhecer: coletes, camisas, shorts ou uniforme completo?";
+        const result=await enviarTextoWhatsapp(
+          waId,
+          pergunta,
+          phoneNumberId,
+          {automatico:true,origem:"CATALOGO_ANUNCIO_PERGUNTA"}
+        );
+        await db.query(`
+          INSERT INTO whatsapp_thread_mensagens
+            (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
+          VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
+        `,[thread.id,result?.messages?.[0]?.id??null,pergunta,result]);
+        await db.query(
+          "UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now(),atualizado_em=now() WHERE id=$2",
+          [pergunta,thread.id]
+        );
+        return;
+      }
+    }
+
     // A mensagem de boas-vindas faz parte do atendimento automático da IA.
     // Se a IA dinâmica estiver desligada, não deve haver saudação automática.
     if(iaDinamicaAtiva && Number(primeiraEntrada.rows[0]?.total??0)===1 && metaWhatsappConfigured()){
