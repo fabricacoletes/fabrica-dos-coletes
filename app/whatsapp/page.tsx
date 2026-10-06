@@ -113,6 +113,19 @@ function AvatarWhatsapp({c,large=false,profileReady=false}:{c:any;large?:boolean
   </div>
 }
 
+const CATALOGO_CATEGORIAS=[
+  ["COLETES","Coletes"],
+  ["CAMISAS","Camisas"],
+  ["SHORTS","Shorts"],
+  ["UNIFORMES_COMPLETOS","Uniformes completos"],
+  ["PERSONALIZADOS","Personalizados"],
+  ["VIDEOS_APRESENTACAO","Vídeos de apresentação"]
+] as const;
+
+function rotuloCategoriaCatalogo(valor:string){
+  return CATALOGO_CATEGORIAS.find(([id])=>id===valor)?.[1]||valor;
+}
+
 export default function WhatsappPage(){
   const [config,setConfig]=useState<any>(null);
   const [conversas,setConversas]=useState<any[]>([]);
@@ -145,6 +158,63 @@ export default function WhatsappPage(){
   const [excluindoMensagem,setExcluindoMensagem]=useState<any>(null);
   const [salvandoMensagem,setSalvandoMensagem]=useState(false);
   const [gerandoOrcamento,setGerandoOrcamento]=useState(false);
+  const [modalCatalogo,setModalCatalogo]=useState(false);
+  const [catalogoMidias,setCatalogoMidias]=useState<any[]>([]);
+  const [catalogoFiltro,setCatalogoFiltro]=useState("");
+  const [catalogoSalvando,setCatalogoSalvando]=useState(false);
+  const [catalogoForm,setCatalogoForm]=useState<any>({categoria:"COLETES",legenda:"",ordem:"0",arquivo:null});
+
+  async function carregarCatalogo(){
+    const r=await fetch("/api/whatsapp/catalogo",{cache:"no-store"});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){alert(d.erro??"Não foi possível carregar o catálogo.");return}
+    setCatalogoMidias(d.midias??[]);
+  }
+
+  async function abrirCatalogo(){
+    setModalCatalogo(true);
+    await carregarCatalogo();
+  }
+
+  async function adicionarMidiaCatalogo(e:FormEvent){
+    e.preventDefault();
+    if(!catalogoForm.arquivo)return;
+    setCatalogoSalvando(true);
+    const fd=new FormData();
+    fd.set("arquivo",catalogoForm.arquivo);
+    fd.set("categoria",catalogoForm.categoria);
+    fd.set("legenda",catalogoForm.legenda);
+    fd.set("ordem",catalogoForm.ordem);
+    const r=await fetch("/api/whatsapp/catalogo",{method:"POST",body:fd});
+    const d=await r.json().catch(()=>({}));
+    setCatalogoSalvando(false);
+    if(!r.ok){alert(d.erro??"Não foi possível adicionar a mídia.");return}
+    setCatalogoForm({categoria:catalogoForm.categoria,legenda:"",ordem:"0",arquivo:null});
+    await carregarCatalogo();
+  }
+
+  async function atualizarMidiaCatalogo(midia:any,patch:any){
+    const r=await fetch("/api/whatsapp/catalogo",{
+      method:"PATCH",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({...midia,...patch})
+    });
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){alert(d.erro??"Não foi possível atualizar a mídia.");return}
+    await carregarCatalogo();
+  }
+
+  async function excluirMidiaCatalogo(midia:any){
+    if(!window.confirm('Excluir "'+midia.nome_arquivo+'" do catálogo?'))return;
+    const r=await fetch("/api/whatsapp/catalogo",{
+      method:"DELETE",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({id:midia.id})
+    });
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){alert(d.erro??"Não foi possível excluir a mídia.");return}
+    await carregarCatalogo();
+  }
 
   async function carregarComandos(){
     const r=await fetch("/api/whatsapp/respostas",{cache:"no-store"});
@@ -549,6 +619,7 @@ export default function WhatsappPage(){
         <div style={{display:"flex",gap:8,alignItems:"center"}}>
           <button className="button-secondary" onClick={()=>setModalComandos(true)}>IA What's App</button>
           <button className="button-secondary" onClick={abrirEtiquetas}>Etiqueta</button>
+          <button className="button-secondary" onClick={abrirCatalogo}>Catálogo</button>
           <button className="button-secondary" onClick={abrirConexaoFotos}>Conectar Fotos</button>
           <button className="button-secondary" onClick={testarIntegracao} disabled={testando}>
             {testando?"Testando...":"Testar Integração"}
@@ -970,6 +1041,90 @@ export default function WhatsappPage(){
                   ?<button type="button" className="button-secondary" onClick={limparSessaoFotos}>Limpar sessão salva</button>
                   :null}
             </div>}
+        </div>
+      </div>:null}
+
+      {modalCatalogo?<div className="modal-backdrop" onMouseDown={()=>setModalCatalogo(false)}>
+        <div className="modal large" onMouseDown={e=>e.stopPropagation()} style={{maxWidth:1100}}>
+          <div className="modal-head">
+            <div>
+              <h2>Biblioteca de Catálogo</h2>
+              <p className="muted">Fotos e vídeos aprovados para apresentação dos produtos no WhatsApp.</p>
+            </div>
+            <button onClick={()=>setModalCatalogo(false)}>✕</button>
+          </div>
+
+          <form onSubmit={adicionarMidiaCatalogo} style={{padding:"14px",border:"1px solid #e5e7eb",borderRadius:12,marginBottom:18}}>
+            <h3 style={{marginTop:0}}>Adicionar mídia</h3>
+            <div className="form-grid">
+              <label>Categoria
+                <select value={catalogoForm.categoria} onChange={e=>setCatalogoForm({...catalogoForm,categoria:e.target.value})}>
+                  {CATALOGO_CATEGORIAS.map(([id,nome])=><option key={id} value={id}>{nome}</option>)}
+                </select>
+              </label>
+              <label>Ordem
+                <input type="number" min="0" value={catalogoForm.ordem} onChange={e=>setCatalogoForm({...catalogoForm,ordem:e.target.value})}/>
+              </label>
+              <label className="span2">Foto ou vídeo
+                <input required type="file" accept=".jpg,.jpeg,.png,.webp,.mp4,image/jpeg,image/png,image/webp,video/mp4" onChange={e=>setCatalogoForm({...catalogoForm,arquivo:e.target.files?.[0]??null})}/>
+              </label>
+            </div>
+            <label style={{display:"block",marginTop:10}}>Legenda opcional
+              <input value={catalogoForm.legenda} onChange={e=>setCatalogoForm({...catalogoForm,legenda:e.target.value})} placeholder="Ex.: Colete dupla face personalizado"/>
+            </label>
+            <div className="modal-footer">
+              <button className="primary" type="submit" disabled={catalogoSalvando||!catalogoForm.arquivo}>
+                {catalogoSalvando?"Enviando...":"Adicionar ao catálogo"}
+              </button>
+            </div>
+          </form>
+
+          <div style={{display:"flex",gap:8,alignItems:"center",marginBottom:14,flexWrap:"wrap"}}>
+            <button type="button" className={!catalogoFiltro?"primary":"button-secondary"} onClick={()=>setCatalogoFiltro("")}>Todos</button>
+            {CATALOGO_CATEGORIAS.map(([id,nome])=><button
+              key={id}
+              type="button"
+              className={catalogoFiltro===id?"primary":"button-secondary"}
+              onClick={()=>setCatalogoFiltro(id)}
+            >{nome}</button>)}
+          </div>
+
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(220px,1fr))",gap:14,maxHeight:"55vh",overflow:"auto",paddingRight:4}}>
+            {catalogoMidias.filter(m=>!catalogoFiltro||m.categoria===catalogoFiltro).map(m=><div key={m.id} style={{border:"1px solid #e5e7eb",borderRadius:12,overflow:"hidden",background:"#fff"}}>
+              <div style={{height:150,background:"#f8fafc",display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden"}}>
+                {m.tipo==="VIDEO"
+                  ?<video src={"/api/whatsapp/catalogo/"+m.id+"/arquivo"} controls preload="metadata" style={{width:"100%",height:"100%",objectFit:"cover"}}/>
+                  :<img src={"/api/whatsapp/catalogo/"+m.id+"/arquivo"} alt={m.legenda||m.nome_arquivo} style={{width:"100%",height:"100%",objectFit:"cover"}}/>}
+              </div>
+              <div style={{padding:12}}>
+                <strong style={{display:"block",marginBottom:4}}>{rotuloCategoriaCatalogo(m.categoria)}</strong>
+                <small className="muted" style={{display:"block",wordBreak:"break-word"}}>{m.nome_arquivo}</small>
+                {m.legenda?<p style={{margin:"8px 0",fontSize:13}}>{m.legenda}</p>:null}
+                <div style={{display:"flex",gap:6,alignItems:"center",marginTop:10,flexWrap:"wrap"}}>
+                  <label style={{display:"flex",alignItems:"center",gap:5,fontSize:12}}>
+                    Ordem
+                    <input
+                      type="number"
+                      min="0"
+                      defaultValue={m.ordem}
+                      style={{width:62}}
+                      onBlur={e=>{
+                        const ordem=Number(e.currentTarget.value||0);
+                        if(ordem!==Number(m.ordem||0))atualizarMidiaCatalogo(m,{ordem});
+                      }}
+                    />
+                  </label>
+                  <button type="button" className={m.ativo?"primary":"button-secondary"} onClick={()=>atualizarMidiaCatalogo(m,{ativo:!m.ativo})}>
+                    {m.ativo?"Ativo":"Inativo"}
+                  </button>
+                  <button type="button" className="button-secondary danger-link" onClick={()=>excluirMidiaCatalogo(m)}>Excluir</button>
+                </div>
+              </div>
+            </div>)}
+            {!catalogoMidias.filter(m=>!catalogoFiltro||m.categoria===catalogoFiltro).length
+              ?<div className="dashboard-empty">Nenhuma mídia cadastrada nesta categoria.</div>
+              :null}
+          </div>
         </div>
       </div>:null}
 
