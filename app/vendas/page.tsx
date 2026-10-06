@@ -33,7 +33,10 @@ export default function VendasPage(){
   const [filtroStatus,setFiltroStatus]=useState("");
   const [selecionada,setSelecionada]=useState<Venda|null>(null);
   const [pagamentos,setPagamentos]=useState<Pagamento[]>([]);
-  const [modal,setModal]=useState<"pagamento"|"editar"|null>(null);
+  const [modal,setModal]=useState<"editar"|null>(null);
+  const [abaVenda,setAbaVenda]=useState<"cliente"|"pedido"|"arquivos"|"pagamentos">("pedido");
+  const [detalheVenda,setDetalheVenda]=useState<any>(null);
+  const [arquivoForm,setArquivoForm]=useState<any>({arquivo:null,categoria:"OUTRO",observacao:""});
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
   const [form,setForm]=useState<any>({forma:"PIX",valor:"",parcelas:"1",observacao:"",comprovante:null});
@@ -121,15 +124,29 @@ export default function VendasPage(){
     await carregar();
   }
 
-  function abrirEdicao(v:Venda){
+  async function abrirEdicao(v:Venda){
     setSelecionada(v);
     setErro("");
+    setAbaVenda("pedido");
     setEditForm({
       equipe_empresa:v.equipe_empresa||"",
       vendedor_id:v.vendedor_id||"",
       status:v.status||"LAYOUT_APROVACAO"
     });
     setModal("editar");
+
+    const r=await fetch("/api/vendas/"+v.id,{cache:"no-store"});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){
+      setErro(d.erro??"Não foi possível carregar os dados completos do pedido.");
+      return;
+    }
+    setDetalheVenda(d);
+    setPagamentos(d.pagamentos??[]);
+    if(d.venda)setSelecionada((atual:any)=>({...atual,...d.venda}));
+    const total=Number(d.venda?.valor_total??v.valor_total??0);
+    const pago=Number(d.venda?.valor_pago??v.valor_pago??0);
+    setForm({forma:"PIX",valor:String(Math.max(0,total-pago)||""),parcelas:"1",observacao:"",comprovante:null});
   }
 
   useEffect(()=>{
@@ -199,6 +216,28 @@ export default function VendasPage(){
     setForm((f:any)=>({...f,valor:String(dd.processo?.saldo??""),comprovante:null,observacao:""}));
     setSalvando(false);
     await carregar();
+  }
+
+  async function anexarArquivo(e:FormEvent){
+    e.preventDefault();
+    if(!selecionada||!arquivoForm.arquivo)return;
+    setSalvando(true);setErro("");
+    const fd=new FormData();
+    fd.set("arquivo",arquivoForm.arquivo);
+    fd.set("categoria",arquivoForm.categoria);
+    fd.set("observacao",arquivoForm.observacao);
+    const r=await fetch("/api/processos/"+selecionada.id+"/arquivos",{method:"POST",body:fd});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){
+      setErro(d.erro??"Não foi possível anexar o arquivo.");
+      setSalvando(false);
+      return;
+    }
+    const detail=await fetch("/api/vendas/"+selecionada.id,{cache:"no-store"});
+    const dd=await detail.json().catch(()=>({}));
+    if(detail.ok)setDetalheVenda(dd);
+    setArquivoForm({arquivo:null,categoria:"OUTRO",observacao:""});
+    setSalvando(false);
   }
 
   function badgeFinanceiro(status:string|null){
@@ -283,8 +322,7 @@ export default function VendasPage(){
         <td data-label="Total">{Number(v.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td className="actions" data-label="Ações">
           <ActionsMenu items={[
-            {label:"Editar",icon:"edit",onClick:()=>abrirEdicao(v)},
-            {label:"Pagamentos",icon:"payment",onClick:()=>abrirPagamento(v)}
+            {label:"Abrir pedido",icon:"edit",onClick:()=>abrirEdicao(v)}
           ]}/>
         </td>
       </tr>)}
@@ -292,9 +330,44 @@ export default function VendasPage(){
     </tbody></table></div>
 
     {modal==="editar"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
-      <div className="modal" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2>Editar venda #{selecionada.numero}</h2><button onClick={()=>setModal(null)}>✕</button></div>
-        <form onSubmit={salvarEdicao}>
+      <div className="modal large" onMouseDown={e=>e.stopPropagation()} style={{maxWidth:1100}}>
+        <div className="modal-head">
+          <div>
+            <h2>Pedido #{selecionada.numero}</h2>
+            <p className="muted" style={{margin:0}}>{selecionada.cliente_nome||"Cliente"} · {selecionada.equipe_empresa||"Sem equipe"}</p>
+          </div>
+          <button onClick={()=>setModal(null)}>✕</button>
+        </div>
+
+        <div style={{display:"flex",gap:8,borderBottom:"1px solid #e5e7eb",paddingBottom:10,marginBottom:18,flexWrap:"wrap"}}>
+          {[
+            ["cliente","Cliente"],
+            ["pedido","Pedido"],
+            ["arquivos","Arquivos"],
+            ["pagamentos","Pagamentos"]
+          ].map(([id,label])=><button
+            key={id}
+            type="button"
+            className={abaVenda===id?"primary":"button-secondary"}
+            onClick={()=>setAbaVenda(id as any)}
+          >{label}</button>)}
+        </div>
+
+        {abaVenda==="cliente"?<div>
+          <div className="detail-grid">
+            <div><span>Cliente</span><strong>{detalheVenda?.venda?.cliente_nome||selecionada.cliente_nome||"-"}</strong></div>
+            <div><span>WhatsApp</span><strong>{detalheVenda?.venda?.cliente_whatsapp||selecionada.cliente_whatsapp||"-"}</strong></div>
+            <div><span>Telefone</span><strong>{detalheVenda?.venda?.cliente_telefone||"-"}</strong></div>
+            <div><span>E-mail</span><strong>{detalheVenda?.venda?.cliente_email||"-"}</strong></div>
+            <div><span>Equipe cadastrada</span><strong>{detalheVenda?.venda?.cliente_equipe||selecionada.equipe_empresa||"-"}</strong></div>
+            <div><span>Vendedor</span><strong>{detalheVenda?.venda?.vendedor_nome||selecionada.vendedor_nome||"-"}</strong></div>
+          </div>
+          {selecionada.cliente_whatsapp?<div style={{marginTop:18}}>
+            <a className="button-secondary" href={"/whatsapp?wa="+encodeURIComponent(String(selecionada.cliente_whatsapp).replace(/\D/g,""))}>Abrir conversa no WhatsApp</a>
+          </div>:null}
+        </div>:null}
+
+        {abaVenda==="pedido"?<form onSubmit={salvarEdicao}>
           <div className="form-grid">
             <label>Equipe/Empresa
               <input value={editForm.equipe_empresa} onChange={e=>setEditForm({...editForm,equipe_empresa:e.target.value})}/>
@@ -316,53 +389,122 @@ export default function VendasPage(){
               </select>
             </label>
           </div>
+
+          <div className="detail-grid" style={{marginTop:18}}>
+            <div><span>Fechamento</span><strong>{detalheVenda?.venda?.data_fechamento?new Date(detalheVenda.venda.data_fechamento).toLocaleDateString("pt-BR"):"-"}</strong></div>
+            <div><span>Previsão de entrega</span><strong>{detalheVenda?.venda?.data_prevista_entrega?new Date(detalheVenda.venda.data_prevista_entrega).toLocaleDateString("pt-BR"):"-"}</strong></div>
+            <div><span>Valor total</span><strong>{Number(selecionada.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+            <div><span>Financeiro</span><strong>{selecionada.status_financeiro||"PENDENTE"}</strong></div>
+          </div>
+
+          <h3 style={{marginTop:20}}>Itens do pedido</h3>
+          <div className="table-wrap"><table className="data-table"><thead><tr>
+            <th>Produto</th><th>Descrição</th><th>Qtd.</th><th>Unitário</th><th>Subtotal</th>
+          </tr></thead><tbody>
+            {(detalheVenda?.itens??[]).map((i:any)=><tr key={i.id}>
+              <td>{i.produto_nome||i.produto_codigo||"-"}</td>
+              <td>{i.descricao||"-"}</td>
+              <td>{i.quantidade}</td>
+              <td>{Number(i.valor_unitario||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
+              <td>{Number(i.subtotal||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
+            </tr>)}
+            {!(detalheVenda?.itens??[]).length?<tr><td colSpan={5} className="empty">Nenhum item cadastrado.</td></tr>:null}
+          </tbody></table></div>
+
+          {detalheVenda?.venda?.observacoes?<div style={{marginTop:18}}>
+            <h3>Observações</h3>
+            <div className="wa-message-delete-preview" style={{whiteSpace:"pre-wrap"}}>{detalheVenda.venda.observacoes}</div>
+          </div>:null}
+
           {erro&&<div className="login-error">{erro}</div>}
           <div className="modal-footer">
             <button type="button" onClick={()=>setModal(null)}>Cancelar</button>
-            <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Salvar"}</button>
+            <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Salvar alterações"}</button>
           </div>
-        </form>
+        </form>:null}
+
+        {abaVenda==="arquivos"?<div>
+          <div style={{display:"flex",gap:10,flexWrap:"wrap",marginBottom:18}}>
+            <a className="button-secondary" href={"/api/orcamentos/"+selecionada.id+"/pdf"} target="_blank">Abrir PDF do orçamento/pedido</a>
+          </div>
+
+          <form onSubmit={anexarArquivo}>
+            <h3>Anexar arquivo</h3>
+            <div className="form-grid">
+              <label>Arquivo
+                <input type="file" onChange={e=>setArquivoForm({...arquivoForm,arquivo:e.target.files?.[0]??null})}/>
+              </label>
+              <label>Categoria
+                <select value={arquivoForm.categoria} onChange={e=>setArquivoForm({...arquivoForm,categoria:e.target.value})}>
+                  <option value="OUTRO">Outro</option>
+                  <option value="LAYOUT">Layout</option>
+                  <option value="ARTE">Arte</option>
+                  <option value="PLANILHA">Planilha</option>
+                  <option value="DOCUMENTO">Documento</option>
+                </select>
+              </label>
+              <label>Observação
+                <input value={arquivoForm.observacao} onChange={e=>setArquivoForm({...arquivoForm,observacao:e.target.value})}/>
+              </label>
+            </div>
+            <div className="modal-footer">
+              <button className="primary" type="submit" disabled={salvando||!arquivoForm.arquivo}>{salvando?"Anexando...":"Anexar arquivo"}</button>
+            </div>
+          </form>
+
+          <h3>Arquivos anexados</h3>
+          <div className="table-wrap"><table className="data-table"><thead><tr>
+            <th>Data</th><th>Categoria</th><th>Arquivo</th><th>Observação</th><th>Enviado por</th>
+          </tr></thead><tbody>
+            {(detalheVenda?.anexos??[]).map((a:any)=><tr key={a.id}>
+              <td>{new Date(a.criado_em).toLocaleString("pt-BR")}</td>
+              <td>{a.categoria}</td>
+              <td><a href={"/api/processos/"+selecionada.id+"/arquivos/"+a.id} target="_blank">{a.nome_arquivo}</a></td>
+              <td>{a.observacao||"-"}</td>
+              <td>{a.enviado_por_nome||"-"}</td>
+            </tr>)}
+            {!(detalheVenda?.anexos??[]).length?<tr><td colSpan={5} className="empty">Nenhum arquivo anexado.</td></tr>:null}
+          </tbody></table></div>
+        </div>:null}
+
+        {abaVenda==="pagamentos"?<div>
+          <div className="detail-grid">
+            <div><span>Valor Total</span><strong>{Number(selecionada.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+            <div><span>Valor Pago</span><strong>{Number(selecionada.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+            <div><span>Saldo</span><strong>{Math.max(0,Number(selecionada.valor_total||0)-Number(selecionada.valor_pago||0)).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+            <div><span>Status Financeiro</span><strong>{selecionada.status_financeiro||"PENDENTE"}</strong></div>
+          </div>
+
+          <form onSubmit={registrarPagamento}>
+            <h3>Registrar Pagamento</h3>
+            <div className="form-grid">
+              <label>Forma<select value={form.forma} onChange={e=>setForm({...form,forma:e.target.value})}><option value="PIX">PIX</option><option value="CARTAO">Cartão</option></select></label>
+              {form.forma==="PIX"?<label>Valor recebido<input required type="number" step="0.01" min="0.01" value={form.valor} onChange={e=>setForm({...form,valor:e.target.value})}/></label>:<label>Parcelas<select value={form.parcelas} onChange={e=>setForm({...form,parcelas:e.target.value})}><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option></select></label>}
+              <label>Comprovante (opcional)<input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e=>setForm({...form,comprovante:e.target.files?.[0]??null})}/></label>
+            </div>
+            <h3>Observação</h3>
+            <textarea rows={2} value={form.observacao} onChange={e=>setForm({...form,observacao:e.target.value})}/>
+            {erro&&<div className="login-error">{erro}</div>}
+            <div className="modal-footer"><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Registrar Pagamento"}</button></div>
+          </form>
+
+          <h3>Histórico de pagamentos</h3>
+          <div className="table-wrap"><table className="data-table"><thead><tr>
+            <th>Data</th><th>Forma</th><th>Valor</th><th>Parcelas</th><th>Comprovante</th><th>Registrado por</th>
+          </tr></thead><tbody>
+            {pagamentos.map(p=><tr key={p.id}>
+              <td>{new Date(p.criado_em).toLocaleString("pt-BR")}</td>
+              <td>{p.forma}</td>
+              <td>{Number(p.valor).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
+              <td>{p.parcelas?String(p.parcelas)+"x":"-"}</td>
+              <td>{p.comprovante_nome?<a href={"/api/processos/"+selecionada.id+"/pagamentos/"+p.id+"/comprovante"} target="_blank">{p.comprovante_nome}</a>:"-"}</td>
+              <td>{p.registrado_por_nome||"-"}</td>
+            </tr>)}
+            {!pagamentos.length?<tr><td colSpan={6} className="empty">Nenhum pagamento registrado.</td></tr>}
+          </tbody></table></div>
+        </div>:null}
       </div>
     </div>}
 
-    {modal==="pagamento"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
-      <div className="modal large" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2>Pagamentos — Pedido #{selecionada.numero}</h2><button onClick={()=>setModal(null)}>✕</button></div>
-
-        <div className="detail-grid">
-          <div><span>Valor Total</span><strong>{Number(selecionada.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-          <div><span>Valor Pago</span><strong>{Number(selecionada.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-          <div><span>Saldo</span><strong>{Math.max(0,Number(selecionada.valor_total||0)-Number(selecionada.valor_pago||0)).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-          <div><span>Status Financeiro</span><strong>{selecionada.status_financeiro||"PENDENTE"}</strong></div>
-        </div>
-
-        <form onSubmit={registrarPagamento}>
-          <h3>Registrar Pagamento</h3>
-          <div className="form-grid">
-            <label>Forma<select value={form.forma} onChange={e=>setForm({...form,forma:e.target.value})}><option value="PIX">PIX</option><option value="CARTAO">Cartão</option></select></label>
-            {form.forma==="PIX"?<label>Valor recebido<input required type="number" step="0.01" min="0.01" value={form.valor} onChange={e=>setForm({...form,valor:e.target.value})}/></label>:<label>Parcelas<select value={form.parcelas} onChange={e=>setForm({...form,parcelas:e.target.value})}><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option></select></label>}
-            <label>Comprovante (opcional)<input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e=>setForm({...form,comprovante:e.target.files?.[0]??null})}/></label>
-          </div>
-          <h3>Observação</h3><textarea rows={2} value={form.observacao} onChange={e=>setForm({...form,observacao:e.target.value})}/>
-          {erro&&<div className="login-error">{erro}</div>}
-          <div className="modal-footer"><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Registrar Pagamento"}</button></div>
-        </form>
-
-        <h3>Histórico</h3>
-        <div className="table-wrap"><table className="data-table"><thead><tr>
-          <th>Data</th><th>Forma</th><th>Valor</th><th>Parcelas</th><th>Comprovante</th><th>Registrado por</th>
-        </tr></thead><tbody>
-          {pagamentos.map(p=><tr key={p.id}>
-            <td>{new Date(p.criado_em).toLocaleString("pt-BR")}</td>
-            <td>{p.forma}</td>
-            <td>{Number(p.valor).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
-            <td>{p.parcelas?String(p.parcelas)+"x":"-"}</td>
-            <td>{p.comprovante_nome?<a href={"/api/processos/"+selecionada.id+"/pagamentos/"+p.id+"/comprovante"} target="_blank">{p.comprovante_nome}</a>:"-"}</td>
-            <td>{p.registrado_por_nome||"-"}</td>
-          </tr>)}
-          {!pagamentos.length&&<tr><td colSpan={6} className="empty">Nenhum pagamento registrado.</td></tr>}
-        </tbody></table></div>
-      </div>
-    </div>}
   </main></AppShell>
 }
