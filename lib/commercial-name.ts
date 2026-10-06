@@ -1,11 +1,19 @@
 export function normalizarNomeCadastro(valor:any){
-  return String(valor??"")
+  const limpo=String(valor??"")
     .normalize("NFC")
     .replace(/[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\uFE0E\uFE0F\u200D]/gu,"")
-    .replace(/[\u0000-\u001F\u007F]/g," ")
+    .replace(/[^\p{L}\p{M}\s]/gu," ")
     .replace(/\s+/g," ")
     .trim()
-    .toLocaleUpperCase("pt-BR");
+    .toLocaleLowerCase("pt-BR");
+
+  if(!limpo)return "";
+
+  return limpo
+    .split(" ")
+    .filter(Boolean)
+    .map(parte=>parte.charAt(0).toLocaleUpperCase("pt-BR")+parte.slice(1))
+    .join(" ");
 }
 
 export function nomeOuNull(valor:any){
