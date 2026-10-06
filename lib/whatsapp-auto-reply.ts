@@ -115,8 +115,17 @@ export async function montarRespostaAutomatica(textoRecebido:string){
 
   const encontrada=r.rows.find((item:any)=>
     (item.gatilhos??[]).some((g:string)=>{
-      const gatilho=normalizar(g);
-      return gatilho && recebido.includes(gatilho);
+      const bruto=String(g??"").trim();
+      if(!bruto)return false;
+
+      const aspasRetas=bruto.startsWith('"')&&bruto.endsWith('"')&&bruto.length>=2;
+      const aspasCurvas=(bruto.startsWith("“")&&bruto.endsWith("”"))||(bruto.startsWith("‘")&&bruto.endsWith("’"));
+      const exato=aspasRetas||aspasCurvas;
+      const conteudo=exato?bruto.slice(1,-1):bruto;
+      const gatilho=normalizar(conteudo);
+      if(!gatilho)return false;
+
+      return exato ? recebido===gatilho : recebido.includes(gatilho);
     })
   );
 
