@@ -240,8 +240,39 @@ export default function VendasPage(){
     const d=await r.json().catch(()=>({}));
     if(!r.ok){setErro(d.erro??"Não foi possível editar a venda.");setSalvando(false);return}
     setSalvando(false);
+    const detalhe=await fetch("/api/vendas/"+selecionada.id,{cache:"no-store"});
+    const atualizado=await detalhe.json().catch(()=>({}));
+    if(detalhe.ok){
+      setDetalheVenda(atualizado);
+      setPagamentos(atualizado.pagamentos??[]);
+      if(atualizado.venda){
+        setSelecionada((atual:any)=>({...atual,...atualizado.venda}));
+        setEditForm({
+          equipe_empresa:atualizado.venda.equipe_empresa||"",
+          vendedor_id:atualizado.venda.vendedor_id||"",
+          status:atualizado.venda.status||"LAYOUT_APROVACAO",
+          valor_total:String(atualizado.venda.valor_total??0),
+          observacoes:atualizado.venda.observacoes||"",
+          cliente:{
+            nome:atualizado.venda.cliente_nome||"",
+            whatsapp:atualizado.venda.cliente_whatsapp||"",
+            telefone:atualizado.venda.cliente_telefone||"",
+            email:atualizado.venda.cliente_email||"",
+            cpf_cnpj:atualizado.venda.cliente_cpf_cnpj||"",
+            equipe_empresa:atualizado.venda.cliente_equipe||""
+          },
+          itens:(atualizado.itens??[]).map((i:any)=>({
+            id:i.id,
+            produto_id:i.produto_id||"",
+            descricao:i.descricao||"",
+            quantidade:String(i.quantidade??1),
+            valor_unitario:String(i.valor_unitario??0),
+            desconto:String(i.desconto??0)
+          }))
+        });
+      }
+    }
     await carregar();
-    if(selecionada)await abrirEdicao({...selecionada} as Venda);
   }
 
   async function registrarPagamento(e:FormEvent){
