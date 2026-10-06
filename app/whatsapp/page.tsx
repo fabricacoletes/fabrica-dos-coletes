@@ -191,8 +191,10 @@ export default function WhatsappPage(){
   const [catalogoSalvando,setCatalogoSalvando]=useState(false);
   const [catalogoEnviando,setCatalogoEnviando]=useState<string|null>(null);
   const [catalogoEditando,setCatalogoEditando]=useState<any>(null);
+  const [catalogoTituloEdit,setCatalogoTituloEdit]=useState("");
   const [catalogoLegendaEdit,setCatalogoLegendaEdit]=useState("");
-  const [catalogoForm,setCatalogoForm]=useState<any>({categoria:"COLETE_FACE_UNICA",legenda:"",ordem:"0",arquivo:null});
+  const [catalogoPreview,setCatalogoPreview]=useState<any>(null);
+  const [catalogoForm,setCatalogoForm]=useState<any>({categoria:"COLETE_FACE_UNICA",titulo:"",legenda:"",ordem:"0",arquivo:null});
 
   async function carregarCatalogo(){
     const r=await fetch("/api/whatsapp/catalogo",{cache:"no-store"});
@@ -213,13 +215,14 @@ export default function WhatsappPage(){
     const fd=new FormData();
     fd.set("arquivo",catalogoForm.arquivo);
     fd.set("categoria",catalogoForm.categoria);
+    fd.set("titulo",catalogoForm.titulo||"");
     fd.set("legenda",catalogoForm.legenda);
     fd.set("ordem",catalogoForm.ordem);
     const r=await fetch("/api/whatsapp/catalogo",{method:"POST",body:fd});
     const d=await r.json().catch(()=>({}));
     setCatalogoSalvando(false);
     if(!r.ok){alert(d.erro??"Não foi possível adicionar a mídia.");return}
-    setCatalogoForm({categoria:catalogoForm.categoria,legenda:"",ordem:"0",arquivo:null});
+    setCatalogoForm({categoria:catalogoForm.categoria,titulo:"",legenda:"",ordem:"0",arquivo:null});
     await carregarCatalogo();
   }
 
@@ -236,6 +239,7 @@ export default function WhatsappPage(){
 
   function abrirEdicaoCatalogo(midia:any){
     setCatalogoEditando(midia);
+    setCatalogoTituloEdit(String(midia.titulo??""));
     setCatalogoLegendaEdit(String(midia.legenda??""));
   }
 
@@ -246,7 +250,7 @@ export default function WhatsappPage(){
     const r=await fetch("/api/whatsapp/catalogo",{
       method:"PATCH",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({...catalogoEditando,legenda:catalogoLegendaEdit})
+      body:JSON.stringify({...catalogoEditando,titulo:catalogoTituloEdit,legenda:catalogoLegendaEdit})
     });
     const d=await r.json().catch(()=>({}));
     setCatalogoSalvando(false);
@@ -1530,6 +1534,15 @@ export default function WhatsappPage(){
               </label>
             </div>
             <label style={{display:"flex",flexDirection:"column",gap:6,marginTop:10}}>
+              <span>Título para identificar</span>
+              <input
+                value={catalogoForm.titulo}
+                onChange={e=>setCatalogoForm({...catalogoForm,titulo:e.target.value})}
+                placeholder="Ex.: Tabela Adulto, Short Masculino..."
+                style={{width:"100%"}}
+              />
+            </label>
+            <label style={{display:"flex",flexDirection:"column",gap:6,marginTop:10}}>
               <span>Legenda opcional</span>
               <input
                 value={catalogoForm.legenda}
@@ -1579,11 +1592,23 @@ export default function WhatsappPage(){
             {catalogoMidias.filter(m=>!catalogoFiltro||m.categoria===catalogoFiltro).map(m=><div key={m.id} style={{border:"1px solid #e5e7eb",borderRadius:12,overflow:"hidden",background:"#fff"}}>
               <div style={{height:105,background:"#f8fafc",display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden"}}>
                 {m.tipo==="VIDEO"
-                  ?<video src={"/api/whatsapp/catalogo/"+m.id+"/arquivo"} controls preload="metadata" style={{width:"100%",height:"100%",objectFit:"cover"}}/>
-                  :<img src={"/api/whatsapp/catalogo/"+m.id+"/arquivo"} alt={m.legenda||m.nome_arquivo} style={{width:"100%",height:"100%",objectFit:"cover"}}/>}
+                  ?<video
+                      src={"/api/whatsapp/catalogo/"+m.id+"/arquivo"}
+                      preload="metadata"
+                      muted
+                      onClick={()=>setCatalogoPreview(m)}
+                      style={{width:"100%",height:"100%",objectFit:"cover",cursor:"pointer"}}
+                    />
+                  :<img
+                      src={"/api/whatsapp/catalogo/"+m.id+"/arquivo"}
+                      alt={m.titulo||m.legenda||m.nome_arquivo}
+                      onClick={()=>setCatalogoPreview(m)}
+                      style={{width:"100%",height:"100%",objectFit:"cover",cursor:"pointer"}}
+                    />}
               </div>
               <div style={{padding:9}}>
-                <strong style={{display:"block",marginBottom:4}}>{rotuloCategoriaCatalogo(m.categoria)}</strong>
+                <strong style={{display:"block",marginBottom:2}}>{m.titulo||"Sem título"}</strong>
+                <small className="muted" style={{display:"block",marginBottom:4}}>{rotuloCategoriaCatalogo(m.categoria)}</small>
                 <small className="muted" style={{display:"block",wordBreak:"break-word"}}>{m.nome_arquivo}</small>
                 {m.legenda?<p style={{margin:"5px 0",fontSize:12}}>{m.legenda}</p>:null}
                 <div style={{display:"flex",gap:6,alignItems:"center",marginTop:8,flexWrap:"nowrap"}}>
@@ -1665,18 +1690,55 @@ export default function WhatsappPage(){
         </div>
       </div>:null}
 
+      {catalogoPreview?<div className="modal-backdrop" style={{zIndex:1190}} onMouseDown={()=>setCatalogoPreview(null)}>
+        <div className="modal" onMouseDown={e=>e.stopPropagation()} style={{maxWidth:900}}>
+          <div className="modal-head">
+            <div>
+              <h2>{catalogoPreview.titulo||"Visualizar mídia"}</h2>
+              <p className="muted">{rotuloCategoriaCatalogo(catalogoPreview.categoria)}</p>
+            </div>
+            <button type="button" onClick={()=>setCatalogoPreview(null)}>✕</button>
+          </div>
+          <div style={{padding:"0 14px 14px",display:"flex",justifyContent:"center",background:"#f8fafc"}}>
+            {catalogoPreview.tipo==="VIDEO"
+              ?<video
+                  src={"/api/whatsapp/catalogo/"+catalogoPreview.id+"/arquivo"}
+                  controls
+                  autoPlay
+                  style={{maxWidth:"100%",maxHeight:"72vh",borderRadius:10}}
+                />
+              :<img
+                  src={"/api/whatsapp/catalogo/"+catalogoPreview.id+"/arquivo"}
+                  alt={catalogoPreview.titulo||catalogoPreview.nome_arquivo}
+                  style={{maxWidth:"100%",maxHeight:"72vh",objectFit:"contain",borderRadius:10}}
+                />}
+          </div>
+          {catalogoPreview.legenda?<div style={{padding:"0 14px 14px"}}>
+            <p style={{margin:0,whiteSpace:"pre-wrap"}}>{catalogoPreview.legenda}</p>
+          </div>:null}
+        </div>
+      </div>:null}
+
       {catalogoEditando?<div className="modal-backdrop" style={{zIndex:1200}} onMouseDown={()=>!catalogoSalvando&&setCatalogoEditando(null)}>
         <div className="modal" onMouseDown={e=>e.stopPropagation()} style={{maxWidth:520}}>
           <div className="modal-head">
             <div>
               <h2>Editar mídia do catálogo</h2>
-              <p className="muted">{catalogoEditando.nome_arquivo||rotuloCategoriaCatalogo(catalogoEditando.categoria)}</p>
+              <p className="muted">{rotuloCategoriaCatalogo(catalogoEditando.categoria)} · {catalogoEditando.nome_arquivo}</p>
             </div>
             <button type="button" disabled={catalogoSalvando} onClick={()=>setCatalogoEditando(null)}>✕</button>
           </div>
 
           <form onSubmit={salvarLegendaCatalogo}>
             <div style={{padding:"0 14px 14px"}}>
+              <label className="wa-command-field">Título
+                <input
+                  autoFocus
+                  value={catalogoTituloEdit}
+                  onChange={e=>setCatalogoTituloEdit(e.target.value)}
+                  placeholder="Ex.: Tabela Adulto"
+                />
+              </label>
               <label className="wa-command-field">Legenda
                 <textarea
                   autoFocus
