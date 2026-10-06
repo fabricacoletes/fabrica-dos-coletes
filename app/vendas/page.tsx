@@ -602,9 +602,18 @@ export default function VendasPage(){
 
         {abaVenda==="pagamentos"?<div>
           <div className="detail-grid">
-            <div><span>Valor Pago</span><strong>{Number(selecionada.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-            <div><span>Valor Total</span><strong>{Number(selecionada.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-            <div><span>Saldo</span><strong>{Math.max(0,Number(selecionada.valor_total||0)-Number(selecionada.valor_pago||0)).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+            <div style={{background:"#FFFBEB",border:"1px solid #F59E0B"}}>
+              <span style={{color:"#92400E"}}>Valor Pago</span>
+              <strong style={{color:"#B45309"}}>{Number(selecionada.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong>
+            </div>
+            <div style={{background:"#F0FDF4",border:"1px solid #22C55E"}}>
+              <span style={{color:"#166534"}}>Valor Total</span>
+              <strong style={{color:"#15803D"}}>{Number(selecionada.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong>
+            </div>
+            <div style={{background:"#FEF2F2",border:"1px solid #EF4444"}}>
+              <span style={{color:"#991B1B"}}>Pendente</span>
+              <strong style={{color:"#B91C1C"}}>{Math.max(0,Number(selecionada.valor_total||0)-Number(selecionada.valor_pago||0)).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong>
+            </div>
             <div><span>Status Financeiro</span><strong>{selecionada.status_financeiro||"PENDENTE"}</strong></div>
           </div>
 
