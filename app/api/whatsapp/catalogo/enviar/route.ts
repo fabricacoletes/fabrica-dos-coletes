@@ -13,12 +13,13 @@ export async function POST(request:Request){
   const threadId=String(body?.threadId||"").trim();
   const midiaId=String(body?.midiaId||"").trim();
   const categoria=String(body?.categoria||"").trim();
+  const enviarTudo=body?.enviarTudo===true;
 
   if(!threadId){
     return Response.json({ok:false,erro:"Selecione uma conversa antes de enviar."},{status:400});
   }
-  if(!midiaId&&!categoria){
-    return Response.json({ok:false,erro:"Informe a mídia ou a categoria."},{status:400});
+  if(!midiaId&&!categoria&&!enviarTudo){
+    return Response.json({ok:false,erro:"Informe a mídia, a categoria ou o catálogo completo."},{status:400});
   }
 
   const tr=await db.query(
@@ -35,9 +36,11 @@ export async function POST(request:Request){
   if(midiaId){
     params.push(midiaId);
     filtro="id=$1";
-  }else{
+  }else if(categoria){
     params.push(categoria);
     filtro="categoria=$1 AND ativo=true";
+  }else{
+    filtro="ativo=true";
   }
 
   const mr=await db.query(`
