@@ -1,3 +1,5 @@
+import { db } from "@/lib/db";
+
 export function metaWhatsappConfigured(){
   return Boolean(
     process.env.META_ACCESS_TOKEN &&
@@ -16,7 +18,27 @@ function normalizeRecipientForTest(waId:string){
   return digits;
 }
 
-export async function enviarTextoWhatsapp(waId:string,texto:string,phoneNumberIdOverride?:string|null){
+export async function enviarTextoWhatsapp(
+  waId:string,
+  texto:string,
+  phoneNumberIdOverride?:string|null,
+  options?:{automatico?:boolean;origem?:string}
+){
+  const automatico=options?.automatico!==false;
+  if(automatico){
+    const cfg=await db.query(
+      "SELECT automacao_ativa,ia_24h FROM whatsapp_configuracao WHERE id=1 LIMIT 1"
+    ).catch(()=>({rows:[]} as any));
+    const c=cfg.rows[0]??{};
+    if(c.automacao_ativa===false || c.ia_24h===false){
+      console.info("[whatsapp-send-blocked]",JSON.stringify({
+        motivo:"IA_DESATIVADA",
+        origem:options?.origem??"AUTOMATICO",
+        recipientSuffix:String(waId).replace(/\D/g,"").slice(-4)
+      }));
+      return {messages:[],blocked:true,reason:"IA_DESATIVADA"};
+    }
+  }
   const phoneNumberId=phoneNumberIdOverride || process.env.META_PHONE_NUMBER_ID;
   const isTestNumber=Boolean(
     phoneNumberId &&
