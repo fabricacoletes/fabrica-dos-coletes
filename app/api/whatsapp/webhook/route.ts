@@ -331,7 +331,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     return;
   }
 
-  if(automacaoAtiva && message?.type==="text" && texto && thread.status_atendimento==="AGUARDANDO_PEDIDO" && cliente?.id){
+  if(iaDinamicaAtiva && message?.type==="text" && texto && thread.status_atendimento==="AGUARDANDO_PEDIDO" && cliente?.id){
     const escolhido=await resolverSelecaoPedido(cliente.id,texto);
     if(escolhido){
       if((escolhido as any).fase==="ORCAMENTO"){
@@ -396,7 +396,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     }
   }
 
-  if(automacaoAtiva && message?.type==="text" && texto){
+  if(iaDinamicaAtiva && message?.type==="text" && texto){
     // A mensagem de boas-vindas faz parte do atendimento automático da IA.
     // Se a IA dinâmica estiver desligada, não deve haver saudação automática.
     if(iaDinamicaAtiva && Number(primeiraEntrada.rows[0]?.total??0)===1 && metaWhatsappConfigured()){
@@ -609,7 +609,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
            WHERE id=$2
         `,[inserted.rows[0].id,thread.id]);
 
-        if(!automacaoAtiva)return;
+        if(!iaDinamicaAtiva)return;
         const result=await enviarTextoWhatsapp(waId,resolved.mensagem,phoneNumberId);
         await db.query(`
           INSERT INTO whatsapp_thread_mensagens
