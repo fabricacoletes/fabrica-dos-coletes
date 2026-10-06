@@ -213,6 +213,15 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
             recebidos:itens.length,
             vinculados:vinculados.length
           }));
+          await client.query("ROLLBACK");
+          return {
+            id:processoId,
+            numero:atual.rows[0].numero,
+            criado:false,
+            reposicao:Boolean(atual.rows[0]?.reposicao),
+            equipe,
+            itensIncompletos:true
+          };
         }
 
         if(vinculados.length){
@@ -305,6 +314,9 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
     ]);
 
     const vinculados=await vincularItensAoCatalogo(client,itens);
+    if(vinculados.length!==itens.length){
+      throw new Error("Nem todos os itens do orçamento foram vinculados ao catálogo.");
+    }
     for(const item of vinculados){
       await client.query(`
         INSERT INTO processo_itens
