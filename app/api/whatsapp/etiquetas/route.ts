@@ -1,11 +1,13 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
+import { garantirEtiquetasComerciaisWhatsapp } from "@/lib/whatsapp-label-flow";
 
 export async function GET(){
   const session=await getSession();
   if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await ensureWhatsappInboxSchema();
+  await garantirEtiquetasComerciaisWhatsapp();
 
   const r=await db.query(`
     SELECT e.id,e.nome,e.cor,count(wte.thread_id)::int AS uso
