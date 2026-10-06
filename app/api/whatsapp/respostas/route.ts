@@ -30,7 +30,7 @@ export async function POST(request:Request){
   const nome=String(body.nome??"").trim();
   const texto=String(body.texto??"").trim();
   const gatilhos=Array.isArray(body.gatilhos)?body.gatilhos.map((x:any)=>String(x).trim()).filter(Boolean):[];
-  if(!comando.startsWith("/")||!nome||!texto)return Response.json({ok:false,erro:"Comando, nome e texto são obrigatórios. O comando deve começar com /."},{status:400});
+  if(!comando.startsWith("/")||!nome)return Response.json({ok:false,erro:"Comando e nome são obrigatórios. O comando deve começar com /."},{status:400});
 
   try{
     const codigo=String(body.codigo??comando.slice(1)).trim().toUpperCase().replace(/[^A-Z0-9_]/g,"_");
