@@ -143,6 +143,7 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
   clienteId:string;
   solicitouOrcamento:boolean;
   solicitouReposicao?:boolean;
+  permitirItensIncompletos?:boolean;
   dados:Record<string,any>;
   resumo?:string|null;
 }){
@@ -309,12 +310,18 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
       reposicao?"WHATSAPP_REPOSICAO":"WHATSAPP",
       reposicao
         ?("Orçamento de reposição iniciado automaticamente pelo WhatsApp."+(pedidoAnterior?.numero?" Pedido anterior #"+pedidoAnterior.numero+".":""))
-        :(args.resumo||"Orçamento iniciado automaticamente pelo atendimento do WhatsApp."),
+        :(
+          (args.resumo||"Orçamento iniciado a partir do atendimento do WhatsApp.")+
+          (args.permitirItensIncompletos&&itens.length
+            ?"\nDados informados na conversa: "+JSON.stringify(args.dados)
+            :"")
+        ),
       reposicao
     ]);
 
     const vinculados=await vincularItensAoCatalogo(client,itens);
-    if(vinculados.length!==itens.length){
+    const itensIncompletos=vinculados.length!==itens.length;
+    if(itensIncompletos&&!args.permitirItensIncompletos){
       throw new Error("Nem todos os itens do orçamento foram vinculados ao catálogo.");
     }
     for(const item of vinculados){
@@ -353,7 +360,8 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
       criado:true,
       reposicao,
       equipe,
-      pedidoAnteriorNumero:pedidoAnterior?.numero??null
+      pedidoAnteriorNumero:pedidoAnterior?.numero??null,
+      itensIncompletos
     };
   }catch(error){
     await client.query("ROLLBACK");
