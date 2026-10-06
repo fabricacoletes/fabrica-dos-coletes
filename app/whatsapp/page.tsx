@@ -3,10 +3,11 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
 import { formatPhone } from "@/lib/phone";
+import { normalizarNomeCadastro } from "@/lib/commercial-name";
 
 function nomeConversa(c:any){
-  const nome=String(c?.cliente_nome||c?.nome||formatPhone(c?.wa_id)||"CLIENTE").toLocaleUpperCase("pt-BR");
-  const equipe=String(c?.equipe_empresa||"").trim().toLocaleUpperCase("pt-BR");
+  const nome=normalizarNomeCadastro(c?.cliente_nome||c?.nome)||formatPhone(c?.wa_id)||"Cliente";
+  const equipe=normalizarNomeCadastro(c?.equipe_empresa)||"";
   const partes=[nome,equipe||null,c?.processo_numero?"#"+c.processo_numero:null].filter(Boolean);
   return partes.join(" - ");
 }
