@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth";
 import { nomeOuNull } from "@/lib/commercial-name";
 import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
 import { iniciarProducaoProcesso } from "@/lib/production-start";
+import { calcularStatusFinanceiro } from "@/lib/financeiro";
 
 const STATUS_VENDA=["LAYOUT_APROVACAO","PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE","CANCELADA"];
 
@@ -78,9 +79,26 @@ export async function GET(
     return Response.json({ok:false,erro:"Venda não encontrada."},{status:404});
   }
 
+  const venda={...processo.rows[0]};
+  const totalPago=pagamentos.rows.reduce((s:number,p:any)=>s+Number(p.valor||0),0);
+  const valorTotal=Number(venda.valor_total??0);
+  const statusFinanceiro=calcularStatusFinanceiro(valorTotal,totalPago);
+
+  if(
+    Math.abs(Number(venda.valor_pago??0)-totalPago)>0.005 ||
+    String(venda.status_financeiro||"")!==statusFinanceiro
+  ){
+    await db.query(
+      "UPDATE processos SET valor_pago=$1,status_financeiro=$2,atualizado_em=now() WHERE id=$3",
+      [totalPago,statusFinanceiro,id]
+    );
+    venda.valor_pago=totalPago;
+    venda.status_financeiro=statusFinanceiro;
+  }
+
   return Response.json({
     ok:true,
-    venda:processo.rows[0],
+    venda,
     itens:itens.rows,
     pagamentos:pagamentos.rows,
     anexos:anexos.rows
@@ -213,9 +231,7 @@ export async function PATCH(
 
     const pago=await client.query("SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",[id]);
     const valorPago=Number(pago.rows[0]?.total??0);
-    const statusFinanceiro=novoValorTotal>0
-      ?(valorPago+0.005>=novoValorTotal?"PAGO":valorPago>0?"PARCIAL":"PENDENTE")
-      :"PENDENTE";
+    const statusFinanceiro=calcularStatusFinanceiro(novoValorTotal,valorPago);
     await client.query(
       "UPDATE processos SET valor_pago=$1,status_financeiro=$2 WHERE id=$3",
       [valorPago,statusFinanceiro,id]
