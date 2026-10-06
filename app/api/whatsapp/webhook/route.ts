@@ -147,6 +147,29 @@ async function ensureMetaSubscriptions(callbackUrl?:string){
     }
 
     try{
+      const knownApps=["1609757337341343","1380412433468506"];
+      for(const appId of knownApps){
+        try{
+          const appRes=await fetch(
+            "https://graph.facebook.com/"+version+"/"+appId+"?fields=id,name,link,company,app_type&access_token="+encodeURIComponent(token),
+            {cache:"no-store"}
+          );
+          const appData=await appRes.json().catch(()=>({}));
+          console.info("[whatsapp-app-diagnostic]",JSON.stringify({
+            appId,
+            ok:appRes.ok,
+            data:appRes.ok?appData:null,
+            erro:appRes.ok?null:(appData?.error?.message??"consulta falhou")
+          }));
+        }catch(error:any){
+          console.warn("[whatsapp-app-diagnostic]",String(error?.message??error));
+        }
+      }
+    }catch(error:any){
+      console.warn("[whatsapp-app-diagnostic]",String(error?.message??error));
+    }
+
+    try{
       const appsRes=await fetch(
         "https://graph.facebook.com/"+version+"/"+waba+"/subscribed_apps",
         {
