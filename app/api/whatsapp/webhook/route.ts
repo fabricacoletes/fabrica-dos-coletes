@@ -15,6 +15,7 @@ import { reconciliarWhatsappOperacao } from "@/lib/whatsapp-reconcile";
 import { registrarPagamentoWhatsappAutomatico } from "@/lib/whatsapp-payment-register";
 import { garantirClienteWhatsapp, criarOuAtualizarOrcamentoWhatsapp } from "@/lib/whatsapp-customer-flow";
 import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
+import { aprovarLayoutEIniciarProducao } from "@/lib/production-start";
 import { nomeOuNull, normalizarNomeCadastro } from "@/lib/commercial-name";
 import {
   MENSAGEM_INICIAL_CATALOGO,
@@ -40,6 +41,31 @@ export async function GET(request:Request){
 }
 
 let metaSubscriptionsEnsured=false;
+
+function textoConfirmaLayoutAprovado(valor:string){
+  const t=String(valor||"")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"")
+    .toLocaleLowerCase("pt-BR")
+    .replace(/[^a-z0-9\s]/g," ")
+    .replace(/\s+/g," ")
+    .trim();
+
+  if(!t)return false;
+  if(/\bnao\b/.test(t)&&/\b(aprovado|aprovei|aprovar)\b/.test(t))return false;
+
+  return [
+    /^layout aprovado$/,
+    /^o layout (esta )?aprovado$/,
+    /^layout (esta )?aprovado$/,
+    /^layout ficou aprovado$/,
+    /^aprovado o layout$/,
+    /^aprovei o layout$/,
+    /^layout pode seguir$/,
+    /^pode seguir com o layout aprovado$/
+  ].some(re=>re.test(t));
+}
+
 
 async function ensureMetaSubscriptions(callbackUrl?:string){
   if(metaSubscriptionsEnsured)return;
@@ -495,6 +521,39 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   const automacaoCfg=await db.query("SELECT automacao_ativa,ia_24h FROM whatsapp_configuracao WHERE id=1");
   const automacaoAtiva=automacaoCfg.rows[0]?.automacao_ativa!==false;
   const iaDinamicaAtiva=automacaoAtiva && automacaoCfg.rows[0]?.ia_24h!==false;
+
+  if(
+    iaDinamicaAtiva &&
+    message?.type==="text" &&
+    texto &&
+    thread.processo_id &&
+    textoConfirmaLayoutAprovado(texto)
+  ){
+    const client=await db.connect();
+    try{
+      await client.query("BEGIN");
+      const proc=await client.query(
+        "SELECT id,fase,ativo FROM processos WHERE id=$1 FOR UPDATE",
+        [thread.processo_id]
+      );
+      if(proc.rowCount&&proc.rows[0].ativo!==false&&proc.rows[0].fase==="VENDA"){
+        await aprovarLayoutEIniciarProducao(client,thread.processo_id,null);
+        await client.query("COMMIT");
+        await definirEtiquetaEtapaWhatsapp(thread.id,"EM PRODUÇÃO");
+        console.info("[whatsapp-layout-aprovado]",JSON.stringify({
+          threadId:thread.id,
+          processoId:thread.processo_id
+        }));
+      }else{
+        await client.query("ROLLBACK");
+      }
+    }catch(error:any){
+      await client.query("ROLLBACK").catch(()=>{});
+      console.error("[whatsapp-layout-aprovado]",String(error?.message??error));
+    }finally{
+      client.release();
+    }
+  }
 
   // Quando o atendimento já foi entregue à equipe humana, nenhuma automação
   // deve responder às mensagens seguintes. Elas continuam sendo registradas
