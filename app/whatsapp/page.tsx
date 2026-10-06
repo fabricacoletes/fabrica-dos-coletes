@@ -591,10 +591,23 @@ export default function WhatsappPage(){
                 <strong>{nomeConversa(selecionada)}</strong>
                 <span>{formatPhone(selecionada.wa_id)}{selecionada.processo_numero?" · "+(selecionada.processo_fase==="ORCAMENTO"?"Orçamento #":"Pedido #")+selecionada.processo_numero:""}</span>
               </div>
-              <div className="wa-mode">
+              <div className="wa-head-actions">
+                {selecionada.processo_id&&selecionada.processo_numero?<button
+                  type="button"
+                  className="wa-process-link"
+                  onClick={()=>{
+                    const destino=selecionada.processo_fase==="ORCAMENTO"?"/orcamentos":"/vendas";
+                    window.location.href=destino+"?processo="+encodeURIComponent(selecionada.processo_id);
+                  }}
+                  title={selecionada.processo_fase==="ORCAMENTO"?"Abrir orçamento #"+selecionada.processo_numero:"Abrir pedido #"+selecionada.processo_numero}
+                >
+                  {selecionada.processo_fase==="ORCAMENTO"?"Orçamento #":"Pedido #"}{selecionada.processo_numero}
+                </button>:null}
+                <div className="wa-mode">
                 <button className={selecionada.modo_atendimento==="IA"?"active":""} onClick={()=>modo("IA")}>IA</button>
                 {selecionada.modo_atendimento==="AGUARDANDO"?<span className="wa-waiting">Aguardando</span>:null}
                 <button className={selecionada.modo_atendimento==="HUMANO"?"active":""} onClick={()=>modo("HUMANO")}>HU</button>
+                </div>
               </div>
             </header>
 
