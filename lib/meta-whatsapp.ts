@@ -174,3 +174,89 @@ export async function enviarDocumentoWhatsapp(args:{
 
   return {...enviado,media_id:uploaded.id};
 }
+
+
+export async function enviarMidiaWhatsapp(args:{
+  waId:string;
+  bytes:Uint8Array|Buffer;
+  filename:string;
+  mimeType:string;
+  tipo:"image"|"video";
+  caption?:string|null;
+  phoneNumberIdOverride?:string|null;
+  options?:{automatico?:boolean;origem?:string};
+}){
+  const automatico=args.options?.automatico!==false;
+  if(automatico){
+    const cfg=await db.query(
+      "SELECT automacao_ativa,ia_24h FROM whatsapp_configuracao WHERE id=1 LIMIT 1"
+    ).catch(()=>({rows:[]} as any));
+    const c=cfg.rows[0]??{};
+    if(c.automacao_ativa===false || c.ia_24h===false){
+      console.info("[whatsapp-send-blocked]",JSON.stringify({
+        motivo:"IA_DESATIVADA",
+        origem:args.options?.origem??"CATALOGO",
+        recipientSuffix:String(args.waId).replace(/\D/g,"").slice(-4)
+      }));
+      return {messages:[],blocked:true,reason:"IA_DESATIVADA"};
+    }
+  }
+
+  const {phoneNumberId,isTestNumber,token,version}=metaCredenciais(args.phoneNumberIdOverride);
+  if(!token||!phoneNumberId||!version){
+    throw new Error("Credenciais da Meta WhatsApp Cloud API ainda não configuradas.");
+  }
+
+  const recipient=isTestNumber
+    ?normalizeRecipientForTest(args.waId)
+    :String(args.waId).replace(/\D/g,"");
+
+  const form=new FormData();
+  form.set("messaging_product","whatsapp");
+  form.set("type",args.mimeType);
+  form.set(
+    "file",
+    new Blob([new Uint8Array(args.bytes)],{type:args.mimeType}),
+    args.filename
+  );
+
+  const upload=await fetch(
+    "https://graph.facebook.com/"+version+"/"+phoneNumberId+"/media",
+    {
+      method:"POST",
+      headers:{Authorization:"Bearer "+token},
+      body:form
+    }
+  );
+  const uploaded=await upload.json().catch(()=>({}));
+  if(!upload.ok||!uploaded?.id){
+    throw new Error(uploaded?.error?.message||"Não foi possível enviar a mídia para o WhatsApp.");
+  }
+
+  const payload:any={
+    messaging_product:"whatsapp",
+    recipient_type:"individual",
+    to:recipient,
+    type:args.tipo,
+    [args.tipo]:{id:uploaded.id}
+  };
+  if(args.caption)payload[args.tipo].caption=args.caption;
+
+  const envio=await fetch(
+    "https://graph.facebook.com/"+version+"/"+phoneNumberId+"/messages",
+    {
+      method:"POST",
+      headers:{
+        Authorization:"Bearer "+token,
+        "Content-Type":"application/json"
+      },
+      body:JSON.stringify(payload)
+    }
+  );
+  const enviado=await envio.json().catch(()=>({}));
+  if(!envio.ok){
+    throw new Error(enviado?.error?.message||"Não foi possível enviar a mídia do catálogo.");
+  }
+
+  return {...enviado,media_id:uploaded.id};
+}
