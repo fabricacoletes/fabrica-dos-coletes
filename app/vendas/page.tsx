@@ -11,6 +11,7 @@ type Venda = {
   cliente_nome:string|null; cliente_whatsapp:string|null; vendedor_id:string|null; vendedor_nome:string|null; quantidade_pecas:string|number;
 };
 type Vendedor = { id:string; nome:string; ativo:boolean };
+type Produto = { id:string; codigo:string; nome:string; preco:string|number|null; tamanho:string|null };
 
 type Pagamento = {
   id:string; forma:string; valor:string|number; parcelas:number|null; comprovante_nome:string|null;
@@ -29,6 +30,7 @@ const statusLabel:Record<string,string>={
 export default function VendasPage(){
   const [vendas,setVendas]=useState<Venda[]>([]);
   const [vendedores,setVendedores]=useState<Vendedor[]>([]);
+  const [produtos,setProdutos]=useState<Produto[]>([]);
   const [busca,setBusca]=useState("");
   const [filtroStatus,setFiltroStatus]=useState("");
   const [selecionada,setSelecionada]=useState<Venda|null>(null);
@@ -40,17 +42,23 @@ export default function VendasPage(){
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
   const [form,setForm]=useState<any>({forma:"PIX",valor:"",parcelas:"1",observacao:"",comprovante:null});
-  const [editForm,setEditForm]=useState<any>({equipe_empresa:"",vendedor_id:"",status:"LAYOUT_APROVACAO"});
+  const [editForm,setEditForm]=useState<any>({
+    equipe_empresa:"",vendedor_id:"",status:"LAYOUT_APROVACAO",valor_total:"0",observacoes:"",
+    cliente:{nome:"",whatsapp:"",telefone:"",email:"",cpf_cnpj:"",equipe_empresa:""},
+    itens:[]
+  });
   const [linkProcessoAberto,setLinkProcessoAberto]=useState(false);
 
   async function carregar(){
-    const [rv,rr]=await Promise.all([
+    const [rv,rr,rp]=await Promise.all([
       fetch("/api/vendas",{cache:"no-store"}),
-      fetch("/api/vendedores",{cache:"no-store"})
+      fetch("/api/vendedores",{cache:"no-store"}),
+      fetch("/api/produtos",{cache:"no-store"})
     ]);
-    const [dv,dr]=await Promise.all([rv.json(),rr.json()]);
+    const [dv,dr,dp]=await Promise.all([rv.json(),rr.json(),rp.json()]);
     setVendas(dv.vendas??[]);
     setVendedores((dr.vendedores??[]).filter((v:Vendedor)=>v.ativo!==false));
+    setProdutos(dp.produtos??[]);
   }
 
   useEffect(()=>{carregar()},[]);
@@ -131,7 +139,11 @@ export default function VendasPage(){
     setEditForm({
       equipe_empresa:v.equipe_empresa||"",
       vendedor_id:v.vendedor_id||"",
-      status:v.status||"LAYOUT_APROVACAO"
+      status:v.status||"LAYOUT_APROVACAO",
+      valor_total:String(v.valor_total??0),
+      observacoes:"",
+      cliente:{nome:v.cliente_nome||"",whatsapp:v.cliente_whatsapp||"",telefone:"",email:"",cpf_cnpj:"",equipe_empresa:v.equipe_empresa||""},
+      itens:[]
     });
     setModal("editar");
 
@@ -143,7 +155,32 @@ export default function VendasPage(){
     }
     setDetalheVenda(d);
     setPagamentos(d.pagamentos??[]);
-    if(d.venda)setSelecionada((atual:any)=>({...atual,...d.venda}));
+    if(d.venda){
+      setSelecionada((atual:any)=>({...atual,...d.venda}));
+      setEditForm({
+        equipe_empresa:d.venda.equipe_empresa||"",
+        vendedor_id:d.venda.vendedor_id||"",
+        status:d.venda.status||"LAYOUT_APROVACAO",
+        valor_total:String(d.venda.valor_total??0),
+        observacoes:d.venda.observacoes||"",
+        cliente:{
+          nome:d.venda.cliente_nome||"",
+          whatsapp:d.venda.cliente_whatsapp||"",
+          telefone:d.venda.cliente_telefone||"",
+          email:d.venda.cliente_email||"",
+          cpf_cnpj:d.venda.cliente_cpf_cnpj||"",
+          equipe_empresa:d.venda.cliente_equipe||""
+        },
+        itens:(d.itens??[]).map((i:any)=>({
+          id:i.id,
+          produto_id:i.produto_id||"",
+          descricao:i.descricao||"",
+          quantidade:String(i.quantidade??1),
+          valor_unitario:String(i.valor_unitario??0),
+          desconto:String(i.desconto??0)
+        }))
+      });
+    }
     const total=Number(d.venda?.valor_total??v.valor_total??0);
     const pago=Number(d.venda?.valor_pago??v.valor_pago??0);
     setForm({forma:"PIX",valor:String(Math.max(0,total-pago)||""),parcelas:"1",observacao:"",comprovante:null});
@@ -161,6 +198,36 @@ export default function VendasPage(){
     }
   },[vendas,linkProcessoAberto]);
 
+  function adicionarItemVenda(){
+    setEditForm((f:any)=>({...f,itens:[...(f.itens||[]),{
+      produto_id:"",descricao:"",quantidade:"1",valor_unitario:"0",desconto:"0"
+    }]}));
+  }
+
+  function alterarItemVenda(index:number,campo:string,valor:string){
+    setEditForm((f:any)=>{
+      const itens=[...(f.itens||[])];
+      const atual={...itens[index],[campo]:valor};
+      if(campo==="produto_id"){
+        const produto=produtos.find(p=>p.id===valor);
+        if(produto){
+          atual.descricao=atual.descricao||produto.nome;
+          atual.valor_unitario=produto.preco==null?"0":String(produto.preco);
+        }
+      }
+      itens[index]=atual;
+      return {...f,itens};
+    });
+  }
+
+  function removerItemVenda(index:number){
+    setEditForm((f:any)=>({...f,itens:(f.itens||[]).filter((_:any,i:number)=>i!==index)}));
+  }
+
+  function subtotalItemVenda(i:any){
+    return Math.max(0,Number(i.quantidade||0)*Number(i.valor_unitario||0)-Number(i.desconto||0));
+  }
+
   async function salvarEdicao(e:FormEvent){
     e.preventDefault();
     if(!selecionada)return;
@@ -173,8 +240,8 @@ export default function VendasPage(){
     const d=await r.json().catch(()=>({}));
     if(!r.ok){setErro(d.erro??"Não foi possível editar a venda.");setSalvando(false);return}
     setSalvando(false);
-    setModal(null);
     await carregar();
+    if(selecionada)await abrirEdicao({...selecionada} as Venda);
   }
 
   async function registrarPagamento(e:FormEvent){
@@ -320,7 +387,7 @@ export default function VendasPage(){
     </tbody></table></div>
 
     {modal==="editar"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
-      <div className="modal large" onMouseDown={e=>e.stopPropagation()} style={{maxWidth:1100}}>
+      <div className="modal large" onMouseDown={e=>e.stopPropagation()} style={{maxWidth:1180,maxHeight:"94vh",overflow:"auto"}}>
         <div className="modal-head">
           <div>
             <h2>Pedido #{selecionada.numero}</h2>
@@ -329,7 +396,7 @@ export default function VendasPage(){
           <button onClick={()=>setModal(null)}>✕</button>
         </div>
 
-        <div style={{display:"flex",gap:8,borderBottom:"1px solid #e5e7eb",paddingBottom:10,marginBottom:18,flexWrap:"wrap"}}>
+        <div style={{display:"flex",gap:24,borderBottom:"1px solid #e5e7eb",marginBottom:18,padding:"0 4px"}}>
           {[
             ["cliente","Cliente"],
             ["pedido","Pedido"],
@@ -338,24 +405,48 @@ export default function VendasPage(){
           ].map(([id,label])=><button
             key={id}
             type="button"
-            className={abaVenda===id?"primary":"button-secondary"}
             onClick={()=>setAbaVenda(id as any)}
+            style={{
+              border:0,borderBottom:abaVenda===id?"3px solid #55d632":"3px solid transparent",
+              background:"transparent",padding:"10px 4px",fontWeight:abaVenda===id?800:600,
+              color:abaVenda===id?"#111827":"#64748b",borderRadius:0,cursor:"pointer"
+            }}
           >{label}</button>)}
         </div>
 
-        {abaVenda==="cliente"?<div>
-          <div className="detail-grid">
-            <div><span>Cliente</span><strong>{detalheVenda?.venda?.cliente_nome||selecionada.cliente_nome||"-"}</strong></div>
-            <div><span>WhatsApp</span><strong>{detalheVenda?.venda?.cliente_whatsapp||selecionada.cliente_whatsapp||"-"}</strong></div>
-            <div><span>Telefone</span><strong>{detalheVenda?.venda?.cliente_telefone||"-"}</strong></div>
-            <div><span>E-mail</span><strong>{detalheVenda?.venda?.cliente_email||"-"}</strong></div>
-            <div><span>Equipe cadastrada</span><strong>{detalheVenda?.venda?.cliente_equipe||selecionada.equipe_empresa||"-"}</strong></div>
-            <div><span>Vendedor</span><strong>{detalheVenda?.venda?.vendedor_nome||selecionada.vendedor_nome||"-"}</strong></div>
+        {abaVenda==="cliente"?<form onSubmit={salvarEdicao}>
+          <div className="form-grid">
+            <label className="span2">Cliente
+              <input value={editForm.cliente?.nome||""} onChange={e=>setEditForm({...editForm,cliente:{...editForm.cliente,nome:e.target.value}})}/>
+            </label>
+            <label>WhatsApp
+              <input value={editForm.cliente?.whatsapp||""} onChange={e=>setEditForm({...editForm,cliente:{...editForm.cliente,whatsapp:e.target.value}})}/>
+            </label>
+            <label>Telefone
+              <input value={editForm.cliente?.telefone||""} onChange={e=>setEditForm({...editForm,cliente:{...editForm.cliente,telefone:e.target.value}})}/>
+            </label>
+            <label>E-mail
+              <input value={editForm.cliente?.email||""} onChange={e=>setEditForm({...editForm,cliente:{...editForm.cliente,email:e.target.value}})}/>
+            </label>
+            <label>CPF/CNPJ
+              <input value={editForm.cliente?.cpf_cnpj||""} onChange={e=>setEditForm({...editForm,cliente:{...editForm.cliente,cpf_cnpj:e.target.value}})}/>
+            </label>
+            <label>Equipe cadastrada
+              <input value={editForm.cliente?.equipe_empresa||""} onChange={e=>setEditForm({...editForm,cliente:{...editForm.cliente,equipe_empresa:e.target.value}})}/>
+            </label>
+            <label>Vendedor
+              <select value={editForm.vendedor_id||""} onChange={e=>setEditForm({...editForm,vendedor_id:e.target.value})}>
+                <option value="">Sem vendedor</option>
+                {vendedores.map(x=><option key={x.id} value={x.id}>{x.nome}</option>)}
+              </select>
+            </label>
           </div>
-          {selecionada.cliente_whatsapp?<div style={{marginTop:18}}>
-            <a className="button-secondary" href={"/whatsapp?wa="+encodeURIComponent(String(selecionada.cliente_whatsapp).replace(/\D/g,""))}>Abrir conversa no WhatsApp</a>
+          {selecionada.cliente_whatsapp?<div style={{marginTop:16}}>
+            <a className="button-secondary" href={"/whatsapp?wa="+encodeURIComponent(String(selecionada.cliente_whatsapp).replace(/\D/g,""))}>Abrir no What's App</a>
           </div>:null}
-        </div>:null}
+          {erro&&<div className="login-error">{erro}</div>}
+          <div className="modal-footer"><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Salvar alterações"}</button></div>
+        </form>:null}
 
         {abaVenda==="pedido"?<form onSubmit={salvarEdicao}>
           <div className="form-grid">
@@ -378,33 +469,54 @@ export default function VendasPage(){
                 <option value="CANCELADA">Cancelada</option>
               </select>
             </label>
+            <label>Valor total do pedido
+              <input type="number" min="0" step="0.01" value={editForm.valor_total} onChange={e=>setEditForm({...editForm,valor_total:e.target.value})}/>
+            </label>
           </div>
 
-          <div className="detail-grid" style={{marginTop:18}}>
+          <div className="detail-grid" style={{marginTop:16}}>
             <div><span>Fechamento</span><strong>{detalheVenda?.venda?.data_fechamento?new Date(detalheVenda.venda.data_fechamento).toLocaleDateString("pt-BR"):"-"}</strong></div>
             <div><span>Previsão de entrega</span><strong>{detalheVenda?.venda?.data_prevista_entrega?new Date(detalheVenda.venda.data_prevista_entrega).toLocaleDateString("pt-BR"):"-"}</strong></div>
-            <div><span>Valor total</span><strong>{Number(selecionada.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+            <div><span>Valor pago</span><strong>{Number(selecionada.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
             <div><span>Financeiro</span><strong>{selecionada.status_financeiro||"PENDENTE"}</strong></div>
           </div>
 
-          <h3 style={{marginTop:20}}>Itens do pedido</h3>
-          <div className="table-wrap"><table className="data-table"><thead><tr>
-            <th>Produto</th><th>Descrição</th><th>Qtd.</th><th>Unitário</th><th>Subtotal</th>
-          </tr></thead><tbody>
-            {(detalheVenda?.itens??[]).map((i:any)=><tr key={i.id}>
-              <td>{i.produto_nome||i.produto_codigo||"-"}</td>
-              <td>{i.descricao||"-"}</td>
-              <td>{i.quantidade}</td>
-              <td>{Number(i.valor_unitario||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
-              <td>{Number(i.subtotal||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
-            </tr>)}
-            {!(detalheVenda?.itens??[]).length?<tr><td colSpan={5} className="empty">Nenhum item cadastrado.</td></tr>:null}
-          </tbody></table></div>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginTop:18,marginBottom:8}}>
+            <h3 style={{margin:0}}>Itens do pedido</h3>
+            <button type="button" className="button-secondary" onClick={adicionarItemVenda}>+ Adicionar item</button>
+          </div>
 
-          {detalheVenda?.venda?.observacoes?<div style={{marginTop:18}}>
-            <h3>Observações</h3>
-            <div className="wa-message-delete-preview" style={{whiteSpace:"pre-wrap"}}>{detalheVenda.venda.observacoes}</div>
-          </div>:null}
+          <div style={{display:"flex",flexDirection:"column",gap:10}}>
+            {(editForm.itens??[]).map((i:any,index:number)=><div key={i.id||index} style={{border:"1px solid #e5e7eb",borderRadius:10,padding:10}}>
+              <div style={{display:"grid",gridTemplateColumns:"1.5fr 1.5fr .6fr .8fr .7fr auto",gap:8,alignItems:"end"}}>
+                <label>Produto
+                  <select value={i.produto_id||""} onChange={e=>alterarItemVenda(index,"produto_id",e.target.value)}>
+                    <option value="">Sem produto vinculado</option>
+                    {produtos.map(p=><option key={p.id} value={p.id}>{p.codigo} — {p.nome}{p.tamanho?" — "+p.tamanho:""}</option>)}
+                  </select>
+                </label>
+                <label>Descrição
+                  <input value={i.descricao||""} onChange={e=>alterarItemVenda(index,"descricao",e.target.value)}/>
+                </label>
+                <label>Qtd.
+                  <input type="number" min="0.001" step="0.001" value={i.quantidade} onChange={e=>alterarItemVenda(index,"quantidade",e.target.value)}/>
+                </label>
+                <label>Unitário
+                  <input type="number" min="0" step="0.01" value={i.valor_unitario} onChange={e=>alterarItemVenda(index,"valor_unitario",e.target.value)}/>
+                </label>
+                <label>Desconto
+                  <input type="number" min="0" step="0.01" value={i.desconto} onChange={e=>alterarItemVenda(index,"desconto",e.target.value)}/>
+                </label>
+                <button type="button" className="button-secondary danger-link" onClick={()=>removerItemVenda(index)}>Excluir</button>
+              </div>
+              <small className="muted" style={{display:"block",marginTop:6}}>Subtotal: {subtotalItemVenda(i).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</small>
+            </div>)}
+            {!(editForm.itens??[]).length?<div className="dashboard-empty">Nenhum item cadastrado.</div>:null}
+          </div>
+
+          <label className="wa-command-field" style={{marginTop:16}}>Observações
+            <textarea rows={3} value={editForm.observacoes||""} onChange={e=>setEditForm({...editForm,observacoes:e.target.value})}/>
+          </label>
 
           {erro&&<div className="login-error">{erro}</div>}
           <div className="modal-footer">
@@ -443,7 +555,7 @@ export default function VendasPage(){
           </form>
 
           <h3>Arquivos anexados</h3>
-          <div className="table-wrap"><table className="data-table"><thead><tr>
+          <div className="table-wrap" style={{maxHeight:220,overflow:"auto"}}><table className="data-table"><thead><tr>
             <th>Data</th><th>Categoria</th><th>Arquivo</th><th>Observação</th><th>Enviado por</th>
           </tr></thead><tbody>
             {(detalheVenda?.anexos??[]).map((a:any)=><tr key={a.id}>
@@ -459,8 +571,8 @@ export default function VendasPage(){
 
         {abaVenda==="pagamentos"?<div>
           <div className="detail-grid">
-            <div><span>Valor Total</span><strong>{Number(selecionada.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
             <div><span>Valor Pago</span><strong>{Number(selecionada.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+            <div><span>Valor Total</span><strong>{Number(selecionada.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
             <div><span>Saldo</span><strong>{Math.max(0,Number(selecionada.valor_total||0)-Number(selecionada.valor_pago||0)).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
             <div><span>Status Financeiro</span><strong>{selecionada.status_financeiro||"PENDENTE"}</strong></div>
           </div>
@@ -479,7 +591,7 @@ export default function VendasPage(){
           </form>
 
           <h3>Histórico de pagamentos</h3>
-          <div className="table-wrap"><table className="data-table"><thead><tr>
+          <div className="table-wrap" style={{maxHeight:220,overflow:"auto"}}><table className="data-table"><thead><tr>
             <th>Data</th><th>Forma</th><th>Valor</th><th>Parcelas</th><th>Comprovante</th><th>Registrado por</th>
           </tr></thead><tbody>
             {pagamentos.map(p=><tr key={p.id}>
