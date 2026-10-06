@@ -147,8 +147,13 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
         JOIN whatsapp_etiquetas e ON e.id=wte.etiqueta_id
         WHERE wte.thread_id=$1 AND e.ativo=true
       `,[id]);
+      const normalizarEtiqueta=(v:any)=>String(v??"")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g,"")
+        .trim()
+        .toUpperCase();
       const nomes=selecionadas.rows.map((x:any)=>String(x.nome));
-      if(nomes.includes("EM PRODUÇÃO")){
+      if(nomes.some((nome:string)=>normalizarEtiqueta(nome)==="EM PRODUCAO")){
         const t=await client.query("SELECT processo_id FROM whatsapp_threads WHERE id=$1 FOR UPDATE",[id]);
         const processoId=t.rows[0]?.processo_id;
         if(!processoId)throw new Error("Vincule uma venda a esta conversa antes de colocá-la em produção.");
@@ -158,9 +163,12 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
 
     await client.query("COMMIT");
     return Response.json({ok:true});
-  }catch(error){
+  }catch(error:any){
     await client.query("ROLLBACK");
-    throw error;
+    return Response.json({
+      ok:false,
+      erro:error?.message??"Não foi possível atualizar a conversa."
+    },{status:400});
   }finally{
     client.release();
   }
