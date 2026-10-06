@@ -15,10 +15,10 @@ const AUTOMACOES_INICIAIS = [
   ["1230","CAMISETAS","QUANTIDADE_TAMANHOS",false,false,true,false,"Somente tamanhos."],
   ["1240","CAMISETAS","QUANTIDADE_LISTA",true,false,true,false,"Coletar nome, tamanho e número de cada jogador."],
 
-  ["1400","SHORTS","QUANTIDADE_TAMANHOS",false,true,true,false,"Pode reaproveitar os tamanhos da lista da camisa."],
-  ["1410","SHORTS","QUANTIDADE_TAMANHOS",false,true,true,false,"Pode reaproveitar os tamanhos da lista da camisa."],
-  ["1420","SHORTS","QUANTIDADE_TAMANHOS",false,true,true,false,"Pode reaproveitar os tamanhos da lista da camisa."],
-  ["1430","SHORTS","QUANTIDADE_TAMANHOS",false,true,true,false,"Pode reaproveitar os tamanhos da lista da camisa."],
+  ["1400","SHORTS","QUANTIDADE_NUMEROS_TAMANHOS",false,true,true,false,"Coletar somente tamanho e número. Nunca pedir nome. Pode reaproveitar tamanho e número da lista da camisa."],
+  ["1410","SHORTS","QUANTIDADE_NUMEROS_TAMANHOS",false,true,true,false,"Coletar somente tamanho e número. Nunca pedir nome. Pode reaproveitar tamanho e número da lista da camisa."],
+  ["1420","SHORTS","QUANTIDADE_NUMEROS_TAMANHOS",false,true,true,false,"Coletar somente tamanho e número. Nunca pedir nome. Pode reaproveitar tamanho e número da lista da camisa."],
+  ["1430","SHORTS","QUANTIDADE_NUMEROS_TAMANHOS",false,true,true,false,"Coletar somente tamanho e número. Nunca pedir nome. Pode reaproveitar tamanho e número da lista da camisa."],
 
   ["1600","ABADAS","QUANTIDADE_LISTA",true,false,true,false,"Coletar nome, tamanho e número de cada jogador."],
   ["1610","ABADAS","QUANTIDADE_LISTA",true,false,true,false,"Coletar nome, tamanho e número de cada jogador."],
@@ -53,6 +53,18 @@ export async function ensureProdutoAutomacoesSchema(){
       criado_em timestamptz NOT NULL DEFAULT now(),
       atualizado_em timestamptz NOT NULL DEFAULT now()
     )
+  `);
+
+  await db.query(`
+    UPDATE produto_automacoes pa
+       SET tipo_coleta='QUANTIDADE_NUMEROS_TAMANHOS',
+           personalizacao=false,
+           reaproveita_lista=true,
+           regra_especial='Coletar somente tamanho e número. Nunca pedir nome. Pode reaproveitar tamanho e número da lista da camisa.',
+           atualizado_em=now()
+      FROM produtos p
+     WHERE p.id=pa.produto_id
+       AND p.codigo IN ('1400','1410','1420','1430')
   `);
 
   for(const [codigo,categoria,tipoColeta,personalizacao,reaproveitaLista,adicionalXgXgg,usoInterno,regraEspecial] of AUTOMACOES_INICIAIS){

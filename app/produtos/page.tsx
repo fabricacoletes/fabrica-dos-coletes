@@ -42,6 +42,7 @@ const CATEGORIAS=[
 const TIPOS_COLETA=[
   ["QUANTIDADE","Somente quantidade"],
   ["QUANTIDADE_TAMANHOS","Quantidade + tamanhos"],
+  ["QUANTIDADE_NUMEROS_TAMANHOS","Quantidade + números + tamanhos (sem nomes)"],
   ["QUANTIDADE_LISTA","Quantidade + nome, tamanho e número"],
   ["MEDIDAS","Medidas / metragem"],
   ["INTERNO","Uso interno / não oferecer"]

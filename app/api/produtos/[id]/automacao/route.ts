@@ -3,7 +3,7 @@ import { getSession } from "@/lib/auth";
 import { ensureProdutoAutomacoesSchema } from "@/lib/ensure-produto-automacoes-schema";
 
 const CATEGORIAS=new Set(["COLETES","CAMISETAS","SHORTS","ABADAS","OUTROS"]);
-const TIPOS=new Set(["QUANTIDADE","QUANTIDADE_TAMANHOS","QUANTIDADE_LISTA","MEDIDAS","INTERNO"]);
+const TIPOS=new Set(["QUANTIDADE","QUANTIDADE_TAMANHOS","QUANTIDADE_NUMEROS_TAMANHOS","QUANTIDADE_LISTA","MEDIDAS","INTERNO"]);
 
 export async function GET(_request:Request,context:{params:Promise<{id:string}>}){
   const session=await getSession();

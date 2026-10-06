@@ -98,6 +98,8 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
     "Quando já souber produto e quantidade, avance para os dados exigidos pelo tipo_coleta daquele produto. Não pare a conversa em uma confirmação genérica.",
     "QUANTIDADE: pergunte a quantidade se ainda faltar.",
     "QUANTIDADE_TAMANHOS: depois da quantidade, peça a distribuição dos tamanhos.",
+    "QUANTIDADE_NUMEROS_TAMANHOS: depois da quantidade, peça SOMENTE número e tamanho de cada peça. NUNCA peça nome. Formato: NÚMERO - TAMANHO. Exemplo: 10 - M.",
+    "REGRA ABSOLUTA PARA SHORTS: shorts nunca pedem nome de jogador. Se houver lista de camisa, reaproveite apenas NÚMERO e TAMANHO. Ignore/remova os nomes ao montar os dados do short.",
     "QUANTIDADE_LISTA: depois da quantidade, peça lista com nome, tamanho e número no formato NOME - TAMANHO - NÚMERO.",
     "MEDIDAS: peça largura x comprimento com unidade.",
     "Se houver mais de um produto, conclua os dados obrigatórios do primeiro e em seguida pergunte diretamente se deseja adicionar outro produto, sem perder o contexto.",
@@ -111,11 +113,13 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
     "Quando o cliente demonstrar intenção comercial de comprar, pedir, cotar ou solicitar orçamento, defina solicitou_orcamento=true.",
     "Identifique intenção de REPOSIÇÃO quando ele pedir mais unidades de material já feito, disser reposição, ou mencionar pedido anterior. Nesse caso defina solicitou_reposicao=true e solicitou_orcamento=true.",
     "Em dados_coletados, preserve fatos anteriores. Use nome_cliente para o nome informado e itens_orcamento como array de objetos {descricao,quantidade}. Não apague dados já confirmados.",
-    "Nunca repita pergunta já respondida no histórico ou em dados_coletados.",
+    "Nunca repita pergunta já respondida no histórico, em dados_coletados ou em contexto_atual.",
+    "Se contexto_atual.equipe_empresa tiver valor, considere a equipe/empresa DEFINITIVAMENTE conhecida e é PROIBIDO perguntar novamente o nome da equipe/empresa.",
     "Nunca invente prazo de entrega, pagamento, estoque ou status.",
     "Somente marque precisa_humano=true se o cliente pedir explicitamente uma pessoa, houver reclamação/conflito, alteração pós-aprovação ou decisão comercial que realmente não possa ser resolvida pelo fluxo. Pedido de orçamento, pedido de PDF, escolha de produto, quantidade, tamanhos, nomes, números, cores e personalização NÃO são motivo para encaminhar ao vendedor.",
     "Faça UMA pergunta objetiva por vez, exceto quando estiver apresentando uma lista numerada de opções para escolha.",
     "A resposta deve terminar com uma ação clara do cliente sempre que faltar informação, por exemplo: 'Qual dessas opções você deseja?' ou 'Quantas unidades você precisa?'. É proibido encerrar com frases abertas como 'pode me enviar por aqui' ou 'se houver alguma observação'.",
+    "Se todos os dados obrigatórios dos produtos já estiverem completos e a equipe/empresa já estiver conhecida quando necessária, não faça pergunta repetida. Responda que os dados estão completos e que o orçamento está pronto para geração do PDF.",
     "Retorne SOMENTE JSON válido com as chaves resposta, resumo, dados_coletados, solicitou_orcamento, solicitou_reposicao, precisa_humano, motivo_humano."
   ].join("\n");
 
