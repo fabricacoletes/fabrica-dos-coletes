@@ -51,6 +51,7 @@ export default function OrcamentosPage(){
     cliente_id:"",vendedor_id:"",equipe_empresa:"",prazo_dias_uteis:"7",observacoes:"",itens:[]
   });
   const [aprovacao,setAprovacao]=useState<any>({forma_pagamento:"PIX",parcelas_cartao:"1",reposicao:false});
+  const [linkProcessoAberto,setLinkProcessoAberto]=useState(false);
 
   async function carregar(){
     const r=await fetch("/api/orcamentos",{cache:"no-store"});
@@ -177,6 +178,18 @@ export default function OrcamentosPage(){
     });
     setModal("editar");
   }
+
+  useEffect(()=>{
+    if(linkProcessoAberto||!orcamentos.length||!produtos.length)return;
+    const processoId=new URLSearchParams(window.location.search).get("processo");
+    if(!processoId){setLinkProcessoAberto(true);return}
+    const alvo=orcamentos.find(o=>o.id===processoId);
+    setLinkProcessoAberto(true);
+    if(alvo){
+      abrirEditar(alvo);
+      window.history.replaceState({}, "", "/orcamentos");
+    }
+  },[orcamentos,produtos,linkProcessoAberto]);
 
   async function atualizarStatus(o:Orcamento,status:string){
     const anterior=o.status||"EM_ABERTO";
