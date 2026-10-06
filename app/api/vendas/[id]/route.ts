@@ -39,6 +39,7 @@ export async function GET(
         c.whatsapp AS cliente_whatsapp,
         c.telefone AS cliente_telefone,
         c.email AS cliente_email,
+        c.cpf_cnpj AS cliente_cpf_cnpj,
         c.equipe_empresa AS cliente_equipe,
         v.nome AS vendedor_nome
       FROM processos p
@@ -102,11 +103,21 @@ export async function PATCH(
   const temVendedor=Object.prototype.hasOwnProperty.call(body,"vendedor_id");
   const temEquipe=Object.prototype.hasOwnProperty.call(body,"equipe_empresa");
   const temStatus=Object.prototype.hasOwnProperty.call(body,"status");
-  if(!temVendedor&&!temEquipe&&!temStatus)return Response.json({ok:false,erro:"Nenhuma alteração informada."},{status:400});
+  const temValorTotal=Object.prototype.hasOwnProperty.call(body,"valor_total");
+  const temObservacoes=Object.prototype.hasOwnProperty.call(body,"observacoes");
+  const temCliente=body?.cliente&&typeof body.cliente==="object";
+  const temItens=Array.isArray(body?.itens);
+  if(!temVendedor&&!temEquipe&&!temStatus&&!temValorTotal&&!temObservacoes&&!temCliente&&!temItens){
+    return Response.json({ok:false,erro:"Nenhuma alteração informada."},{status:400});
+  }
 
   const vendedorId=temVendedor?(body.vendedor_id?String(body.vendedor_id):null):undefined;
   const equipe=temEquipe?nomeOuNull(body.equipe_empresa):undefined;
   const status=temStatus?String(body.status||"").toUpperCase():undefined;
+  const valorTotal=temValorTotal?Number(body.valor_total):undefined;
+  if(temValorTotal&&(!Number.isFinite(valorTotal)||Number(valorTotal)<0)){
+    return Response.json({ok:false,erro:"Valor total inválido."},{status:400});
+  }
 
   if(temStatus&&!STATUS_VENDA.includes(status!)){
     return Response.json({ok:false,erro:"Status de venda inválido."},{status:400});
@@ -121,7 +132,7 @@ export async function PATCH(
   try{
     await client.query("BEGIN");
     const atual=await client.query(
-      "SELECT vendedor_id,equipe_empresa,status,numero FROM processos WHERE id=$1 AND fase='VENDA' AND ativo=true FOR UPDATE",
+      "SELECT vendedor_id,equipe_empresa,status,numero,cliente_id,valor_total,observacoes FROM processos WHERE id=$1 AND fase='VENDA' AND ativo=true FOR UPDATE",
       [id]
     );
     if(!atual.rowCount){
@@ -132,19 +143,83 @@ export async function PATCH(
     const novoVendedor=temVendedor?vendedorId:atual.rows[0].vendedor_id;
     const novaEquipe=temEquipe?equipe:atual.rows[0].equipe_empresa;
     const novoStatus=temStatus?status:atual.rows[0].status;
+    const novoValorTotal=temValorTotal?Number(valorTotal):Number(atual.rows[0].valor_total??0);
+    const novasObservacoes=temObservacoes?(String(body.observacoes||"").trim()||null):atual.rows[0].observacoes;
 
-    if(novoStatus==="PRENSA"){
-      await client.query(
-        "UPDATE processos SET vendedor_id=$1,equipe_empresa=$2,atualizado_em=now() WHERE id=$3",
-        [novoVendedor,novaEquipe,id]
-      );
+    if(temCliente&&atual.rows[0].cliente_id){
+      const clienteBody=body.cliente||{};
+      await client.query(`
+        UPDATE clientes
+           SET nome=COALESCE(NULLIF($1,''),nome),
+               whatsapp=COALESCE(NULLIF($2,''),whatsapp),
+               telefone=NULLIF($3,''),
+               email=NULLIF($4,''),
+               cpf_cnpj=NULLIF($5,''),
+               equipe_empresa=NULLIF($6,''),
+               atualizado_em=now()
+         WHERE id=$7
+      `,[
+        String(clienteBody.nome||"").trim(),
+        String(clienteBody.whatsapp||"").trim(),
+        String(clienteBody.telefone||"").trim(),
+        String(clienteBody.email||"").trim(),
+        String(clienteBody.cpf_cnpj||"").trim(),
+        String(clienteBody.equipe_empresa||"").trim(),
+        atual.rows[0].cliente_id
+      ]);
+    }
+
+    if(temItens){
+      const itens=body.itens as any[];
+      await client.query("DELETE FROM processo_itens WHERE processo_id=$1",[id]);
+      for(const item of itens){
+        const quantidade=Number(item.quantidade||0);
+        const valorUnitario=Number(item.valor_unitario||0);
+        const desconto=Number(item.desconto||0);
+        if(!Number.isFinite(quantidade)||quantidade<=0)throw new Error("Quantidade inválida em um dos itens.");
+        if(!Number.isFinite(valorUnitario)||valorUnitario<0)throw new Error("Valor unitário inválido em um dos itens.");
+        if(!Number.isFinite(desconto)||desconto<0)throw new Error("Desconto inválido em um dos itens.");
+        const subtotal=Math.max(0,quantidade*valorUnitario-desconto);
+        await client.query(`
+          INSERT INTO processo_itens
+            (processo_id,produto_id,descricao,quantidade,valor_unitario,desconto,subtotal)
+          VALUES ($1,$2,$3,$4,$5,$6,$7)
+        `,[
+          id,
+          item.produto_id||null,
+          String(item.descricao||"").trim()||null,
+          quantidade,
+          valorUnitario,
+          desconto,
+          subtotal
+        ]);
+      }
+    }
+
+    if(novoStatus==="PRENSA"&&atual.rows[0].status!=="PRENSA"){
+      await client.query(`
+        UPDATE processos
+           SET vendedor_id=$1,equipe_empresa=$2,valor_total=$3,observacoes=$4,atualizado_em=now()
+         WHERE id=$5
+      `,[novoVendedor,novaEquipe,novoValorTotal,novasObservacoes,id]);
       await iniciarProducaoProcesso(client,id,session.userId);
     }else{
-      await client.query(
-        "UPDATE processos SET vendedor_id=$1,equipe_empresa=$2,status=$3,atualizado_em=now() WHERE id=$4",
-        [novoVendedor,novaEquipe,novoStatus,id]
-      );
+      await client.query(`
+        UPDATE processos
+           SET vendedor_id=$1,equipe_empresa=$2,status=$3,valor_total=$4,observacoes=$5,atualizado_em=now()
+         WHERE id=$6
+      `,[novoVendedor,novaEquipe,novoStatus,novoValorTotal,novasObservacoes,id]);
     }
+
+    const pago=await client.query("SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",[id]);
+    const valorPago=Number(pago.rows[0]?.total??0);
+    const statusFinanceiro=novoValorTotal>0
+      ?(valorPago+0.005>=novoValorTotal?"PAGO":valorPago>0?"PARCIAL":"PENDENTE")
+      :"PENDENTE";
+    await client.query(
+      "UPDATE processos SET valor_pago=$1,status_financeiro=$2 WHERE id=$3",
+      [valorPago,statusFinanceiro,id]
+    );
 
     await client.query(
       `INSERT INTO processo_historico
@@ -152,8 +227,20 @@ export async function PATCH(
        VALUES ($1,'EDICAO','Venda editada',$2,$3,$4)`,
       [
         id,session.userId,
-        {vendedor_id:atual.rows[0].vendedor_id,equipe_empresa:atual.rows[0].equipe_empresa,status:atual.rows[0].status},
-        {vendedor_id:novoVendedor,equipe_empresa:novaEquipe,status:novoStatus}
+        {
+          vendedor_id:atual.rows[0].vendedor_id,
+          equipe_empresa:atual.rows[0].equipe_empresa,
+          status:atual.rows[0].status,
+          valor_total:atual.rows[0].valor_total
+        },
+        {
+          vendedor_id:novoVendedor,
+          equipe_empresa:novaEquipe,
+          status:novoStatus,
+          valor_total:novoValorTotal,
+          itens_editados:temItens,
+          cliente_editado:temCliente
+        }
       ]
     );
 
