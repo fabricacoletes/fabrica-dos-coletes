@@ -46,8 +46,8 @@ export async function POST(
   if(!row.processo_id){
     return Response.json({ok:false,erro:"Esta conversa ainda não possui uma venda vinculada."},{status:409});
   }
-  if(row.fase!=="VENDA"||row.ativo===false){
-    return Response.json({ok:false,erro:"O processo vinculado a esta conversa ainda não é uma venda ativa."},{status:409});
+  if(!["ORCAMENTO","VENDA"].includes(String(row.fase||"").toUpperCase())||row.ativo===false){
+    return Response.json({ok:false,erro:"O processo vinculado a esta conversa não está disponível para receber pagamento."},{status:409});
   }
 
   let arquivoPath=row.media_path as string|null;
@@ -81,16 +81,47 @@ export async function POST(
     await client.query("BEGIN");
 
     const proc=await client.query(`
-      SELECT id,numero,valor_total,valor_pago,status_financeiro
+      SELECT id,numero,fase,status,valor_total,valor_pago,status_financeiro,
+             forma_pagamento,parcelas_cartao,reposicao
       FROM processos
-      WHERE id=$1 AND fase='VENDA' AND ativo=true
+      WHERE id=$1 AND fase IN ('ORCAMENTO','VENDA') AND ativo=true
       FOR UPDATE
     `,[row.processo_id]);
-    if(!proc.rowCount)throw new Error("Venda vinculada não encontrada.");
+    if(!proc.rowCount)throw new Error("Orçamento ou venda vinculada não encontrada.");
 
     const p=proc.rows[0];
+    const eraOrcamento=String(p.fase||"").toUpperCase()==="ORCAMENTO";
+
+    if(eraOrcamento){
+      await client.query(`
+        UPDATE processos
+           SET fase='VENDA',
+               status='LAYOUT_APROVACAO',
+               data_fechamento=now(),
+               data_prevista_entrega=NULL,
+               forma_pagamento=$1,
+               parcelas_cartao=NULL,
+               valor_pago=0,
+               status_financeiro='PENDENTE',
+               atualizado_em=now()
+         WHERE id=$2
+      `,[forma,row.processo_id]);
+
+      await client.query(`
+        INSERT INTO processo_historico
+          (processo_id,tipo_evento,descricao,usuario_id,dados_anteriores,dados_novos)
+        VALUES ($1,'CONVERSAO',$2,$3,$4,$5)
+      `,[
+        row.processo_id,
+        'Orçamento convertido automaticamente em venda ao registrar pagamento pelo WhatsApp',
+        session.userId,
+        {fase:'ORCAMENTO'},
+        {fase:'VENDA',status:'LAYOUT_APROVACAO',forma_pagamento:forma}
+      ]);
+    }
+
     const total=Number(p.valor_total??0);
-    const pagoAtual=Number(p.valor_pago??0);
+    const pagoAtual=eraOrcamento?0:Number(p.valor_pago??0);
     const saldo=Math.max(0,total-pagoAtual);
 
     if(total<=0)throw new Error("A venda precisa ter valor total antes de registrar o pagamento.");
@@ -161,7 +192,8 @@ export async function POST(
       valor,
       valor_pago:novoPago,
       saldo:Math.max(0,total-novoPago),
-      status_financeiro:status
+      status_financeiro:status,
+      convertido_em_venda:eraOrcamento
     });
   }catch(error:any){
     await client.query("ROLLBACK");
