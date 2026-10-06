@@ -3,6 +3,7 @@ export type StatusFinanceiro = "PENDENTE" | "PARCIAL" | "PAGO";
 
 export function calcularStatusFinanceiro(valorTotal: number, valorPago: number): StatusFinanceiro {
   if (valorPago <= 0) return "PENDENTE";
+  if (valorTotal <= 0) return "PARCIAL";
   if (valorPago + 0.005 >= valorTotal) return "PAGO";
   return "PARCIAL";
 }
