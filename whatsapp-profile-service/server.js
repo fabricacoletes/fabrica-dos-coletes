@@ -3,11 +3,13 @@ const fs=require("fs");
 const path=require("path");
 const puppeteer=require("puppeteer-core");
 const QRCode=require("qrcode");
-const {spawn}=require("child_process");
+const {spawn,spawnSync}=require("child_process");
 // photo-worker-v4-volume-cleanup
 
 const PORT=Number(process.env.PORT||8080);
 const PERSIST_PROFILE=process.env.WHATSAPP_WEB_PROFILE_PATH||"/data/profile";
+const PERSIST_ARCHIVE=process.env.WHATSAPP_WEB_PROFILE_ARCHIVE_PATH||"/data/profile.tar.gz";
+const PERSIST_LINKED_MARKER=process.env.WHATSAPP_WEB_LINKED_MARKER_PATH||"/data/.fabrica-linked";
 const PROFILE=process.env.WHATSAPP_WEB_WORK_PROFILE_PATH||"/tmp/waweb-profile";
 const CHROME=process.env.CHROME_PATH||"/usr/bin/chromium";
 const CACHE_MS=6*60*60*1000;
@@ -131,37 +133,54 @@ const rt={browser:null,page:null,apiPage:null,state:"INATIVO",error:null,qrData:
 
 function marker(dir=PROFILE){return path.join(dir,".fabrica-linked")}
 function hasLinked(){
-  try{return fs.existsSync(marker(PROFILE))||fs.existsSync(marker(PERSIST_PROFILE))}catch{return false}
+  try{
+    return fs.existsSync(marker(PROFILE))||
+      fs.existsSync(PERSIST_LINKED_MARKER)||
+      fs.existsSync(marker(PERSIST_PROFILE))||
+      fs.existsSync(PERSIST_ARCHIVE);
+  }catch{return false}
 }
 function markLinked(){
   const value=new Date().toISOString();
-  for(const dir of [PROFILE,PERSIST_PROFILE]){
-    try{fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(marker(dir),value)}catch{}
+  try{fs.mkdirSync(PROFILE,{recursive:true});fs.writeFileSync(marker(PROFILE),value)}catch{}
+  try{fs.writeFileSync(PERSIST_LINKED_MARKER,value)}catch{}
+}
+
+function tarRun(args){
+  const r=spawnSync("tar",args,{stdio:["ignore","pipe","pipe"]});
+  if(r.status!==0){
+    throw new Error(String(r.stderr||"tar falhou").trim()||"tar falhou");
   }
 }
 
 function persistWorkingProfile(){
   if(!fs.existsSync(PROFILE))return false;
 
-  const skipNames=new Set(["SingletonLock","SingletonSocket","SingletonCookie"]);
+  const tempArchive="/tmp/waweb-profile-"+process.pid+".tar.gz";
   try{
-    fs.mkdirSync(PERSIST_PROFILE,{recursive:true});
-    removeSafeCacheDirs(PERSIST_PROFILE);
-    fs.cpSync(PROFILE,PERSIST_PROFILE,{
-      recursive:true,
-      force:true,
-      filter:(src)=>{
-        const name=path.basename(src);
-        if(skipNames.has(name))return false;
-        if(["Cache","Code Cache","GPUCache","DawnCache","GrShaderCache","ShaderCache"].includes(name))return false;
-        return true;
-      }
-    });
-    try{fs.writeFileSync(marker(PERSIST_PROFILE),new Date().toISOString())}catch{}
-    console.log("[profile-worker] perfil ativo salvo no volume persistente");
+    removeSafeCacheDirs(PROFILE);
+    try{fs.rmSync(tempArchive,{force:true})}catch{}
+
+    // Compacta no disco efêmero primeiro. Assim não precisamos de espaço livre
+    // extra no volume persistente, que pode já estar próximo do limite.
+    tarRun(["-czf",tempArchive,"-C",path.dirname(PROFILE),path.basename(PROFILE)]);
+    const archiveSize=safeStatSize(tempArchive);
+    if(archiveSize<1024)throw new Error("Arquivo compactado do perfil ficou inválido.");
+
+    try{fs.rmSync(PERSIST_ARCHIVE,{force:true})}catch{}
+    try{fs.rmSync(PERSIST_PROFILE,{recursive:true,force:true})}catch{}
+    fs.copyFileSync(tempArchive,PERSIST_ARCHIVE);
+    fs.writeFileSync(PERSIST_LINKED_MARKER,new Date().toISOString());
+    try{fs.rmSync(tempArchive,{force:true})}catch{}
+
+    console.log("[profile-worker] perfil ativo salvo compactado",JSON.stringify({
+      archiveMB:formatMB(archiveSize),
+      sourceMB:formatMB(safeStatSize(PROFILE))
+    }));
     return true;
   }catch(e){
-    console.warn("[profile-worker] falha ao salvar perfil persistente",String(e?.message||e));
+    try{fs.rmSync(tempArchive,{force:true})}catch{}
+    console.warn("[profile-worker] falha ao salvar perfil persistente compactado",String(e?.message||e));
     return false;
   }
 }
@@ -170,8 +189,26 @@ function prepareWorkingProfile(){
   try{
     fs.rmSync(PROFILE,{recursive:true,force:true});
   }catch{}
-  fs.mkdirSync(PROFILE,{recursive:true});
+  fs.mkdirSync(path.dirname(PROFILE),{recursive:true});
 
+  if(fs.existsSync(PERSIST_ARCHIVE)){
+    try{
+      tarRun(["-xzf",PERSIST_ARCHIVE,"-C",path.dirname(PROFILE)]);
+      clearLocks();
+      console.log("[profile-worker] perfil persistente compactado restaurado",JSON.stringify({
+        archiveMB:formatMB(safeStatSize(PERSIST_ARCHIVE)),
+        restoredMB:formatMB(safeStatSize(PROFILE))
+      }));
+      return;
+    }catch(e){
+      console.warn("[profile-worker] restauração do perfil compactado falhou",String(e?.message||e));
+      try{fs.rmSync(PROFILE,{recursive:true,force:true})}catch{}
+      fs.mkdirSync(PROFILE,{recursive:true});
+    }
+  }
+
+  // Compatibilidade/migração do formato antigo. Após a primeira persistência
+  // bem-sucedida ele será substituído pelo arquivo profile.tar.gz.
   if(!fs.existsSync(PERSIST_PROFILE))return;
 
   const skipNames=new Set(["SingletonLock","SingletonSocket","SingletonCookie"]);
@@ -186,9 +223,9 @@ function prepareWorkingProfile(){
         return true;
       }
     });
-    console.log("[profile-worker] perfil persistente copiado para disco local");
+    console.log("[profile-worker] perfil persistente legado copiado para disco local; será compactado");
   }catch(e){
-    console.warn("[profile-worker] copia do perfil persistente falhou",String(e?.message||e));
+    console.warn("[profile-worker] copia do perfil persistente legado falhou",String(e?.message||e));
   }
 }
 
@@ -701,6 +738,8 @@ async function reset(){
   await closeBrowser();
   try{fs.rmSync(PROFILE,{recursive:true,force:true})}catch{}
   try{fs.rmSync(PERSIST_PROFILE,{recursive:true,force:true})}catch{}
+  try{fs.rmSync(PERSIST_ARCHIVE,{force:true})}catch{}
+  try{fs.rmSync(PERSIST_LINKED_MARKER,{force:true})}catch{}
   rt.state="INATIVO";rt.error=null;rt.qrData=null;rt.sawQr=false;rt.missCache.clear();rt.photoPending.clear();
   return {ok:true};
 }
