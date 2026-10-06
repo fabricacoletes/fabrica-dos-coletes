@@ -102,6 +102,28 @@ async function ensureMetaSubscriptions(callbackUrl?:string){
       }
     }
 
+    try{
+      const appsRes=await fetch(
+        "https://graph.facebook.com/"+version+"/"+waba+"/subscribed_apps?fields=id,name,subscribed_fields&access_token="+encodeURIComponent(token),
+        {cache:"no-store"}
+      );
+      const appsData=await appsRes.json().catch(()=>({}));
+      console.info("[whatsapp-subscribed-apps]",JSON.stringify({
+        ok:appsRes.ok,
+        currentAppId:process.env.META_APP_ID??null,
+        apps:Array.isArray(appsData?.data)
+          ?appsData.data.map((x:any)=>({
+              id:x?.id??null,
+              name:x?.name??null,
+              subscribed_fields:x?.subscribed_fields??null
+            }))
+          :[],
+        erro:appsRes.ok?null:(appsData?.error?.message??"consulta falhou")
+      }));
+    }catch(error:any){
+      console.warn("[whatsapp-subscribed-apps]",String(error?.message??error));
+    }
+
     metaSubscriptionsEnsured=true;
     console.info("[whatsapp-meta-subscriptions] messages,smb_message_echoes,message_echoes ativos");
   }catch(error:any){
