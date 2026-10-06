@@ -904,7 +904,13 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
 
       if(resolved.tipo==="UNICO" && resolved.processoId){
         await db.query("UPDATE whatsapp_threads SET processo_id=$1 WHERE id=$2",[resolved.processoId,thread.id]);
-        if((resolved as any).processo?.fase==="ORCAMENTO"){
+        const visualPagamento=(classificacao as any).visual;
+        const pagamentoAutomaticoSeguro=
+          Boolean(visualPagamento?.pagamento) &&
+          Number(visualPagamento?.valor||0)>0 &&
+          Number(visualPagamento?.confianca||0)>=85;
+
+        if(pagamentoAutomaticoSeguro && (resolved as any).processo?.fase==="ORCAMENTO"){
           await db.query(`
             UPDATE processos
                SET fase='VENDA',
@@ -914,8 +920,8 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
              WHERE id=$1 AND fase='ORCAMENTO' AND ativo=true
           `,[resolved.processoId]);
         }
-        const visualPagamento=(classificacao as any).visual;
-        if(visualPagamento?.pagamento&&visualPagamento?.valor&&Number(visualPagamento.confianca)>=85){
+
+        if(pagamentoAutomaticoSeguro){
           await registrarPagamentoWhatsappAutomatico({
             processoId:resolved.processoId,
             conversaId:thread.id,
