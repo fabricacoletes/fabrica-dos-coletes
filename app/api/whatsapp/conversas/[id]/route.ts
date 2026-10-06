@@ -76,6 +76,7 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
         CASE
           WHEN m.direcao='ENTRADA' THEN 'CLIENTE'
           WHEN m.enviado_por IS NOT NULL THEN 'USUARIO'
+          WHEN COALESCE(m.raw_json->>'origem','')='WHATSAPP_BUSINESS_APP' THEN 'WHATSAPP_BUSINESS_APP'
           ELSE 'IA'
         END AS origem
       FROM whatsapp_thread_mensagens m
