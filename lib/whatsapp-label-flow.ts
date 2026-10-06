@@ -5,7 +5,8 @@ const ETAPAS=[
   "EM NEGOCIAÇÃO",
   "EM PRODUÇÃO",
   "LAYOUT EM DESENVOLVIMENTO",
-  "LAYOUT EM APROVAÇÃO",
+  "PEDIDO CONCLUIDO",
+  "CANCELADO",
   "Novo contato",
   "Orçamento",
   "Aguardando cliente",
@@ -23,8 +24,17 @@ export async function garantirEtiquetasComerciaisWhatsapp(){
       ('EM NEGOCIAÇÃO','#2563EB',true),
       ('EM PRODUÇÃO','#16A34A',true),
       ('LAYOUT EM DESENVOLVIMENTO','#8B5CF6',true),
-      ('LAYOUT EM APROVAÇÃO','#EC4899',true)
-    ON CONFLICT (nome) DO UPDATE SET ativo=true
+      ('PEDIDO CONCLUIDO','#059669',true),
+      ('CANCELADO','#DC2626',true)
+    ON CONFLICT (nome) DO UPDATE SET ativo=true,cor=EXCLUDED.cor;
+
+    DELETE FROM whatsapp_thread_etiquetas wte
+    USING whatsapp_etiquetas e
+    WHERE wte.etiqueta_id=e.id
+      AND e.nome = ANY(ARRAY['LAYOUT EM APROVAÇÃO','LAYOUT EM NEGOCIAÇÃO']::text[]);
+
+    DELETE FROM whatsapp_etiquetas
+    WHERE nome = ANY(ARRAY['LAYOUT EM APROVAÇÃO','LAYOUT EM NEGOCIAÇÃO']::text[]);
   `);
 
   // Consolida a etiqueta antiga "Em produção" na etiqueta canônica.
