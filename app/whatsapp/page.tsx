@@ -174,6 +174,8 @@ export default function WhatsappPage(){
   const [catalogoFiltro,setCatalogoFiltro]=useState("");
   const [catalogoSalvando,setCatalogoSalvando]=useState(false);
   const [catalogoEnviando,setCatalogoEnviando]=useState<string|null>(null);
+  const [catalogoEditando,setCatalogoEditando]=useState<any>(null);
+  const [catalogoLegendaEdit,setCatalogoLegendaEdit]=useState("");
   const [catalogoForm,setCatalogoForm]=useState<any>({categoria:"COLETE_FACE_UNICA",legenda:"",ordem:"0",arquivo:null});
 
   async function carregarCatalogo(){
@@ -213,6 +215,27 @@ export default function WhatsappPage(){
     });
     const d=await r.json().catch(()=>({}));
     if(!r.ok){alert(d.erro??"Não foi possível atualizar a mídia.");return}
+    await carregarCatalogo();
+  }
+
+  function abrirEdicaoCatalogo(midia:any){
+    setCatalogoEditando(midia);
+    setCatalogoLegendaEdit(String(midia.legenda??""));
+  }
+
+  async function salvarLegendaCatalogo(e:FormEvent){
+    e.preventDefault();
+    if(!catalogoEditando)return;
+    setCatalogoSalvando(true);
+    const r=await fetch("/api/whatsapp/catalogo",{
+      method:"PATCH",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({...catalogoEditando,legenda:catalogoLegendaEdit})
+    });
+    const d=await r.json().catch(()=>({}));
+    setCatalogoSalvando(false);
+    if(!r.ok){alert(d.erro??"Não foi possível salvar a legenda.");return}
+    setCatalogoEditando(null);
     await carregarCatalogo();
   }
 
@@ -1304,6 +1327,38 @@ export default function WhatsappPage(){
         </div>
       </div>:null}
 
+      {catalogoEditando?<div className="modal-backdrop" onMouseDown={()=>!catalogoSalvando&&setCatalogoEditando(null)}>
+        <div className="modal" onMouseDown={e=>e.stopPropagation()} style={{maxWidth:520}}>
+          <div className="modal-head">
+            <div>
+              <h2>Editar mídia do catálogo</h2>
+              <p className="muted">{catalogoEditando.nome_arquivo||rotuloCategoriaCatalogo(catalogoEditando.categoria)}</p>
+            </div>
+            <button type="button" disabled={catalogoSalvando} onClick={()=>setCatalogoEditando(null)}>✕</button>
+          </div>
+
+          <form onSubmit={salvarLegendaCatalogo}>
+            <div style={{padding:"0 14px 14px"}}>
+              <label className="wa-command-field">Legenda
+                <textarea
+                  autoFocus
+                  rows={5}
+                  value={catalogoLegendaEdit}
+                  onChange={e=>setCatalogoLegendaEdit(e.target.value)}
+                  placeholder="Digite a legenda desta mídia"
+                />
+              </label>
+            </div>
+            <div className="modal-footer">
+              <button type="button" className="button-secondary" disabled={catalogoSalvando} onClick={()=>setCatalogoEditando(null)}>Cancelar</button>
+              <button type="submit" className="primary" disabled={catalogoSalvando}>
+                {catalogoSalvando?"Salvando...":"Salvar legenda"}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>:null}
+
       {modalCatalogo?<div className="modal-backdrop" onMouseDown={()=>setModalCatalogo(false)}>
         <div className="modal large" onMouseDown={e=>e.stopPropagation()} style={{maxWidth:1100}}>
           <div className="modal-head">
@@ -1417,6 +1472,12 @@ export default function WhatsappPage(){
                   >
                     {m.ativo?"On":"Off"}
                   </button>
+                  <button
+                    type="button"
+                    className="button-secondary"
+                    style={{padding:"4px 7px",fontSize:10,minHeight:26,whiteSpace:"nowrap"}}
+                    onClick={()=>abrirEdicaoCatalogo(m)}
+                  >Editar</button>
                   <button
                     type="button"
                     className="button-secondary danger-link"
