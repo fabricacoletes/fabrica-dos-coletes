@@ -73,6 +73,25 @@ async function ensureMetaSubscriptions(callbackUrl?:string){
       }
     }
 
+    if(phoneNumberId){
+      try{
+        const status=await fetch(
+          "https://graph.facebook.com/"+version+"/"+phoneNumberId+"?fields=is_on_biz_app,platform_type&access_token="+encodeURIComponent(token),
+          {cache:"no-store"}
+        );
+        const sd=await status.json().catch(()=>({}));
+        console.info("[whatsapp-coexistence-status]",JSON.stringify({
+          phoneNumberId,
+          ok:status.ok,
+          is_on_biz_app:sd?.is_on_biz_app??null,
+          platform_type:sd?.platform_type??null,
+          erro:status.ok?null:(sd?.error?.message??"consulta falhou")
+        }));
+      }catch(error:any){
+        console.warn("[whatsapp-coexistence-status]",String(error?.message??error));
+      }
+    }
+
     metaSubscriptionsEnsured=true;
     console.info("[whatsapp-meta-subscriptions] messages,smb_message_echoes,message_echoes ativos");
   }catch(error:any){
