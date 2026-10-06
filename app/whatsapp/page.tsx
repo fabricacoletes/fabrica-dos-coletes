@@ -1544,24 +1544,26 @@ export default function WhatsappPage(){
                 <input required type="file" accept=".jpg,.jpeg,.png,.webp,.mp4,image/jpeg,image/png,image/webp,video/mp4" onChange={e=>setCatalogoForm({...catalogoForm,arquivo:e.target.files?.[0]??null})}/>
               </label>
             </div>
-            <label style={{display:"flex",flexDirection:"column",gap:6,marginTop:10}}>
-              <span>Título para identificar</span>
-              <input
-                value={catalogoForm.titulo}
-                onChange={e=>setCatalogoForm({...catalogoForm,titulo:e.target.value})}
-                placeholder="Ex.: Tabela Adulto, Short Masculino..."
-                style={{width:"100%"}}
-              />
-            </label>
-            <label style={{display:"flex",flexDirection:"column",gap:6,marginTop:10}}>
-              <span>Legenda opcional</span>
-              <input
-                value={catalogoForm.legenda}
-                onChange={e=>setCatalogoForm({...catalogoForm,legenda:e.target.value})}
-                placeholder="Ex.: Colete dupla face personalizado"
-                style={{width:"100%"}}
-              />
-            </label>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginTop:10}}>
+              <label style={{display:"flex",flexDirection:"column",gap:6}}>
+                <span>Título para identificar</span>
+                <input
+                  value={catalogoForm.titulo}
+                  onChange={e=>setCatalogoForm({...catalogoForm,titulo:e.target.value})}
+                  placeholder="Ex.: Tabela Adulto, Short Masculino..."
+                  style={{width:"100%"}}
+                />
+              </label>
+              <label style={{display:"flex",flexDirection:"column",gap:6}}>
+                <span>Legenda opcional</span>
+                <input
+                  value={catalogoForm.legenda}
+                  onChange={e=>setCatalogoForm({...catalogoForm,legenda:e.target.value})}
+                  placeholder="Ex.: Colete dupla face personalizado"
+                  style={{width:"100%"}}
+                />
+              </label>
+            </div>
           </form>
 
           <div style={{display:"flex",gap:6,alignItems:"center",marginBottom:10,flexWrap:"wrap"}}>
