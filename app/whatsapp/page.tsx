@@ -1612,50 +1612,76 @@ export default function WhatsappPage(){
                 <strong style={{display:"block",marginBottom:4}}>{rotuloCategoriaCatalogo(m.categoria)}</strong>
                 <small className="muted" style={{display:"block",wordBreak:"break-word"}}>{m.nome_arquivo}</small>
                 {m.legenda?<p style={{margin:"5px 0",fontSize:12}}>{m.legenda}</p>:null}
-                <div style={{display:"flex",gap:4,alignItems:"center",marginTop:8,flexWrap:"nowrap"}}>
+                <div style={{display:"flex",gap:5,alignItems:"center",marginTop:8,flexWrap:"nowrap"}}>
                   <label style={{display:"flex",alignItems:"center",gap:4,fontSize:11,marginRight:2}}>
                     Ord.
                     <input
                       type="number"
                       min="0"
                       defaultValue={m.ordem}
-                      style={{width:42,height:26,padding:"2px 4px",fontSize:11}}
+                      style={{width:42,height:28,padding:"2px 4px",fontSize:11}}
                       onBlur={e=>{
                         const ordem=Number(e.currentTarget.value||0);
                         if(ordem!==Number(m.ordem||0))atualizarMidiaCatalogo(m,{ordem});
                       }}
                     />
                   </label>
+
                   <button
                     type="button"
-                    className="button-secondary"
-                    style={{padding:"4px 7px",fontSize:10,minHeight:26,whiteSpace:"nowrap"}}
                     disabled={!selecionada?.id||catalogoEnviando!==null}
                     onClick={()=>enviarMidiaCatalogoChat(m)}
                     title={selecionada?.id?"Enviar este arquivo para a conversa selecionada":"Selecione uma conversa"}
+                    style={{
+                      width:58,height:28,padding:"0 6px",fontSize:10,fontWeight:700,
+                      border:"1px solid #D4A900",borderRadius:8,background:"#FACC15",color:"#1F2937",
+                      display:"inline-flex",alignItems:"center",justifyContent:"center",gap:4,whiteSpace:"nowrap"
+                    }}
                   >
+                    <span aria-hidden="true">➤</span>
                     {catalogoEnviando===String(m.id)?"...":"Enviar"}
                   </button>
+
                   <button
                     type="button"
-                    className={m.ativo?"primary":"button-secondary"}
-                    style={{padding:"4px 7px",fontSize:10,minHeight:26,minWidth:34}}
                     onClick={()=>atualizarMidiaCatalogo(m,{ativo:!m.ativo})}
+                    style={{
+                      width:58,height:28,padding:"0 6px",fontSize:10,fontWeight:700,
+                      border:"1px solid "+(m.ativo?"#16A34A":"#9CA3AF"),
+                      borderRadius:8,
+                      background:m.ativo?"#22C55E":"#D1D5DB",
+                      color:m.ativo?"#fff":"#374151",
+                      display:"inline-flex",alignItems:"center",justifyContent:"center"
+                    }}
                   >
                     {m.ativo?"On":"Off"}
                   </button>
+
                   <button
                     type="button"
-                    className="button-secondary"
-                    style={{padding:"4px 7px",fontSize:10,minHeight:26,whiteSpace:"nowrap"}}
                     onClick={()=>abrirEdicaoCatalogo(m)}
-                  >Editar</button>
+                    style={{
+                      width:58,height:28,padding:"0 6px",fontSize:10,fontWeight:700,
+                      border:"1px solid #2563EB",borderRadius:8,background:"#3B82F6",color:"#fff",
+                      display:"inline-flex",alignItems:"center",justifyContent:"center",gap:4,whiteSpace:"nowrap"
+                    }}
+                  >
+                    <span aria-hidden="true">📝</span>
+                    Editar
+                  </button>
+
                   <button
                     type="button"
-                    className="button-secondary danger-link"
-                    style={{padding:"4px 7px",fontSize:10,minHeight:26,whiteSpace:"nowrap"}}
                     onClick={()=>excluirMidiaCatalogo(m)}
-                  >Excluir</button>
+                    style={{
+                      width:58,height:28,padding:"0 6px",fontSize:10,fontWeight:700,
+                      border:"1px solid #DC2626",borderRadius:8,background:"#EF4444",color:"#fff",
+                      display:"inline-flex",alignItems:"center",justifyContent:"center",gap:4,whiteSpace:"nowrap"
+                    }}
+                  >
+                    <span aria-hidden="true">🗑</span>
+                    Excluir
+                  </button>
                 </div>
               </div>
             </div>)}
