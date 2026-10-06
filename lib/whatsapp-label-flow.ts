@@ -26,6 +26,32 @@ export async function garantirEtiquetasComerciaisWhatsapp(){
       ('LAYOUT EM APROVAÇÃO','#EC4899',true)
     ON CONFLICT (nome) DO UPDATE SET ativo=true
   `);
+
+  // Consolida a etiqueta antiga "Em produção" na etiqueta canônica.
+  // Evita que uma conversa fique com a versão legada que não dispara o fluxo.
+  const canonica=await db.query(
+    "SELECT id FROM whatsapp_etiquetas WHERE nome='EM PRODUÇÃO' LIMIT 1"
+  );
+  const antiga=await db.query(
+    "SELECT id FROM whatsapp_etiquetas WHERE nome='Em produção' LIMIT 1"
+  );
+  if(canonica.rowCount&&antiga.rowCount&&canonica.rows[0].id!==antiga.rows[0].id){
+    await db.query(`
+      INSERT INTO whatsapp_thread_etiquetas(thread_id,etiqueta_id)
+      SELECT thread_id,$1
+      FROM whatsapp_thread_etiquetas
+      WHERE etiqueta_id=$2
+      ON CONFLICT DO NOTHING
+    `,[canonica.rows[0].id,antiga.rows[0].id]);
+    await db.query(
+      "DELETE FROM whatsapp_thread_etiquetas WHERE etiqueta_id=$1",
+      [antiga.rows[0].id]
+    );
+    await db.query(
+      "UPDATE whatsapp_etiquetas SET ativo=false WHERE id=$1",
+      [antiga.rows[0].id]
+    );
+  }
 }
 
 export async function definirEtiquetaEtapaWhatsapp(threadId:string,nomeEtiqueta:string){
