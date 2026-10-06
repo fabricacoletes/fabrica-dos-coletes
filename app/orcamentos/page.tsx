@@ -47,6 +47,7 @@ export default function OrcamentosPage(){
   const [selecionado,setSelecionado]=useState<Orcamento|null>(null);
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
+  const [compartilhando,setCompartilhando]=useState(false);
   const [form,setForm]=useState<any>({
     cliente_id:"",vendedor_id:"",equipe_empresa:"",prazo_dias_uteis:"7",observacoes:"",itens:[]
   });
@@ -150,6 +151,45 @@ export default function OrcamentosPage(){
     const d=await r.json().catch(()=>({}));
     if(!r.ok){setErro(d.erro??(editando?"Não foi possível editar o orçamento.":"Não foi possível criar o orçamento."));setSalvando(false);return}
     setModal(null);setSalvando(false);await carregar();
+  }
+
+  async function compartilharWhatsapp(){
+    if(!selecionado||compartilhando)return;
+    if((form.fase||"ORCAMENTO")!=="ORCAMENTO"){
+      alert("Este registro já está como venda/pedido e não pode mais ser compartilhado como orçamento.");
+      return;
+    }
+
+    setCompartilhando(true);
+    setErro("");
+
+    // Salva primeiro o que está atualmente no modal para o PDF refletir
+    // exatamente os dados que o vendedor está vendo.
+    const salvarAtual=await fetch("/api/orcamentos/"+selecionado.id,{
+      method:"PUT",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(form)
+    });
+    const dadosSalvar=await salvarAtual.json().catch(()=>({}));
+    if(!salvarAtual.ok){
+      setCompartilhando(false);
+      setErro(dadosSalvar.erro??"Não foi possível salvar o orçamento antes do compartilhamento.");
+      return;
+    }
+
+    const r=await fetch("/api/orcamentos/"+selecionado.id+"/compartilhar-whatsapp",{
+      method:"POST"
+    });
+    const d=await r.json().catch(()=>({}));
+    setCompartilhando(false);
+
+    if(!r.ok){
+      setErro(d.erro??"Não foi possível compartilhar o orçamento no WhatsApp.");
+      return;
+    }
+
+    alert("Orçamento #"+selecionado.numero+" enviado para a conversa do cliente no WhatsApp.");
+    await carregar();
   }
 
   async function abrirEditar(o:Orcamento){
@@ -377,7 +417,18 @@ export default function OrcamentosPage(){
           <h3>Total: {total.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</h3>
           <label>Observações<textarea rows={4} value={form.observacoes} onChange={e=>setForm({...form,observacoes:e.target.value})}/></label>
           {erro&&<div className="login-error">{erro}</div>}
-          <div className="modal-footer"><button type="button" onClick={()=>setModal(null)}>Cancelar</button><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":modal==="editar"?"Salvar alterações":"Criar orçamento"}</button></div>
+          <div className="modal-footer">
+            <button type="button" onClick={()=>setModal(null)}>Cancelar</button>
+            {modal==="editar"&&(form.fase||"ORCAMENTO")==="ORCAMENTO"?<button
+              type="button"
+              className="button-secondary"
+              disabled={salvando||compartilhando}
+              onClick={compartilharWhatsapp}
+            >
+              {compartilhando?"Enviando...":"Compartilhar no WhatsApp"}
+            </button>:null}
+            <button className="primary" type="submit" disabled={salvando||compartilhando}>{salvando?"Salvando...":modal==="editar"?"Salvar alterações":"Criar orçamento"}</button>
+          </div>
         </form>
       </div>
     </div>}
