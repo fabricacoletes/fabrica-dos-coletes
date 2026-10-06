@@ -50,12 +50,25 @@ async function ensureMetaSubscriptions(callbackUrl?:string){
   if(!token||!version||!waba)return;
 
   try{
+    // Primeiro registra a aplicação no WABA com a assinatura base oficial.
+    // subscribed_fields pertence à configuração de Webhooks do app; tentar usá-lo
+    // aqui pode retornar sucesso sem deixar a aplicação listada em subscribed_apps.
     const r=await fetch(
-      "https://graph.facebook.com/"+version+"/"+waba+"/subscribed_apps?subscribed_fields=messages,smb_message_echoes,message_echoes&access_token="+encodeURIComponent(token),
-      {method:"POST",cache:"no-store"}
+      "https://graph.facebook.com/"+version+"/"+waba+"/subscribed_apps",
+      {
+        method:"POST",
+        headers:{Authorization:"Bearer "+token},
+        cache:"no-store"
+      }
     );
     const d=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error(d?.error?.message||"Falha ao assinar webhooks.");
+    console.info("[whatsapp-waba-subscribe]",JSON.stringify({
+      ok:r.ok,
+      response:d
+    }));
+    if(!r.ok||d?.success!==true){
+      throw new Error(d?.error?.message||"Falha ao assinar a aplicação no WABA.");
+    }
 
     // Em números que usam coexistência com o WhatsApp Business App,
     // smb_message_echoes é entregue no webhook do nível do número.
@@ -104,8 +117,11 @@ async function ensureMetaSubscriptions(callbackUrl?:string){
 
     try{
       const appsRes=await fetch(
-        "https://graph.facebook.com/"+version+"/"+waba+"/subscribed_apps?fields=id,name,subscribed_fields&access_token="+encodeURIComponent(token),
-        {cache:"no-store"}
+        "https://graph.facebook.com/"+version+"/"+waba+"/subscribed_apps",
+        {
+          headers:{Authorization:"Bearer "+token},
+          cache:"no-store"
+        }
       );
       const appsData=await appsRes.json().catch(()=>({}));
       console.info("[whatsapp-subscribed-apps]",JSON.stringify({
@@ -113,9 +129,9 @@ async function ensureMetaSubscriptions(callbackUrl?:string){
         currentAppId:process.env.META_APP_ID??null,
         apps:Array.isArray(appsData?.data)
           ?appsData.data.map((x:any)=>({
-              id:x?.id??null,
-              name:x?.name??null,
-              subscribed_fields:x?.subscribed_fields??null
+              id:x?.whatsapp_business_api_data?.id??x?.id??null,
+              name:x?.whatsapp_business_api_data?.name??x?.name??null,
+              link:x?.whatsapp_business_api_data?.link??null
             }))
           :[],
         erro:appsRes.ok?null:(appsData?.error?.message??"consulta falhou")
