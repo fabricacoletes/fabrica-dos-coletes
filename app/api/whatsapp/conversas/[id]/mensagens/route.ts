@@ -18,7 +18,7 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
   let comandoPronto:any=null;
   if(texto.startsWith("/")){
     comandoPronto=await montarRespostaPorComando(texto);
-    if(comandoPronto?.texto)texto=comandoPronto.texto;
+    if(comandoPronto)texto=String(comandoPronto.texto||"").trim();
   }
 
   const thread=await db.query(`
@@ -34,21 +34,30 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
 
   try{
     const assinatura="*"+session.nome+" - Vendedor*";
-    const textoEnviado=assinatura+"\n"+texto;
-    const enviado=await enviarTextoWhatsapp(
-      thread.rows[0].wa_id,
-      textoEnviado,
-      thread.rows[0].phone_number_id,
-      {automatico:false,origem:"VENDEDOR"}
-    );
-    const metaId=enviado?.messages?.[0]?.id??null;
+    let textoEnviado="";
+    let m:any={rows:[]};
 
-    const m=await db.query(`
-      INSERT INTO whatsapp_thread_mensagens
-        (thread_id,meta_message_id,direcao,tipo,texto,status,enviado_por,enviado_por_nome,raw_json)
-      VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4,$5,$6)
-      RETURNING *
-    `,[id,metaId,textoEnviado,session.userId,session.nome,enviado]);
+    if(texto){
+      textoEnviado=assinatura+"\n"+texto;
+      const enviado=await enviarTextoWhatsapp(
+        thread.rows[0].wa_id,
+        textoEnviado,
+        thread.rows[0].phone_number_id,
+        {automatico:false,origem:"VENDEDOR"}
+      );
+      const metaId=enviado?.messages?.[0]?.id??null;
+
+      m=await db.query(`
+        INSERT INTO whatsapp_thread_mensagens
+          (thread_id,meta_message_id,direcao,tipo,texto,status,enviado_por,enviado_por_nome,raw_json)
+        VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4,$5,$6)
+        RETURNING *
+      `,[id,metaId,textoEnviado,session.userId,session.nome,enviado]);
+    }
+
+    if(!texto&&!comandoPronto?.arquivo_path){
+      return Response.json({ok:false,erro:"Este comando não possui texto nem anexo."},{status:400});
+    }
 
     if(comandoPronto?.arquivo_path&&comandoPronto?.arquivo_tipo){
       const bytes=await readFile(comandoPronto.arquivo_path);
@@ -91,13 +100,16 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
       ]);
     }
 
+    const ultimaMensagem=textoEnviado||(
+      comandoPronto?.arquivo_tipo==="IMAGE"?"[IMAGEM ENVIADA]":"[DOCUMENTO ENVIADO]"
+    );
     await db.query(`
       UPDATE whatsapp_threads
          SET ultima_mensagem=$1,ultima_mensagem_em=now(),atualizado_em=now()
        WHERE id=$2
-    `,[textoEnviado,id]);
+    `,[ultimaMensagem,id]);
 
-    return Response.json({ok:true,mensagem:m.rows[0]});
+    return Response.json({ok:true,mensagem:m.rows[0]??null});
   }catch(error:any){
     return Response.json({ok:false,erro:error?.message??"Não foi possível enviar."},{status:400});
   }
