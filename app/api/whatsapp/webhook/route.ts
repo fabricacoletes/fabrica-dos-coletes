@@ -134,10 +134,7 @@ async function ensureMetaSubscriptions(callbackUrl?:string){
         const appAccessToken=appId+"|"+appSecret;
         const appWebhookFields=[
           "messages",
-          "message_echoes",
-          "smb_message_echoes",
-          "smb_app_state_sync",
-          "history"
+          "smb_message_echoes"
         ];
         const form=new URLSearchParams();
         form.set("object","whatsapp_business_account");
