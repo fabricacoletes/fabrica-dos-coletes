@@ -39,10 +39,9 @@ export function categoriasCatalogoDaMensagem(texto:string){
   if(/\bcolete(s)?\b/.test(t))categorias.push("COLETES");
   if(/\bcamisa(s)?\b|\bcamiseta(s)?\b/.test(t))categorias.push("CAMISAS");
   if(/\bshort(s)?\b|\bcalcao(oes)?\b/.test(t))categorias.push("SHORTS");
-  if(
-    /uniforme completo|uniformes completos|kit completo|kits completos/.test(t) ||
-    ((/\bcamisa(s)?\b|\bcamiseta(s)?\b/.test(t)) && (/\bshort(s)?\b|\bcalcao(oes)?\b/.test(t)))
-  )categorias.push("UNIFORMES_COMPLETOS");
+  if(/uniforme completo|uniformes completos|kit completo|kits completos/.test(t)){
+    categorias.push("UNIFORMES_COMPLETOS");
+  }
 
   return [...new Set(categorias)];
 }
