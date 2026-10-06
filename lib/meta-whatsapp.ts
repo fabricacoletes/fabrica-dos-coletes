@@ -112,7 +112,24 @@ export async function enviarDocumentoWhatsapp(args:{
   mimeType?:string;
   caption?:string|null;
   phoneNumberIdOverride?:string|null;
+  options?:{automatico?:boolean;origem?:string};
 }){
+  const automatico=args.options?.automatico===true;
+  if(automatico){
+    const cfg=await db.query(
+      "SELECT automacao_ativa,ia_24h FROM whatsapp_configuracao WHERE id=1 LIMIT 1"
+    ).catch(()=>({rows:[]} as any));
+    const conf=cfg.rows[0]??{};
+    if(conf.automacao_ativa===false||conf.ia_24h===false){
+      console.info("[whatsapp-send-blocked]",JSON.stringify({
+        motivo:"IA_DESATIVADA",
+        origem:args.options?.origem??"DOCUMENTO_AUTOMATICO",
+        recipientSuffix:String(args.waId).replace(/\D/g,"").slice(-4)
+      }));
+      return {messages:[],blocked:true,reason:"IA_DESATIVADA"};
+    }
+  }
+
   const {phoneNumberId,isTestNumber,token,version}=metaCredenciais(args.phoneNumberIdOverride);
   if(!token||!phoneNumberId||!version){
     throw new Error("Credenciais da Meta WhatsApp Cloud API ainda não configuradas.");
