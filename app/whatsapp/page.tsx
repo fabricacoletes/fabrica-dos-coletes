@@ -178,6 +178,9 @@ export default function WhatsappPage(){
   const [pagamentoMensagem,setPagamentoMensagem]=useState<any>(null);
   const [pagamentoForm,setPagamentoForm]=useState({valor:"",forma:"PIX"});
   const [salvandoPagamento,setSalvandoPagamento]=useState(false);
+  const [modalEvento,setModalEvento]=useState(false);
+  const [salvandoEvento,setSalvandoEvento]=useState(false);
+  const [eventoForm,setEventoForm]=useState<any>({tipo:"CONTATO",titulo:"",data_inicio:"",descricao:""});
   const mensagensRef=useRef<HTMLDivElement|null>(null);
   const ultimaConversaScrollRef=useRef<string|null>(null);
   const ultimaQtdMensagensRef=useRef(0);
@@ -786,6 +789,71 @@ export default function WhatsappPage(){
     await abrir(selecionada.id);
   }
 
+
+  function dataLocalInput(data:any,hora="09:00"){
+    if(!data)return "";
+    const s=String(data).slice(0,10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(s)?s+"T"+hora:"";
+  }
+
+  function abrirEventoConversa(tipoInicial="CONTATO"){
+    if(!selecionada)return;
+    const nome=selecionada.cliente_nome||selecionada.nome||"Cliente";
+    const pedido=selecionada.processo_numero?" #"+selecionada.processo_numero:"";
+    const tipo=tipoInicial;
+    const titulo=tipo==="ENTREGA"
+      ?"Entrega"+pedido+" - "+nome
+      :tipo==="LEMBRETE"
+        ?"Lembrete - "+nome
+        :"Contato - "+nome;
+    const dataInicio=tipo==="ENTREGA"&&selecionada.data_prevista_entrega
+      ?dataLocalInput(selecionada.data_prevista_entrega,"12:00")
+      :"";
+    setEventoForm({tipo,titulo,data_inicio:dataInicio,descricao:""});
+    setModalEvento(true);
+  }
+
+  function mudarTipoEvento(tipo:string){
+    const nome=selecionada?.cliente_nome||selecionada?.nome||"Cliente";
+    const pedido=selecionada?.processo_numero?" #"+selecionada.processo_numero:"";
+    const titulo=tipo==="ENTREGA"
+      ?"Entrega"+pedido+" - "+nome
+      :tipo==="LEMBRETE"
+        ?"Lembrete - "+nome
+        :tipo==="OUTRO"
+          ?"Evento - "+nome
+          :"Contato - "+nome;
+    const dataInicio=tipo==="ENTREGA"&&selecionada?.data_prevista_entrega
+      ?dataLocalInput(selecionada.data_prevista_entrega,"12:00")
+      :eventoForm.data_inicio;
+    setEventoForm((v:any)=>({...v,tipo,titulo,data_inicio:dataInicio}));
+  }
+
+  async function salvarEventoConversa(e:FormEvent){
+    e.preventDefault();
+    if(!selecionada||!eventoForm.titulo.trim()||!eventoForm.data_inicio)return;
+    setSalvandoEvento(true);
+    const inicio=new Date(eventoForm.data_inicio);
+    const r=await fetch("/api/calendario",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        titulo:eventoForm.titulo.trim(),
+        tipo:eventoForm.tipo,
+        data_inicio:inicio.toISOString(),
+        descricao:String(eventoForm.descricao||"").trim()||null,
+        cliente_id:selecionada.cliente_id||null,
+        processo_id:selecionada.processo_id||null,
+        origem:"WHATSAPP"
+      })
+    });
+    const d=await r.json().catch(()=>({}));
+    setSalvandoEvento(false);
+    if(!r.ok){alert(d.erro??"Não foi possível criar o evento.");return}
+    setModalEvento(false);
+    alert("Evento criado na agenda.");
+  }
+
   async function modo(modo_atendimento:string){
     if(!selecionada)return;
     await fetch("/api/whatsapp/conversas/"+selecionada.id,{
@@ -889,6 +957,13 @@ export default function WhatsappPage(){
                 >
                   {gerandoOrcamento?"Gerando...":"Gerar Orçamento"}
                 </button>}
+                <button
+                  type="button"
+                  className="button-secondary"
+                  style={{padding:"5px 9px",fontSize:11}}
+                  onClick={()=>abrirEventoConversa("CONTATO")}
+                  title="Criar evento na agenda vinculado a esta conversa"
+                >Evento</button>
                 <div className="wa-mode">
                 <button className={selecionada.modo_atendimento==="IA"?"active":""} onClick={()=>modo("IA")}>IA</button>
                 {selecionada.modo_atendimento==="AGUARDANDO"?<span className="wa-waiting">Aguardando</span>:null}
@@ -989,10 +1064,16 @@ export default function WhatsappPage(){
 
             <div className="wa-context-block">
               <h3>Etiquetas</h3>
-              <div className="wa-tag-picker">
+              <div className="wa-tag-picker" style={{display:"flex",flexWrap:"wrap",gap:4}}>
                 {etiquetas.map(e=>{
                   const ativa=(selecionada.etiquetas??[]).some((x:any)=>x.id===e.id);
-                  return <button key={e.id} type="button" className={ativa?"active":""} style={{"--tag-color":e.cor||"#64748B"} as any} onClick={()=>alternarEtiqueta(e.id)}><i/>{e.nome}</button>
+                  return <button
+                    key={e.id}
+                    type="button"
+                    className={ativa?"active":""}
+                    style={{"--tag-color":e.cor||"#64748B",padding:"3px 7px",fontSize:10,minHeight:24,lineHeight:1.05,flex:"0 0 auto",whiteSpace:"nowrap"} as any}
+                    onClick={()=>alternarEtiqueta(e.id)}
+                  ><i/>{e.nome}</button>
                 })}
                 {!etiquetas.length?<span>Nenhuma etiqueta criada.</span>:null}
               </div>
@@ -1105,6 +1186,63 @@ export default function WhatsappPage(){
             })}
             {!etiquetas.length?<div className="dashboard-empty">Nenhuma etiqueta cadastrada.</div>:null}
           </div>
+        </div>
+      </div>:null}
+
+      {modalEvento?<div className="modal-backdrop" onMouseDown={()=>!salvandoEvento&&setModalEvento(false)}>
+        <div className="modal" onMouseDown={e=>e.stopPropagation()} style={{maxWidth:560}}>
+          <div className="modal-head">
+            <div>
+              <h2>Criar evento</h2>
+              <p className="muted">
+                {selecionada?.cliente_nome||selecionada?.nome||"Cliente"}
+                {selecionada?.processo_numero?" · #"+selecionada.processo_numero:""}
+              </p>
+            </div>
+            <button type="button" disabled={salvandoEvento} onClick={()=>setModalEvento(false)}>✕</button>
+          </div>
+          <form onSubmit={salvarEventoConversa}>
+            <div style={{padding:"0 14px 14px"}}>
+              <div className="form-grid">
+                <label>Tipo
+                  <select value={eventoForm.tipo} onChange={e=>mudarTipoEvento(e.target.value)}>
+                    <option value="CONTATO">Contato / Retorno</option>
+                    <option value="ENTREGA">Entrega</option>
+                    <option value="LEMBRETE">Lembrete</option>
+                    <option value="OUTRO">Outro</option>
+                  </select>
+                </label>
+                <label>Data e hora
+                  <input
+                    required
+                    type="datetime-local"
+                    value={eventoForm.data_inicio}
+                    onChange={e=>setEventoForm({...eventoForm,data_inicio:e.target.value})}
+                  />
+                </label>
+                <label className="span2">Título
+                  <input required value={eventoForm.titulo} onChange={e=>setEventoForm({...eventoForm,titulo:e.target.value})}/>
+                </label>
+              </div>
+              <label className="wa-command-field">O que precisa ser feito / enviado
+                <textarea
+                  rows={4}
+                  value={eventoForm.descricao}
+                  onChange={e=>setEventoForm({...eventoForm,descricao:e.target.value})}
+                  placeholder="Ex.: chamar o cliente para confirmar retirada, enviar foto do material, combinar entrega..."
+                />
+              </label>
+              {eventoForm.tipo==="ENTREGA"&&selecionada?.data_prevista_entrega?<small className="muted">
+                A previsão atual do pedido é {new Date(String(selecionada.data_prevista_entrega)+"T12:00:00").toLocaleDateString("pt-BR")}.
+              </small>:null}
+            </div>
+            <div className="modal-footer">
+              <button type="button" className="button-secondary" disabled={salvandoEvento} onClick={()=>setModalEvento(false)}>Cancelar</button>
+              <button type="submit" className="primary" disabled={salvandoEvento||!eventoForm.titulo.trim()||!eventoForm.data_inicio}>
+                {salvandoEvento?"Criando...":"Criar evento"}
+              </button>
+            </div>
+          </form>
         </div>
       </div>:null}
 
