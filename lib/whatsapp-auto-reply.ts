@@ -79,7 +79,7 @@ export async function montarRespostaPorComando(comando:string){
   if(!cmd.startsWith("/"))return null;
 
   const r=await db.query(`
-    SELECT codigo,comando,nome,texto,ativo,automatico
+    SELECT codigo,comando,nome,texto,ativo,automatico,arquivo_nome,arquivo_mime_type,arquivo_path,arquivo_tipo
     FROM whatsapp_respostas_automaticas
     WHERE ativo=true AND lower(comando)=lower($1)
     LIMIT 1
@@ -90,7 +90,11 @@ export async function montarRespostaPorComando(comando:string){
     codigo:r.rows[0].codigo,
     comando:r.rows[0].comando,
     pronta_para_envio:true,
-    texto:await renderizar(r.rows[0].texto)
+    texto:await renderizar(r.rows[0].texto),
+    arquivo_nome:r.rows[0].arquivo_nome??null,
+    arquivo_mime_type:r.rows[0].arquivo_mime_type??null,
+    arquivo_path:r.rows[0].arquivo_path??null,
+    arquivo_tipo:r.rows[0].arquivo_tipo??null
   };
 }
 
@@ -102,7 +106,7 @@ export async function montarRespostaAutomatica(textoRecebido:string){
 
   const recebido=normalizar(textoRecebido);
   const r=await db.query(`
-    SELECT codigo,comando,nome,gatilhos,texto
+    SELECT codigo,comando,nome,gatilhos,texto,arquivo_nome,arquivo_mime_type,arquivo_path,arquivo_tipo
     FROM whatsapp_respostas_automaticas
     WHERE ativo=true AND automatico=true
       AND codigo<>'BOAS_VINDAS'
@@ -122,6 +126,10 @@ export async function montarRespostaAutomatica(textoRecebido:string){
     codigo:encontrada.codigo,
     comando:encontrada.comando,
     pronta_para_envio:true,
-    texto:await renderizar(encontrada.texto)
+    texto:await renderizar(encontrada.texto),
+    arquivo_nome:encontrada.arquivo_nome??null,
+    arquivo_mime_type:encontrada.arquivo_mime_type??null,
+    arquivo_path:encontrada.arquivo_path??null,
+    arquivo_tipo:encontrada.arquivo_tipo??null
   };
 }
