@@ -43,19 +43,21 @@ export default function RelatoriosPage(){
     return {vendas:vendas.length,faturamento,recebido};
   },[dados]);
 
-  return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
+  return <AppShell title="Painel de Controle"><main className="content standalone bs-page reports-page">
     <div className="page-head bs-page-head">
       <div><h1>Relatórios</h1><p className="muted">Vendas, produtos, estoque, financeiro e fiscal.</p></div>
     </div>
 
-    <div className="toolbar bs-toolbar reports-filter-bar">
-      <label>De <input type="date" value={inicio} onChange={e=>setInicio(e.target.value)}/></label>
-      <label>Até <input type="date" value={fim} onChange={e=>setFim(e.target.value)}/></label>
-      <button type="button" className="button-secondary filter-clear" onClick={()=>{const h=new Date();const p=new Date(h.getFullYear(),h.getMonth(),1);setInicio(p.toISOString().slice(0,10));setFim(h.toISOString().slice(0,10))}}>Limpar</button>
-      <button type="button" className="primary filter-search" onClick={carregar}>Buscar</button>
+    <div className="reports-filter-card">
+      <div className="reports-filter-grid">
+        <label>De <input type="date" value={inicio} onChange={e=>setInicio(e.target.value)}/></label>
+        <label>Até <input type="date" value={fim} onChange={e=>setFim(e.target.value)}/></label>
+        <button type="button" className="button-secondary" onClick={()=>{const h=new Date();const p=new Date(h.getFullYear(),h.getMonth(),1);setInicio(p.toISOString().slice(0,10));setFim(h.toISOString().slice(0,10))}}>Limpar</button>
+        <button type="button" className="primary" onClick={carregar}>Buscar</button>
+      </div>
     </div>
 
-    <div className="summary-strip kpi-grid-reports">
+    <div className="summary-strip kpi-grid-reports reports-kpis">
       <KpiCard label="Vendas no Período" value={resumo.vendas} tone="primary" icon="sales"/>
       <KpiCard label="Valor Vendido" value={resumo.faturamento.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})} tone="success" icon="cash"/>
       <KpiCard label="Valor Recebido" value={resumo.recebido.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})} tone="accent" icon="receive"/>
@@ -64,7 +66,8 @@ export default function RelatoriosPage(){
       <KpiCard label="Saídas do Caixa" value={Number(dados.financeiro?.saidas||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})} tone="danger" icon="pay"/>
     </div>
 
-    <div className="page-head bs-page-head" style={{marginTop:30}}>
+    <section className="report-section">
+    <div className="report-section-head">
       <h2>Vendas e orçamentos</h2>
       <button onClick={()=>baixarCsv("relatorio-vendas.csv",dados.vendas??[],[
         {key:"numero",label:"Numero"},{key:"fase",label:"Fase"},{key:"cliente_nome",label:"Cliente"},
@@ -74,7 +77,7 @@ export default function RelatoriosPage(){
         {key:"data_fechamento",label:"Fechamento"},{key:"data_prevista_entrega",label:"Entrega prevista"}
       ])} className="button-secondary report-export">Exportar CSV</button>
     </div>
-    <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
+    <div className="table-wrap mobile-cards-table report-table-scroll"><table className="data-table"><thead><tr>
       <th>Nº</th><th>Fase</th><th>Cliente</th><th>Equipe</th><th>Vendedor</th><th>Status</th><th>Financeiro</th><th>Valor</th>
     </tr></thead><tbody>
       {(dados.vendas??[]).map((v:any)=><tr key={v.numero}>
@@ -83,15 +86,17 @@ export default function RelatoriosPage(){
         <td>{Number(v.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
       </tr>)}
     </tbody></table></div>
+    </section>
 
-    <div className="page-head bs-page-head" style={{marginTop:30}}>
+    <section className="report-section">
+    <div className="report-section-head">
       <h2>Produtos vendidos</h2>
       <button onClick={()=>baixarCsv("relatorio-produtos.csv",dados.produtos??[],[
         {key:"codigo",label:"Codigo"},{key:"nome",label:"Produto"},
         {key:"quantidade_vendida",label:"Quantidade"},{key:"valor_vendido",label:"Valor vendido"}
       ])} className="button-secondary report-export">Exportar CSV</button>
     </div>
-    <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
+    <div className="table-wrap mobile-cards-table report-table-scroll"><table className="data-table"><thead><tr>
       <th>Código</th><th>Produto</th><th>Quantidade</th><th>Valor vendido</th>
     </tr></thead><tbody>
       {(dados.produtos??[]).map((p:any)=><tr key={(p.codigo||"")+"-"+p.nome}>
@@ -99,28 +104,33 @@ export default function RelatoriosPage(){
         <td>{Number(p.valor_vendido||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
       </tr>)}
     </tbody></table></div>
+    </section>
 
-    <div className="page-head bs-page-head" style={{marginTop:30}}>
+    <section className="report-section">
+    <div className="report-section-head">
       <h2>Estoque atual</h2>
       <button onClick={()=>baixarCsv("relatorio-estoque.csv",dados.estoque??[],[
         {key:"codigo",label:"Codigo"},{key:"nome",label:"Produto"},{key:"unidade",label:"Unidade"},
         {key:"quantidade_atual",label:"Estoque atual"},{key:"atualizado_em",label:"Ultima atualizacao"}
       ])} className="button-secondary report-export">Exportar CSV</button>
     </div>
-    <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
+    <div className="table-wrap mobile-cards-table report-table-scroll"><table className="data-table"><thead><tr>
       <th>Código</th><th>Produto</th><th>Unidade</th><th>Estoque atual</th>
     </tr></thead><tbody>
       {(dados.estoque??[]).map((p:any)=><tr key={p.codigo}>
         <td>{p.codigo}</td><td>{p.nome}</td><td>{p.unidade||"UN"}</td><td>{Number(p.quantidade_atual||0).toLocaleString("pt-BR")}</td>
       </tr>)}
     </tbody></table></div>
+    </section>
 
-    <h2 style={{marginTop:30}}>Fiscal</h2>
+    <section className="report-section">
+      <div className="report-section-head"><h2>Fiscal</h2></div>
     <div className="summary-strip">
       <KpiCard label="Documentos" value={dados.fiscal?.total??0} tone="primary" icon="file"/>
       <KpiCard label="Rascunhos" value={dados.fiscal?.rascunhos??0} tone="secondary" icon="file"/>
       <KpiCard label="Autorizadas" value={dados.fiscal?.autorizadas??0} tone="success" icon="check"/>
       <KpiCard label="Erros / Rejeições" value={dados.fiscal?.erros??0} tone="danger" icon="error"/>
     </div>
+    </section>
   </main></AppShell>
 }
