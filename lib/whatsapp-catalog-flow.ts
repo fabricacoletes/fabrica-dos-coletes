@@ -15,7 +15,7 @@ export const MENSAGEM_INICIAL_CATALOGO=[
   "🦺 Coletes face única ou dupla face",
   "👕 Camisas face única ou dupla face",
   "🩳 Shorts face única ou dupla face"
-].join("\n"););
+].join("\n");
 
 function normalizarTexto(v:any){
   return String(v??"")
