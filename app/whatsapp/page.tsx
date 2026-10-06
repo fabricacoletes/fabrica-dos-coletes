@@ -1499,38 +1499,6 @@ export default function WhatsappPage(){
         </div>
       </div>:null}
 
-      {catalogoEditando?<div className="modal-backdrop" onMouseDown={()=>!catalogoSalvando&&setCatalogoEditando(null)}>
-        <div className="modal" onMouseDown={e=>e.stopPropagation()} style={{maxWidth:520}}>
-          <div className="modal-head">
-            <div>
-              <h2>Editar mídia do catálogo</h2>
-              <p className="muted">{catalogoEditando.nome_arquivo||rotuloCategoriaCatalogo(catalogoEditando.categoria)}</p>
-            </div>
-            <button type="button" disabled={catalogoSalvando} onClick={()=>setCatalogoEditando(null)}>✕</button>
-          </div>
-
-          <form onSubmit={salvarLegendaCatalogo}>
-            <div style={{padding:"0 14px 14px"}}>
-              <label className="wa-command-field">Legenda
-                <textarea
-                  autoFocus
-                  rows={5}
-                  value={catalogoLegendaEdit}
-                  onChange={e=>setCatalogoLegendaEdit(e.target.value)}
-                  placeholder="Digite a legenda desta mídia"
-                />
-              </label>
-            </div>
-            <div className="modal-footer">
-              <button type="button" className="button-secondary" disabled={catalogoSalvando} onClick={()=>setCatalogoEditando(null)}>Cancelar</button>
-              <button type="submit" className="primary" disabled={catalogoSalvando}>
-                {catalogoSalvando?"Salvando...":"Salvar legenda"}
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>:null}
-
       {modalCatalogo?<div className="modal-backdrop" onMouseDown={()=>setModalCatalogo(false)}>
         <div className="modal large" onMouseDown={e=>e.stopPropagation()} style={{maxWidth:1100}}>
           <div className="modal-head">
@@ -1542,7 +1510,12 @@ export default function WhatsappPage(){
           </div>
 
           <form onSubmit={adicionarMidiaCatalogo} style={{padding:"14px",border:"1px solid #e5e7eb",borderRadius:12,marginBottom:18}}>
-            <h3 style={{marginTop:0}}>Adicionar mídia</h3>
+            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,marginBottom:12}}>
+              <h3 style={{margin:0}}>Adicionar mídia</h3>
+              <button className="primary" type="submit" disabled={catalogoSalvando||!catalogoForm.arquivo}>
+                {catalogoSalvando?"Enviando...":"Adicionar ao catálogo"}
+              </button>
+            </div>
             <div className="form-grid">
               <label>Categoria
                 <select value={catalogoForm.categoria} onChange={e=>setCatalogoForm({...catalogoForm,categoria:e.target.value})}>
@@ -1556,14 +1529,15 @@ export default function WhatsappPage(){
                 <input required type="file" accept=".jpg,.jpeg,.png,.webp,.mp4,image/jpeg,image/png,image/webp,video/mp4" onChange={e=>setCatalogoForm({...catalogoForm,arquivo:e.target.files?.[0]??null})}/>
               </label>
             </div>
-            <label style={{display:"block",marginTop:10}}>Legenda opcional
-              <input value={catalogoForm.legenda} onChange={e=>setCatalogoForm({...catalogoForm,legenda:e.target.value})} placeholder="Ex.: Colete dupla face personalizado"/>
+            <label style={{display:"flex",flexDirection:"column",gap:6,marginTop:10}}>
+              <span>Legenda opcional</span>
+              <input
+                value={catalogoForm.legenda}
+                onChange={e=>setCatalogoForm({...catalogoForm,legenda:e.target.value})}
+                placeholder="Ex.: Colete dupla face personalizado"
+                style={{width:"100%"}}
+              />
             </label>
-            <div className="modal-footer">
-              <button className="primary" type="submit" disabled={catalogoSalvando||!catalogoForm.arquivo}>
-                {catalogoSalvando?"Enviando...":"Adicionar ao catálogo"}
-              </button>
-            </div>
           </form>
 
           <div style={{display:"flex",gap:6,alignItems:"center",marginBottom:10,flexWrap:"wrap"}}>
@@ -1612,7 +1586,7 @@ export default function WhatsappPage(){
                 <strong style={{display:"block",marginBottom:4}}>{rotuloCategoriaCatalogo(m.categoria)}</strong>
                 <small className="muted" style={{display:"block",wordBreak:"break-word"}}>{m.nome_arquivo}</small>
                 {m.legenda?<p style={{margin:"5px 0",fontSize:12}}>{m.legenda}</p>:null}
-                <div style={{display:"flex",gap:5,alignItems:"center",marginTop:8,flexWrap:"nowrap"}}>
+                <div style={{display:"flex",gap:6,alignItems:"center",marginTop:8,flexWrap:"nowrap"}}>
                   <label style={{display:"flex",alignItems:"center",gap:4,fontSize:11,marginRight:2}}>
                     Ord.
                     <input
@@ -1631,56 +1605,55 @@ export default function WhatsappPage(){
                     type="button"
                     disabled={!selecionada?.id||catalogoEnviando!==null}
                     onClick={()=>enviarMidiaCatalogoChat(m)}
-                    title={selecionada?.id?"Enviar este arquivo para a conversa selecionada":"Selecione uma conversa"}
+                    title={selecionada?.id?"Enviar este arquivo":"Selecione uma conversa"}
+                    aria-label="Enviar"
                     style={{
-                      width:58,height:28,padding:"0 6px",fontSize:10,fontWeight:700,
-                      border:"1px solid #D4A900",borderRadius:8,background:"#FACC15",color:"#1F2937",
-                      display:"inline-flex",alignItems:"center",justifyContent:"center",gap:4,whiteSpace:"nowrap"
+                      width:30,height:30,padding:0,border:"1px solid #e5e7eb",borderRadius:7,
+                      background:"#fff",display:"inline-flex",alignItems:"center",justifyContent:"center"
                     }}
                   >
-                    <span aria-hidden="true">➤</span>
-                    {catalogoEnviando===String(m.id)?"...":"Enviar"}
+                    <span aria-hidden="true" style={{color:"#D97706",fontSize:16,lineHeight:1}}>➤</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={()=>atualizarMidiaCatalogo(m,{ativo:!m.ativo})}
+                    title={m.ativo?"Desativar":"Ativar"}
+                    aria-label={m.ativo?"On":"Off"}
                     style={{
-                      width:58,height:28,padding:"0 6px",fontSize:10,fontWeight:700,
-                      border:"1px solid "+(m.ativo?"#16A34A":"#9CA3AF"),
-                      borderRadius:8,
-                      background:m.ativo?"#22C55E":"#D1D5DB",
-                      color:m.ativo?"#fff":"#374151",
-                      display:"inline-flex",alignItems:"center",justifyContent:"center"
+                      width:30,height:30,padding:0,border:"1px solid #e5e7eb",borderRadius:7,
+                      background:"#fff",display:"inline-flex",alignItems:"center",justifyContent:"center"
                     }}
                   >
-                    {m.ativo?"On":"Off"}
+                    <span aria-hidden="true" style={{color:m.ativo?"#16A34A":"#9CA3AF",fontSize:14,fontWeight:800,lineHeight:1}}>
+                      {m.ativo?"●":"○"}
+                    </span>
                   </button>
 
                   <button
                     type="button"
                     onClick={()=>abrirEdicaoCatalogo(m)}
+                    title="Editar legenda"
+                    aria-label="Editar"
                     style={{
-                      width:58,height:28,padding:"0 6px",fontSize:10,fontWeight:700,
-                      border:"1px solid #2563EB",borderRadius:8,background:"#3B82F6",color:"#fff",
-                      display:"inline-flex",alignItems:"center",justifyContent:"center",gap:4,whiteSpace:"nowrap"
+                      width:30,height:30,padding:0,border:"1px solid #e5e7eb",borderRadius:7,
+                      background:"#fff",display:"inline-flex",alignItems:"center",justifyContent:"center"
                     }}
                   >
-                    <span aria-hidden="true">📝</span>
-                    Editar
+                    <span aria-hidden="true" style={{color:"#0284C7",fontSize:15,lineHeight:1}}>📝</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={()=>excluirMidiaCatalogo(m)}
+                    title="Excluir"
+                    aria-label="Excluir"
                     style={{
-                      width:58,height:28,padding:"0 6px",fontSize:10,fontWeight:700,
-                      border:"1px solid #DC2626",borderRadius:8,background:"#EF4444",color:"#fff",
-                      display:"inline-flex",alignItems:"center",justifyContent:"center",gap:4,whiteSpace:"nowrap"
+                      width:30,height:30,padding:0,border:"1px solid #e5e7eb",borderRadius:7,
+                      background:"#fff",display:"inline-flex",alignItems:"center",justifyContent:"center"
                     }}
                   >
-                    <span aria-hidden="true">🗑</span>
-                    Excluir
+                    <span aria-hidden="true" style={{color:"#DC2626",fontSize:15,lineHeight:1}}>🗑</span>
                   </button>
                 </div>
               </div>
@@ -1689,6 +1662,38 @@ export default function WhatsappPage(){
               ?<div className="dashboard-empty">Nenhuma mídia cadastrada nesta categoria.</div>
               :null}
           </div>
+        </div>
+      </div>:null}
+
+      {catalogoEditando?<div className="modal-backdrop" style={{zIndex:1200}} onMouseDown={()=>!catalogoSalvando&&setCatalogoEditando(null)}>
+        <div className="modal" onMouseDown={e=>e.stopPropagation()} style={{maxWidth:520}}>
+          <div className="modal-head">
+            <div>
+              <h2>Editar mídia do catálogo</h2>
+              <p className="muted">{catalogoEditando.nome_arquivo||rotuloCategoriaCatalogo(catalogoEditando.categoria)}</p>
+            </div>
+            <button type="button" disabled={catalogoSalvando} onClick={()=>setCatalogoEditando(null)}>✕</button>
+          </div>
+
+          <form onSubmit={salvarLegendaCatalogo}>
+            <div style={{padding:"0 14px 14px"}}>
+              <label className="wa-command-field">Legenda
+                <textarea
+                  autoFocus
+                  rows={5}
+                  value={catalogoLegendaEdit}
+                  onChange={e=>setCatalogoLegendaEdit(e.target.value)}
+                  placeholder="Digite a legenda desta mídia"
+                />
+              </label>
+            </div>
+            <div className="modal-footer">
+              <button type="button" className="button-secondary" disabled={catalogoSalvando} onClick={()=>setCatalogoEditando(null)}>Cancelar</button>
+              <button type="submit" className="primary" disabled={catalogoSalvando}>
+                {catalogoSalvando?"Salvando...":"Salvar legenda"}
+              </button>
+            </div>
+          </form>
         </div>
       </div>:null}
 
