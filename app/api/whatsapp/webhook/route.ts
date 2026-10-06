@@ -874,9 +874,10 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
 
     try{
       const media=await baixarMidiaWhatsapp(mediaId);
-      if(classificacao.tipo!=="PAGAMENTO" && String(media.mimeType||mimeType||"").toLowerCase().startsWith("image/")){
+      if(String(media.mimeType||mimeType||"").toLowerCase().startsWith("image/")){
         try{
           const visual=await classificarImagemPagamentoWhatsapp({arquivoPath:media.path,mimeType:media.mimeType});
+          (classificacao as any).visual=visual;
           if(visual.pagamento&&visual.confianca>=80){
             classificacao={tipo:"PAGAMENTO",confianca:visual.confianca,motivo:visual.motivo} as any;
             (classificacao as any).valor=visual.valor;
@@ -922,7 +923,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
         }
 
         if(pagamentoAutomaticoSeguro){
-          await registrarPagamentoWhatsappAutomatico({
+          const registroPagamento=await registrarPagamentoWhatsappAutomatico({
             processoId:resolved.processoId,
             conversaId:thread.id,
             mensagemId:inserted.rows[0].id,
@@ -934,6 +935,9 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
             legenda,
             origem:"IA_VISAO"
           });
+          if(registroPagamento?.registrado){
+            await definirEtiquetaEtapaWhatsapp(thread.id,"LAYOUT EM DESENVOLVIMENTO");
+          }
         }else{
           await registrarArquivoWhatsapp({
             processoId:resolved.processoId,
@@ -945,7 +949,6 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
             legenda
           });
         }
-        await definirEtiquetaEtapaWhatsapp(thread.id,"LAYOUT EM DESENVOLVIMENTO");
       }else if(resolved.tipo==="MULTIPLOS"){
         await db.query(`
           UPDATE whatsapp_threads
