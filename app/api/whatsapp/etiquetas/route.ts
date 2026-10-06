@@ -13,7 +13,17 @@ export async function GET(){
     LEFT JOIN whatsapp_thread_etiquetas wte ON wte.etiqueta_id=e.id
     WHERE e.ativo=true
     GROUP BY e.id,e.nome,e.cor
-    ORDER BY e.nome
+    ORDER BY CASE e.nome
+      WHEN 'GERAR ORÇAMENTO' THEN 10
+      WHEN 'EM NEGOCIAÇÃO' THEN 20
+      WHEN 'CRIAR LAYOUT' THEN 30
+      WHEN 'LAYOUT EM DESENVOLVIMENTO' THEN 40
+      WHEN 'EM PRODUÇÃO' THEN 50
+      WHEN 'NA LOJA PARA RETIRADA' THEN 60
+      WHEN 'PEDIDO CONCLUIDO' THEN 70
+      WHEN 'CANCELADO' THEN 80
+      ELSE 90
+    END,e.nome
   `);
   return Response.json({etiquetas:r.rows});
 }
