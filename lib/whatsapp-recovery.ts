@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { processarMensagemIA } from "@/lib/whatsapp-ai";
 import { enviarTextoWhatsapp, metaWhatsappConfigured } from "@/lib/meta-whatsapp";
 import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
+import { whatsappAutomaticMessagingEnabled } from "@/lib/whatsapp-auto-reply";
 
 export async function mapearConversasParadasPorFluxoAntigo(){
   const r=await db.query(`
@@ -71,6 +72,10 @@ let recoveryRunning=false;
 
 export async function recuperarConversasParadasPorFluxoAntigo(){
   if(recoveryRunning)return {ok:true,ignorado:"em_execucao"};
+  if(!(await whatsappAutomaticMessagingEnabled())){
+    console.info("[whatsapp-recovery] ignorado: IA/automação desativada");
+    return {ok:true,ignorado:"ia_desativada"};
+  }
   recoveryRunning=true;
 
   try{
