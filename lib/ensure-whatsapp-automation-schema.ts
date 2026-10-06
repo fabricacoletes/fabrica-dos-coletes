@@ -21,6 +21,10 @@ export async function ensureWhatsappAutomationSchema(){
 
     ALTER TABLE whatsapp_respostas_automaticas ADD COLUMN IF NOT EXISTS comando TEXT;
     ALTER TABLE whatsapp_respostas_automaticas ADD COLUMN IF NOT EXISTS automatico BOOLEAN NOT NULL DEFAULT true;
+    ALTER TABLE whatsapp_respostas_automaticas ADD COLUMN IF NOT EXISTS arquivo_nome TEXT;
+    ALTER TABLE whatsapp_respostas_automaticas ADD COLUMN IF NOT EXISTS arquivo_mime_type TEXT;
+    ALTER TABLE whatsapp_respostas_automaticas ADD COLUMN IF NOT EXISTS arquivo_path TEXT;
+    ALTER TABLE whatsapp_respostas_automaticas ADD COLUMN IF NOT EXISTS arquivo_tipo TEXT;
     CREATE TABLE IF NOT EXISTS whatsapp_respostas_excluidas (
       codigo TEXT PRIMARY KEY,
       excluido_em TIMESTAMPTZ NOT NULL DEFAULT now()
