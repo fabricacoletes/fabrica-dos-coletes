@@ -245,6 +245,22 @@ export default function WhatsappPage(){
     await abrir(selecionada.id);
   }
 
+
+
+  async function enviarCatalogoCompletoChat(){
+    if(!selecionada?.id){alert("Selecione uma conversa antes de enviar.");return}
+    setCatalogoEnviando("catalogo:todos");
+    const r=await fetch("/api/whatsapp/catalogo/enviar",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({threadId:selecionada.id,enviarTudo:true})
+    });
+    const d=await r.json().catch(()=>({}));
+    setCatalogoEnviando(null);
+    if(!r.ok){alert(d.erro??"Não foi possível enviar o catálogo.");return}
+    await abrir(selecionada.id);
+  }
+
   async function excluirMidiaCatalogo(midia:any){
     if(!window.confirm('Excluir "'+midia.nome_arquivo+'" do catálogo?'))return;
     const r=await fetch("/api/whatsapp/catalogo",{
@@ -1324,24 +1340,36 @@ export default function WhatsappPage(){
           </form>
 
           <div style={{display:"flex",gap:6,alignItems:"center",marginBottom:10,flexWrap:"wrap"}}>
-            <button type="button" className={!catalogoFiltro?"primary":"button-secondary"} style={{padding:"6px 10px",fontSize:12,minHeight:30}} onClick={()=>setCatalogoFiltro("")}>Todos</button>
+            <button type="button" className={!catalogoFiltro?"primary":"button-secondary"} style={{padding:"5px 9px",fontSize:11,minHeight:28}} onClick={()=>setCatalogoFiltro("")}>Todos</button>
             {CATALOGO_CATEGORIAS.map(([id,nome])=><button
               key={id}
               type="button"
               className={catalogoFiltro===id?"primary":"button-secondary"}
-              style={{padding:"6px 10px",fontSize:12,minHeight:30}}
+              style={{padding:"5px 9px",fontSize:11,minHeight:28}}
               onClick={()=>setCatalogoFiltro(id)}
             >{nome}</button>)}
-            {catalogoFiltro?<button
-              type="button"
-              className="primary"
-              style={{padding:"6px 11px",fontSize:12,minHeight:30,marginLeft:"auto"}}
-              disabled={!selecionada?.id||catalogoEnviando!==null}
-              onClick={enviarCategoriaCatalogoChat}
-              title={selecionada?.id?"Enviar todos os arquivos ativos desta categoria para a conversa selecionada":"Selecione uma conversa"}
-            >
-              {catalogoEnviando==="categoria:"+catalogoFiltro?"Enviando...":"Enviar categoria no chat"}
-            </button>:null}
+            <div style={{marginLeft:"auto",display:"flex",gap:6,alignItems:"center"}}>
+              {catalogoFiltro&&catalogoFiltro!=="INICIO"?<button
+                type="button"
+                className="button-secondary"
+                style={{padding:"5px 9px",fontSize:11,minHeight:28}}
+                disabled={!selecionada?.id||catalogoEnviando!==null}
+                onClick={enviarCategoriaCatalogoChat}
+                title={selecionada?.id?"Enviar todos os arquivos ativos desta categoria":"Selecione uma conversa"}
+              >
+                {catalogoEnviando==="categoria:"+catalogoFiltro?"Enviando...":"Enviar categoria"}
+              </button>:null}
+              <button
+                type="button"
+                className="primary"
+                style={{padding:"5px 10px",fontSize:11,minHeight:28}}
+                disabled={!selecionada?.id||catalogoEnviando!==null}
+                onClick={enviarCatalogoCompletoChat}
+                title={selecionada?.id?"Enviar todas as mídias ativas do catálogo":"Selecione uma conversa"}
+              >
+                {catalogoEnviando==="catalogo:todos"?"Enviando...":"Enviar catálogo"}
+              </button>
+            </div>
           </div>
 
           {!selecionada?.id?<div className="muted" style={{fontSize:12,marginBottom:8}}>Selecione uma conversa para habilitar os botões de envio do catálogo.</div>:null}
@@ -1357,14 +1385,14 @@ export default function WhatsappPage(){
                 <strong style={{display:"block",marginBottom:4}}>{rotuloCategoriaCatalogo(m.categoria)}</strong>
                 <small className="muted" style={{display:"block",wordBreak:"break-word"}}>{m.nome_arquivo}</small>
                 {m.legenda?<p style={{margin:"5px 0",fontSize:12}}>{m.legenda}</p>:null}
-                <div style={{display:"flex",gap:6,alignItems:"center",marginTop:10,flexWrap:"wrap"}}>
-                  <label style={{display:"flex",alignItems:"center",gap:5,fontSize:12}}>
-                    Ordem
+                <div style={{display:"flex",gap:4,alignItems:"center",marginTop:8,flexWrap:"nowrap"}}>
+                  <label style={{display:"flex",alignItems:"center",gap:4,fontSize:11,marginRight:2}}>
+                    Ord.
                     <input
                       type="number"
                       min="0"
                       defaultValue={m.ordem}
-                      style={{width:62}}
+                      style={{width:42,height:26,padding:"2px 4px",fontSize:11}}
                       onBlur={e=>{
                         const ordem=Number(e.currentTarget.value||0);
                         if(ordem!==Number(m.ordem||0))atualizarMidiaCatalogo(m,{ordem});
@@ -1374,17 +1402,27 @@ export default function WhatsappPage(){
                   <button
                     type="button"
                     className="button-secondary"
-                    style={{padding:"5px 8px",fontSize:11}}
+                    style={{padding:"4px 7px",fontSize:10,minHeight:26,whiteSpace:"nowrap"}}
                     disabled={!selecionada?.id||catalogoEnviando!==null}
                     onClick={()=>enviarMidiaCatalogoChat(m)}
                     title={selecionada?.id?"Enviar este arquivo para a conversa selecionada":"Selecione uma conversa"}
                   >
-                    {catalogoEnviando===String(m.id)?"Enviando...":"Enviar no chat"}
+                    {catalogoEnviando===String(m.id)?"...":"Enviar"}
                   </button>
-                  <button type="button" className={m.ativo?"primary":"button-secondary"} style={{padding:"5px 8px",fontSize:11}} onClick={()=>atualizarMidiaCatalogo(m,{ativo:!m.ativo})}>
-                    {m.ativo?"Ativo":"Inativo"}
+                  <button
+                    type="button"
+                    className={m.ativo?"primary":"button-secondary"}
+                    style={{padding:"4px 7px",fontSize:10,minHeight:26,minWidth:34}}
+                    onClick={()=>atualizarMidiaCatalogo(m,{ativo:!m.ativo})}
+                  >
+                    {m.ativo?"On":"Off"}
                   </button>
-                  <button type="button" className="button-secondary danger-link" onClick={()=>excluirMidiaCatalogo(m)}>Excluir</button>
+                  <button
+                    type="button"
+                    className="button-secondary danger-link"
+                    style={{padding:"4px 7px",fontSize:10,minHeight:26,whiteSpace:"nowrap"}}
+                    onClick={()=>excluirMidiaCatalogo(m)}
+                  >Excluir</button>
                 </div>
               </div>
             </div>)}
