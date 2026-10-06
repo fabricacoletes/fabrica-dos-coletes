@@ -156,16 +156,14 @@ export async function ensureWhatsappAutomationSchema(){
     UPDATE whatsapp_respostas_automaticas
        SET nome='Boas-vindas',
            gatilhos=ARRAY['oi','olá','ola','bom dia','boa tarde','boa noite','quero atendimento','preciso de ajuda'],
-           texto='Olá{saudacao_nome}! 👋 Seja bem-vindo(a) à Fábrica dos Coletes. Como podemos te ajudar hoje?',
+           texto='Olá{saudacao_nome}! 👋 Seja bem-vindo(a) à Fábrica dos Coletes. Como posso te ajudar?',
            atualizado_em=now()
-     WHERE codigo='BOAS_VINDAS'
-       AND texto='Olá{saudacao_nome}! 👋 Seja bem-vindo(a) à Fábrica dos Coletes. Como posso ajudar? Se você quiser um orçamento, pode me dizer o nome do time/baba/empresa, quais itens deseja e as quantidades. Se já tiver informado algum desses dados, não precisa repetir.';
+     WHERE codigo='BOAS_VINDAS';
 
     UPDATE whatsapp_respostas_automaticas
-       SET texto='Perfeito! Seu orçamento foi iniciado com o número **#{numero_orcamento}**. Caso eu precise de mais alguma informação para finalizar seu orçamento, continuo falando com você por aqui.',
+       SET texto='Perfeito! Seu orçamento foi iniciado com o número **#{numero_orcamento}**. Vou te fazer as perguntas necessárias para definir corretamente os itens.',
            atualizado_em=now()
-     WHERE codigo='ORCAMENTO_INICIADO'
-       AND texto='Seu orçamento foi iniciado com o número #{numero_orcamento}. Vou continuar coletando os dados que faltarem por aqui.';
+     WHERE codigo='ORCAMENTO_INICIADO';
 
     INSERT INTO whatsapp_respostas_automaticas
       (codigo,comando,nome,gatilhos,texto,automatico,ativo)
@@ -187,6 +185,11 @@ export async function ensureWhatsappAutomationSchema(){
         true,true
       )
     ON CONFLICT (codigo) DO NOTHING;
+
+    UPDATE whatsapp_respostas_automaticas
+       SET texto='Olá! Recebi sua mensagem. Posso te ajudar com orçamento de materiais esportivos. Escolha uma opção:\n\n1. Camisas\n2. Coletes\n3. Shorts\n4. Abadás\n5. Outros produtos\n6. Reposição',
+           atualizado_em=now()
+     WHERE codigo='FALLBACK';
 
     DELETE FROM whatsapp_respostas_automaticas
      WHERE codigo='ARQUIVO_NAO_ARMAZENADO';

@@ -380,7 +380,8 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
           "UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now(),atualizado_em=now() WHERE id=$2",
           [boasVindas,thread.id]
         );
-        return;
+        // Não interrompe o processamento: a primeira mensagem pode já conter
+        // pedido, produto e quantidade e deve seguir imediatamente para a IA.
       }catch(error:any){
         console.error("[whatsapp-boas-vindas]",String(error?.message??error));
       }
