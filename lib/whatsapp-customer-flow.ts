@@ -42,12 +42,100 @@ export async function garantirClienteWhatsapp(args:{waId:string;nome?:string|nul
   return cliente;
 }
 
+function normalizarTextoProduto(v:any){
+  return String(v??"")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g," ")
+    .trim()
+    .replace(/\s+/g," ");
+}
+
 function normalizarItens(v:any):Array<{descricao:string;quantidade:number}>{
   if(!Array.isArray(v))return [];
   return v.map((x:any)=>({
-    descricao:String(x?.descricao??x?.produto??"").trim(),
+    descricao:String(x?.descricao??x?.produto??x?.nome??"").trim(),
     quantidade:Number(x?.quantidade??0)
   })).filter(x=>x.descricao&&Number.isFinite(x.quantidade)&&x.quantidade>0);
+}
+
+async function vincularItensAoCatalogo(
+  client:any,
+  itens:Array<{descricao:string;quantidade:number}>
+):Promise<Array<{
+  produto_id:string;
+  descricao:string;
+  quantidade:number;
+  valor_unitario:number;
+  desconto:number;
+  subtotal:number;
+}>>{
+  if(!itens.length)return [];
+
+  const produtos=await client.query(`
+    SELECT id,codigo,nome,preco
+    FROM produtos
+    WHERE ativo=true
+    ORDER BY nome,codigo
+  `);
+
+  const catalogo=produtos.rows.map((p:any)=>({
+    ...p,
+    nomeNormalizado:normalizarTextoProduto(p.nome),
+    codigoNormalizado:normalizarTextoProduto(p.codigo)
+  }));
+
+  const resultado=[] as Array<{
+    produto_id:string;
+    descricao:string;
+    quantidade:number;
+    valor_unitario:number;
+    desconto:number;
+    subtotal:number;
+  }>;
+
+  for(const item of itens){
+    const alvo=normalizarTextoProduto(item.descricao);
+    if(!alvo)continue;
+
+    let encontrados=catalogo.filter((p:any)=>
+      p.nomeNormalizado===alvo ||
+      (p.codigoNormalizado&&p.codigoNormalizado===alvo)
+    );
+
+    // Tolerância apenas quando houver UM único produto compatível.
+    // Isso evita a IA escolher uma variação errada por semelhança.
+    if(!encontrados.length){
+      encontrados=catalogo.filter((p:any)=>
+        p.nomeNormalizado.includes(alvo) || alvo.includes(p.nomeNormalizado)
+      );
+    }
+
+    if(encontrados.length!==1){
+      console.warn("[whatsapp-orcamento-produto-nao-vinculado]",JSON.stringify({
+        descricao:item.descricao,
+        quantidade:item.quantidade,
+        candidatos:encontrados.map((p:any)=>({id:p.id,codigo:p.codigo,nome:p.nome}))
+      }));
+      continue;
+    }
+
+    const produto=encontrados[0];
+    const valorUnitario=Number(produto.preco??0);
+    const subtotal=item.quantidade*valorUnitario;
+
+    resultado.push({
+      produto_id:produto.id,
+      descricao:String(produto.nome),
+      quantidade:item.quantidade,
+      valor_unitario:valorUnitario,
+      desconto:0,
+      subtotal
+    });
+  }
+
+  return resultado;
 }
 
 export async function criarOuAtualizarOrcamentoWhatsapp(args:{
@@ -61,7 +149,7 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
   if(!args.solicitouOrcamento)return null;
 
   const atual=await db.query(`
-    SELECT p.id,p.numero,p.fase,COALESCE(p.reposicao,false) AS reposicao,p.equipe_empresa
+    SELECT p.id,p.numero,p.fase,p.origem,COALESCE(p.reposicao,false) AS reposicao,p.equipe_empresa
     FROM whatsapp_threads t
     LEFT JOIN processos p ON p.id=t.processo_id
     WHERE t.id=$1
@@ -117,20 +205,57 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
       const client=await db.connect();
       try{
         await client.query("BEGIN");
-        await client.query(`
-          DELETE FROM processo_itens
-          WHERE processo_id=$1
-            AND produto_id IS NULL
-            AND COALESCE(valor_unitario,0)=0
-            AND COALESCE(desconto,0)=0
-        `,[processoId]);
-        for(const item of itens){
-          await client.query(`
-            INSERT INTO processo_itens
-              (processo_id,produto_id,descricao,quantidade,valor_unitario,desconto,subtotal)
-            VALUES ($1,NULL,$2,$3,0,0,0)
-          `,[processoId,item.descricao,item.quantidade]);
+        const vinculados=await vincularItensAoCatalogo(client,itens);
+
+        if(vinculados.length!==itens.length){
+          console.warn("[whatsapp-orcamento-incompleto]",JSON.stringify({
+            processoId,
+            recebidos:itens.length,
+            vinculados:vinculados.length
+          }));
         }
+
+        if(vinculados.length){
+          // Orçamentos originados do WhatsApp são reconstruídos a partir do
+          // conjunto completo de itens confirmado na conversa. Isso evita
+          // duplicidade a cada nova mensagem do cliente.
+          if(String(atual.rows[0]?.origem??"").startsWith("WHATSAPP")){
+            await client.query("DELETE FROM processo_itens WHERE processo_id=$1",[processoId]);
+          }else{
+            await client.query(`
+              DELETE FROM processo_itens
+              WHERE processo_id=$1
+                AND produto_id IS NULL
+                AND COALESCE(valor_unitario,0)=0
+                AND COALESCE(desconto,0)=0
+            `,[processoId]);
+          }
+
+          for(const item of vinculados){
+            await client.query(`
+              INSERT INTO processo_itens
+                (processo_id,produto_id,descricao,quantidade,valor_unitario,desconto,subtotal)
+              VALUES ($1,$2,$3,$4,$5,$6,$7)
+            `,[
+              processoId,
+              item.produto_id,
+              item.descricao,
+              item.quantidade,
+              item.valor_unitario,
+              item.desconto,
+              item.subtotal
+            ]);
+          }
+
+          const total=vinculados.reduce((s,item)=>s+item.subtotal,0);
+          await client.query(`
+            UPDATE processos
+               SET valor_total=$1,
+                   atualizado_em=now()
+             WHERE id=$2
+          `,[total,processoId]);
+        }
+
         await client.query("COMMIT");
       }catch(error){
         await client.query("ROLLBACK");
@@ -179,13 +304,28 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
       reposicao
     ]);
 
-    for(const item of itens){
+    const vinculados=await vincularItensAoCatalogo(client,itens);
+    for(const item of vinculados){
       await client.query(`
         INSERT INTO processo_itens
           (processo_id,produto_id,descricao,quantidade,valor_unitario,desconto,subtotal)
-        VALUES ($1,NULL,$2,$3,0,0,0)
-      `,[p.rows[0].id,item.descricao,item.quantidade]);
+        VALUES ($1,$2,$3,$4,$5,$6,$7)
+      `,[
+        p.rows[0].id,
+        item.produto_id,
+        item.descricao,
+        item.quantidade,
+        item.valor_unitario,
+        item.desconto,
+        item.subtotal
+      ]);
     }
+
+    const valorTotal=vinculados.reduce((s,item)=>s+item.subtotal,0);
+    await client.query("UPDATE processos SET valor_total=$1,atualizado_em=now() WHERE id=$2",[
+      valorTotal,
+      p.rows[0].id
+    ]);
 
     await client.query("UPDATE whatsapp_threads SET processo_id=$1,atualizado_em=now() WHERE id=$2",[p.rows[0].id,args.threadId]);
 
