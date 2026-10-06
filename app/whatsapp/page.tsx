@@ -115,9 +115,12 @@ function AvatarWhatsapp({c,large=false,profileReady=false}:{c:any;large?:boolean
 }
 
 const CATALOGO_CATEGORIAS=[
-  ["COLETES","Coletes"],
-  ["CAMISAS","Camisas"],
-  ["SHORTS","Shorts"],
+  ["CAMISA_FACE_UNICA","Camisa face única"],
+  ["CAMISA_DUPLA_FACE","Camisa dupla face"],
+  ["COLETE_FACE_UNICA","Colete face única"],
+  ["COLETE_DUPLA_FACE","Colete dupla face"],
+  ["SHORT_FACE_UNICA","Short face única"],
+  ["SHORT_DUPLA_FACE","Short dupla face"],
   ["UNIFORMES_COMPLETOS","Uniformes completos"],
   ["PERSONALIZADOS","Personalizados"],
   ["VIDEOS_APRESENTACAO","Vídeos de apresentação"]
@@ -163,7 +166,7 @@ export default function WhatsappPage(){
   const [catalogoMidias,setCatalogoMidias]=useState<any[]>([]);
   const [catalogoFiltro,setCatalogoFiltro]=useState("");
   const [catalogoSalvando,setCatalogoSalvando]=useState(false);
-  const [catalogoForm,setCatalogoForm]=useState<any>({categoria:"COLETES",legenda:"",ordem:"0",arquivo:null});
+  const [catalogoForm,setCatalogoForm]=useState<any>({categoria:"COLETE_FACE_UNICA",legenda:"",ordem:"0",arquivo:null});
 
   async function carregarCatalogo(){
     const r=await fetch("/api/whatsapp/catalogo",{cache:"no-store"});
