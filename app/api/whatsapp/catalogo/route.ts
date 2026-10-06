@@ -20,6 +20,7 @@ async function ensureCatalogo(){
       nome_arquivo TEXT NOT NULL,
       mime_type TEXT NOT NULL,
       arquivo_path TEXT NOT NULL,
+      titulo TEXT,
       legenda TEXT,
       ordem INTEGER NOT NULL DEFAULT 0,
       ativo BOOLEAN NOT NULL DEFAULT true,
@@ -27,6 +28,7 @@ async function ensureCatalogo(){
       criado_em TIMESTAMPTZ NOT NULL DEFAULT now(),
       atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+    ALTER TABLE whatsapp_catalogo_midias ADD COLUMN IF NOT EXISTS titulo TEXT;
     CREATE INDEX IF NOT EXISTS idx_whatsapp_catalogo_categoria
       ON whatsapp_catalogo_midias(categoria,ativo,ordem,criado_em);
   `);
@@ -38,7 +40,7 @@ export async function GET(){
   await ensureCatalogo();
 
   const r=await db.query(`
-    SELECT id,categoria,tipo,nome_arquivo,mime_type,legenda,ordem,ativo,criado_em
+    SELECT id,categoria,tipo,nome_arquivo,mime_type,titulo,legenda,ordem,ativo,criado_em
     FROM whatsapp_catalogo_midias
     ORDER BY categoria,ordem,criado_em
   `);
@@ -54,6 +56,7 @@ export async function POST(request:Request){
   const form=await request.formData();
   const arquivo=form.get("arquivo");
   const categoria=String(form.get("categoria")||"").trim().toUpperCase();
+  const titulo=String(form.get("titulo")||"").trim()||null;
   const legenda=String(form.get("legenda")||"").trim()||null;
   const ordem=Number(form.get("ordem")||0);
 
@@ -80,11 +83,11 @@ export async function POST(request:Request){
 
   const r=await db.query(`
     INSERT INTO whatsapp_catalogo_midias
-      (categoria,tipo,nome_arquivo,mime_type,arquivo_path,legenda,ordem,ativo,criado_por)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,true,$8)
-    RETURNING id,categoria,tipo,nome_arquivo,mime_type,legenda,ordem,ativo,criado_em
+      (categoria,tipo,nome_arquivo,mime_type,arquivo_path,titulo,legenda,ordem,ativo,criado_por)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,true,$9)
+    RETURNING id,categoria,tipo,nome_arquivo,mime_type,titulo,legenda,ordem,ativo,criado_em
   `,[
-    categoria,tipo,arquivo.name,arquivo.type,destino,legenda,
+    categoria,tipo,arquivo.name,arquivo.type,destino,titulo,legenda,
     Number.isFinite(ordem)?Math.trunc(ordem):0,session.userId
   ]);
 
@@ -102,15 +105,17 @@ export async function PATCH(request:Request){
   const r=await db.query(`
     UPDATE whatsapp_catalogo_midias
        SET categoria=COALESCE(NULLIF($2,''),categoria),
-           legenda=$3,
-           ordem=$4,
-           ativo=$5,
+           titulo=$3,
+           legenda=$4,
+           ordem=$5,
+           ativo=$6,
            atualizado_em=now()
      WHERE id=$1
      RETURNING id,categoria,tipo,nome_arquivo,mime_type,legenda,ordem,ativo,criado_em
   `,[
     body.id,
     String(body.categoria||"").trim().toUpperCase(),
+    String(body.titulo||"").trim()||null,
     String(body.legenda||"").trim()||null,
     Number.isFinite(Number(body.ordem))?Math.trunc(Number(body.ordem)):0,
     body.ativo!==false
