@@ -127,6 +127,35 @@ async function ensureMetaSubscriptions(callbackUrl?:string){
       }
     }
 
+    const appId=process.env.META_APP_ID;
+    const appSecret=process.env.META_APP_SECRET;
+    if(appId&&appSecret){
+      try{
+        const appAccessToken=appId+"|"+appSecret;
+        const subscriptionsRes=await fetch(
+          "https://graph.facebook.com/"+version+"/"+appId+"/subscriptions?access_token="+encodeURIComponent(appAccessToken),
+          {cache:"no-store"}
+        );
+        const subscriptionsData=await subscriptionsRes.json().catch(()=>({}));
+        const safeSubscriptions=Array.isArray(subscriptionsData?.data)
+          ?subscriptionsData.data.map((s:any)=>({
+              object:s?.object??null,
+              callback_url:s?.callback_url??null,
+              active:s?.active??null,
+              fields:Array.isArray(s?.fields)?s.fields.map((f:any)=>typeof f==="string"?f:(f?.name??null)).filter(Boolean):[]
+            }))
+          :[];
+        console.info("[whatsapp-app-subscriptions]",JSON.stringify({
+          ok:subscriptionsRes.ok,
+          appId,
+          subscriptions:safeSubscriptions,
+          erro:subscriptionsRes.ok?null:(subscriptionsData?.error?.message??"consulta falhou")
+        }));
+      }catch(error:any){
+        console.warn("[whatsapp-app-subscriptions]",String(error?.message??error));
+      }
+    }
+
     if(phoneNumberId){
       try{
         const status=await fetch(
