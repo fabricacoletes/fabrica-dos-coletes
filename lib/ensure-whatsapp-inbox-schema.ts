@@ -61,7 +61,9 @@ export async function ensureWhatsappInboxSchema(){
         'Layout / Arte',
         'Pagamento pendente',
         'Em produção',
-        'Pós-venda'
+        'Pós-venda',
+        'LAYOUT EM APROVAÇÃO',
+        'LAYOUT EM NEGOCIAÇÃO'
       ]::text[]);
 
     DELETE FROM whatsapp_etiquetas
