@@ -713,12 +713,14 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     }
     const auto=await montarRespostaAutomatica(texto);
     if(auto?.pronta_para_envio && metaWhatsappConfigured()){
-      const result=await enviarTextoWhatsapp(waId,auto.texto!,phoneNumberId);
-      await db.query(`
-        INSERT INTO whatsapp_thread_mensagens
-          (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
-        VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
-      `,[thread.id,result?.messages?.[0]?.id??null,auto.texto,result]);
+      if(auto.texto){
+        const result=await enviarTextoWhatsapp(waId,auto.texto,phoneNumberId);
+        await db.query(`
+          INSERT INTO whatsapp_thread_mensagens
+            (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
+          VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
+        `,[thread.id,result?.messages?.[0]?.id??null,auto.texto,result]);
+      }
 
       if(auto.arquivo_path&&auto.arquivo_tipo){
         try{
@@ -765,7 +767,12 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
         }
       }
 
-      await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[auto.texto,thread.id]);
+      const ultimaAuto=auto.texto||(
+        auto.arquivo_tipo==="IMAGE"?"[IMAGEM ENVIADA]":
+        auto.arquivo_tipo==="DOCUMENT"?"[DOCUMENTO ENVIADO]":
+        "[COMANDO ENVIADO]"
+      );
+      await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[ultimaAuto,thread.id]);
     }else if(iaDinamicaAtiva){
       let ai=null;
       try{
