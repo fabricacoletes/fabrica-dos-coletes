@@ -105,6 +105,25 @@ export async function salvarNomeCatalogo(threadId:string,clienteId:string|null,n
   }
 }
 
+async function garantirTabelaCatalogo(){
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS whatsapp_catalogo_midias (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      categoria TEXT NOT NULL,
+      tipo TEXT NOT NULL CHECK (tipo IN ('IMAGEM','VIDEO')),
+      nome_arquivo TEXT NOT NULL,
+      mime_type TEXT NOT NULL,
+      arquivo_path TEXT NOT NULL,
+      legenda TEXT,
+      ordem INTEGER NOT NULL DEFAULT 0,
+      ativo BOOLEAN NOT NULL DEFAULT true,
+      criado_por UUID REFERENCES vendedores(id) ON DELETE SET NULL,
+      criado_em TIMESTAMPTZ NOT NULL DEFAULT now(),
+      atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+  `);
+}
+
 export async function enviarCatalogos(args:{
   threadId:string;
   waId:string;
@@ -112,6 +131,7 @@ export async function enviarCatalogos(args:{
   categorias:string[];
 }){
   if(!args.categorias.length)return {enviadas:0};
+  await garantirTabelaCatalogo();
 
   const r=await db.query(`
     SELECT id,categoria,tipo,nome_arquivo,mime_type,arquivo_path,legenda,ordem
@@ -143,14 +163,15 @@ export async function enviarCatalogos(args:{
 
       await db.query(`
         INSERT INTO whatsapp_thread_mensagens
-          (thread_id,meta_message_id,direcao,tipo,texto,mime_type,nome_arquivo,status,raw_json)
+          (thread_id,meta_message_id,direcao,tipo,texto,media_path,mime_type,nome_arquivo,status,raw_json)
         VALUES
-          ($1,$2,'SAIDA',$3,$4,$5,$6,'ENVIADA',$7)
+          ($1,$2,'SAIDA',$3,$4,$5,$6,$7,'ENVIADA',$8)
       `,[
         args.threadId,
         (enviado as any)?.messages?.[0]?.id??null,
-        midia.tipo,
+        midia.tipo==="VIDEO"?"VIDEO":"IMAGE",
         midia.legenda||null,
+        midia.arquivo_path,
         midia.mime_type,
         midia.nome_arquivo,
         {...enviado,catalogo_midia_id:midia.id,categoria:midia.categoria}
