@@ -129,7 +129,7 @@ function cleanupPersistentStorage(reason="manual"){
   }));
 }
 
-const rt={browser:null,page:null,apiPage:null,state:"INATIVO",error:null,qrData:null,sawQr:false,starting:false,recovering:false,launchPromise:null,recoveryPromise:null,heartbeatFailures:0,syncSince:0,activePhotoLookups:0,warmed:false,cache:new Map(),missCache:new Map(),photoQueue:Promise.resolve(),photoPending:new Map()};
+const rt={browser:null,page:null,apiPage:null,state:"INATIVO",error:null,qrData:null,sawQr:false,starting:false,recovering:false,launchPromise:null,recoveryPromise:null,heartbeatFailures:0,syncSince:0,connectedCandidateSince:0,activePhotoLookups:0,warmed:false,cache:new Map(),missCache:new Map(),photoQueue:Promise.resolve(),photoPending:new Map()};
 
 function marker(dir=PROFILE){return path.join(dir,".fabrica-linked")}
 function hasLinked(){
@@ -536,8 +536,17 @@ async function updateState(){
   if(!rt.page)return;
   try{
     if(await connected(rt.page)){
-      rt.state="CONECTADO";rt.syncSince=0;rt.error=null;rt.qrData=null;markLinked();return;
+      // O DOM pode aparecer antes da camada de comunicação interna do
+      // WhatsApp Web estar pronta. Exigimos alguns segundos de estabilidade
+      // antes de liberar consultas de perfil.
+      if(!rt.connectedCandidateSince)rt.connectedCandidateSince=Date.now();
+      if(Date.now()-rt.connectedCandidateSince<12000){
+        if(rt.state!=="SINCRONIZANDO"||!rt.syncSince)rt.syncSince=Date.now();
+        rt.state="SINCRONIZANDO";rt.error=null;rt.qrData=null;markLinked();return;
+      }
+      rt.state="CONECTADO";rt.syncSince=0;rt.connectedCandidateSince=0;rt.error=null;rt.qrData=null;markLinked();return;
     }
+    rt.connectedCandidateSince=0;
     const syncing=await rt.page.evaluate(()=>{
       const t=(document.body?.innerText||"").toLowerCase();
       return t.includes("carregando suas conversas")||t.includes("loading your chats")||t.includes("suas mensagens estão sendo baixadas");
@@ -702,7 +711,7 @@ async function status(){
   return {
     ok:rt.state!=="ERRO",
     state:rt.state,
-    ready:rt.state==="CONECTADO"||(rt.state==="SINCRONIZANDO"&&hasLinked()),
+    ready:rt.state==="CONECTADO",
     restoring:["CARREGANDO","INICIALIZANDO","SINCRONIZANDO","RECONECTANDO"].includes(rt.state)&&hasLinked(),
     savedSession:hasLinked(),
     needsPairing:!hasLinked()||rt.state==="AGUARDANDO_QR",
@@ -970,7 +979,14 @@ async function fetchProfileViaResync(phone){
     ]);
 
     if(!result?.ok){
-      console.log("[profile-worker] resync sem foto",phone,result?.stage||"desconhecido",result?.error||"",JSON.stringify(result?.row||null));
+      const erro=String(result?.error||"");
+      console.log("[profile-worker] resync sem foto",phone,result?.stage||"desconhecido",erro,JSON.stringify(result?.row||null));
+      if(/sendIq called before startComms/i.test(erro)){
+        rt.state="SINCRONIZANDO";
+        rt.syncSince=rt.syncSince||Date.now();
+        rt.connectedCandidateSince=0;
+        rt.error="WhatsApp Web ainda não concluiu a comunicação interna.";
+      }
       return null;
     }
 
@@ -1209,12 +1225,15 @@ async function photo(waId){
     return cached;
   }
 
-  if(!["CONECTADO","SINCRONIZANDO"].includes(rt.state)){
+  // Durante sincronização entregamos apenas o cache. Consultar a API interna
+  // cedo demais provoca "sendIq called before startComms" e pode manter a
+  // sessão presa indefinidamente.
+  if(rt.state!=="CONECTADO"){
     return null;
   }
 
   if(!rt.photoPending.has(key)&&!photoMissedRecently(key)){
-    const lookup=rt.state==="CONECTADO"?fetchPhotoNow:fetchPhotoDuringSync;
+    const lookup=fetchPhotoNow;
     const pending=rt.photoQueue
       .catch(()=>null)
       .then(()=>lookup(key))
@@ -1338,10 +1357,10 @@ setInterval(async()=>{
 
   // Se o WhatsApp Web ficar preso em sincronização por muito tempo,
   // reinicia apenas o navegador mantendo a sessão pareada no volume.
-  if(rt.syncSince&&Date.now()-rt.syncSince>15*60*1000){
+  if(rt.syncSince&&Date.now()-rt.syncSince>3*60*1000){
     rt.syncSince=Date.now();
     console.warn("[profile-worker] sincronizacao travada; reiniciando navegador");
-    await recoverBrowser("sincronizacao travada por mais de 15 minutos");
+    await recoverBrowser("sincronizacao travada por mais de 3 minutos");
   }
 },5000);
 
