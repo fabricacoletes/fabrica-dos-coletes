@@ -60,31 +60,35 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
       WHERE t.id=$1
     `,[id]),
     db.query(`
-      SELECT
-        m.id,
-        m.direcao,
-        m.tipo,
-        m.texto,
-        m.media_path,
-        m.mime_type,
-        m.nome_arquivo,
-        m.status,
-        m.criado_em,
-        m.enviado_por,
-        m.editado_em,
-        COALESCE(m.enviado_por_nome,v.nome) AS enviado_por_nome,
-        CASE
-          WHEN m.direcao='ENTRADA' THEN 'CLIENTE'
-          WHEN m.enviado_por IS NOT NULL THEN 'USUARIO'
-          WHEN COALESCE(m.raw_json->>'origem','')='WHATSAPP_BUSINESS_APP' THEN 'WHATSAPP_BUSINESS_APP'
-          ELSE 'IA'
-        END AS origem
-      FROM whatsapp_thread_mensagens m
-      LEFT JOIN vendedores v ON v.id=m.enviado_por
-      WHERE m.thread_id=$1
-        AND m.excluido_em IS NULL
-      ORDER BY m.criado_em
-      LIMIT 500
+      SELECT *
+      FROM (
+        SELECT
+          m.id,
+          m.direcao,
+          m.tipo,
+          m.texto,
+          m.media_path,
+          m.mime_type,
+          m.nome_arquivo,
+          m.status,
+          m.criado_em,
+          m.enviado_por,
+          m.editado_em,
+          COALESCE(m.enviado_por_nome,v.nome) AS enviado_por_nome,
+          CASE
+            WHEN m.direcao='ENTRADA' THEN 'CLIENTE'
+            WHEN m.enviado_por IS NOT NULL THEN 'USUARIO'
+            WHEN COALESCE(m.raw_json->>'origem','')='WHATSAPP_BUSINESS_APP' THEN 'WHATSAPP_BUSINESS_APP'
+            ELSE 'IA'
+          END AS origem
+        FROM whatsapp_thread_mensagens m
+        LEFT JOIN vendedores v ON v.id=m.enviado_por
+        WHERE m.thread_id=$1
+          AND m.excluido_em IS NULL
+        ORDER BY m.criado_em DESC
+        LIMIT 500
+      ) ultimas
+      ORDER BY criado_em ASC
     `,[id])
   ]);
 
