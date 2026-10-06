@@ -45,7 +45,10 @@ export async function reconciliarWhatsappOperacao(opts?:{force?:boolean;maxMidia
   try{
     await garantirEtiquetasComerciaisWhatsapp();
 
-    const reativadas=await db.query(`
+    const autoCfg=await db.query("SELECT automacao_ativa,ia_24h FROM whatsapp_configuracao WHERE id=1");
+    const iaGlobalAtiva=autoCfg.rows[0]?.automacao_ativa!==false && autoCfg.rows[0]?.ia_24h!==false;
+
+    const reativadas=iaGlobalAtiva?await db.query(`
       UPDATE whatsapp_threads t
          SET modo_atendimento='IA',atualizado_em=now()
        WHERE t.ativo=true
@@ -61,7 +64,7 @@ export async function reconciliarWhatsappOperacao(opts?:{force?:boolean;maxMidia
            AND m.raw_json->>'origem'='WHATSAPP_BUSINESS_APP'
          )
       RETURNING id
-    `);
+    `):({rowCount:0,rows:[]} as any);
     resumo.iaReativada=reativadas.rowCount||0;
 
     const threads=await db.query(`
