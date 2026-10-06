@@ -500,7 +500,7 @@ export default function VendasPage(){
               <td>{p.comprovante_nome?<a href={"/api/processos/"+selecionada.id+"/pagamentos/"+p.id+"/comprovante"} target="_blank">{p.comprovante_nome}</a>:"-"}</td>
               <td>{p.registrado_por_nome||"-"}</td>
             </tr>)}
-            {!pagamentos.length?<tr><td colSpan={6} className="empty">Nenhum pagamento registrado.</td></tr>}
+            {!pagamentos.length?<tr><td colSpan={6} className="empty">Nenhum pagamento registrado.</td></tr>:null}
           </tbody></table></div>
         </div>:null}
       </div>
