@@ -223,7 +223,7 @@ export async function ensureWhatsappAutomationSchema(){
       ),
       (
         'RAPIDA_AVALIACAO',
-        '/avaliacao',
+        '/atalho',
         'Solicitar avaliação',
         ARRAY[]::TEXT[],
         'Seu feedback é importante para a Fábrica dos Coletes. Poste uma avaliação no nosso perfil.',
