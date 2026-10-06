@@ -191,6 +191,134 @@ export async function ensureWhatsappAutomationSchema(){
            atualizado_em=now()
      WHERE codigo='FALLBACK';
 
+    -- Respostas rápidas históricas do WhatsApp Business da empresa.
+    -- São MANUAIS por padrão: ficam disponíveis ao vendedor, mas nunca
+    -- disparam sozinhas por gatilho.
+    INSERT INTO whatsapp_respostas_automaticas
+      (codigo,comando,nome,gatilhos,texto,automatico,ativo)
+    VALUES
+      (
+        'RAPIDA_CADASTRO',
+        '/cadastro',
+        'Cadastro para gerar pedido',
+        ARRAY[]::TEXT[],
+        'Por favor preencha as informações.\n\nNome da Equipe (time / baba):\n\nInstagram:\n\nNome Completo:\n\nCPF:\n\nCelular:\n\nNecessário todas as informações.\nGerando seu pedido.',
+        false,true
+      ),
+      (
+        'RAPIDA_UBER',
+        '/uber',
+        'Endereço para Uber / retirada',
+        ARRAY[]::TEXT[],
+        'ESTRADA DA PACIÊNCIA 2004, CAJAZEIRAS 8\nReferência, próximo ao final de linha de Cajazeiras 8, ficamos na principal',
+        false,true
+      ),
+      (
+        'RAPIDA_SIMULADOR',
+        '/simulador',
+        'Simulador / site',
+        ARRAY[]::TEXT[],
+        'https://www.fabricadoscoletes.com.br/',
+        false,true
+      ),
+      (
+        'RAPIDA_AVALIACAO',
+        '/avaliacao',
+        'Solicitar avaliação',
+        ARRAY[]::TEXT[],
+        'Seu feedback é importante para a Fábrica dos Coletes. Poste uma avaliação no nosso perfil.',
+        false,true
+      ),
+      (
+        'RAPIDA_BOMDIA',
+        '/bomdia',
+        'Saudação - Bom dia',
+        ARRAY[]::TEXT[],
+        'Bom dia! Bem-vindo à Fábrica dos Coletes 😊🤝',
+        false,true
+      ),
+      (
+        'RAPIDA_MEUNOME',
+        '/meunome',
+        'Apresentação da atendente',
+        ARRAY[]::TEXT[],
+        'Me chamo Tainá, como posso te auxiliar hoje?',
+        false,true
+      ),
+      (
+        'RAPIDA_BOATARDE',
+        '/boatarde',
+        'Saudação - Boa tarde',
+        ARRAY[]::TEXT[],
+        'Boa tarde! Bem-vindo à Fábrica dos Coletes 😊🤝',
+        false,true
+      ),
+      (
+        'RAPIDA_BOANOITE',
+        '/boanoite',
+        'Saudação - Boa noite',
+        ARRAY[]::TEXT[],
+        'Boa noite! Bem-vindo à Fábrica dos Coletes 😊🤝',
+        false,true
+      ),
+      (
+        'RAPIDA_PRAZO',
+        '/prazo',
+        'Prazo padrão',
+        ARRAY[]::TEXT[],
+        'Prazo de entrega é 8 dias úteis, ficando pronto antes entraremos em contato.',
+        false,true
+      ),
+      (
+        'RAPIDA_MATERIAL_LOJA',
+        '/materialloja',
+        'Material disponível na loja',
+        ARRAY[]::TEXT[],
+        'Olá! Seu material já está disponível para retirada na loja.\n\n*Agendamento para retirada:*\n\n*Segunda a sexta-feira*: das *8h30 às 12h* e das *14h às 17h*.\n\n*Por favor, informe o dia e horário de sua preferência dentro desses períodos para realizarmos o agendamento.* Obrigado!',
+        false,true
+      ),
+      (
+        'RAPIDA_OBRIGADO',
+        '/obrigado',
+        'Pós-venda / agradecimento',
+        ARRAY[]::TEXT[],
+        'Parabéns pela sua compra!\nFoi um excelente investimento.\nIndique aos amigos nossos materiais.\n\nSiga nosso Instagram @fabricadoscoletes\n\nLembramos que reposição não tem quantidade mínima.',
+        false,true
+      ),
+      (
+        'RAPIDA_LAYOUT_APRO',
+        '/layoutapro',
+        'Como funciona layout e produção',
+        ARRAY[]::TEXT[],
+        'Para iniciarmos a criação do seu layout, precisamos que você envie todos os dados necessários para gerar o pedido.\n\nApós a geração do pedido, você receberá as informações para conferência. Estando tudo correto, será liberado o pagamento da entrada.\n\nCom a confirmação do pagamento, iniciaremos a criação do layout para sua aprovação.\n\nApós a aprovação do layout, o material será liberado para produção.\n\nAssim que o pedido estiver pronto, entraremos em contato para agendar a retirada. Nesse momento, será realizado o pagamento do valor restante.',
+        false,true
+      ),
+      (
+        'RAPIDA_REPOSICAO',
+        '/reposicao',
+        'Reposição - encaminhar para humano',
+        ARRAY[]::TEXT[],
+        'Olá! 😊 Trabalhamos com reposição de peças, inclusive de 1 unidade para materiais já produzidos pela Fábrica dos Coletes.\n\nPara localizar o padrão correto, vou encaminhar seu atendimento para um vendedor verificar o pedido anterior e dar continuidade por aqui.\n\nSe puder, já me informe o nome do time/baba e qual peça deseja repor.',
+        false,true
+      )
+    ON CONFLICT (codigo) DO UPDATE SET
+      comando=EXCLUDED.comando,
+      nome=EXCLUDED.nome,
+      gatilhos=EXCLUDED.gatilhos,
+      texto=EXCLUDED.texto,
+      automatico=false,
+      ativo=true,
+      atualizado_em=now();
+
+    -- Atualiza o comando /retirada já existente com a resposta rápida
+    -- cadastrada no WhatsApp Business, mantendo-o manual.
+    UPDATE whatsapp_respostas_automaticas
+       SET texto='Olá! 😊\nInformamos que as retiradas são realizadas exclusivamente de segunda a sexta-feira, mediante agendamento prévio de horário.',
+           automatico=false,
+           gatilhos=ARRAY[]::TEXT[],
+           atualizado_em=now()
+     WHERE codigo='RETIRADA';
+
     DELETE FROM whatsapp_respostas_automaticas
      WHERE codigo='ARQUIVO_NAO_ARMAZENADO';
 
