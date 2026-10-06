@@ -75,7 +75,7 @@ export async function iniciarProducaoProcesso(
   }
 
   const agora=new Date();
-  const prazo=Number(options?.prazoDiasOverride??p.prazo_dias_uteis??7);
+  const prazo=Number(options?.prazoDiasOverride??p.prazo_dias_uteis??8);
   const entrega=calcularDataPrevistaEntrega(agora,prazo);
 
   await client.query(`
@@ -150,7 +150,7 @@ export async function aprovarLayoutEIniciarProducao(
 
   return iniciarProducaoProcesso(client,processoId,usuarioId,{
     ignorarFinanceiro:true,
-    prazoDiasOverride:7,
+    prazoDiasOverride:8,
     origem:"APROVACAO_LAYOUT"
   });
 }
