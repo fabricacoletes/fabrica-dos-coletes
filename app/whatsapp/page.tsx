@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
 import { formatPhone } from "@/lib/phone";
 import { normalizarNomeCadastro } from "@/lib/commercial-name";
@@ -161,6 +161,12 @@ export default function WhatsappPage(){
   const [editandoMensagem,setEditandoMensagem]=useState<any>(null);
   const [excluindoMensagem,setExcluindoMensagem]=useState<any>(null);
   const [salvandoMensagem,setSalvandoMensagem]=useState(false);
+  const [pagamentoMensagem,setPagamentoMensagem]=useState<any>(null);
+  const [pagamentoForm,setPagamentoForm]=useState({valor:"",forma:"PIX"});
+  const [salvandoPagamento,setSalvandoPagamento]=useState(false);
+  const mensagensRef=useRef<HTMLDivElement|null>(null);
+  const ultimaConversaScrollRef=useRef<string|null>(null);
+  const ultimaQtdMensagensRef=useRef(0);
   const [gerandoOrcamento,setGerandoOrcamento]=useState(false);
   const [modalCatalogo,setModalCatalogo]=useState(false);
   const [catalogoMidias,setCatalogoMidias]=useState<any[]>([]);
@@ -366,6 +372,32 @@ export default function WhatsappPage(){
   },[selecionada?.id]);
 
   useEffect(()=>{
+    const el=mensagensRef.current;
+    if(!el||!selecionada?.id)return;
+
+    const mudouConversa=ultimaConversaScrollRef.current!==selecionada.id;
+    const qtdAnterior=ultimaQtdMensagensRef.current;
+    const recebeuNovas=mensagens.length>qtdAnterior;
+    const distanciaDoFim=el.scrollHeight-el.scrollTop-el.clientHeight;
+    const estavaPertoDoFim=distanciaDoFim<180;
+
+    if(mudouConversa){
+      requestAnimationFrame(()=>{
+        const atual=mensagensRef.current;
+        if(atual)atual.scrollTop=atual.scrollHeight;
+      });
+      ultimaConversaScrollRef.current=selecionada.id;
+    }else if(recebeuNovas&&estavaPertoDoFim){
+      requestAnimationFrame(()=>{
+        const atual=mensagensRef.current;
+        if(atual)atual.scrollTop=atual.scrollHeight;
+      });
+    }
+
+    ultimaQtdMensagensRef.current=mensagens.length;
+  },[selecionada?.id,mensagens.length]);
+
+  useEffect(()=>{
     let ativo=true;
     async function atualizarPerfil(){
       const r=await fetch("/api/whatsapp/perfil/status",{cache:"no-store"});
@@ -432,6 +464,34 @@ export default function WhatsappPage(){
     setExcluindoMensagem(null);
     await abrir(selecionada.id);
   }
+
+
+  function abrirPagamentoMensagem(m:any){
+    setPagamentoMensagem(m);
+    setPagamentoForm({valor:"",forma:"PIX"});
+  }
+
+  async function registrarPagamentoMensagem(e:FormEvent){
+    e.preventDefault();
+    if(!pagamentoMensagem?.id)return;
+    setSalvandoPagamento(true);
+    const valor=Number(String(pagamentoForm.valor||"").replace(",","."));
+    const r=await fetch("/api/whatsapp/mensagens/"+pagamentoMensagem.id+"/pagamento",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({valor,forma:pagamentoForm.forma})
+    });
+    const d=await r.json().catch(()=>({}));
+    setSalvandoPagamento(false);
+    if(!r.ok){
+      alert(d.erro??"Não foi possível registrar o pagamento.");
+      return;
+    }
+    setPagamentoMensagem(null);
+    await abrir(selecionada.id);
+    alert("Pagamento de R$ "+Number(d.valor||valor).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})+" registrado na venda #"+d.numero+".");
+  }
+
 
   async function carregarPerfilStatus(){
     const r=await fetch("/api/whatsapp/perfil/status",{cache:"no-store"});
@@ -749,7 +809,7 @@ export default function WhatsappPage(){
               <strong>IA precisa de atenção</strong>
               <span>{formatarErroIa(selecionada.erro_ia)}</span>
             </div>:null}
-            <div className="wa-messages">
+            <div className="wa-messages" ref={mensagensRef}>
               {mensagens.filter(m=>m.tipo!=="EDIT").map(m=>{
                 const autor=m.tipo==="SYSTEM"
                   ?"Sistema"
@@ -757,7 +817,9 @@ export default function WhatsappPage(){
                     ?(selecionada.cliente_nome||selecionada.nome||"Cliente")
                     :m.origem==="USUARIO"
                       ?(m.enviado_por_nome||"Equipe")
-                      :"IA / Automação";
+                      :m.origem==="WHATSAPP_BUSINESS_APP"
+                        ?"WhatsApp Business"
+                        :"IA / Automação";
                 return <div key={m.id} className={"wa-msg "+(m.direcao==="SAIDA"?"out":"in")}>
                   <small style={{display:"block",fontWeight:700,marginBottom:4,opacity:.72}}>{autor}</small>
                   {m.nome_arquivo?<small>📎 {m.nome_arquivo}</small>:null}
@@ -789,6 +851,12 @@ export default function WhatsappPage(){
                   {m.tipo==="VIDEO"?<video className="wa-media-video" controls preload="metadata" src={"/api/whatsapp/midia/"+encodeURIComponent(m.id)}/>:null}
                   {m.tipo==="AUDIO"?<audio className="wa-media-audio" controls preload="metadata" src={"/api/whatsapp/midia/"+encodeURIComponent(m.id)}/>:null}
                   {m.tipo==="DOCUMENT"?<a className="wa-media-document" href={"/api/whatsapp/midia/"+encodeURIComponent(m.id)} target="_blank" rel="noopener noreferrer">📄 Abrir arquivo</a>:null}
+                  {m.direcao==="ENTRADA"&&["IMAGE","DOCUMENT"].includes(m.tipo)?<button
+                    type="button"
+                    className="button-secondary"
+                    style={{marginTop:8,padding:"5px 9px",fontSize:12}}
+                    onClick={()=>abrirPagamentoMensagem(m)}
+                  >Registrar como pagamento</button>:null}
                   {m.texto?<div className="wa-message-text">{renderizarTextoMensagem(m.texto)}</div>:null}
                   {m.tipo==="SYSTEM"&&!m.texto?<div>Atualização do atendimento</div>:null}
                   {m.tipo==="UNSUPPORTED"&&!m.texto?<div>Mensagem não suportada pelo WhatsApp/Meta.</div>:null}
@@ -1075,6 +1143,63 @@ export default function WhatsappPage(){
                   ?<button type="button" className="button-secondary" onClick={limparSessaoFotos}>Limpar sessão salva</button>
                   :null}
             </div>}
+        </div>
+      </div>:null}
+
+      {pagamentoMensagem?<div className="modal-backdrop" onMouseDown={()=>!salvandoPagamento&&setPagamentoMensagem(null)}>
+        <div className="modal" onMouseDown={e=>e.stopPropagation()} style={{maxWidth:520}}>
+          <div className="modal-head">
+            <div>
+              <h2>Registrar pagamento</h2>
+              <p className="muted">
+                {selecionada?.processo_numero
+                  ?"Venda #"+selecionada.processo_numero+" · "+(selecionada.cliente_nome||selecionada.nome||"Cliente")
+                  :"Conversa sem venda vinculada"}
+              </p>
+            </div>
+            <button type="button" disabled={salvandoPagamento} onClick={()=>setPagamentoMensagem(null)}>✕</button>
+          </div>
+
+          <form onSubmit={registrarPagamentoMensagem}>
+            <div style={{padding:"0 14px 14px"}}>
+              <div style={{marginBottom:14,padding:10,border:"1px solid #e5e7eb",borderRadius:10,background:"#f8fafc"}}>
+                <strong style={{display:"block"}}>Comprovante recebido no WhatsApp</strong>
+                <small className="muted">{pagamentoMensagem.nome_arquivo||pagamentoMensagem.tipo}</small>
+              </div>
+
+              <div className="form-grid">
+                <label>Valor recebido
+                  <input
+                    autoFocus
+                    required
+                    inputMode="decimal"
+                    placeholder="0,00"
+                    value={pagamentoForm.valor}
+                    onChange={e=>setPagamentoForm({...pagamentoForm,valor:e.target.value})}
+                  />
+                </label>
+                <label>Forma
+                  <select value={pagamentoForm.forma} onChange={e=>setPagamentoForm({...pagamentoForm,forma:e.target.value})}>
+                    <option value="PIX">PIX</option>
+                    <option value="CARTAO">Cartão</option>
+                  </select>
+                </label>
+              </div>
+
+              {selecionada?.valor_total!=null?<div className="muted" style={{marginTop:12,fontSize:13}}>
+                Total da venda: R$ {Number(selecionada.valor_total||0).toLocaleString("pt-BR",{minimumFractionDigits:2})}
+                {" · "}Já pago: R$ {Number(selecionada.valor_pago||0).toLocaleString("pt-BR",{minimumFractionDigits:2})}
+                {" · "}Saldo: R$ {Math.max(0,Number(selecionada.valor_total||0)-Number(selecionada.valor_pago||0)).toLocaleString("pt-BR",{minimumFractionDigits:2})}
+              </div>:null}
+            </div>
+
+            <div className="modal-footer">
+              <button type="button" className="button-secondary" disabled={salvandoPagamento} onClick={()=>setPagamentoMensagem(null)}>Cancelar</button>
+              <button type="submit" className="primary" disabled={salvandoPagamento||!pagamentoForm.valor}>
+                {salvandoPagamento?"Registrando...":"Registrar pagamento"}
+              </button>
+            </div>
+          </form>
         </div>
       </div>:null}
 
