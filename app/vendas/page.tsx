@@ -177,16 +177,6 @@ export default function VendasPage(){
     await carregar();
   }
 
-  async function abrirPagamento(v:Venda){
-    setSelecionada(v);setErro("");
-    const r=await fetch("/api/processos/"+v.id+"/pagamentos",{cache:"no-store"});
-    const d=await r.json();
-    setPagamentos(d.pagamentos??[]);
-    const saldo=Math.max(0,Number(v.valor_total||0)-Number(v.valor_pago||0));
-    setForm({forma:"PIX",valor:saldo?String(saldo):"",parcelas:"1",observacao:"",comprovante:null});
-    setModal("pagamento");
-  }
-
   async function registrarPagamento(e:FormEvent){
     e.preventDefault();
     if(!selecionada)return;
