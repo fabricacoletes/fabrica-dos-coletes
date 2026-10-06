@@ -196,3 +196,28 @@ export async function recuperarConversasParadasPorFluxoAntigo(){
     recoveryRunning=false;
   }
 }
+
+
+export async function auditarProcessoWhatsapp3000(){
+  const r=await db.query(`
+    SELECT
+      p.id,p.numero,p.fase,p.status,p.equipe_empresa,p.valor_total,p.desconto_total,
+      t.id AS thread_id,t.wa_id,t.dados_coletados,t.resumo_ia,
+      COALESCE(json_agg(json_build_object(
+        'id',pi.id,
+        'produto_id',pi.produto_id,
+        'descricao',pi.descricao,
+        'quantidade',pi.quantidade,
+        'valor_unitario',pi.valor_unitario,
+        'subtotal',pi.subtotal
+      ) ORDER BY pi.id) FILTER (WHERE pi.id IS NOT NULL),'[]'::json) AS itens
+    FROM processos p
+    LEFT JOIN whatsapp_threads t ON t.processo_id=p.id
+    LEFT JOIN processo_itens pi ON pi.processo_id=p.id
+    WHERE p.numero=3000 AND p.ativo=true
+    GROUP BY p.id,t.id
+    LIMIT 1
+  `);
+  console.info("[whatsapp-audit-3000]",JSON.stringify(r.rows[0]??null));
+  return r.rows[0]??null;
+}
