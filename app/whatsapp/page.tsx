@@ -290,20 +290,6 @@ export default function WhatsappPage(){
 
 
 
-  async function enviarCatalogoCompletoChat(){
-    if(!selecionada?.id){alert("Selecione uma conversa antes de enviar.");return}
-    setCatalogoEnviando("catalogo:todos");
-    const r=await fetch("/api/whatsapp/catalogo/enviar",{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({threadId:selecionada.id,enviarTudo:true})
-    });
-    const d=await r.json().catch(()=>({}));
-    setCatalogoEnviando(null);
-    if(!r.ok){alert(d.erro??"Não foi possível enviar o catálogo.");return}
-    await abrir(selecionada.id);
-  }
-
   async function excluirMidiaCatalogo(midia:any){
     if(!window.confirm('Excluir "'+midia.nome_arquivo+'" do catálogo?'))return;
     const r=await fetch("/api/whatsapp/catalogo",{
@@ -1563,26 +1549,16 @@ export default function WhatsappPage(){
               onClick={()=>setCatalogoFiltro(id)}
             >{nome}</button>)}
             <div style={{marginLeft:"auto",display:"flex",gap:6,alignItems:"center"}}>
-              {catalogoFiltro&&catalogoFiltro!=="INICIO"?<button
-                type="button"
-                className="button-secondary"
-                style={{padding:"5px 9px",fontSize:11,minHeight:28}}
-                disabled={!selecionada?.id||catalogoEnviando!==null}
-                onClick={enviarCategoriaCatalogoChat}
-                title={selecionada?.id?"Enviar todos os arquivos ativos desta categoria":"Selecione uma conversa"}
-              >
-                {catalogoEnviando==="categoria:"+catalogoFiltro?"Enviando...":"Enviar categoria"}
-              </button>:null}
-              <button
+              {catalogoFiltro?<button
                 type="button"
                 className="primary"
                 style={{padding:"5px 10px",fontSize:11,minHeight:28}}
                 disabled={!selecionada?.id||catalogoEnviando!==null}
-                onClick={enviarCatalogoCompletoChat}
-                title={selecionada?.id?"Enviar todas as mídias ativas do catálogo":"Selecione uma conversa"}
+                onClick={enviarCategoriaCatalogoChat}
+                title={selecionada?.id?"Enviar todas as mídias On desta categoria":"Selecione uma conversa"}
               >
-                {catalogoEnviando==="catalogo:todos"?"Enviando...":"Enviar catálogo"}
-              </button>
+                {catalogoEnviando==="categoria:"+catalogoFiltro?"Enviando...":"Enviar categoria"}
+              </button>:null}
             </div>
           </div>
 
