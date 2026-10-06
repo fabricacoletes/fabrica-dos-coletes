@@ -278,7 +278,7 @@ export async function ensureWhatsappAutomationSchema(){
         '/materialloja',
         'Material disponível na loja',
         ARRAY[]::TEXT[],
-        'Olá! Seu material já está disponível para retirada na loja.\n\n*Agendamento para retirada:*\n\n*Segunda a sexta-feira*: das *8h30 às 12h* e das *14h às 17h*.\n\n*Por favor, informe o dia e horário de sua preferência dentro desses períodos para realizarmos o agendamento.* Obrigado!',
+        'Olá! 😊 Seu material já está pronto e disponível para retirada na Fábrica dos Coletes.\n\nPara organizarmos seu atendimento, a retirada é realizada mediante agendamento.\n\n**Horários disponíveis para retirada:**\nSegunda a sexta-feira, das **8h30 às 12h** e das **14h às 17h**.\n\nPor favor, me informe o **dia e horário de sua preferência** para realizarmos o agendamento.\n\n📍 **Local:** Estrada da Paciência, 55 - Cajazeiras VIII - Salvador/BA.',
         false,true
       ),
       (
@@ -316,12 +316,35 @@ export async function ensureWhatsappAutomationSchema(){
 
     -- Atualiza o comando /retirada já existente com a resposta rápida
     -- cadastrada no WhatsApp Business, mantendo-o manual.
+    INSERT INTO whatsapp_respostas_automaticas
+      (codigo,comando,nome,gatilhos,texto,automatico,ativo)
+    VALUES (
+      'RETIRADA',
+      '/retirada',
+      'Endereço e informações para retirada',
+      ARRAY[]::TEXT[],
+      '📍 **Local para retirada:**\nFábrica dos Coletes\n**Estrada da Paciência, 55 - Loja Térreo**\nCajazeiras VIII - Salvador/BA\nCEP 41.338-700\n\n🗺️ **Localização no Google Maps:**\nhttps://maps.app.goo.gl/9SoeepsuZmkAYBzF7\n\n**Horários disponíveis para retirada:**\nSegunda a sexta-feira, das **8h30 às 12h** e das **14h às 17h**.\n\nA retirada é realizada mediante **agendamento prévio**.\n\nAntes de se deslocar, aguarde nossa confirmação do dia e horário.',
+      false,
+      true
+    )
+    ON CONFLICT (codigo) DO UPDATE SET
+      comando=EXCLUDED.comando,
+      nome=EXCLUDED.nome,
+      gatilhos=EXCLUDED.gatilhos,
+      texto=EXCLUDED.texto,
+      automatico=false,
+      ativo=true,
+      atualizado_em=now();
+
     UPDATE whatsapp_respostas_automaticas
-       SET texto='Olá! 😊\nInformamos que as retiradas são realizadas exclusivamente de segunda a sexta-feira, mediante agendamento prévio de horário.',
-           automatico=false,
+       SET comando='/materialloja',
+           nome='Material disponível na loja',
            gatilhos=ARRAY[]::TEXT[],
+           texto='Olá! 😊 Seu material já está pronto e disponível para retirada na Fábrica dos Coletes.\n\nPara organizarmos seu atendimento, a retirada é realizada mediante agendamento.\n\n**Horários disponíveis para retirada:**\nSegunda a sexta-feira, das **8h30 às 12h** e das **14h às 17h**.\n\nPor favor, me informe o **dia e horário de sua preferência** para realizarmos o agendamento.\n\n📍 **Local:** Estrada da Paciência, 55 - Cajazeiras VIII - Salvador/BA.',
+           automatico=false,
+           ativo=true,
            atualizado_em=now()
-     WHERE codigo='RETIRADA';
+     WHERE codigo='RAPIDA_MATERIAL_LOJA';
 
     DELETE FROM whatsapp_respostas_automaticas
      WHERE codigo='ARQUIVO_NAO_ARMAZENADO';
