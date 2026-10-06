@@ -489,10 +489,15 @@ export default function WhatsappPage(){
     if(!selecionada)return;
     const atuais=(selecionada.etiquetas??[]).map((e:any)=>e.id);
     const ids=atuais.includes(etiquetaId)?atuais.filter((id:string)=>id!==etiquetaId):[...atuais,etiquetaId];
-    await fetch("/api/whatsapp/conversas/"+selecionada.id,{
+    const r=await fetch("/api/whatsapp/conversas/"+selecionada.id,{
       method:"PUT",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({etiqueta_ids:ids})
     });
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){
+      alert(d.erro??"Não foi possível alterar a etiqueta.");
+      return;
+    }
     await abrir(selecionada.id);
   }
 
