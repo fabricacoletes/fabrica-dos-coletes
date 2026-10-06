@@ -71,6 +71,7 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
         m.status,
         m.criado_em,
         m.enviado_por,
+        m.editado_em,
         COALESCE(m.enviado_por_nome,v.nome) AS enviado_por_nome,
         CASE
           WHEN m.direcao='ENTRADA' THEN 'CLIENTE'
@@ -80,6 +81,7 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
       FROM whatsapp_thread_mensagens m
       LEFT JOIN vendedores v ON v.id=m.enviado_por
       WHERE m.thread_id=$1
+        AND m.excluido_em IS NULL
       ORDER BY m.criado_em
       LIMIT 500
     `,[id])

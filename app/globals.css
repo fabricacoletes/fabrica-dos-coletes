@@ -2484,3 +2484,16 @@ body{
   .whatsapp-page{display:block;min-height:0}
   .whatsapp-shell{height:auto!important;min-height:0}
 }
+
+/* WHATSAPP-MESSAGE-ACTIONS-2026-10-06 */
+.wa-msg-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px}
+.wa-msg-meta{display:flex;align-items:center;gap:7px}
+.wa-msg-meta em{font-size:10px;font-style:normal;opacity:.62}
+.wa-msg-actions{display:flex;align-items:center;gap:8px}
+.wa-msg-actions button{border:0;background:transparent;padding:2px 0;font-size:11px;font-weight:700;cursor:pointer}
+.wa-msg-edit{color:#2563eb}
+.wa-msg-delete{color:#dc2626}
+.wa-message-action-modal{max-width:560px}
+.wa-message-delete-preview{padding:14px;border:1px solid #e5e7eb;border-radius:10px;background:#f8fafc;white-space:pre-wrap;max-height:180px;overflow:auto}
+.wa-danger-button{border:1px solid #dc2626;background:#fff;color:#dc2626;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer}
+.wa-danger-button:disabled{opacity:.55;cursor:not-allowed}

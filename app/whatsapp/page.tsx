@@ -141,6 +141,9 @@ export default function WhatsappPage(){
   const [gerandoQr,setGerandoQr]=useState(false);
   const [editandoComando,setEditandoComando]=useState<any>(null);
   const [formComando,setFormComando]=useState<any>({comando:"/",nome:"",gatilhos:"",texto:"",automatico:true,ativo:true});
+  const [editandoMensagem,setEditandoMensagem]=useState<any>(null);
+  const [excluindoMensagem,setExcluindoMensagem]=useState<any>(null);
+  const [salvandoMensagem,setSalvandoMensagem]=useState(false);
 
   async function carregarComandos(){
     const r=await fetch("/api/whatsapp/respostas",{cache:"no-store"});
@@ -297,6 +300,32 @@ export default function WhatsappPage(){
     const d=await r.json().catch(()=>({}));
     if(!r.ok){alert(d.erro??"Não foi possível enviar.");setEnviando(false);return}
     setTexto("");setEnviando(false);await abrir(selecionada.id);
+  }
+
+  async function salvarEdicaoMensagem(){
+    if(!selecionada||!editandoMensagem?.id||!String(editandoMensagem.texto||"").trim())return;
+    setSalvandoMensagem(true);
+    const r=await fetch("/api/whatsapp/mensagens/"+editandoMensagem.id,{
+      method:"PATCH",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({texto:String(editandoMensagem.texto).trim()})
+    });
+    const d=await r.json().catch(()=>({}));
+    setSalvandoMensagem(false);
+    if(!r.ok){alert(d.erro??"Não foi possível editar a mensagem.");return}
+    setEditandoMensagem(null);
+    await abrir(selecionada.id);
+  }
+
+  async function confirmarExclusaoMensagem(){
+    if(!selecionada||!excluindoMensagem?.id)return;
+    setSalvandoMensagem(true);
+    const r=await fetch("/api/whatsapp/mensagens/"+excluindoMensagem.id,{method:"DELETE"});
+    const d=await r.json().catch(()=>({}));
+    setSalvandoMensagem(false);
+    if(!r.ok){alert(d.erro??"Não foi possível excluir a mensagem.");return}
+    setExcluindoMensagem(null);
+    await abrir(selecionada.id);
   }
 
   async function carregarPerfilStatus(){
@@ -617,7 +646,16 @@ export default function WhatsappPage(){
                   {m.tipo==="SYSTEM"&&!m.texto?<div>Atualização do atendimento</div>:null}
                   {m.tipo==="UNSUPPORTED"&&!m.texto?<div>Mensagem não suportada pelo WhatsApp/Meta.</div>:null}
                   {!m.texto&&!["TEXT","IMAGE","STICKER","VIDEO","AUDIO","DOCUMENT","SYSTEM","UNSUPPORTED"].includes(m.tipo)?<div>Tipo de mensagem: {m.tipo}</div>:null}
-                  <time>{new Date(m.criado_em).toLocaleString("pt-BR",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})}</time>
+                  <div className="wa-msg-footer">
+                    <span className="wa-msg-meta">
+                      <time>{new Date(m.criado_em).toLocaleString("pt-BR",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})}</time>
+                      {m.editado_em?<em>editada</em>:null}
+                    </span>
+                    {m.direcao==="SAIDA"&&m.tipo!=="SYSTEM"?<span className="wa-msg-actions">
+                      {m.tipo==="TEXT"?<button type="button" className="wa-msg-edit" onClick={()=>setEditandoMensagem({id:m.id,texto:m.texto||""})}>✎ Editar</button>:null}
+                      <button type="button" className="wa-msg-delete" onClick={()=>setExcluindoMensagem({id:m.id,texto:m.texto||m.nome_arquivo||"esta mensagem"})}>⌫ Excluir</button>
+                    </span>:null}
+                  </div>
                 </div>
               })}
               {!mensagens.length?<div className="dashboard-empty">Sem mensagens nesta conversa.</div>:null}
@@ -760,6 +798,36 @@ export default function WhatsappPage(){
               </div>
             })}
             {!etiquetas.length?<div className="dashboard-empty">Nenhuma etiqueta cadastrada.</div>:null}
+          </div>
+        </div>
+      </div>:null}
+
+      {editandoMensagem?<div className="modal-backdrop" onMouseDown={()=>setEditandoMensagem(null)}>
+        <div className="modal wa-message-action-modal" onMouseDown={e=>e.stopPropagation()}>
+          <div className="modal-head">
+            <div><h2>Editar mensagem</h2><p className="muted">A alteração será apenas no histórico interno do sistema.</p></div>
+            <button onClick={()=>setEditandoMensagem(null)}>✕</button>
+          </div>
+          <label className="wa-command-field">Mensagem
+            <textarea rows={6} value={editandoMensagem.texto} onChange={e=>setEditandoMensagem({...editandoMensagem,texto:e.target.value})}/>
+          </label>
+          <div className="modal-footer">
+            <button type="button" className="button-secondary" onClick={()=>setEditandoMensagem(null)}>Cancelar</button>
+            <button type="button" className="primary" disabled={salvandoMensagem||!String(editandoMensagem.texto||"").trim()} onClick={salvarEdicaoMensagem}>{salvandoMensagem?"Salvando...":"Salvar edição"}</button>
+          </div>
+        </div>
+      </div>:null}
+
+      {excluindoMensagem?<div className="modal-backdrop" onMouseDown={()=>setExcluindoMensagem(null)}>
+        <div className="modal wa-message-action-modal" onMouseDown={e=>e.stopPropagation()}>
+          <div className="modal-head">
+            <div><h2>Excluir mensagem?</h2><p className="muted">Ela será removida do histórico exibido no sistema. Isso não apaga a mensagem já entregue no WhatsApp do cliente.</p></div>
+            <button onClick={()=>setExcluindoMensagem(null)}>✕</button>
+          </div>
+          <div className="wa-message-delete-preview">{String(excluindoMensagem.texto||"").slice(0,260)}</div>
+          <div className="modal-footer">
+            <button type="button" className="button-secondary" onClick={()=>setExcluindoMensagem(null)}>Não, cancelar</button>
+            <button type="button" className="wa-danger-button" disabled={salvandoMensagem} onClick={confirmarExclusaoMensagem}>{salvandoMensagem?"Excluindo...":"Sim, excluir"}</button>
           </div>
         </div>
       </div>:null}

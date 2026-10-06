@@ -117,6 +117,11 @@ export async function ensureWhatsappInboxSchema(){
     );
 
     ALTER TABLE whatsapp_thread_mensagens ADD COLUMN IF NOT EXISTS enviado_por_nome TEXT;
+    ALTER TABLE whatsapp_thread_mensagens ADD COLUMN IF NOT EXISTS texto_original TEXT;
+    ALTER TABLE whatsapp_thread_mensagens ADD COLUMN IF NOT EXISTS editado_em TIMESTAMPTZ;
+    ALTER TABLE whatsapp_thread_mensagens ADD COLUMN IF NOT EXISTS editado_por UUID;
+    ALTER TABLE whatsapp_thread_mensagens ADD COLUMN IF NOT EXISTS excluido_em TIMESTAMPTZ;
+    ALTER TABLE whatsapp_thread_mensagens ADD COLUMN IF NOT EXISTS excluido_por UUID;
 
     CREATE INDEX IF NOT EXISTS idx_whatsapp_mensagens_thread
       ON whatsapp_thread_mensagens(thread_id,criado_em);
