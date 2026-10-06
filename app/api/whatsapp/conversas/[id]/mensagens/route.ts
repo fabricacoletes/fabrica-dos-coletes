@@ -33,7 +33,12 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
   try{
     const assinatura="*"+session.nome+" - Vendedor*";
     const textoEnviado=assinatura+"\n"+texto;
-    const enviado=await enviarTextoWhatsapp(thread.rows[0].wa_id,textoEnviado,thread.rows[0].phone_number_id);
+    const enviado=await enviarTextoWhatsapp(
+      thread.rows[0].wa_id,
+      textoEnviado,
+      thread.rows[0].phone_number_id,
+      {automatico:false,origem:"VENDEDOR"}
+    );
     const metaId=enviado?.messages?.[0]?.id??null;
 
     const m=await db.query(`
