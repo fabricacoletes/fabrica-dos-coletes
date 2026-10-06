@@ -748,7 +748,23 @@ export default function WhatsappPage(){
   async function alternarEtiqueta(etiquetaId:string){
     if(!selecionada)return;
     const atuais=(selecionada.etiquetas??[]).map((e:any)=>e.id);
-    const ids=atuais.includes(etiquetaId)?atuais.filter((id:string)=>id!==etiquetaId):[...atuais,etiquetaId];
+    const clicada=etiquetas.find((e:any)=>e.id===etiquetaId);
+    const etapas=new Set([
+      "GERAR ORÇAMENTO","EM NEGOCIAÇÃO","CRIAR LAYOUT","LAYOUT EM DESENVOLVIMENTO",
+      "EM PRODUÇÃO","NA LOJA PARA RETIRADA","PEDIDO CONCLUIDO","CANCELADO"
+    ]);
+    const jaAtiva=atuais.includes(etiquetaId);
+    let ids:string[];
+    if(jaAtiva){
+      ids=atuais.filter((id:string)=>id!==etiquetaId);
+    }else if(clicada&&etapas.has(String(clicada.nome||"").toUpperCase())){
+      const idsEtapas=new Set(
+        etiquetas.filter((e:any)=>etapas.has(String(e.nome||"").toUpperCase())).map((e:any)=>e.id)
+      );
+      ids=[...atuais.filter((id:string)=>!idsEtapas.has(id)),etiquetaId];
+    }else{
+      ids=[...atuais,etiquetaId];
+    }
     const r=await fetch("/api/whatsapp/conversas/"+selecionada.id,{
       method:"PUT",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({etiqueta_ids:ids})
