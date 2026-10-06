@@ -70,6 +70,37 @@ async function ensureMetaSubscriptions(callbackUrl?:string){
       throw new Error(d?.error?.message||"Falha ao assinar a aplicação no WABA.");
     }
 
+    // Depois da inscrição base, solicita explicitamente os eventos usados
+    // pela coexistência. A inscrição padrão costuma cobrir apenas messages.
+    const coexistenceFields=[
+      "messages",
+      "message_echoes",
+      "smb_message_echoes",
+      "smb_app_state_sync",
+      "history"
+    ];
+    const fieldsRes=await fetch(
+      "https://graph.facebook.com/"+version+"/"+waba+"/subscribed_apps",
+      {
+        method:"POST",
+        headers:{
+          Authorization:"Bearer "+token,
+          "Content-Type":"application/json"
+        },
+        body:JSON.stringify({subscribed_fields:coexistenceFields}),
+        cache:"no-store"
+      }
+    );
+    const fieldsData=await fieldsRes.json().catch(()=>({}));
+    console.info("[whatsapp-coexistence-subscribe]",JSON.stringify({
+      ok:fieldsRes.ok,
+      fields:coexistenceFields,
+      response:fieldsData
+    }));
+    if(!fieldsRes.ok){
+      console.warn("[whatsapp-coexistence-subscribe] falhou",String(fieldsData?.error?.message||"Falha ao assinar campos de coexistência."));
+    }
+
     // Em números que usam coexistência com o WhatsApp Business App,
     // smb_message_echoes é entregue no webhook do nível do número.
     // Garantimos aqui que ele aponte para este mesmo endpoint.
