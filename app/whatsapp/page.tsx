@@ -144,6 +144,7 @@ export default function WhatsappPage(){
   const [editandoMensagem,setEditandoMensagem]=useState<any>(null);
   const [excluindoMensagem,setExcluindoMensagem]=useState<any>(null);
   const [salvandoMensagem,setSalvandoMensagem]=useState(false);
+  const [gerandoOrcamento,setGerandoOrcamento]=useState(false);
 
   async function carregarComandos(){
     const r=await fetch("/api/whatsapp/respostas",{cache:"no-store"});
@@ -501,6 +502,21 @@ export default function WhatsappPage(){
     await abrir(selecionada.id);
   }
 
+  async function gerarOrcamentoDaConversa(){
+    if(!selecionada||gerandoOrcamento)return;
+    setGerandoOrcamento(true);
+    const r=await fetch("/api/whatsapp/conversas/"+selecionada.id+"/gerar-orcamento",{method:"POST"});
+    const d=await r.json().catch(()=>({}));
+    setGerandoOrcamento(false);
+    if(!r.ok){
+      alert(d.erro??"Não foi possível gerar o orçamento.");
+      return;
+    }
+    if(d.id){
+      window.location.href="/orcamentos?processo="+encodeURIComponent(d.id);
+    }
+  }
+
   async function editarNomeCliente(){
     if(!selecionada)return;
     const atual=selecionada.cliente_nome||selecionada.nome||"";
@@ -607,7 +623,15 @@ export default function WhatsappPage(){
                   title={selecionada.processo_fase==="ORCAMENTO"?"Abrir orçamento #"+selecionada.processo_numero:"Abrir pedido #"+selecionada.processo_numero}
                 >
                   {selecionada.processo_fase==="ORCAMENTO"?"Orçamento #":"Pedido #"}{selecionada.processo_numero}
-                </button>:null}
+                </button>:<button
+                  type="button"
+                  className="wa-process-link"
+                  disabled={gerandoOrcamento}
+                  onClick={gerarOrcamentoDaConversa}
+                  title="Gerar orçamento com os dados já coletados nesta conversa"
+                >
+                  {gerandoOrcamento?"Gerando...":"Gerar Orçamento"}
+                </button>}
                 <div className="wa-mode">
                 <button className={selecionada.modo_atendimento==="IA"?"active":""} onClick={()=>modo("IA")}>IA</button>
                 {selecionada.modo_atendimento==="AGUARDANDO"?<span className="wa-waiting">Aguardando</span>:null}
