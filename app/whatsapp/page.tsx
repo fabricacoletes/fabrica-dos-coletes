@@ -1442,7 +1442,7 @@ export default function WhatsappPage(){
                   <input required value={formComando.nome} onChange={e=>setFormComando({...formComando,nome:e.target.value})}/>
                 </label>
               </div>
-              <label className="wa-command-field">Gatilhos automáticos <span>Um por linha. Ex.: manda o pix</span>
+              <label className="wa-command-field">Gatilhos automáticos <span>Um por linha. Use aspas para frase exata. Ex.: "Gostaria de conhecer o catálogo de produtos."</span>
                 <textarea rows={4} value={formComando.gatilhos} onChange={e=>setFormComando({...formComando,gatilhos:e.target.value})}/>
               </label>
               <label className="wa-command-field">Texto da resposta
