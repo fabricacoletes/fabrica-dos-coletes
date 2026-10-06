@@ -8,7 +8,7 @@ export async function GET(){
   await ensureWhatsappAutomationSchema();
 
   const r=await db.query(`
-    SELECT id,codigo,comando,nome,gatilhos,texto,automatico,ativo
+    SELECT id,codigo,comando,nome,gatilhos,texto,automatico,ativo,arquivo_nome,arquivo_mime_type,arquivo_tipo
     FROM whatsapp_respostas_automaticas
     ORDER BY CASE
       WHEN codigo='BOAS_VINDAS' THEN 0
