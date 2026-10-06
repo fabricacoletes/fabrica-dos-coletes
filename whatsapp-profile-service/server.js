@@ -561,7 +561,15 @@ async function updateState(){
 
     const q=await extractQr(rt.page);
     if(q){rt.qrData=q;rt.sawQr=true;rt.state="AGUARDANDO_QR";rt.error=null;return}
-    if(await qrElement(rt.page)){rt.sawQr=true;rt.state="AGUARDANDO_QR";rt.error=null;return}
+    if(await qrElement(rt.page)){
+      // O QR do WhatsApp gira/expira periodicamente. Se não conseguimos
+      // extrair o conteúdo atual, nunca reutilizamos o QR anterior em cache.
+      rt.qrData=null;
+      rt.sawQr=true;
+      rt.state="AGUARDANDO_QR";
+      rt.error=null;
+      return;
+    }
     if(rt.sawQr||hasLinked()){if(rt.state!=="SINCRONIZANDO"||!rt.syncSince)rt.syncSince=Date.now();rt.state="SINCRONIZANDO";rt.error=null;return}
     if(rt.state!=="ERRO")rt.state="CARREGANDO";
   }catch(e){rt.state="ERRO";rt.error=String(e?.message||e)}
@@ -727,9 +735,17 @@ async function prepare(){await ensureBrowser();await updateState();return status
 async function qr(){
   await ensureBrowser();await updateState();
   if(rt.state==="CONECTADO")return null;
-  if(rt.qrData)return QRCode.toBuffer(rt.qrData,{type:"png",width:360,margin:2});
+
+  // Sempre busca o QR atual no WhatsApp Web. Não devolve um QR antigo
+  // armazenado em memória porque ele pode já ter expirado no celular.
   const q=rt.page?await extractQr(rt.page):null;
-  if(q){rt.qrData=q;rt.state="AGUARDANDO_QR";return QRCode.toBuffer(q,{type:"png",width:360,margin:2})}
+  if(q){
+    rt.qrData=q;
+    rt.state="AGUARDANDO_QR";
+    return QRCode.toBuffer(q,{type:"png",width:360,margin:2});
+  }
+
+  rt.qrData=null;
   const el=rt.page?await qrElement(rt.page):null;
   return el?await el.screenshot({type:"png"}):null;
 }
