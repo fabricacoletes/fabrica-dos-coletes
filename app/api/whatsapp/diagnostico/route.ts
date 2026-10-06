@@ -26,7 +26,7 @@ async function checkMeta(ensureSubscription=false){
     return {ok:false,erro:"Credenciais Meta incompletas."};
   }
 
-  const phoneRes=await fetch("https://graph.facebook.com/"+version+"/"+phone+"?fields=id,display_phone_number,verified_name&access_token="+encodeURIComponent(token),{
+  const phoneRes=await fetch("https://graph.facebook.com/"+version+"/"+phone+"?fields=id,display_phone_number,verified_name,is_on_biz_app,platform_type&access_token="+encodeURIComponent(token),{
     cache:"no-store"
   });
   const phoneData=await phoneRes.json().catch(()=>({}));
@@ -75,6 +75,9 @@ async function checkMeta(ensureSubscription=false){
     display_phone_number:phoneData.display_phone_number??null,
     verified_name:phoneData.verified_name??null,
     phone_number_id:phoneData.id??phone,
+    is_on_biz_app:phoneData.is_on_biz_app??null,
+    platform_type:phoneData.platform_type??null,
+    coexistencia_ativa:phoneData.is_on_biz_app===true && String(phoneData.platform_type||"").toUpperCase()==="CLOUD_API",
     waba_id:waba,
     app_id:appId??null,
     webhook_subscribed:subscribed,
