@@ -38,6 +38,7 @@ export default function VendasPage(){
   const [salvando,setSalvando]=useState(false);
   const [form,setForm]=useState<any>({forma:"PIX",valor:"",parcelas:"1",observacao:"",comprovante:null});
   const [editForm,setEditForm]=useState<any>({equipe_empresa:"",vendedor_id:"",status:"LAYOUT_APROVACAO"});
+  const [linkProcessoAberto,setLinkProcessoAberto]=useState(false);
 
   async function carregar(){
     const [rv,rr]=await Promise.all([
@@ -130,6 +131,18 @@ export default function VendasPage(){
     });
     setModal("editar");
   }
+
+  useEffect(()=>{
+    if(linkProcessoAberto||!vendas.length)return;
+    const processoId=new URLSearchParams(window.location.search).get("processo");
+    if(!processoId){setLinkProcessoAberto(true);return}
+    const alvo=vendas.find(v=>v.id===processoId);
+    setLinkProcessoAberto(true);
+    if(alvo){
+      abrirEdicao(alvo);
+      window.history.replaceState({}, "", "/vendas");
+    }
+  },[vendas,linkProcessoAberto]);
 
   async function salvarEdicao(e:FormEvent){
     e.preventDefault();
