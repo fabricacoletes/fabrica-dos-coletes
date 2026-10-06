@@ -637,10 +637,13 @@ export async function POST(request:Request){
     if(a.length!==b.length||!timingSafeEqual(a,b))return new Response("Unauthorized",{status:401});
   }
 
-  const webhookUrl=new URL(request.url);
-  webhookUrl.search="";
-  webhookUrl.hash="";
-  await ensureMetaSubscriptions(webhookUrl.toString());
+  const requestUrl=new URL(request.url);
+  const forwardedHost=request.headers.get("x-forwarded-host")||request.headers.get("host");
+  const forwardedProto=request.headers.get("x-forwarded-proto")||"https";
+  const callbackUrl=forwardedHost
+    ?forwardedProto+"://"+forwardedHost+requestUrl.pathname
+    :requestUrl.origin+requestUrl.pathname;
+  await ensureMetaSubscriptions(callbackUrl);
 
   const payload=(()=>{try{return JSON.parse(raw)}catch{return null}})();
   if(!payload)return Response.json({ok:false},{status:400});
