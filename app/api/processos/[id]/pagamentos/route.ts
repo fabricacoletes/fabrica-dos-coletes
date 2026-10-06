@@ -43,13 +43,25 @@ export async function GET(
 
   const row = processo.rows[0];
   const total = Number(row.valor_total ?? 0);
-  const pago = Number(row.valor_pago ?? 0);
+  const pago = pagamentos.rows.reduce((s:number,p:any)=>s+Number(p.valor||0),0);
+  const status = calcularStatusFinanceiro(total,pago);
+
+  if(
+    Math.abs(Number(row.valor_pago??0)-pago)>0.005 ||
+    String(row.status_financeiro||"")!==status
+  ){
+    await db.query(
+      "UPDATE processos SET valor_pago=$1,status_financeiro=$2,atualizado_em=now() WHERE id=$3",
+      [pago,status,id]
+    );
+  }
 
   return Response.json({
     processo: {
       ...row,
       valor_total: total,
       valor_pago: pago,
+      status_financeiro: status,
       saldo: Math.max(0, total - pago),
     },
     pagamentos: pagamentos.rows,
