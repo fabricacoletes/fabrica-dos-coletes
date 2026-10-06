@@ -1,8 +1,9 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { db } from "@/lib/db";
 import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
 import { montarRespostaAutomatica, obterRespostaSistema } from "@/lib/whatsapp-auto-reply";
-import { enviarTextoWhatsapp, metaWhatsappConfigured } from "@/lib/meta-whatsapp";
+import { enviarDocumentoWhatsapp, enviarMidiaWhatsapp, enviarTextoWhatsapp, metaWhatsappConfigured } from "@/lib/meta-whatsapp";
 import { baixarMidiaWhatsapp } from "@/lib/meta-whatsapp-media";
 import { resolverProcessoParaMensagem, resolverSelecaoPedido } from "@/lib/whatsapp-process-resolver";
 import { registrarArquivoWhatsapp } from "@/lib/whatsapp-file-router";
@@ -718,6 +719,52 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
           (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
         VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
       `,[thread.id,result?.messages?.[0]?.id??null,auto.texto,result]);
+
+      if(auto.arquivo_path&&auto.arquivo_tipo){
+        try{
+          const bytes=await readFile(auto.arquivo_path);
+          let midia:any;
+          if(auto.arquivo_tipo==="IMAGE"){
+            midia=await enviarMidiaWhatsapp({
+              waId,
+              bytes,
+              filename:auto.arquivo_nome||"imagem",
+              mimeType:auto.arquivo_mime_type||"image/jpeg",
+              tipo:"image",
+              phoneNumberIdOverride:phoneNumberId,
+              options:{automatico:true,origem:"COMANDO_AUTOMATICO"}
+            });
+          }else{
+            midia=await enviarDocumentoWhatsapp({
+              waId,
+              bytes,
+              filename:auto.arquivo_nome||"documento",
+              mimeType:auto.arquivo_mime_type||"application/pdf",
+              phoneNumberIdOverride:phoneNumberId,
+              options:{automatico:true,origem:"COMANDO_AUTOMATICO"}
+            });
+          }
+
+          if(!midia?.blocked){
+            await db.query(`
+              INSERT INTO whatsapp_thread_mensagens
+                (thread_id,meta_message_id,direcao,tipo,texto,media_id,mime_type,nome_arquivo,status,raw_json)
+              VALUES ($1,$2,'SAIDA',$3,NULL,$4,$5,$6,'ENVIADA',$7)
+            `,[
+              thread.id,
+              midia?.messages?.[0]?.id??null,
+              auto.arquivo_tipo==="IMAGE"?"IMAGE":"DOCUMENT",
+              midia?.media_id??null,
+              auto.arquivo_mime_type??null,
+              auto.arquivo_nome??null,
+              {...midia,origem:"COMANDO_AUTOMATICO",comando:auto.comando}
+            ]);
+          }
+        }catch(error:any){
+          console.error("[whatsapp-comando-anexo]",String(error?.message??error));
+        }
+      }
+
       await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[auto.texto,thread.id]);
     }else if(iaDinamicaAtiva){
       let ai=null;
