@@ -1,7 +1,8 @@
+import { readFile } from "fs/promises";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
-import { enviarTextoWhatsapp } from "@/lib/meta-whatsapp";
+import { enviarDocumentoWhatsapp, enviarMidiaWhatsapp, enviarTextoWhatsapp } from "@/lib/meta-whatsapp";
 import { montarRespostaPorComando } from "@/lib/whatsapp-auto-reply";
 
 export async function POST(request:Request,context:{params:Promise<{id:string}>}){
@@ -14,9 +15,10 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
   let texto=String(body.texto??"").trim();
   if(!texto)return Response.json({ok:false,erro:"Mensagem vazia."},{status:400});
 
+  let comandoPronto:any=null;
   if(texto.startsWith("/")){
-    const pronta=await montarRespostaPorComando(texto);
-    if(pronta?.texto)texto=pronta.texto;
+    comandoPronto=await montarRespostaPorComando(texto);
+    if(comandoPronto?.texto)texto=comandoPronto.texto;
   }
 
   const thread=await db.query(`
@@ -47,6 +49,47 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
       VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4,$5,$6)
       RETURNING *
     `,[id,metaId,textoEnviado,session.userId,session.nome,enviado]);
+
+    if(comandoPronto?.arquivo_path&&comandoPronto?.arquivo_tipo){
+      const bytes=await readFile(comandoPronto.arquivo_path);
+      let midiaEnviada:any;
+      if(comandoPronto.arquivo_tipo==="IMAGE"){
+        midiaEnviada=await enviarMidiaWhatsapp({
+          waId:thread.rows[0].wa_id,
+          bytes,
+          filename:comandoPronto.arquivo_nome||"imagem",
+          mimeType:comandoPronto.arquivo_mime_type||"image/jpeg",
+          tipo:"image",
+          phoneNumberIdOverride:thread.rows[0].phone_number_id,
+          options:{automatico:false,origem:"COMANDO_MANUAL"}
+        });
+      }else{
+        midiaEnviada=await enviarDocumentoWhatsapp({
+          waId:thread.rows[0].wa_id,
+          bytes,
+          filename:comandoPronto.arquivo_nome||"documento",
+          mimeType:comandoPronto.arquivo_mime_type||"application/pdf",
+          phoneNumberIdOverride:thread.rows[0].phone_number_id
+        });
+      }
+
+      const tipoMidia=comandoPronto.arquivo_tipo==="IMAGE"?"IMAGE":"DOCUMENT";
+      await db.query(`
+        INSERT INTO whatsapp_thread_mensagens
+          (thread_id,meta_message_id,direcao,tipo,texto,media_id,mime_type,nome_arquivo,status,enviado_por,enviado_por_nome,raw_json)
+        VALUES ($1,$2,'SAIDA',$3,NULL,$4,$5,$6,'ENVIADA',$7,$8,$9)
+      `,[
+        id,
+        midiaEnviada?.messages?.[0]?.id??null,
+        tipoMidia,
+        midiaEnviada?.media_id??null,
+        comandoPronto.arquivo_mime_type??null,
+        comandoPronto.arquivo_nome??null,
+        session.userId,
+        session.nome,
+        {...midiaEnviada,origem:"COMANDO_MANUAL",comando:comandoPronto.comando}
+      ]);
+    }
 
     await db.query(`
       UPDATE whatsapp_threads
