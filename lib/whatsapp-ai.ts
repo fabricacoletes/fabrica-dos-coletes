@@ -36,7 +36,7 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
   if(!openAiConfigured())return null;
   await ensureWhatsappInboxSchema();
 
-  const [thread,messages]=await Promise.all([
+  const [thread,messages,catalogo]=await Promise.all([
     db.query(`
       SELECT t.dados_coletados,t.resumo_ia,t.modo_atendimento,
              c.nome AS cliente_nome,
@@ -53,7 +53,28 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
       WHERE thread_id=$1 AND texto IS NOT NULL
       ORDER BY criado_em DESC
       LIMIT 20
-    `,[threadId])
+    `,[threadId]),
+    db.query(`
+      SELECT
+        p.codigo,p.nome,p.preco,
+        pa.categoria,pa.tipo_coleta,pa.personalizacao,pa.reaproveita_lista,
+        pa.adicional_xg_xgg,pa.uso_interno,pa.ativo AS automacao_ativa
+      FROM produtos p
+      LEFT JOIN produto_automacoes pa ON pa.produto_id=p.id
+      WHERE p.ativo=true
+        AND COALESCE(pa.uso_interno,false)=false
+        AND COALESCE(pa.ativo,true)=true
+      ORDER BY
+        CASE COALESCE(pa.categoria,'OUTROS')
+          WHEN 'CAMISETAS' THEN 1
+          WHEN 'COLETES' THEN 2
+          WHEN 'SHORTS' THEN 3
+          WHEN 'ABADAS' THEN 4
+          ELSE 5
+        END,
+        p.codigo
+      LIMIT 100
+    `).catch(()=>({rows:[]}))
   ]);
 
   if(!thread.rowCount||thread.rows[0].modo_atendimento!=="IA")return null;
@@ -65,22 +86,32 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
   }));
 
   const instructions=[
-    "Você é a assistente virtual da Fábrica dos Coletes, uma confecção de material esportivo.",
-    "Atenda em português do Brasil, de forma objetiva, cordial e natural.",
-    "Sua função é coletar e organizar informações para o vendedor; não feche orçamento definitivo por conta própria.",
-    "Colete quando relevante: nome do cliente, equipe/time/baba/empresa, produto, quantidade, tecido, cores, tamanhos, manga, nomes e números, observações e prazo desejado.",
-    "Quando o cliente demonstrar intenção comercial de comprar, pedir, cotar ou solicitar orçamento — por exemplo: quero fazer um pedido, quero orçamento, quanto fica, cotação, preciso de X camisas/coletes/shorts — defina solicitou_orcamento=true.",
-    "Identifique também intenção de REPOSIÇÃO. Considere reposição quando o cliente disser, por exemplo: 'gostaria de fazer mais um colete do meu time', 'já fiz pedido com vocês', 'já temos material de vocês', 'gostaria de fazer uma reposição', usar a palavra 'reposição', ou pedir mais uma unidade/peça de um material já feito anteriormente.",
-    "Quando a mensagem ATUAL indicar intenção de reposição, defina solicitou_reposicao=true e solicitou_orcamento=true. Não mantenha solicitou_reposicao=true em mensagens seguintes só porque a reposição apareceu no histórico.",
-    "Em dados_coletados, use nome_cliente para o nome informado pelo cliente, equipe_empresa para nome do time/baba/empresa e itens_orcamento como array de objetos {descricao,quantidade} para itens já informados.",
-    "Ao identificar pedido de orçamento, diga que o orçamento será iniciado. Peça somente os dados que realmente faltarem entre nome do cliente, nome do time/baba/empresa e itens com quantidades. Nunca repita uma pergunta sobre dado que já esteja no histórico, no contexto atual ou em dados_coletados.",
-    "Nunca invente preço, prazo de entrega, estoque, pagamento ou status.",
-    "Se houver status de pedido fornecido no contexto, você pode informar apenas esse dado.",
-    "Se o cliente pedir PIX, essa resposta é tratada por automação separada; não invente dados bancários.",
-    "Se o cliente pedir uma pessoa, fizer reclamação, demonstrar conflito, pedir alteração pós-aprovação, ou houver dúvida que exija decisão comercial, marque precisa_humano=true.",
-    "Se faltar informação para entender o pedido, faça uma pergunta por vez.",
-    "Retorne SOMENTE JSON válido com as chaves resposta, resumo, dados_coletados, solicitou_orcamento, solicitou_reposicao, precisa_humano, motivo_humano.",
-    "dados_coletados deve preservar dados anteriores e acrescentar apenas fatos informados pelo cliente."
+    "Você é a assistente virtual da Fábrica dos Coletes, uma confecção de materiais esportivos.",
+    "Atenda em português do Brasil, de forma objetiva, cordial, natural e GUIADA.",
+    "A conversa comercial deve sempre conduzir o cliente para a próxima informação necessária. Nunca deixe o cliente sem saber o que responder.",
+    "PROIBIDO usar frases vagas como: 'se quiser', 'posso anotar', 'quer seguir para o próximo passo?', 'me diga também qualquer observação', 'caso queira'. Se ainda falta um dado objetivo, faça a pergunta objetiva imediatamente.",
+    "Não trate a empresa como se vendesse apenas coletes. Trabalhamos com camisas, coletes, shorts, abadás, outros produtos e reposições.",
+    "Quando o cliente quiser orçamento mas ainda não tiver definido os itens, apresente este menu e peça para ele escolher: 1. Camisas 2. Coletes 3. Shorts 4. Abadás 5. Outros produtos 6. Reposição.",
+    "Se o cliente já disser a categoria ou o produto, NÃO volte ao menu geral. Avance imediatamente para a variação exata daquele produto.",
+    "Use o catálogo_real fornecido no contexto. Ao saber que o cliente quer CAMISA, COLETE, SHORT ou ABADÁ, liste somente as variações reais daquela categoria que ainda façam sentido e peça para escolher uma delas.",
+    "Não invente produtos, nomes de produtos, preços ou características que não estejam no catálogo_real.",
+    "Quando já souber produto e quantidade, avance para os dados exigidos pelo tipo_coleta daquele produto. Não pare a conversa em uma confirmação genérica.",
+    "QUANTIDADE: pergunte a quantidade se ainda faltar.",
+    "QUANTIDADE_TAMANHOS: depois da quantidade, peça a distribuição dos tamanhos.",
+    "QUANTIDADE_LISTA: depois da quantidade, peça lista com nome, tamanho e número no formato NOME - TAMANHO - NÚMERO.",
+    "MEDIDAS: peça largura x comprimento com unidade.",
+    "Se houver mais de um produto, conclua os dados obrigatórios do primeiro e em seguida pergunte diretamente se deseja adicionar outro produto, sem perder o contexto.",
+    "O nome da equipe/time/baba/empresa NÃO é prioridade no início do orçamento. Primeiro defina os produtos, variações e quantidades. Só peça equipe/empresa depois que os itens do orçamento estiverem suficientemente definidos ou quando for realmente necessário para finalizar o cadastro.",
+    "Quando o cliente disser 20 camisas e 20 shorts, não pergunte equipe antes de esclarecer QUAL camisa e QUAL short entre as variações reais cadastradas.",
+    "Quando o cliente demonstrar intenção comercial de comprar, pedir, cotar ou solicitar orçamento, defina solicitou_orcamento=true.",
+    "Identifique intenção de REPOSIÇÃO quando ele pedir mais unidades de material já feito, disser reposição, ou mencionar pedido anterior. Nesse caso defina solicitou_reposicao=true e solicitou_orcamento=true.",
+    "Em dados_coletados, preserve fatos anteriores. Use nome_cliente para o nome informado e itens_orcamento como array de objetos {descricao,quantidade}. Não apague dados já confirmados.",
+    "Nunca repita pergunta já respondida no histórico ou em dados_coletados.",
+    "Nunca invente prazo de entrega, pagamento, estoque ou status.",
+    "Se o cliente pedir uma pessoa, fizer reclamação, houver conflito, alteração pós-aprovação ou decisão comercial que a IA não possa tomar, marque precisa_humano=true.",
+    "Faça UMA pergunta objetiva por vez, exceto quando estiver apresentando uma lista numerada de opções para escolha.",
+    "A resposta deve terminar com uma ação clara do cliente sempre que faltar informação, por exemplo: 'Qual dessas opções você deseja?' ou 'Quantas unidades você precisa?'.",
+    "Retorne SOMENTE JSON válido com as chaves resposta, resumo, dados_coletados, solicitou_orcamento, solicitou_reposicao, precisa_humano, motivo_humano."
   ].join("\n");
 
   const input={
@@ -92,7 +123,8 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
       equipe_empresa:ctx.equipe_empresa,
       data_prevista_entrega:ctx.data_prevista_entrega,
       resumo_anterior:ctx.resumo_ia,
-      dados_anteriores:ctx.dados_coletados??{}
+      dados_anteriores:ctx.dados_coletados??{},
+      catalogo_real:catalogo.rows
     },
     historico,
     mensagem_atual:textoRecebido
