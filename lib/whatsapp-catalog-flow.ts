@@ -36,9 +36,27 @@ export function categoriasCatalogoDaMensagem(texto:string){
   const t=normalizarTexto(texto);
   const categorias:string[]=[];
 
-  if(/\bcolete(s)?\b/.test(t))categorias.push("COLETES");
-  if(/\bcamisa(s)?\b|\bcamiseta(s)?\b/.test(t))categorias.push("CAMISAS");
-  if(/\bshort(s)?\b|\bcalcao(oes)?\b/.test(t))categorias.push("SHORTS");
+  const dupla=/dupla face|dupla-face/.test(t);
+  const unica=/face unica|face-unica|simples/.test(t);
+
+  if(/\bcamisa(s)?\b|\bcamiseta(s)?\b/.test(t)){
+    if(dupla)categorias.push("CAMISA_DUPLA_FACE");
+    else if(unica)categorias.push("CAMISA_FACE_UNICA");
+    else categorias.push("CAMISA_FACE_UNICA","CAMISA_DUPLA_FACE");
+  }
+
+  if(/\bcolete(s)?\b/.test(t)){
+    if(dupla)categorias.push("COLETE_DUPLA_FACE");
+    else if(unica)categorias.push("COLETE_FACE_UNICA");
+    else categorias.push("COLETE_FACE_UNICA","COLETE_DUPLA_FACE");
+  }
+
+  if(/\bshort(s)?\b|\bcalcao(oes)?\b/.test(t)){
+    if(dupla)categorias.push("SHORT_DUPLA_FACE");
+    else if(unica)categorias.push("SHORT_FACE_UNICA");
+    else categorias.push("SHORT_FACE_UNICA","SHORT_DUPLA_FACE");
+  }
+
   if(/uniforme completo|uniformes completos|kit completo|kits completos/.test(t)){
     categorias.push("UNIFORMES_COMPLETOS");
   }
@@ -51,7 +69,7 @@ export function extrairNomeRespostaCatalogo(texto:string){
   if(!original)return null;
 
   const semCategorias=original
-    .replace(/\b(coletes?|camisas?|camisetas?|shorts?|calções?|calcões?|uniformes?\s+completos?|kits?\s+completos?)\b/giu," ")
+    .replace(/\b(coletes?|camisas?|camisetas?|shorts?|calções?|calcões?|uniformes?\s+completos?|kits?\s+completos?|dupla\s+face|face\s+única|face\s+unica)\b/giu," ")
     .replace(/\b(quero|gostaria|ver|conhecer|de|e|o|a|os|as|meu nome é|me chamo|sou)\b/giu," ")
     .replace(/\s+/g," ")
     .trim();
