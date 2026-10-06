@@ -7,7 +7,12 @@ const STATUS_PRODUCAO=new Set(["PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"]
 export async function iniciarProducaoProcesso(
   client:any,
   processoId:string,
-  usuarioId?:string|null
+  usuarioId?:string|null,
+  options?:{
+    ignorarFinanceiro?:boolean;
+    prazoDiasOverride?:number;
+    origem?:string;
+  }
 ){
   const r=await client.query(`
     SELECT
@@ -25,7 +30,7 @@ export async function iniciarProducaoProcesso(
   const jaEmProducao=STATUS_PRODUCAO.has(String(p.status||"").toUpperCase());
 
   if(!jaEmProducao){
-    const liberado=podeEntrarProducao({
+    const liberado=options?.ignorarFinanceiro===true || podeEntrarProducao({
       formaPagamento:p.forma_pagamento,
       valorTotal:Number(p.valor_total??0),
       valorPago:Number(p.valor_pago??0),
@@ -82,7 +87,9 @@ export async function iniciarProducaoProcesso(
   `,[agora,entrega,processoId]);
 
   const titulo=`Pedido #${p.numero} - ${p.cliente_nome||"Cliente"}`;
-  const descricao=`Entrega prevista do pedido #${p.numero}, calculada em ${prazo} dias úteis a partir da entrada em produção.`;
+  const descricao=options?.origem==="APROVACAO_LAYOUT"
+    ?`Entrega prevista do pedido #${p.numero}, calculada em ${prazo} dias úteis a partir da aprovação do layout.`
+    :`Entrega prevista do pedido #${p.numero}, calculada em ${prazo} dias úteis a partir da entrada em produção.`;
 
   const evento=await client.query(`
     SELECT id
@@ -113,7 +120,9 @@ export async function iniciarProducaoProcesso(
     VALUES($1,'INICIO_PRODUCAO',$2,$3,$4)
   `,[
     processoId,
-    "Pedido colocado em produção. Prazo de entrega iniciado.",
+    options?.origem==="APROVACAO_LAYOUT"
+      ?"Layout aprovado. Pedido colocado em produção e prazo de entrega iniciado."
+      :"Pedido colocado em produção. Prazo de entrega iniciado.",
     usuarioId??null,
     {data_inicio_producao:agora.toISOString(),prazo_dias_uteis:prazo,data_prevista_entrega:entrega}
   ]).catch(()=>{});
@@ -123,4 +132,25 @@ export async function iniciarProducaoProcesso(
     data_inicio_producao:agora,
     data_prevista_entrega:entrega
   };
+}
+
+
+export async function aprovarLayoutEIniciarProducao(
+  client:any,
+  processoId:string,
+  usuarioId?:string|null
+){
+  await client.query(`
+    UPDATE processos
+       SET data_aprovacao_layout=COALESCE(data_aprovacao_layout,now()),
+           layout_aprovado_por=COALESCE(layout_aprovado_por,$1),
+           atualizado_em=now()
+     WHERE id=$2 AND ativo=true AND fase='VENDA'
+  `,[usuarioId??null,processoId]);
+
+  return iniciarProducaoProcesso(client,processoId,usuarioId,{
+    ignorarFinanceiro:true,
+    prazoDiasOverride:7,
+    origem:"APROVACAO_LAYOUT"
+  });
 }
