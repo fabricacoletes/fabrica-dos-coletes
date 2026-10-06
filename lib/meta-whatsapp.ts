@@ -67,3 +67,88 @@ export async function enviarTextoWhatsapp(waId:string,texto:string,phoneNumberId
 
   return d;
 }
+
+
+function metaCredenciais(phoneNumberIdOverride?:string|null){
+  const phoneNumberId=phoneNumberIdOverride || process.env.META_PHONE_NUMBER_ID;
+  const isTestNumber=Boolean(
+    phoneNumberId &&
+    process.env.META_TEST_PHONE_NUMBER_ID &&
+    phoneNumberId===process.env.META_TEST_PHONE_NUMBER_ID
+  );
+  const token=isTestNumber && process.env.META_TEST_ACCESS_TOKEN
+    ? process.env.META_TEST_ACCESS_TOKEN
+    : process.env.META_ACCESS_TOKEN;
+  const version=process.env.META_GRAPH_VERSION;
+  return {phoneNumberId,isTestNumber,token,version};
+}
+
+export async function enviarDocumentoWhatsapp(args:{
+  waId:string;
+  bytes:Uint8Array|Buffer;
+  filename:string;
+  mimeType?:string;
+  caption?:string|null;
+  phoneNumberIdOverride?:string|null;
+}){
+  const {phoneNumberId,isTestNumber,token,version}=metaCredenciais(args.phoneNumberIdOverride);
+  if(!token||!phoneNumberId||!version){
+    throw new Error("Credenciais da Meta WhatsApp Cloud API ainda não configuradas.");
+  }
+
+  const recipient=isTestNumber
+    ?normalizeRecipientForTest(args.waId)
+    :String(args.waId).replace(/\D/g,"");
+
+  const form=new FormData();
+  form.set("messaging_product","whatsapp");
+  form.set("type",args.mimeType||"application/pdf");
+  form.set(
+    "file",
+    new Blob([new Uint8Array(args.bytes)],{type:args.mimeType||"application/pdf"}),
+    args.filename
+  );
+
+  const upload=await fetch(
+    "https://graph.facebook.com/"+version+"/"+phoneNumberId+"/media",
+    {
+      method:"POST",
+      headers:{Authorization:"Bearer "+token},
+      body:form
+    }
+  );
+  const uploaded=await upload.json().catch(()=>({}));
+  if(!upload.ok||!uploaded?.id){
+    throw new Error(uploaded?.error?.message||"Não foi possível enviar o PDF para o WhatsApp.");
+  }
+
+  const payload:any={
+    messaging_product:"whatsapp",
+    recipient_type:"individual",
+    to:recipient,
+    type:"document",
+    document:{
+      id:uploaded.id,
+      filename:args.filename
+    }
+  };
+  if(args.caption)payload.document.caption=args.caption;
+
+  const envio=await fetch(
+    "https://graph.facebook.com/"+version+"/"+phoneNumberId+"/messages",
+    {
+      method:"POST",
+      headers:{
+        Authorization:"Bearer "+token,
+        "Content-Type":"application/json"
+      },
+      body:JSON.stringify(payload)
+    }
+  );
+  const enviado=await envio.json().catch(()=>({}));
+  if(!envio.ok){
+    throw new Error(enviado?.error?.message||"Não foi possível compartilhar o orçamento no WhatsApp.");
+  }
+
+  return {...enviado,media_id:uploaded.id};
+}
