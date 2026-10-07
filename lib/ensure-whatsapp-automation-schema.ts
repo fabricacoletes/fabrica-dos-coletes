@@ -206,7 +206,7 @@ export async function ensureWhatsappAutomationSchema(){
         '/cadastro',
         'Cadastro para gerar pedido',
         ARRAY[]::TEXT[],
-        'Para dar continuidade ao seu pedido, preciso que preencha todas as informações abaixo:\n\n**Nome da equipe / time / baba:**\n**Instagram da equipe:**\n**Nome do responsável:**\n**CPF:**\n\nTodas as informações são necessárias para concluir o cadastro e seguir com a geração do seu pedido. Pode enviar os dados por aqui mesmo.',
+        'Para dar continuidade ao seu pedido, preciso que preencha todas as informações abaixo:\n\n*Nome da equipe / time / baba:*\n*Instagram da equipe:*\n*Nome do responsável:*\n*CPF:*\n\nTodas as informações são necessárias para concluir o cadastro e seguir com a geração do seu pedido. Pode enviar os dados por aqui mesmo.',
         false,true
       ),
       (
@@ -222,14 +222,14 @@ export async function ensureWhatsappAutomationSchema(){
         '/simulador',
         'Simulador de Uniformes',
         ARRAY[]::TEXT[],
-        '🎨 **Conheça nosso Simulador de Uniformes**\n\nNo nosso simulador você pode criar uma prévia do seu uniforme antes mesmo de falar com nossa equipe.\n\nVocê consegue escolher o modelo, cores, gola, manga, nome, número, posição do escudo, patrocinadores e até adicionar suas próprias imagens.\n\nÉ uma forma prática de mostrar exatamente como você imagina seu material e facilitar a criação do layout final pela nossa equipe.\n\n**Acesse o simulador aqui:**\n**[Abrir Simulador da Fábrica dos Coletes](https://www.fabricadoscoletes.com.br/simulador/)**\n\nDepois de montar, pode salvar a simulação e enviar para a gente pelo WhatsApp.',
+        '🎨 *Conheça nosso Simulador de Uniformes*\n\nNo nosso simulador você pode criar uma prévia do seu uniforme antes mesmo de falar com nossa equipe.\n\nVocê consegue escolher o modelo, cores, gola, manga, nome, número, posição do escudo, patrocinadores e até adicionar suas próprias imagens.\n\nÉ uma forma prática de mostrar exatamente como você imagina seu material e facilitar a criação do layout final pela nossa equipe.\n\n*Acesse o simulador aqui:*\nAbrir Simulador da Fábrica dos Coletes:\nhttps://www.fabricadoscoletes.com.br/simulador/\n\nDepois de montar, pode salvar a simulação e enviar para a gente pelo WhatsApp.',
         false,true
       ),      (
         'RAPIDA_ENDERECO',
         '/endereco',
         'Endereço da Fábrica dos Coletes',
         ARRAY[]::TEXT[],
-        '📍 **Fábrica dos Coletes**\nEstrada da Paciência, 55 - Cajazeiras VIII\nSalvador - BA\nCEP 41338-700\n\n**[Abrir localização no Google Maps](https://share.google/lMVl4as7Ti5MgI4fz)**',
+        '📍 *Fábrica dos Coletes*\nEstrada da Paciência, 55 - Cajazeiras VIII\nSalvador - BA\nCEP 41338-700\n\nAbrir localização no Google Maps:\nhttps://share.google/lMVl4as7Ti5MgI4fz',
         false,true
       ),
 
