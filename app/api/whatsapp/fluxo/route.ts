@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
 
-const FLOW_TEMPLATE_VERSION=22;
+const FLOW_TEMPLATE_VERSION=23;
 
 type FlowNode={
   id:string;
@@ -256,123 +256,245 @@ function migrateToCurrent(draft:any){
     if(!exists)edges.push(edge);
   };
 
-  // V22: acrescenta SOMENTE o fluxo posterior ao envio da chave PIX.
+  // V23: ramo independente de REPOSIÇÃO.
+  // Não altera nenhum bloco existente e só se junta ao fluxo principal em AGUARDANDO PAGAMENTO.
   addNode({
-    id:"receber-comprovante-pagamento",
-    type:"payment",
-    title:"Receber comprovante",
-    text:"Aguardar o cliente enviar o comprovante de pagamento em imagem ou PDF. Anexar o arquivo ao Pedido correto e tentar identificar os dados do comprovante.",
-    x:5780,
-    y:40
-  });
-
-  addNode({
-    id:"validar-comprovante-pagamento",
-    type:"condition",
-    title:"Pagamento validado?",
-    text:"Decisão interna. Verificar se o comprovante recebido corresponde ao Pedido e se o pagamento pode ser confirmado com segurança. Se houver dúvida, não confirmar automaticamente.",
-    choices:["Sim","Não / duvidoso","Registro manual"],
-    x:6100,
-    y:40
-  });
-
-  addNode({
-    id:"registrar-pagamento-confirmado",
-    type:"payment",
-    title:"Registrar pagamento confirmado",
-    text:"Registrar o pagamento no Pedido, vinculando o comprovante e o valor confirmado. Remover a etapa/etiqueta AGUARDANDO PAGAMENTO.",
-    x:6420,
-    y:0
-  });
-
-  addNode({
-    id:"tag-layout-desenvolvimento",
+    id:"tag-reposicao",
     type:"label",
-    title:"LAYOUT EM DESENVOLVIMENTO",
-    text:"Aplicar após a confirmação do pagamento. O pedido passa para a etapa de desenvolvimento do layout.",
-    x:6740,
-    y:0
+    title:"REPOSIÇÃO",
+    text:"Aplicar quando o cliente informar que precisa de reposição de material de um pedido anterior.",
+    x:1040,y:980
   });
 
   addNode({
-    id:"mensagem-pagamento-confirmado",
+    id:"pedir-identificacao-reposicao",
     type:"ai",
-    title:"Pagamento confirmado",
-    text:"Pagamento confirmado! ✅\nSeu pedido foi atualizado e agora seguirá para a etapa de desenvolvimento do layout.\nEm breve, um de nossos atendentes continuará seu atendimento por aqui para confirmar as informações necessárias do pedido.",
-    instruction:"Enviar somente após o pagamento estar efetivamente confirmado e registrado no Pedido.",
-    x:7060,
-    y:0
+    title:"Identificar pedido da reposição",
+    text:"Claro! Para localizar seu material anterior, me informe por favor o nome da equipe, baba ou empresa e, se tiver, o número do pedido.",
+    instruction:"Aguarde a resposta do cliente nesta própria etapa. Aproveite qualquer dado que ele já tenha informado e não repita perguntas respondidas.",
+    x:1360,y:980
   });
 
   addNode({
-    id:"tag-atendimento-humanizado-pagamento",
+    id:"localizar-pedido-reposicao",
+    type:"collect",
+    title:"Localizar pedido anterior",
+    text:"Buscar no sistema o pedido anterior usando o nome da equipe, baba ou empresa, número do pedido quando informado, telefone do contato e demais dados reais disponíveis na conversa. Não escolher um pedido por suposição.",
+    x:1680,y:980
+  });
+
+  addNode({
+    id:"pedido-reposicao-encontrado",
+    type:"condition",
+    title:"Pedido anterior encontrado?",
+    text:"Decisão interna. Só considerar encontrado quando houver correspondência segura com um pedido anterior do cliente.",
+    choices:["Sim","Não"],
+    x:2000,y:980
+  });
+
+  addNode({
+    id:"recuperar-dados-reposicao",
+    type:"collect",
+    title:"Recuperar dados do pedido anterior",
+    text:"Recuperar do pedido localizado os produtos, modelos, tamanhos, equipe/baba/empresa, layout relacionado e demais informações úteis. Não copiar preço antigo como preço atual sem consultar as regras e valores vigentes no sistema.",
+    x:2320,y:860
+  });
+
+  addNode({
+    id:"perguntar-itens-reposicao",
+    type:"ai",
+    title:"Perguntar itens da reposição",
+    text:"Encontrei seu pedido anterior. 😊\nMe informe agora quais peças você precisa repor e as respectivas quantidades. Se quiser, pode informar também os tamanhos.",
+    instruction:"Aguarde a resposta do cliente nesta própria etapa. Use os dados do pedido anterior para identificar corretamente os produtos/modelos. Pergunte somente o que ainda for necessário para montar a reposição.",
+    x:2640,y:860
+  });
+
+  addNode({
+    id:"montar-resumo-reposicao",
+    type:"collect",
+    title:"Montar dados da reposição",
+    text:"Montar a reposição usando somente o pedido anterior localizado e os itens, quantidades e tamanhos informados pelo cliente. Usar preços e regras atuais cadastrados no sistema. Não inventar dados.",
+    x:2960,y:860
+  });
+
+  addNode({
+    id:"confirmar-reposicao",
+    type:"ai",
+    title:"Confirmar informações da reposição",
+    text:"Perfeito! Vou considerar:\n{resumo_da_reposicao}\n\nPosso gerar seu orçamento de reposição?",
+    instruction:"Preencha {resumo_da_reposicao} somente com dados reais da reposição: referência do pedido/equipe, produtos, quantidades, modelos e tamanhos quando informados. Não invente informações.",
+    choices:["Sim, pode gerar","Quero alterar"],
+    x:3280,y:860
+  });
+
+  addNode({
+    id:"perguntar-alteracao-reposicao",
+    type:"ai",
+    title:"Alterar reposição",
+    text:"Claro! O que você deseja alterar?",
+    instruction:"Aguarde a resposta do cliente nesta própria etapa. Alterar somente o que ele pedir e preservar os demais dados da reposição.",
+    x:3600,y:1080
+  });
+
+  addNode({
+    id:"atualizar-reposicao",
+    type:"collect",
+    title:"Atualizar dados da reposição",
+    text:"Atualizar somente os dados que o cliente pediu para alterar e preservar todas as demais informações já confirmadas da reposição.",
+    x:3920,y:1080
+  });
+
+  addNode({
+    id:"gerar-pdf-reposicao",
+    type:"pdf",
+    title:"Gerar orçamento de reposição",
+    text:"Gerar o orçamento de reposição no sistema e criar o PDF usando somente os dados confirmados. Usar preços e regras atuais cadastrados. Após gerar, disponibilizar o PDF para envio automático ao cliente no próximo bloco.",
+    x:3600,y:860
+  });
+
+  addNode({
+    id:"enviar-pdf-reposicao",
+    type:"ai",
+    title:"Enviar orçamento de reposição",
+    text:"Seu orçamento de reposição está pronto! 😊\n\nEstou enviando o PDF com todos os detalhes.\n\nSe estiver tudo certo, posso transformar este orçamento em Pedido e seguir com as condições de pagamento.",
+    instruction:"Enviar esta mensagem somente depois do orçamento de reposição e do PDF terem sido gerados com sucesso. Anexar o PDF gerado na conversa do WhatsApp.",
+    x:3920,y:860
+  });
+
+  addNode({
+    id:"interpretar-reposicao-pos-pdf",
+    type:"condition",
+    title:"Interpretar resposta da reposição",
+    text:"Decisão interna. Identificar se o cliente aprovou o orçamento de reposição, pediu alteração, desistiu ou ainda não respondeu.",
+    choices:["Aprovou","Pediu alteração","Desistiu","Não respondeu"],
+    x:4240,y:860
+  });
+
+  addNode({
+    id:"aprovar-reposicao",
+    type:"ai",
+    title:"Aprovar orçamento de reposição",
+    text:"Ótimo! Vou transformar seu orçamento de reposição em Pedido e te enviar as condições de pagamento.",
+    instruction:"Transformar o orçamento de reposição em Pedido/Venda. Não iniciar layout nem produção antes da confirmação do pagamento.",
+    x:4560,y:700
+  });
+
+  addNode({
+    id:"condicoes-pagamento-reposicao",
+    type:"ai",
+    title:"Condições de pagamento da reposição",
+    text:"Condições de pagamento:\n\n• 60% na aprovação do orçamento e 40% na entrega;\n\nou\n\n• Em até 3x sem juros no cartão de crédito.",
+    instruction:"Enviar somente as condições de pagamento aprovadas. Depois seguir para AGUARDANDO PAGAMENTO, onde o ramo passa a usar o mesmo fluxo de pagamento já existente.",
+    x:4880,y:700
+  });
+
+  addNode({
+    id:"alteracao-reposicao-pos-pdf",
+    type:"ai",
+    title:"Alterar orçamento de reposição",
+    text:"Claro! O que você deseja alterar no orçamento de reposição?",
+    instruction:"Aguarde a resposta do cliente nesta própria etapa. Atualize somente o que ele solicitar e mantenha a reposição em negociação.",
+    x:4560,y:900
+  });
+
+  addNode({
+    id:"tag-em-negociacao-reposicao",
+    type:"label",
+    title:"EM NEGOCIAÇÃO",
+    text:"Manter enquanto o cliente estiver avaliando ou solicitando alterações no orçamento de reposição.",
+    x:4880,y:900
+  });
+
+  addNode({
+    id:"atualizar-reposicao-pos-pdf",
+    type:"collect",
+    title:"Atualizar orçamento de reposição",
+    text:"Atualizar somente as alterações solicitadas e preservar os demais dados do orçamento de reposição.",
+    x:5200,y:900
+  });
+
+  addNode({
+    id:"desistencia-reposicao",
+    type:"ai",
+    title:"Desistência da reposição",
+    text:"Sem problemas! Qualquer coisa é só me chamar. 😊",
+    instruction:"Usar somente quando o cliente indicar claramente que não deseja continuar com a reposição.",
+    x:4560,y:1100
+  });
+
+  addNode({
+    id:"tag-cancelado-reposicao",
+    type:"label",
+    title:"CANCELADO",
+    text:"Aplicar quando o cliente desistir do orçamento de reposição.",
+    x:4880,y:1100
+  });
+
+  addNode({
+    id:"sem-resposta-reposicao",
+    type:"finish",
+    title:"Cliente não responde na reposição",
+    text:"Permanecer em negociação e não enviar novas mensagens automáticas.",
+    x:4560,y:1280
+  });
+
+  addNode({
+    id:"reposicao-nao-localizada",
+    type:"ai",
+    title:"Pedido de reposição não localizado",
+    text:"Não consegui localizar com segurança o pedido anterior. Vou direcionar seu atendimento para nossa equipe continuar por aqui.",
+    instruction:"Não inventar pedido, produto ou histórico. Encaminhar para atendimento humano quando não houver correspondência segura.",
+    x:2320,y:1180
+  });
+
+  addNode({
+    id:"tag-humanizado-reposicao",
     type:"human",
     title:"ATENDIMENTO HUMANIZADO",
-    text:"O comprovante não pôde ser validado com segurança. Manter AGUARDANDO PAGAMENTO e encaminhar para conferência manual por um atendente.",
-    x:6420,
-    y:220
-  });
-
-  addNode({
-    id:"registro-manual-pagamento",
-    type:"payment",
-    title:"Validação manual do pagamento",
-    text:"Aguardar o vendedor registrar manualmente no sistema o valor pago e o comprovante. Depois da confirmação manual, seguir como pagamento confirmado.",
-    x:6420,
-    y:420
+    text:"Aplicar junto com REPOSIÇÃO quando o pedido anterior não puder ser localizado com segurança.",
+    x:2640,y:1180
   });
 
   addEdge({
-    id:"v22-receber-comprovante",
-    from:"enviar-pix-pos-aprovacao",
-    to:"receber-comprovante-pagamento",
-    sourceHandle:"__default"
+    id:"v23-inicio-reposicao",
+    from:"boas-vindas",
+    to:"tag-reposicao",
+    label:"Preciso de reposição",
+    sourceHandle:"Preciso de reposição"
   });
-  addEdge({
-    id:"v22-validar-comprovante",
-    from:"receber-comprovante-pagamento",
-    to:"validar-comprovante-pagamento",
-    sourceHandle:"__default"
-  });
-  addEdge({
-    id:"v22-pagamento-sim",
-    from:"validar-comprovante-pagamento",
-    to:"registrar-pagamento-confirmado",
-    label:"Sim",
-    sourceHandle:"Sim"
-  });
-  addEdge({
-    id:"v22-pagamento-duvidoso",
-    from:"validar-comprovante-pagamento",
-    to:"tag-atendimento-humanizado-pagamento",
-    label:"Não / duvidoso",
-    sourceHandle:"Não / duvidoso"
-  });
-  addEdge({
-    id:"v22-pagamento-manual",
-    from:"validar-comprovante-pagamento",
-    to:"registro-manual-pagamento",
-    label:"Registro manual",
-    sourceHandle:"Registro manual"
-  });
-  addEdge({
-    id:"v22-manual-confirmado",
-    from:"registro-manual-pagamento",
-    to:"registrar-pagamento-confirmado",
-    sourceHandle:"__default"
-  });
-  addEdge({
-    id:"v22-layout",
-    from:"registrar-pagamento-confirmado",
-    to:"tag-layout-desenvolvimento",
-    sourceHandle:"__default"
-  });
-  addEdge({
-    id:"v22-msg-confirmado",
-    from:"tag-layout-desenvolvimento",
-    to:"mensagem-pagamento-confirmado",
-    sourceHandle:"__default"
-  });
+  addEdge({id:"v23-identificar",from:"tag-reposicao",to:"pedir-identificacao-reposicao",sourceHandle:"__default"});
+  addEdge({id:"v23-localizar",from:"pedir-identificacao-reposicao",to:"localizar-pedido-reposicao",sourceHandle:"__default"});
+  addEdge({id:"v23-encontrado",from:"localizar-pedido-reposicao",to:"pedido-reposicao-encontrado",sourceHandle:"__default"});
+
+  addEdge({id:"v23-sim-pedido",from:"pedido-reposicao-encontrado",to:"recuperar-dados-reposicao",label:"Sim",sourceHandle:"Sim"});
+  addEdge({id:"v23-perguntar-itens",from:"recuperar-dados-reposicao",to:"perguntar-itens-reposicao",sourceHandle:"__default"});
+  addEdge({id:"v23-montar",from:"perguntar-itens-reposicao",to:"montar-resumo-reposicao",sourceHandle:"__default"});
+  addEdge({id:"v23-confirmar",from:"montar-resumo-reposicao",to:"confirmar-reposicao",sourceHandle:"__default"});
+
+  addEdge({id:"v23-gerar",from:"confirmar-reposicao",to:"gerar-pdf-reposicao",label:"Sim, pode gerar",sourceHandle:"Sim, pode gerar"});
+  addEdge({id:"v23-alterar",from:"confirmar-reposicao",to:"perguntar-alteracao-reposicao",label:"Quero alterar",sourceHandle:"Quero alterar"});
+  addEdge({id:"v23-atualizar",from:"perguntar-alteracao-reposicao",to:"atualizar-reposicao",sourceHandle:"__default"});
+  addEdge({id:"v23-voltar-resumo",from:"atualizar-reposicao",to:"montar-resumo-reposicao",sourceHandle:"__default"});
+
+  addEdge({id:"v23-enviar-pdf",from:"gerar-pdf-reposicao",to:"enviar-pdf-reposicao",sourceHandle:"__default"});
+  addEdge({id:"v23-interpretar",from:"enviar-pdf-reposicao",to:"interpretar-reposicao-pos-pdf",sourceHandle:"__default"});
+
+  addEdge({id:"v23-aprovou",from:"interpretar-reposicao-pos-pdf",to:"aprovar-reposicao",label:"Aprovou",sourceHandle:"Aprovou"});
+  addEdge({id:"v23-condicoes",from:"aprovar-reposicao",to:"condicoes-pagamento-reposicao",sourceHandle:"__default"});
+  // ÚNICO ponto de união com o fluxo existente:
+  addEdge({id:"v23-uniao-pagamento",from:"condicoes-pagamento-reposicao",to:"tag-aguardando-pagamento",sourceHandle:"__default"});
+
+  addEdge({id:"v23-pediu-alteracao",from:"interpretar-reposicao-pos-pdf",to:"alteracao-reposicao-pos-pdf",label:"Pediu alteração",sourceHandle:"Pediu alteração"});
+  addEdge({id:"v23-negociacao",from:"alteracao-reposicao-pos-pdf",to:"tag-em-negociacao-reposicao",sourceHandle:"__default"});
+  addEdge({id:"v23-atualizar-pos-pdf",from:"tag-em-negociacao-reposicao",to:"atualizar-reposicao-pos-pdf",sourceHandle:"__default"});
+  addEdge({id:"v23-novo-pdf",from:"atualizar-reposicao-pos-pdf",to:"gerar-pdf-reposicao",sourceHandle:"__default"});
+
+  addEdge({id:"v23-desistiu",from:"interpretar-reposicao-pos-pdf",to:"desistencia-reposicao",label:"Desistiu",sourceHandle:"Desistiu"});
+  addEdge({id:"v23-cancelado",from:"desistencia-reposicao",to:"tag-cancelado-reposicao",sourceHandle:"__default"});
+  addEdge({id:"v23-sem-resposta",from:"interpretar-reposicao-pos-pdf",to:"sem-resposta-reposicao",label:"Não respondeu",sourceHandle:"Não respondeu"});
+
+  addEdge({id:"v23-nao-pedido",from:"pedido-reposicao-encontrado",to:"reposicao-nao-localizada",label:"Não",sourceHandle:"Não"});
+  addEdge({id:"v23-humanizado",from:"reposicao-nao-localizada",to:"tag-humanizado-reposicao",sourceHandle:"__default"});
 
   return {...draft,version:FLOW_TEMPLATE_VERSION,nodes,edges};
 }
