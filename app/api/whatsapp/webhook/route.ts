@@ -6,6 +6,7 @@ import { montarRespostaAutomatica, obterRespostaSistema } from "@/lib/whatsapp-a
 import { enviarDocumentoWhatsapp, enviarMidiaWhatsapp, enviarTextoWhatsapp, metaWhatsappConfigured } from "@/lib/meta-whatsapp";
 import { baixarMidiaWhatsapp } from "@/lib/meta-whatsapp-media";
 import { transcreverAudioWhatsapp } from "@/lib/whatsapp-audio";
+import { entenderMidiaWhatsapp } from "@/lib/whatsapp-media-understanding";
 import { resolverProcessoParaMensagem, resolverSelecaoPedido } from "@/lib/whatsapp-process-resolver";
 import { registrarArquivoWhatsapp } from "@/lib/whatsapp-file-router";
 import { processarMensagemIA } from "@/lib/whatsapp-ai";
@@ -600,9 +601,53 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     }
   }
 
-  // Agrupa rajadas de texto/áudio para evitar várias respostas enquanto o
+  if(atendimentoIaAtivo&&mediaId&&(message?.type==="image"||message?.type==="document")){
+    const mime=String(mimeType||"").toLowerCase();
+    const ehImagem=message?.type==="image"||mime.startsWith("image/");
+    const ehPdf=mime==="application/pdf"||String(nomeArquivo||"").toLowerCase().endsWith(".pdf");
+    if(ehImagem||ehPdf){
+      try{
+        midiaBaixada=midiaBaixada||await baixarMidiaWhatsapp(mediaId);
+        const entendimento=await entenderMidiaWhatsapp({
+          arquivoPath:midiaBaixada.path,
+          mimeType:midiaBaixada.mimeType||mimeType,
+          nomeArquivo:nomeArquivo||midiaBaixada.filename,
+          legenda
+        });
+        if(entendimento){
+          const partes=[
+            "[MÍDIA ANALISADA]",
+            "Tipo: "+entendimento.tipo,
+            entendimento.resumo?"Resumo: "+entendimento.resumo:"",
+            entendimento.texto_identificado?"Texto identificado: "+entendimento.texto_identificado:"",
+            Object.keys(entendimento.dados||{}).length?"Dados extraídos: "+JSON.stringify(entendimento.dados):""
+          ].filter(Boolean);
+          texto=partes.join("\n");
+          await db.query(`
+            UPDATE whatsapp_thread_mensagens
+               SET texto=$1,media_path=$2,mime_type=COALESCE(mime_type,$3),nome_arquivo=COALESCE(nome_arquivo,$4),status='ANALISADA'
+             WHERE id=$5
+          `,[
+            texto,
+            midiaBaixada.path,
+            midiaBaixada.mimeType,
+            nomeArquivo||midiaBaixada.filename,
+            inserted.rows[0].id
+          ]);
+          await db.query(
+            "UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now(),atualizado_em=now() WHERE id=$2",
+            [ehPdf?"📄 "+entendimento.resumo:"🖼️ "+entendimento.resumo,thread.id]
+          );
+        }
+      }catch(error:any){
+        console.warn("[whatsapp-media-understanding]",String(error?.message??error));
+      }
+    }
+  }
+
+  // Agrupa rajadas de texto/áudio/imagem/PDF para evitar várias respostas enquanto o
   // cliente ainda está digitando ou enviando informações em sequência.
-  if(atendimentoIaAtivo&&texto&&(message?.type==="text"||message?.type==="audio")){
+  if(atendimentoIaAtivo&&texto&&(message?.type==="text"||message?.type==="audio"||message?.type==="image"||message?.type==="document")){
     const deveProcessar=await mensagemMaisRecenteAposJanela(thread.id,inserted.rows[0].id);
     if(!deveProcessar){
       console.info("[whatsapp-batch] aguardando mensagem mais recente",JSON.stringify({threadId:thread.id}));
@@ -674,7 +719,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     return;
   }
 
-  if(atendimentoIaAtivo && !atendimentoHumanoAtivo && (message?.type==="text"||message?.type==="audio") && texto && thread.status_atendimento==="AGUARDANDO_PEDIDO" && cliente?.id){
+  if(atendimentoIaAtivo && !atendimentoHumanoAtivo && (message?.type==="text"||message?.type==="audio"||message?.type==="image"||message?.type==="document") && texto && thread.status_atendimento==="AGUARDANDO_PEDIDO" && cliente?.id){
     const escolhido=await resolverSelecaoPedido(cliente.id,texto);
     if(escolhido){
       if((escolhido as any).fase==="ORCAMENTO"){
@@ -725,7 +770,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     }
   }
 
-  if(atendimentoIaAtivo && !atendimentoHumanoAtivo && (message?.type==="text"||message?.type==="audio") && texto){
+  if(atendimentoIaAtivo && !atendimentoHumanoAtivo && (message?.type==="text"||message?.type==="audio"||message?.type==="image"||message?.type==="document") && texto){
     // Fluxo determinístico para leads que chegam pelo anúncio pedindo catálogo.
     // A IA não improvisa a saudação nem escolhe arquivos: o backend envia
     // somente as mídias aprovadas na Biblioteca de Catálogo.
