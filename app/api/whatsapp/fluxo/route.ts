@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
 
-const FLOW_TEMPLATE_VERSION=26;
+const FLOW_TEMPLATE_VERSION=27;
 
 type FlowNode={
   id:string;
@@ -317,6 +317,88 @@ function migrateToCurrent(draft:any){
   addEdge({id:"v24-humanizado-dentro",from:"mensagem-atendente-horario",to:"tag-atendimento-humanizado-inicial",sourceHandle:"__default"});
   addEdge({id:"v24-humanizado-fora",from:"mensagem-atendente-fora-horario",to:"tag-atendimento-humanizado-inicial",sourceHandle:"__default"});
   addEdge({id:"v24-aguardando-humano",from:"tag-atendimento-humanizado-inicial",to:"aguardar-atendimento-humano",sourceHandle:"__default"});
+
+  // Follow-up de clientes que pararam de responder.
+  // O fluxo salvo atualmente possui dois blocos "Cliente não responde":
+  // um no caminho de orçamento e outro no caminho de reposição.
+  const normalizar=(v:any)=>String(v??"")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g," ")
+    .trim();
+
+  const incoming=(id:string)=>edges.filter((e:any)=>String(e.to)===id);
+  const contextoAnterior=(nodeId:string,profundidade=5)=>{
+    const vistos=new Set<string>();
+    let fila=[nodeId];
+    const partes:string[]=[];
+    for(let nivel=0;nivel<profundidade&&fila.length;nivel++){
+      const prox:string[]=[];
+      for(const atual of fila){
+        for(const e of incoming(atual)){
+          const origem=nodes.find((n:any)=>String(n.id)===String(e.from));
+          if(!origem||vistos.has(String(origem.id)))continue;
+          vistos.add(String(origem.id));
+          partes.push(String(origem.id),String(origem.title||""),String(origem.text||""));
+          prox.push(String(origem.id));
+        }
+      }
+      fila=prox;
+    }
+    return normalizar(partes.join(" "));
+  };
+
+  const semResposta=nodes.filter((n:any)=>normalizar(n.title)==="cliente nao responde");
+  for(const [idx,n] of semResposta.entries()){
+    const contexto=contextoAnterior(String(n.id));
+    const ehReposicao=contexto.includes("reposicao");
+    const sufixo=ehReposicao?"reposicao":"orcamento";
+    const tituloContexto=ehReposicao?"Reposição":"Orçamento";
+
+    const id24="followup-24h-"+sufixo;
+    const id72="followup-72h-"+sufixo;
+
+    addNode({
+      id:id24,
+      type:"ai",
+      title:"Mensagem após 24h — "+tituloContexto,
+      text:ehReposicao
+        ?"Oi! 😊 Passando só para lembrar que fiquei aguardando as informações para preparar sua reposição.\n\nQuando puder, me envie os dados e seguimos por aqui."
+        :"Oi! 😊 Passando só para lembrar que fiquei aguardando as informações para preparar seu orçamento.\n\nQuando puder, me envie os dados e seguimos por aqui.",
+      instruction:"Enviar somente se o cliente permanecer sem responder por 24 horas. Se o cliente responder antes, cancelar este lembrete.",
+      x:Number(n.x||0)+320,
+      y:Number(n.y||0)+(idx*20)
+    });
+
+    addNode({
+      id:id72,
+      type:"ai",
+      title:"Mensagem após 72h — "+tituloContexto,
+      text:ehReposicao
+        ?"Oi! 😊 Vi que não conseguimos concluir sua solicitação de reposição.\n\nSem problema! Quando quiser continuar, é só me chamar por aqui que retomamos de onde paramos."
+        :"Oi! 😊 Vi que não conseguimos concluir seu orçamento.\n\nSem problema! Quando quiser continuar, é só me chamar por aqui que retomamos de onde paramos.",
+      instruction:"Enviar somente se o cliente continuar sem responder até completar 72 horas. Se o cliente responder antes, cancelar este lembrete.",
+      x:Number(n.x||0)+640,
+      y:Number(n.y||0)+(idx*20)
+    });
+
+    addEdge({
+      id:"v27-"+sufixo+"-sem-resposta-24h",
+      from:String(n.id),
+      to:id24,
+      label:"24h sem resposta",
+      sourceHandle:"__default"
+    });
+    addEdge({
+      id:"v27-"+sufixo+"-24h-72h",
+      from:id24,
+      to:id72,
+      label:"72h sem resposta",
+      sourceHandle:"__default"
+    });
+  }
+
   return {...draft,version:FLOW_TEMPLATE_VERSION,nodes,edges};
 }
 
