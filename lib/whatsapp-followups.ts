@@ -1,0 +1,147 @@
+import { db } from "@/lib/db";
+import { enviarTextoWhatsapp, metaWhatsappConfigured } from "@/lib/meta-whatsapp";
+import { ensureWhatsappSchema } from "@/lib/ensure-whatsapp-schema";
+import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
+
+type FollowupConfig={
+  id:string;
+  contexto:"ORCAMENTO"|"REPOSICAO";
+  horas:number;
+  texto:string;
+  ativo:boolean;
+};
+
+async function ensureFollowupSchema(){
+  await Promise.all([ensureWhatsappSchema(),ensureWhatsappInboxSchema()]);
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS whatsapp_followup_envios(
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      thread_id uuid NOT NULL REFERENCES whatsapp_threads(id) ON DELETE CASCADE,
+      followup_id text NOT NULL,
+      base_message_id uuid NOT NULL REFERENCES whatsapp_thread_mensagens(id) ON DELETE CASCADE,
+      mensagem_id uuid REFERENCES whatsapp_thread_mensagens(id) ON DELETE SET NULL,
+      enviado_em timestamptz NOT NULL DEFAULT now(),
+      UNIQUE(thread_id,followup_id,base_message_id)
+    )
+  `);
+}
+
+function contextoDasEtiquetas(nomes:string[]){
+  const set=new Set(nomes.map(x=>String(x).trim().toUpperCase()));
+  if(set.has("REPOSIÇÃO"))return "REPOSICAO" as const;
+  if(set.has("GERAR ORÇAMENTO")||set.has("EM NEGOCIAÇÃO")||set.has("AGUARDANDO PAGAMENTO"))return "ORCAMENTO" as const;
+  return null;
+}
+
+export async function executarFollowupsWhatsapp(){
+  await ensureFollowupSchema();
+  const cfgR=await db.query(`
+    SELECT automacao_ativa,fluxo_ia_ativo,followups_ativos,followups_config
+    FROM whatsapp_configuracao
+    WHERE id=1
+    LIMIT 1
+  `);
+  const cfg=cfgR.rows[0]??{};
+  if(cfg.automacao_ativa!==true||cfg.fluxo_ia_ativo!==true||cfg.followups_ativos!==true){
+    return {ok:true,ignorados:true,enviados:0};
+  }
+  if(!metaWhatsappConfigured())return {ok:false,erro:"Meta não configurada.",enviados:0};
+
+  const followups=(Array.isArray(cfg.followups_config)?cfg.followups_config:[]) as FollowupConfig[];
+  const ativos=followups.filter(f=>f?.ativo!==false&&Number(f?.horas)>0&&String(f?.texto||"").trim());
+  if(!ativos.length)return {ok:true,enviados:0};
+
+  const threads=await db.query(`
+    SELECT
+      t.id,t.wa_id,t.modo_atendimento,t.status_atendimento,
+      COALESCE((
+        SELECT array_agg(e.nome)
+        FROM whatsapp_thread_etiquetas wte
+        JOIN whatsapp_etiquetas e ON e.id=wte.etiqueta_id AND e.ativo=true
+        WHERE wte.thread_id=t.id
+      ),ARRAY[]::text[]) AS etiquetas,
+      base.id AS base_message_id,
+      base.criado_em AS base_criado_em
+    FROM whatsapp_threads t
+    JOIN LATERAL (
+      SELECT m.id,m.criado_em
+      FROM whatsapp_thread_mensagens m
+      WHERE m.thread_id=t.id
+        AND m.direcao='SAIDA'
+        AND COALESCE(m.raw_json->>'origem','')<>'FOLLOWUP'
+      ORDER BY m.criado_em DESC
+      LIMIT 1
+    ) base ON true
+    WHERE t.ativo=true
+      AND t.modo_atendimento='IA'
+      AND COALESCE(t.status_atendimento,'ABERTO') NOT IN ('AGUARDANDO_HUMANO','ENCERRADO')
+      AND NOT EXISTS (
+        SELECT 1
+        FROM whatsapp_thread_mensagens entrada
+        WHERE entrada.thread_id=t.id
+          AND entrada.direcao='ENTRADA'
+          AND entrada.criado_em>base.criado_em
+      )
+      AND NOT EXISTS (
+        SELECT 1
+        FROM whatsapp_thread_etiquetas wte2
+        JOIN whatsapp_etiquetas e2 ON e2.id=wte2.etiqueta_id
+        WHERE wte2.thread_id=t.id
+          AND upper(e2.nome) IN ('PEDIDO CONCLUIDO','CANCELADO')
+      )
+  `);
+
+  let enviados=0;
+  const agora=Date.now();
+  for(const t of threads.rows){
+    const contexto=contextoDasEtiquetas(Array.isArray(t.etiquetas)?t.etiquetas:[]);
+    if(!contexto)continue;
+    const idadeHoras=(agora-new Date(t.base_criado_em).getTime())/3600000;
+    const candidatos=ativos
+      .filter(f=>f.contexto===contexto&&idadeHoras>=Number(f.horas))
+      .sort((a,b)=>Number(a.horas)-Number(b.horas));
+
+    for(const f of candidatos){
+      const ja=await db.query(`
+        SELECT 1 FROM whatsapp_followup_envios
+        WHERE thread_id=$1 AND followup_id=$2 AND base_message_id=$3
+        LIMIT 1
+      `,[t.id,String(f.id),t.base_message_id]);
+      if(ja.rowCount)continue;
+
+      try{
+        const result=await enviarTextoWhatsapp(
+          t.wa_id,
+          String(f.texto).trim(),
+          undefined,
+          {automatico:true,origem:"FOLLOWUP",followup_id:String(f.id)}
+        );
+        const msg=await db.query(`
+          INSERT INTO whatsapp_thread_mensagens
+            (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
+          VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
+          RETURNING id
+        `,[
+          t.id,
+          result?.messages?.[0]?.id??null,
+          String(f.texto).trim(),
+          {...result,origem:"FOLLOWUP",followup_id:String(f.id),base_message_id:t.base_message_id}
+        ]);
+        await db.query(`
+          INSERT INTO whatsapp_followup_envios(thread_id,followup_id,base_message_id,mensagem_id)
+          VALUES($1,$2,$3,$4)
+          ON CONFLICT DO NOTHING
+        `,[t.id,String(f.id),t.base_message_id,msg.rows[0]?.id??null]);
+        await db.query(
+          "UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now(),atualizado_em=now() WHERE id=$2",
+          [String(f.texto).trim(),t.id]
+        );
+        enviados++;
+      }catch(error:any){
+        console.warn("[whatsapp-followup]",String(error?.message??error));
+      }
+    }
+  }
+
+  return {ok:true,enviados,analisadas:threads.rowCount||0};
+}
