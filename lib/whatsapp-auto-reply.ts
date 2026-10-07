@@ -11,7 +11,7 @@ function normalizar(v:string){
 export async function whatsappAutomaticMessagingEnabled(){
   await ensureWhatsappSchema();
   const r=await db.query(`
-    SELECT automacao_ativa,ia_24h
+    SELECT automacao_ativa,ia_24h,mensagens_automaticas_ativas,fluxo_ia_ativo
     FROM whatsapp_configuracao
     WHERE id=1
     LIMIT 1
@@ -19,7 +19,10 @@ export async function whatsappAutomaticMessagingEnabled(){
   const c=r.rows[0]??{};
   // Regra global: IA desligada significa silêncio automático total.
   // Mensagens manuais enviadas por usuários do sistema não passam por esta trava.
-  return c.automacao_ativa!==false && c.ia_24h!==false;
+  return c.automacao_ativa===true &&
+    c.ia_24h===true &&
+    c.mensagens_automaticas_ativas===true &&
+    c.fluxo_ia_ativo===true;
 }
 
 async function contextoTemplates(){
@@ -75,6 +78,8 @@ export async function obterRespostaSistema(codigo:string,extras:Record<string,st
 
 export async function montarRespostaPorComando(comando:string){
   await Promise.all([ensureWhatsappSchema(),ensureWhatsappAutomationSchema()]);
+  const cfg=await db.query("SELECT comandos_ativos FROM whatsapp_configuracao WHERE id=1");
+  if(cfg.rows[0]?.comandos_ativos!==true)return null;
   const cmd=String(comando??"").trim().split(/\s+/)[0].toLowerCase();
   if(!cmd.startsWith("/"))return null;
 
@@ -100,6 +105,13 @@ export async function montarRespostaPorComando(comando:string){
 
 export async function montarRespostaAutomatica(textoRecebido:string){
   await Promise.all([ensureWhatsappSchema(),ensureWhatsappAutomationSchema()]);
+  const cfg=await db.query(`
+    SELECT automacao_ativa,mensagens_automaticas_ativas,fluxo_ia_ativo
+    FROM whatsapp_configuracao
+    WHERE id=1
+  `);
+  const c=cfg.rows[0]??{};
+  if(c.automacao_ativa!==true||c.mensagens_automaticas_ativas!==true||c.fluxo_ia_ativo!==true)return null;
 
   const direto=await montarRespostaPorComando(textoRecebido);
   if(direto)return direto;
