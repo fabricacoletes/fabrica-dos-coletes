@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
 
-const FLOW_TEMPLATE_VERSION=27;
+const FLOW_TEMPLATE_VERSION=28;
 
 type FlowNode={
   id:string;
@@ -213,7 +213,7 @@ const fluxoPadrao={
       id:"gerar-orcamento-pdf",
       type:"pdf",
       title:"Gerar orçamento PDF",
-      text:"Gerar o orçamento no sistema e o PDF usando somente os dados confirmados pelo cliente. Se os tamanhos não tiverem sido informados, incluir no PDF a observação padrão sobre P ao GG e acréscimos de XG, XGG e Sob Medida.",
+      text:"Gerar o orçamento no sistema e o PDF usando somente os dados confirmados pelo cliente. Se os tamanhos não tiverem sido informados, incluir no PDF a observação: “Os valores deste orçamento consideram peças nos tamanhos do P ao GG. Para tamanhos especiais, serão aplicados os seguintes acréscimos por peça: XG + R$ 8,00, XGG + R$ 16,00 e Sob Medida + R$ 32,00. Caso os tamanhos já tenham sido informados no orçamento, serão considerados os valores correspondentes.”\n\nSempre incluir também no PDF, com espaço separado, a observação: “O valor do frete ou envio do material não está incluso neste orçamento e será de responsabilidade do cliente. O custo será calculado conforme a forma de envio escolhida, destino, transportadora ou serviço de entrega utilizado.”",
       x:3540,
       y:240
     },
@@ -348,6 +348,11 @@ function migrateToCurrent(draft:any){
     }
     return normalizar(partes.join(" "));
   };
+
+  const blocoGerarPdf=nodes.find((n:any)=>String(n.id)==="gerar-orcamento-pdf");
+  if(blocoGerarPdf){
+    blocoGerarPdf.text="Gerar o orçamento no sistema e o PDF usando somente os dados confirmados pelo cliente. Se os tamanhos não tiverem sido informados, incluir no PDF a observação: “Os valores deste orçamento consideram peças nos tamanhos do P ao GG. Para tamanhos especiais, serão aplicados os seguintes acréscimos por peça: XG + R$ 8,00, XGG + R$ 16,00 e Sob Medida + R$ 32,00. Caso os tamanhos já tenham sido informados no orçamento, serão considerados os valores correspondentes.”\n\nSempre incluir também no PDF, com espaço separado, a observação: “O valor do frete ou envio do material não está incluso neste orçamento e será de responsabilidade do cliente. O custo será calculado conforme a forma de envio escolhida, destino, transportadora ou serviço de entrega utilizado.”";
+  }
 
   const semResposta=nodes.filter((n:any)=>normalizar(n.title)==="cliente nao responde");
   const contextosSemResposta=semResposta.map((n:any)=>contextoAnterior(String(n.id)));
