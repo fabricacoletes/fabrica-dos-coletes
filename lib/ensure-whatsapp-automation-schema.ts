@@ -355,7 +355,7 @@ export async function ensureWhatsappAutomationSchema(){
      WHERE codigo='RAPIDA_MATERIAL_LOJA';
 
     DELETE FROM whatsapp_respostas_automaticas
-     WHERE codigo='ARQUIVO_NAO_ARMAZENADO';
+     WHERE codigo IN ('ARQUIVO_NAO_ARMAZENADO','PEDIDO_VINCULADO','PEDIDO_NAO_IDENTIFICADO','FALLBACK');
 
     DELETE FROM whatsapp_respostas_automaticas r
      USING whatsapp_respostas_excluidas e
