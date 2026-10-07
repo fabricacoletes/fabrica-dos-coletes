@@ -117,7 +117,9 @@ function AvatarWhatsapp({c,large=false,profileReady=false}:{c:any;large?:boolean
 const CATALOGO_CATEGORIAS=[
   ["CAMISA","Camisa"],
   ["COLETE","Colete"],
-  ["SHORT","Shorts"]
+  ["SHORT","Shorts"],
+  ["ABADA","Abadás"],
+  ["PERSONALIZADOS","Tamanhos"]
 ] as const;
 
 function rotuloCategoriaCatalogo(valor:string){
