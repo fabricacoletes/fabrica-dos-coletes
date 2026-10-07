@@ -4,7 +4,7 @@ import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
 
 const FLOW_TEMPLATE_VERSION=2;
 
-export const fluxoPadrao={
+const fluxoPadrao={
   version:FLOW_TEMPLATE_VERSION,
   nodes:[
     {id:"inicio",type:"start",title:"Início",text:"Início do atendimento",x:60,y:80},
