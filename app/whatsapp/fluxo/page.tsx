@@ -15,7 +15,7 @@ type FlowNode={
   choices?:string[];
   examples?:string[];
 };
-type FlowEdge={id:string;from:string;to:string;label?:string};
+type FlowEdge={id:string;from:string;to:string;label?:string;sourceHandle?:string};
 
 const WORLD_WIDTH=5400;
 const WORLD_HEIGHT=1500;
@@ -74,7 +74,7 @@ export default function WhatsappFlowPage(){
   const [nodes,setNodes]=useState<FlowNode[]>([]);
   const [edges,setEdges]=useState<FlowEdge[]>([]);
   const [selected,setSelected]=useState<string|null>(null);
-  const [connecting,setConnecting]=useState<{from:string;label?:string}|null>(null);
+  const [connecting,setConnecting]=useState<{from:string;label?:string;sourceHandle?:string}|null>(null);
   const [saving,setSaving]=useState(false);
   const [status,setStatus]=useState("");
   const [publishedAt,setPublishedAt]=useState<string|null>(null);
@@ -87,8 +87,31 @@ export default function WhatsappFlowPage(){
     const d=await r.json().catch(()=>({}));
     if(!r.ok){setStatus(d.erro||"Não foi possível carregar o fluxo.");return}
     setNome(d.fluxo?.nome||"Fluxo principal");
-    setNodes(d.fluxo?.rascunho?.nodes||[]);
-    setEdges(d.fluxo?.rascunho?.edges||[]);
+    const loadedNodes:FlowNode[]=d.fluxo?.rascunho?.nodes||[];
+    const loadedEdges:FlowEdge[]=d.fluxo?.rascunho?.edges||[];
+    const norm=(s:string)=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+    const migratedEdges=loadedEdges.map((edge:FlowEdge)=>{
+      if(edge.sourceHandle)return edge;
+      const node=loadedNodes.find(n=>n.id===edge.from);
+      if(!node?.choices?.length)return {...edge,sourceHandle:"__default"};
+      const el=norm(edge.label||"");
+      let choice=node.choices.find(ch=>norm(ch)===el);
+      if(!choice){
+        choice=node.choices.find(ch=>{
+          const nc=norm(ch);
+          return el&&nc&&(el.includes(nc)||nc.includes(el));
+        });
+      }
+      if(!choice&&node.id==="boas-vindas"){
+        if(el.includes("produto"))choice=node.choices.find(ch=>norm(ch).includes("ver produtos"));
+        else if(el.includes("orcamento"))choice=node.choices.find(ch=>norm(ch).includes("orcamento"));
+        else if(el.includes("reposicao"))choice=node.choices.find(ch=>norm(ch).includes("reposicao"));
+        else if(el.includes("atendente")||el.includes("humano"))choice=node.choices.find(ch=>norm(ch).includes("atendente"));
+      }
+      return {...edge,sourceHandle:choice||"__default"};
+    });
+    setNodes(loadedNodes);
+    setEdges(migratedEdges);
     setPublishedAt(d.fluxo?.publicado_em||null);
     window.setTimeout(()=>fitFlow(),80);
   }
@@ -143,8 +166,8 @@ export default function WhatsappFlowPage(){
 
   function completeConnection(target:string){
     if(!connecting||connecting.from===target){setConnecting(null);return}
-    if(edges.some(e=>e.from===connecting.from&&e.to===target&&String(e.label||"")===String(connecting.label||""))){setConnecting(null);return}
-    setEdges(v=>[...v,{id:idNovo("edge"),from:connecting.from,to:target,label:connecting.label}]);
+    if(edges.some(e=>e.from===connecting.from&&e.to===target&&String(e.sourceHandle||"")===String(connecting.sourceHandle||""))){setConnecting(null);return}
+    setEdges(v=>[...v,{id:idNovo("edge"),from:connecting.from,to:target,label:connecting.label,sourceHandle:connecting.sourceHandle}]);
     setConnecting(null);
   }
 
@@ -275,9 +298,10 @@ export default function WhatsappFlowPage(){
 
 
   function sourcePoint(n:FlowNode,e:FlowEdge){
-    const key=e.label&&n.choices?.includes(e.label)
-      ? n.id+"::"+e.label
-      : n.id+"::__default";
+    const handle=e.sourceHandle&&e.sourceHandle!=="__default"
+      ? e.sourceHandle
+      : "__default";
+    const key=n.id+"::"+handle;
     return portPositions["s:"+key]||{x:n.x+260,y:n.y+70};
   }
 
@@ -392,19 +416,19 @@ export default function WhatsappFlowPage(){
                     <span>{c}</span>
                     <button
                       ref={el=>{sourceHandleRefs.current[n.id+"::"+c]=el}}
-                      className={"flow-choice-port "+(connecting?.from===n.id&&connecting?.label===c?"active":"")}
+                      className={"flow-choice-port "+(connecting?.from===n.id&&connecting?.sourceHandle===c?"active":"")}
                       title={"Conectar a opção: "+c}
                       onClick={e=>{
                         e.stopPropagation();
-                        setConnecting(connecting?.from===n.id&&connecting?.label===c?null:{from:n.id,label:c});
+                        setConnecting(connecting?.from===n.id&&connecting?.sourceHandle===c?null:{from:n.id,label:c});
                       }}
                     />
                   </div>)}</div>:null}
                   {!n.choices?.length?<button
                     ref={el=>{sourceHandleRefs.current[n.id+"::__default"]=el}}
-                    className={"flow-port output "+(connecting?.from===n.id&&!connecting?.label?"active":"")}
+                    className={"flow-port output "+(connecting?.from===n.id&&connecting?.sourceHandle==="__default"?"active":"")}
                     title="Criar conexão"
-                    onClick={e=>{e.stopPropagation();setConnecting(connecting?.from===n.id&&!connecting?.label?null:{from:n.id})}}
+                    onClick={e=>{e.stopPropagation();setConnecting(connecting?.from===n.id&&connecting?.sourceHandle==="__default"?null:{from:n.id})}}
                   />:null}
                 </article>)}
               </div>
