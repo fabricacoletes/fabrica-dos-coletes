@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
 
-const FLOW_TEMPLATE_VERSION=19;
+const FLOW_TEMPLATE_VERSION=20;
 
 type FlowNode={
   id:string;
@@ -244,36 +244,9 @@ function migrateToCurrent(draft:any){
   const nodes=draft.nodes.map((n:any)=>({...n}));
   let edges=draft.edges.map((e:any)=>({...e}));
 
-  // V19: inclui somente o caminho aprovado "Sim, pode gerar" até o PDF.
-  if(!nodes.some((n:any)=>String(n.id)==="gerar-orcamento-pdf")){
-    nodes.push({
-      id:"gerar-orcamento-pdf",
-      type:"pdf",
-      title:"Gerar orçamento PDF",
-      text:"Gerar o orçamento no sistema e o PDF usando somente os dados confirmados pelo cliente. Se os tamanhos não tiverem sido informados, incluir no PDF a observação padrão sobre P ao GG e acréscimos de XG, XGG e Sob Medida.",
-      x:3540,
-      y:240
-    });
-  }
-
-  if(!nodes.some((n:any)=>String(n.id)==="enviar-orcamento-pronto")){
-    nodes.push({
-      id:"enviar-orcamento-pronto",
-      type:"ai",
-      title:"Enviar orçamento pronto",
-      text:"Seu orçamento está pronto! 😊\n\nEstou enviando o PDF com todos os detalhes.\n\nQualquer dúvida é só me chamar. Caso aprove o orçamento, já posso transformar em Pedido, te enviar as condições de pagamento e te dizer a previsão de entrega do seu pedido.",
-      instruction:"Envie esta mensagem somente depois que o orçamento e o PDF tiverem sido gerados com sucesso. Anexe o PDF gerado. Não altere valores, itens ou condições nesta etapa.",
-      x:3860,
-      y:240
-    });
-  }
-
-  // Corrige somente a saída do botão Sim, pode gerar.
-  edges=edges.filter((e:any)=>!(
-    String(e.from)==="confirmar-dados-orcamento" &&
-    String(e.sourceHandle||e.label||"")==="Sim, pode gerar"
-  ));
-
+  const addNode=(node:FlowNode)=>{
+    if(!nodes.some((n:any)=>String(n.id)===node.id))nodes.push(node);
+  };
   const addEdge=(edge:FlowEdge)=>{
     const exists=edges.some((e:any)=>
       String(e.from)===edge.from &&
@@ -283,8 +256,127 @@ function migrateToCurrent(draft:any){
     if(!exists)edges.push(edge);
   };
 
-  addEdge({id:"v19-gerar-pdf",from:"confirmar-dados-orcamento",to:"gerar-orcamento-pdf",label:"Sim, pode gerar",sourceHandle:"Sim, pode gerar"});
-  addEdge({id:"v19-enviar-pdf",from:"gerar-orcamento-pdf",to:"enviar-orcamento-pronto",sourceHandle:"__default"});
+  // Restaura somente o caminho Quero alterar, sem mexer no restante.
+  addNode({
+    id:"perguntar-alteracao-orcamento",
+    type:"ai",
+    title:"Perguntar o que deseja alterar",
+    text:"Claro! O que você deseja alterar?",
+    instruction:"Aguarde a resposta do cliente nesta própria etapa. Interprete somente a alteração solicitada e não mude outros dados do orçamento.",
+    x:3540,y:430
+  });
+  addNode({
+    id:"atualizar-dados-alteracao",
+    type:"collect",
+    title:"Atualizar dados alterados",
+    text:"Atualizar somente os dados que o cliente pediu para alterar. Preservar todas as demais informações já coletadas no orçamento.",
+    x:3860,y:430
+  });
+  addEdge({id:"v20-quero-alterar",from:"confirmar-dados-orcamento",to:"perguntar-alteracao-orcamento",label:"Quero alterar",sourceHandle:"Quero alterar"});
+  addEdge({id:"v20-atualizar-alteracao",from:"perguntar-alteracao-orcamento",to:"atualizar-dados-alteracao",sourceHandle:"__default"});
+  addEdge({id:"v20-reler-alteracao",from:"atualizar-dados-alteracao",to:"ler-contexto-orcamento",sourceHandle:"__default"});
+
+  // Pós-envio do orçamento.
+  const enviado=nodes.findIndex((n:any)=>String(n.id)==="enviar-orcamento-pronto");
+  if(enviado>=0){
+    const atuais=Array.isArray(nodes[enviado].choices)?[...nodes[enviado].choices]:[];
+    const desejadas=["Aprovar orçamento","Pedir alteração","Desistir"];
+    const merged=[...atuais];
+    for(const op of desejadas)if(!merged.includes(op))merged.push(op);
+    nodes[enviado]={...nodes[enviado],choices:merged};
+  }
+
+  addNode({
+    id:"aprovar-orcamento-pedido",
+    type:"ai",
+    title:"Cliente aprova o orçamento",
+    text:"Ótimo! Vou transformar seu orçamento em Pedido e te enviar as condições de pagamento.",
+    instruction:"Considere também como aprovação frases como 'pode aprovar', 'orçamento aprovado', 'fechado', 'me manda a chave pix' e 'qual o pix'. Ao aprovar, transformar o orçamento em Pedido/Venda. Não iniciar layout ainda.",
+    x:4200,y:100
+  });
+  addNode({
+    id:"condicoes-pagamento",
+    type:"ai",
+    title:"Condições de pagamento",
+    text:"Condições de pagamento:\n\n• 60% na aprovação do orçamento e 40% na entrega;\n\nou\n\n• Em até 3x sem juros no cartão de crédito.",
+    instruction:"Enviar somente as condições aprovadas. Não conceder desconto ou condição diferente sem atendimento humano.",
+    x:4520,y:100
+  });
+  addNode({
+    id:"tag-aguardando-pagamento",
+    type:"label",
+    title:"AGUARDANDO PAGAMENTO",
+    text:"Aplicar após a aprovação comercial do orçamento e transformação em Pedido.",
+    x:4840,y:100
+  });
+  addNode({
+    id:"enviar-pix-pos-aprovacao",
+    type:"ai",
+    title:"Enviar dados PIX",
+    text:"Seguem os dados para pagamento via PIX:\n\nChave PIX: 71 98831-3337\nNome: Sttaf Sport - Fábrica dos Coletes\nCNPJ: 52.261.915/0001-54\nBanco: Bradesco\n\nApós o pagamento, envie o comprovante por aqui com o texto \"comprovante\" para anexarmos ao seu pedido por gentileza.",
+    instruction:"Enviar quando o cliente pedir PIX, chave PIX, forma de pagamento via PIX ou após aprovação quando fizer sentido. Usar exatamente os dados cadastrados nesta mensagem.",
+    x:5160,y:100
+  });
+
+  addNode({
+    id:"alteracao-pos-pdf",
+    type:"ai",
+    title:"Cliente pede alteração após PDF",
+    text:"Claro! Vou atualizar seu orçamento e já te envio o novo PDF.",
+    instruction:"Aguarde a alteração do cliente nesta própria etapa. Atualize somente o que ele pedir e mantenha o orçamento em negociação.",
+    x:4200,y:320
+  });
+  addNode({
+    id:"tag-em-negociacao",
+    type:"label",
+    title:"EM NEGOCIAÇÃO",
+    text:"Manter esta etiqueta enquanto o cliente estiver avaliando ou solicitando alterações no orçamento.",
+    x:4520,y:320
+  });
+  addNode({
+    id:"atualizar-orcamento-pos-pdf",
+    type:"collect",
+    title:"Atualizar orçamento solicitado",
+    text:"Atualizar somente os dados solicitados pelo cliente e preservar o restante do orçamento.",
+    x:4840,y:320
+  });
+
+  addNode({
+    id:"cliente-desiste-orcamento",
+    type:"ai",
+    title:"Cliente desiste",
+    text:"Sem problemas! Qualquer coisa é só me chamar. 😊",
+    instruction:"Usar quando o cliente indicar claramente que não deseja continuar com o orçamento.",
+    x:4200,y:540
+  });
+  addNode({
+    id:"tag-cancelado",
+    type:"label",
+    title:"CANCELADO",
+    text:"Aplicar quando o cliente desistir do orçamento.",
+    x:4520,y:540
+  });
+
+  addNode({
+    id:"cliente-nao-responde",
+    type:"finish",
+    title:"Cliente não responde",
+    text:"Permanecer com a etiqueta EM NEGOCIAÇÃO e não enviar novas mensagens automáticas.",
+    x:4200,y:720
+  });
+
+  addEdge({id:"v20-aprovar",from:"enviar-orcamento-pronto",to:"aprovar-orcamento-pedido",label:"Aprovar orçamento",sourceHandle:"Aprovar orçamento"});
+  addEdge({id:"v20-condicoes",from:"aprovar-orcamento-pedido",to:"condicoes-pagamento",sourceHandle:"__default"});
+  addEdge({id:"v20-aguardando",from:"condicoes-pagamento",to:"tag-aguardando-pagamento",sourceHandle:"__default"});
+  addEdge({id:"v20-pix",from:"tag-aguardando-pagamento",to:"enviar-pix-pos-aprovacao",sourceHandle:"__default"});
+
+  addEdge({id:"v20-pedir-alteracao",from:"enviar-orcamento-pronto",to:"alteracao-pos-pdf",label:"Pedir alteração",sourceHandle:"Pedir alteração"});
+  addEdge({id:"v20-negociacao",from:"alteracao-pos-pdf",to:"tag-em-negociacao",sourceHandle:"__default"});
+  addEdge({id:"v20-atualizar-pos-pdf",from:"tag-em-negociacao",to:"atualizar-orcamento-pos-pdf",sourceHandle:"__default"});
+  addEdge({id:"v20-reler-pos-pdf",from:"atualizar-orcamento-pos-pdf",to:"ler-contexto-orcamento",sourceHandle:"__default"});
+
+  addEdge({id:"v20-desistir",from:"enviar-orcamento-pronto",to:"cliente-desiste-orcamento",label:"Desistir",sourceHandle:"Desistir"});
+  addEdge({id:"v20-cancelado",from:"cliente-desiste-orcamento",to:"tag-cancelado",sourceHandle:"__default"});
 
   return {...draft,version:FLOW_TEMPLATE_VERSION,nodes,edges};
 }
