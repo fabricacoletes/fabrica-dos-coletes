@@ -9,6 +9,8 @@ const ETAPAS=[
   "NA LOJA PARA RETIRADA",
   "PEDIDO CONCLUIDO",
   "CANCELADO",
+  "REPOSIÇÃO",
+  "AGUARDANDO PAGAMENTO",
   "Novo contato",
   "Orçamento",
   "Aguardando cliente",
@@ -27,7 +29,9 @@ export async function garantirEtiquetasComerciaisWhatsapp(){
       ('EM PRODUÇÃO','#16A34A',true),
       ('LAYOUT EM DESENVOLVIMENTO','#8B5CF6',true),
       ('PEDIDO CONCLUIDO','#059669',true),
-      ('CANCELADO','#DC2626',true)
+      ('CANCELADO','#DC2626',true),
+      ('REPOSIÇÃO','#0EA5E9',true),
+      ('AGUARDANDO PAGAMENTO','#F59E0B',true)
     ON CONFLICT (nome) DO UPDATE SET ativo=true,cor=EXCLUDED.cor;
 
     DELETE FROM whatsapp_thread_etiquetas wte
