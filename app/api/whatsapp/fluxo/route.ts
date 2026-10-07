@@ -350,9 +350,14 @@ function migrateToCurrent(draft:any){
   };
 
   const semResposta=nodes.filter((n:any)=>normalizar(n.title)==="cliente nao responde");
+  const contextosSemResposta=semResposta.map((n:any)=>contextoAnterior(String(n.id)));
+  const indiceReposicao=contextosSemResposta.findIndex((ctx:string)=>ctx.includes("reposicao"));
+
   for(const [idx,n] of semResposta.entries()){
-    const contexto=contextoAnterior(String(n.id));
-    const ehReposicao=contexto.includes("reposicao");
+    const contexto=contextosSemResposta[idx]||"";
+    const ehReposicao=indiceReposicao>=0
+      ? idx===indiceReposicao
+      : (semResposta.length===2&&idx===1);
     const sufixo=ehReposicao?"reposicao":"orcamento";
     const tituloContexto=ehReposicao?"Reposição":"Orçamento";
 
