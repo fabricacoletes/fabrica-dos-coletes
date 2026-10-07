@@ -122,8 +122,21 @@ const fluxoPadrao={
       type:"ai",
       title:"Solicitar informações para o orçamento",
       text:"Perfeito! Para eu preparar seu orçamento, preciso de algumas informações:\n\n1️⃣ Nome do responsável\n2️⃣ Produto(s) desejado(s)\n3️⃣ Modelo (face única ou dupla face)\n4️⃣ Quantidade de cada produto\n5️⃣ Tamanhos (se souber)\n\nPode me informar?",
-      instruction:"Enviar somente quando o cliente escolher “Quero um orçamento” no bloco “Próximo passo após o catálogo”. Os tamanhos são opcionais. Depois desta mensagem, seguir para a etiqueta GERAR ORÇAMENTO.",
+      instruction:"Enviar somente quando o cliente escolher “Quero um orçamento” no bloco “Próximo passo após o catálogo”. Os tamanhos são opcionais. Depois desta mensagem, aguardar a resposta do cliente antes de continuar.",
       x:2300,
+      y:560
+    },
+    {
+      id:"cliente-responde-dados-orcamento-inicial",
+      type:"customer",
+      title:"Cliente informa dados do orçamento",
+      text:"O cliente responde às perguntas do orçamento em texto livre. O sistema deve registrar tudo o que ele informar para a próxima etapa.",
+      examples:[
+        "Carlos, quero 30 camisas dupla face, tamanhos P ao GG",
+        "Meu nome é Ana. Quero 20 coletes face única.",
+        "João, 15 camisas e 15 shorts dupla face"
+      ],
+      x:2600,
       y:560
     },
     {
@@ -233,7 +246,8 @@ const fluxoPadrao={
     {id:"e17",from:"interpretar-resposta-pos-catalogo",to:"pos-catalogo",label:"Outros",sourceHandle:"Outros"},
     {id:"e13",from:"pos-catalogo",to:"escolher-categoria-produtos",label:"Ver outra categoria",sourceHandle:"Ver outra categoria"},
     {id:"e20",from:"pos-catalogo",to:"solicitar-dados-orcamento-pos-catalogo",label:"Quero orçamento",sourceHandle:"Quero orçamento"},
-    {id:"e20b",from:"solicitar-dados-orcamento-pos-catalogo",to:"tag-gerar-orcamento",sourceHandle:"__default"},
+    {id:"e20b",from:"solicitar-dados-orcamento-pos-catalogo",to:"cliente-responde-dados-orcamento-inicial",sourceHandle:"__default"},
+    {id:"e20c",from:"cliente-responde-dados-orcamento-inicial",to:"tag-gerar-orcamento",sourceHandle:"__default"},
     {id:"e21",from:"tag-gerar-orcamento",to:"ler-contexto-orcamento",sourceHandle:"__default"},
     {id:"e22",from:"ler-contexto-orcamento",to:"dados-orcamento-faltando",sourceHandle:"__default"},
     {id:"e23",from:"dados-orcamento-faltando",to:"perguntar-dados-faltantes",label:"Sim",sourceHandle:"Sim"},
@@ -269,8 +283,21 @@ function migrateToCurrent(draft:any){
     type:"ai",
     title:"Solicitar informações para o orçamento",
     text:"Perfeito! Para eu preparar seu orçamento, preciso de algumas informações:\n\n1️⃣ Nome do responsável\n2️⃣ Produto(s) desejado(s)\n3️⃣ Modelo (face única ou dupla face)\n4️⃣ Quantidade de cada produto\n5️⃣ Tamanhos (se souber)\n\nPode me informar?",
-    instruction:"Enviar somente quando o cliente escolher “Quero um orçamento” no bloco “Próximo passo após o catálogo”. Os tamanhos são opcionais. Depois desta mensagem, seguir para a etiqueta GERAR ORÇAMENTO.",
+    instruction:"Enviar somente quando o cliente escolher “Quero um orçamento” no bloco “Próximo passo após o catálogo”. Os tamanhos são opcionais. Depois desta mensagem, aguardar a resposta do cliente antes de continuar.",
     x:2300,
+    y:560
+  });
+  addNode({
+    id:"cliente-responde-dados-orcamento-inicial",
+    type:"customer",
+    title:"Cliente informa dados do orçamento",
+    text:"O cliente responde às perguntas do orçamento em texto livre. O sistema deve registrar tudo o que ele informar para a próxima etapa.",
+    examples:[
+      "Carlos, quero 30 camisas dupla face, tamanhos P ao GG",
+      "Meu nome é Ana. Quero 20 coletes face única.",
+      "João, 15 camisas e 15 shorts dupla face"
+    ],
+    x:2600,
     y:560
   });
 
@@ -281,7 +308,8 @@ function migrateToCurrent(draft:any){
   if(edgePosCatalogoOrcamento){
     edgePosCatalogoOrcamento.to="solicitar-dados-orcamento-pos-catalogo";
   }
-  addEdge({id:"v25-solicitar-dados-para-tag",from:"solicitar-dados-orcamento-pos-catalogo",to:"tag-gerar-orcamento",sourceHandle:"__default"});
+  addEdge({id:"v25-solicitar-dados-para-cliente",from:"solicitar-dados-orcamento-pos-catalogo",to:"cliente-responde-dados-orcamento-inicial",sourceHandle:"__default"});
+  addEdge({id:"v25-cliente-dados-para-tag",from:"cliente-responde-dados-orcamento-inicial",to:"tag-gerar-orcamento",sourceHandle:"__default"});
 
   addEdge({id:"v24-falar-atendente",from:"boas-vindas",to:"verificar-horario-atendimento-humano",label:"Falar com atendente",sourceHandle:"Falar com atendente"});
   addEdge({id:"v24-dentro-horario",from:"verificar-horario-atendimento-humano",to:"mensagem-atendente-horario",label:"Dentro do horário",sourceHandle:"Dentro do horário"});
