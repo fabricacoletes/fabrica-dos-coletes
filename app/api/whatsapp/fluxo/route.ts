@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
 
-const FLOW_TEMPLATE_VERSION=11;
+const FLOW_TEMPLATE_VERSION=12;
 
 type FlowNode={
   id:string;
@@ -92,6 +92,15 @@ const fluxoPadrao={
       x:1660,y:180
     },
     {
+      id:"interpretar-resposta-pos-catalogo",
+      type:"condition",
+      title:"Interpretar resposta após o catálogo",
+      text:"Decisão interna. Se o cliente demonstrar intenção de orçamento — por exemplo: 'quero um orçamento', 'faz um orçamento', 'quanto fica?', 'quero cotar' — seguir direto para GERAR ORÇAMENTO. Caso contrário, seguir para Próximo passo após o catálogo.",
+      choices:["Quero orçamento","Outros"],
+      x:1840,
+      y:180
+    },
+    {
       id:"pos-catalogo",type:"ai",
       title:"Próximo passo após o catálogo",
       text:"Gostou de algum modelo ou quer conhecer outra categoria?",
@@ -164,7 +173,9 @@ const fluxoPadrao={
     {id:"e10",from:"catalogo-shorts",to:"cliente-pos-catalogo",sourceHandle:"__default"},
     {id:"e11",from:"catalogo-abadas",to:"cliente-pos-catalogo",sourceHandle:"__default"},
     {id:"e15",from:"catalogo-completo-4",to:"cliente-pos-catalogo",sourceHandle:"__default"},
-    {id:"e12",from:"cliente-pos-catalogo",to:"pos-catalogo",sourceHandle:"__default"},
+    {id:"e12",from:"cliente-pos-catalogo",to:"interpretar-resposta-pos-catalogo",sourceHandle:"__default"},
+    {id:"e16",from:"interpretar-resposta-pos-catalogo",to:"tag-gerar-orcamento",label:"Quero orçamento",sourceHandle:"Quero orçamento"},
+    {id:"e17",from:"interpretar-resposta-pos-catalogo",to:"pos-catalogo",label:"Outros",sourceHandle:"Outros"},
     {id:"e13",from:"pos-catalogo",to:"escolher-categoria-produtos",label:"Ver outra categoria",sourceHandle:"Ver outra categoria"},
     {id:"e20",from:"pos-catalogo",to:"tag-gerar-orcamento",label:"Quero orçamento",sourceHandle:"Quero orçamento"},
     {id:"e21",from:"tag-gerar-orcamento",to:"ler-contexto-orcamento",sourceHandle:"__default"},
@@ -181,28 +192,27 @@ function migrateToCurrent(draft:any){
   if(Number(draft.version||0)>=FLOW_TEMPLATE_VERSION)return draft;
 
   const nodes=draft.nodes.map((n:any)=>({...n}));
-  const edges=draft.edges.map((e:any)=>({...e}));
+  let edges=draft.edges.map((e:any)=>({...e}));
 
-  // V11: alteração estritamente aditiva. Preserva textos, posições,
-  // títulos, opções e conexões editadas manualmente pelo usuário.
-  const categoriaIndex=nodes.findIndex((n:any)=>String(n.id)==="escolher-categoria-produtos");
-  if(categoriaIndex>=0){
-    const atuais=Array.isArray(nodes[categoriaIndex].choices)?[...nodes[categoriaIndex].choices]:[];
-    if(!atuais.includes("Catálogo Completo")){
-      nodes[categoriaIndex]={...nodes[categoriaIndex],choices:[...atuais,"Catálogo Completo"]};
-    }
-  }
-
-  if(!nodes.some((n:any)=>String(n.id)==="catalogo-completo-4")){
+  // V12: altera somente o caminho entre a resposta do cliente após o catálogo
+  // e o próximo passo. Todo o restante do rascunho é preservado exatamente.
+  if(!nodes.some((n:any)=>String(n.id)==="interpretar-resposta-pos-catalogo")){
     nodes.push({
-      id:"catalogo-completo-4",
-      type:"catalog",
-      title:"Enviar Catálogo - 4 catálogos",
-      text:"Enviar os 4 catálogos de produtos: Camisas, Coletes, Shorts e Abadás, com as respectivas mídias e legendas cadastradas.",
-      x:1340,
-      y:720
+      id:"interpretar-resposta-pos-catalogo",
+      type:"condition",
+      title:"Interpretar resposta após o catálogo",
+      text:"Decisão interna. Se o cliente demonstrar intenção de orçamento — por exemplo: 'quero um orçamento', 'faz um orçamento', 'quanto fica?', 'quero cotar' — seguir direto para GERAR ORÇAMENTO. Caso contrário, seguir para Próximo passo após o catálogo.",
+      choices:["Quero orçamento","Outros"],
+      x:1840,
+      y:180
     });
   }
+
+  // Remove apenas a ligação direta antiga deste trecho.
+  edges=edges.filter((e:any)=>!(
+    String(e.from)==="cliente-pos-catalogo" &&
+    String(e.to)==="pos-catalogo"
+  ));
 
   const addEdge=(edge:FlowEdge)=>{
     const exists=edges.some((e:any)=>
@@ -213,8 +223,9 @@ function migrateToCurrent(draft:any){
     if(!exists)edges.push(edge);
   };
 
-  addEdge({id:"e14",from:"escolher-categoria-produtos",to:"catalogo-completo-4",label:"Catálogo Completo",sourceHandle:"Catálogo Completo"});
-  addEdge({id:"e15",from:"catalogo-completo-4",to:"cliente-pos-catalogo",sourceHandle:"__default"});
+  addEdge({id:"e12",from:"cliente-pos-catalogo",to:"interpretar-resposta-pos-catalogo",sourceHandle:"__default"});
+  addEdge({id:"e16",from:"interpretar-resposta-pos-catalogo",to:"tag-gerar-orcamento",label:"Quero orçamento",sourceHandle:"Quero orçamento"});
+  addEdge({id:"e17",from:"interpretar-resposta-pos-catalogo",to:"pos-catalogo",label:"Outros",sourceHandle:"Outros"});
 
   return {...draft,version:FLOW_TEMPLATE_VERSION,nodes,edges};
 }
