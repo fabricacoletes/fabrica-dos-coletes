@@ -2706,3 +2706,64 @@ body{
   .reports-filter-grid{grid-template-columns:1fr!important}
   .reports-fiscal-kpis{grid-template-columns:1fr!important}
 }
+
+
+/* REPORTS-PAGE-V3-2026-10-07 */
+.reports-page{
+  max-width:1540px!important;
+  margin:0 auto!important;
+}
+.reports-page .bs-page-head{
+  margin-bottom:12px!important;
+}
+.reports-filter-card{
+  margin-bottom:14px!important;
+}
+.reports-kpis{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+}
+.reports-kpis .bp-kpi-card{
+  min-height:92px!important;
+}
+.report-section:first-of-type{
+  margin-top:14px!important;
+}
+.reports-lower-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:16px;
+  align-items:start;
+}
+.reports-lower-grid .report-section{
+  min-width:0;
+}
+.reports-lower-grid .report-table-scroll{
+  max-height:290px!important;
+}
+.reports-lower-grid .data-table{
+  min-width:620px!important;
+}
+.reports-fiscal-section{
+  margin-top:16px!important;
+}
+.reports-fiscal-kpis .bp-kpi-card{
+  min-height:84px!important;
+}
+.report-section-head{
+  background:#fbfbfc!important;
+}
+.report-section .data-table tbody tr:nth-child(even){
+  background:#fcfcfd;
+}
+.report-section .data-table tbody tr:hover{
+  background:#f4f8ff!important;
+}
+@media(max-width:1200px){
+  .reports-lower-grid{grid-template-columns:1fr}
+}
+@media(max-width:900px){
+  .reports-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:560px){
+  .reports-kpis{grid-template-columns:1fr!important}
+}
