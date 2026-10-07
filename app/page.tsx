@@ -197,7 +197,7 @@ export default async function Home() {
           <section className="bp-panel">
             <div className="bp-panel-head">
               <h2>Produção</h2>
-              <a className="primary" href="/producao">Abrir Produção</a>
+              <a className="primary" href="/vendas">Abrir Vendas</a>
             </div>
             <div className="production-status-grid">
               <div><span>Layout Aprovação</span><strong>{p.layout_aprovacao ?? 0}</strong></div>
