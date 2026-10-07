@@ -11,6 +11,11 @@ export async function ensureWhatsappSchema() {
       numero TEXT NOT NULL DEFAULT '+55 71 98831-3337',
       ia_24h BOOLEAN NOT NULL DEFAULT true,
       automacao_ativa BOOLEAN NOT NULL DEFAULT true,
+      comandos_ativos BOOLEAN NOT NULL DEFAULT false,
+      mensagens_automaticas_ativas BOOLEAN NOT NULL DEFAULT false,
+      fluxo_ia_ativo BOOLEAN NOT NULL DEFAULT false,
+      followups_ativos BOOLEAN NOT NULL DEFAULT false,
+      arquitetura_ia_v2_inicializada BOOLEAN NOT NULL DEFAULT false,
       humano_seg_sex_inicio TIME NOT NULL DEFAULT '08:00',
       humano_seg_sex_fim TIME NOT NULL DEFAULT '18:00',
       humano_sab_inicio TIME NOT NULL DEFAULT '08:00',
@@ -30,6 +35,11 @@ export async function ensureWhatsappSchema() {
     );
 
     ALTER TABLE whatsapp_configuracao ADD COLUMN IF NOT EXISTS automacao_ativa BOOLEAN NOT NULL DEFAULT true;
+    ALTER TABLE whatsapp_configuracao ADD COLUMN IF NOT EXISTS comandos_ativos BOOLEAN NOT NULL DEFAULT false;
+    ALTER TABLE whatsapp_configuracao ADD COLUMN IF NOT EXISTS mensagens_automaticas_ativas BOOLEAN NOT NULL DEFAULT false;
+    ALTER TABLE whatsapp_configuracao ADD COLUMN IF NOT EXISTS fluxo_ia_ativo BOOLEAN NOT NULL DEFAULT false;
+    ALTER TABLE whatsapp_configuracao ADD COLUMN IF NOT EXISTS followups_ativos BOOLEAN NOT NULL DEFAULT false;
+    ALTER TABLE whatsapp_configuracao ADD COLUMN IF NOT EXISTS arquitetura_ia_v2_inicializada BOOLEAN NOT NULL DEFAULT false;
 
     INSERT INTO whatsapp_configuracao (
       id, numero, ia_24h,
@@ -44,6 +54,18 @@ export async function ensureWhatsappSchema() {
       false, 'America/Bahia', 'META_CLOUD_API', false
     )
     ON CONFLICT (id) DO NOTHING;
+
+    UPDATE whatsapp_configuracao
+       SET automacao_ativa=false,
+           ia_24h=false,
+           comandos_ativos=false,
+           mensagens_automaticas_ativas=false,
+           fluxo_ia_ativo=false,
+           followups_ativos=false,
+           arquitetura_ia_v2_inicializada=true,
+           atualizado_em=now()
+     WHERE id=1
+       AND arquitetura_ia_v2_inicializada=false;
   `);
 
   const pixChave=process.env.PIX_CHAVE;
