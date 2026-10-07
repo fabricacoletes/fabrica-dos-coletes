@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
 
-const FLOW_TEMPLATE_VERSION=17;
+const FLOW_TEMPLATE_VERSION=18;
 
 type FlowNode={
   id:string;
@@ -171,6 +171,23 @@ const fluxoPadrao={
       y:240
     },
     {
+      id:"perguntar-alteracao-orcamento",
+      type:"ai",
+      title:"Perguntar o que deseja alterar",
+      text:"Claro! O que você deseja alterar?",
+      instruction:"Aguarde a resposta do cliente nesta própria etapa. Interprete somente a alteração solicitada e não mude outros dados do orçamento.",
+      x:3540,
+      y:430
+    },
+    {
+      id:"atualizar-dados-alteracao",
+      type:"collect",
+      title:"Atualizar dados alterados",
+      text:"Atualizar somente os dados que o cliente pediu para alterar. Preservar todas as demais informações já coletadas no orçamento.",
+      x:3860,
+      y:430
+    },
+    {
       id:"gerar-orcamento-pdf",
       type:"pdf",
       title:"Gerar orçamento PDF",
@@ -213,6 +230,9 @@ const fluxoPadrao={
     {id:"e24",from:"perguntar-dados-faltantes",to:"ler-contexto-orcamento",sourceHandle:"__default"},
     {id:"e26",from:"dados-orcamento-faltando",to:"confirmar-dados-orcamento",label:"Não",sourceHandle:"Não"},
     {id:"e28",from:"confirmar-dados-orcamento",to:"gerar-orcamento-pdf",label:"Sim, pode gerar",sourceHandle:"Sim, pode gerar"},
+    {id:"e30",from:"confirmar-dados-orcamento",to:"perguntar-alteracao-orcamento",label:"Quero alterar",sourceHandle:"Quero alterar"},
+    {id:"e31",from:"perguntar-alteracao-orcamento",to:"atualizar-dados-alteracao",sourceHandle:"__default"},
+    {id:"e32",from:"atualizar-dados-alteracao",to:"ler-contexto-orcamento",sourceHandle:"__default"},
     {id:"e29",from:"gerar-orcamento-pdf",to:"enviar-orcamento-pronto",sourceHandle:"__default"}
   ] as FlowEdge[]
 };
@@ -221,28 +241,31 @@ function migrateToCurrent(draft:any){
   if(!draft||!Array.isArray(draft.nodes)||!Array.isArray(draft.edges))return fluxoPadrao;
   if(Number(draft.version||0)>=FLOW_TEMPLATE_VERSION)return draft;
 
-  let nodes=draft.nodes.map((n:any)=>({...n}));
+  const nodes=draft.nodes.map((n:any)=>({...n}));
   let edges=draft.edges.map((e:any)=>({...e}));
 
-  const perguntar=nodes.findIndex((n:any)=>String(n.id)==="perguntar-dados-faltantes");
-  if(perguntar>=0){
-    nodes[perguntar]={
-      ...nodes[perguntar],
-      text:"{perguntas_dados_faltantes}",
-      instruction:"Analise toda a conversa e pergunte diretamente somente os campos obrigatórios que ainda estiverem faltando. Aguarde a resposta do cliente nesta própria etapa antes de continuar. Não use introduções como 'vou preparar seu orçamento'. Faça no máximo 3 perguntas por mensagem. Nunca repita uma pergunta já respondida. Campos obrigatórios: nome do responsável, produto, quantidade e modelo Face Única ou Dupla Face quando se aplicar. Tamanhos são opcionais e não impedem o avanço."
-    };
+  if(!nodes.some((n:any)=>String(n.id)==="perguntar-alteracao-orcamento")){
+    nodes.push({
+      id:"perguntar-alteracao-orcamento",
+      type:"ai",
+      title:"Perguntar o que deseja alterar",
+      text:"Claro! O que você deseja alterar?",
+      instruction:"Aguarde a resposta do cliente nesta própria etapa. Interprete somente a alteração solicitada e não mude outros dados do orçamento.",
+      x:3540,
+      y:430
+    });
   }
 
-  // Remove somente o bloco intermediário de mensagem do cliente deste circuito.
-  nodes=nodes.filter((n:any)=>String(n.id)!=="cliente-informa-dados-orcamento");
-
-  edges=edges.filter((e:any)=>{
-    const from=String(e.from),to=String(e.to);
-    if(from==="cliente-informa-dados-orcamento"||to==="cliente-informa-dados-orcamento")return false;
-    if(from==="dados-orcamento-faltando" && String(e.sourceHandle||e.label||"")==="Sim")return false;
-    if(from==="perguntar-dados-faltantes" && String(e.sourceHandle||"__default")==="__default")return false;
-    return true;
-  });
+  if(!nodes.some((n:any)=>String(n.id)==="atualizar-dados-alteracao")){
+    nodes.push({
+      id:"atualizar-dados-alteracao",
+      type:"collect",
+      title:"Atualizar dados alterados",
+      text:"Atualizar somente os dados que o cliente pediu para alterar. Preservar todas as demais informações já coletadas no orçamento.",
+      x:3860,
+      y:430
+    });
+  }
 
   const addEdge=(edge:FlowEdge)=>{
     const exists=edges.some((e:any)=>
@@ -253,21 +276,11 @@ function migrateToCurrent(draft:any){
     if(!exists)edges.push(edge);
   };
 
-  addEdge({id:"v17-sim-faltam",from:"dados-orcamento-faltando",to:"perguntar-dados-faltantes",label:"Sim",sourceHandle:"Sim"});
-  addEdge({id:"v17-reler-apos-resposta",from:"perguntar-dados-faltantes",to:"ler-contexto-orcamento",sourceHandle:"__default"});
-
-  // Garante apenas o caminho já aprovado até o PDF.
-  if(nodes.some((n:any)=>String(n.id)==="gerar-orcamento-pdf")){
-    edges=edges.filter((e:any)=>!(
-      String(e.from)==="confirmar-dados-orcamento" &&
-      String(e.sourceHandle||e.label||"")==="Sim, pode gerar"
-    ));
-    addEdge({id:"v17-gerar-pdf",from:"confirmar-dados-orcamento",to:"gerar-orcamento-pdf",label:"Sim, pode gerar",sourceHandle:"Sim, pode gerar"});
-  }
-  if(nodes.some((n:any)=>String(n.id)==="enviar-orcamento-pronto")){
-    edges=edges.filter((e:any)=>!(String(e.from)==="gerar-orcamento-pdf" && String(e.to)!=="enviar-orcamento-pronto"));
-    addEdge({id:"v17-enviar-pdf",from:"gerar-orcamento-pdf",to:"enviar-orcamento-pronto",sourceHandle:"__default"});
-  }
+  // Preserva o SIM -> PDF e inclui somente o caminho Quero alterar.
+  addEdge({id:"v18-gerar-pdf",from:"confirmar-dados-orcamento",to:"gerar-orcamento-pdf",label:"Sim, pode gerar",sourceHandle:"Sim, pode gerar"});
+  addEdge({id:"v18-quero-alterar",from:"confirmar-dados-orcamento",to:"perguntar-alteracao-orcamento",label:"Quero alterar",sourceHandle:"Quero alterar"});
+  addEdge({id:"v18-atualizar",from:"perguntar-alteracao-orcamento",to:"atualizar-dados-alteracao",sourceHandle:"__default"});
+  addEdge({id:"v18-reler",from:"atualizar-dados-alteracao",to:"ler-contexto-orcamento",sourceHandle:"__default"});
 
   return {...draft,version:FLOW_TEMPLATE_VERSION,nodes,edges};
 }
