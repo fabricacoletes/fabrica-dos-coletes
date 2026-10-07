@@ -674,7 +674,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     return;
   }
 
-  if(iaDinamicaAtiva && message?.type==="text" && texto && thread.status_atendimento==="AGUARDANDO_PEDIDO" && cliente?.id){
+  if(atendimentoIaAtivo && !atendimentoHumanoAtivo && (message?.type==="text"||message?.type==="audio") && texto && thread.status_atendimento==="AGUARDANDO_PEDIDO" && cliente?.id){
     const escolhido=await resolverSelecaoPedido(cliente.id,texto);
     if(escolhido){
       if((escolhido as any).fase==="ORCAMENTO"){
@@ -725,7 +725,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     }
   }
 
-  if(atendimentoIaAtivo && (message?.type==="text"||message?.type==="audio") && texto){
+  if(atendimentoIaAtivo && !atendimentoHumanoAtivo && (message?.type==="text"||message?.type==="audio") && texto){
     // Fluxo determinístico para leads que chegam pelo anúncio pedindo catálogo.
     // A IA não improvisa a saudação nem escolhe arquivos: o backend envia
     // somente as mídias aprovadas na Biblioteca de Catálogo.
@@ -839,7 +839,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
 
     // A mensagem de boas-vindas faz parte do atendimento automático da IA.
     // Se a IA dinâmica estiver desligada, não deve haver saudação automática.
-    if(iaDinamicaAtiva && Number(primeiraEntrada.rows[0]?.total??0)===1 && metaWhatsappConfigured()){
+    if(mensagensAutomaticasAtivas && atendimentoIaAtivo && !atendimentoHumanoAtivo && Number(primeiraEntrada.rows[0]?.total??0)===1 && metaWhatsappConfigured()){
       const boasVindas=await obterRespostaSistema("BOAS_VINDAS",{saudacao_nome:nome?", "+nome:""})||("Olá"+(nome?", "+nome:"")+"! 👋 Seja bem-vindo(a) à Fábrica dos Coletes. Como posso ajudar? Se você quiser um orçamento, pode me dizer o nome do time/baba/empresa, quais itens deseja e as quantidades. Se já tiver informado algum desses dados, não precisa repetir.");
       try{
         const welcome=await enviarTextoWhatsapp(waId,boasVindas,phoneNumberId);
@@ -920,7 +920,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
         "[COMANDO ENVIADO]"
       );
       await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[ultimaAuto,thread.id]);
-    }else if(iaDinamicaAtiva){
+    }else if(atendimentoIaAtivo){
       let ai=null;
       try{
         ai=await processarMensagemIA(thread.id,texto);
@@ -1080,7 +1080,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
            WHERE id=$2
         `,[inserted.rows[0].id,thread.id]);
 
-        if(!iaDinamicaAtiva)return;
+        if(!atendimentoIaAtivo)return;
         const result=await enviarTextoWhatsapp(waId,resolved.mensagem,phoneNumberId);
         await db.query(`
           INSERT INTO whatsapp_thread_mensagens
