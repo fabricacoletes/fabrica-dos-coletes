@@ -14,6 +14,7 @@ type FlowNode={
   y:number;
   choices?:string[];
   examples?:string[];
+  instruction?:string;
 };
 type FlowEdge={id:string;from:string;to:string;label?:string;sourceHandle?:string};
 type SimMessage={id:string;role:"customer"|"ai"|"system";text:string;nodeId?:string};
@@ -143,6 +144,7 @@ export default function WhatsappFlowPage(){
       title:type==="customer"&&preset?"Mensagem possível do cliente":meta?.label||"Novo bloco",
       text:type==="ai"?"Digite a mensagem que a I.A. enviará.":type==="customer"?"Possíveis mensagens do cliente":"",
       examples:type==="customer"?(preset?[preset]:[]):undefined,
+      instruction:type==="ai"?"":undefined,
       x:Math.max(20,centerX-130),y:Math.max(20,centerY-70),
       choices:type==="ai"||type==="condition"||type==="catalog"?[]:undefined
     };
@@ -242,7 +244,7 @@ export default function WhatsappFlowPage(){
     const r=await fetch("/api/whatsapp/fluxo",{
       method:"PUT",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({nome,rascunho:{version:12,nodes,edges}})
+      body:JSON.stringify({nome,rascunho:{version:13,nodes,edges}})
     });
     const d=await r.json().catch(()=>({}));
     setSaving(false);
@@ -606,6 +608,8 @@ export default function WhatsappFlowPage(){
             <label>Tipo<input value={tipos.find(t=>t.type===selectedNode.type)?.label||selectedNode.type} readOnly/></label>
             <label>Título<input value={selectedNode.title} onChange={e=>patchNode({title:e.target.value})}/></label>
             <label>Mensagem / conteúdo<textarea rows={7} value={selectedNode.text} onChange={e=>patchNode({text:e.target.value})}/></label>
+
+            {selectedNode.type==="ai"?<label>Interpretação / Instrução da I.A. <small>Uso interno — o cliente não vê este conteúdo.</small><textarea rows={7} value={selectedNode.instruction||""} onChange={e=>patchNode({instruction:e.target.value})} placeholder="Explique o que a I.A. deve analisar, considerar e fazer antes de responder."/></label>:null}
 
             {selectedNode.type==="customer"?<div className="flow-examples-editor">
               <div className="flow-field-title"><span>Possíveis mensagens do cliente</span><button onClick={addExample}>＋ Adicionar</button></div>
