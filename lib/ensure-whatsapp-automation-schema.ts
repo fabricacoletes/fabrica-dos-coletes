@@ -1,9 +1,11 @@
 import { db } from "@/lib/db";
+import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
 
 let ready=false;
 
 export async function ensureWhatsappAutomationSchema(){
   if(ready)return;
+  await ensureWhatsappInboxSchema();
 
   await db.query(`
     CREATE TABLE IF NOT EXISTS whatsapp_respostas_automaticas (
@@ -383,6 +385,42 @@ export async function ensureWhatsappAutomationSchema(){
 
     CREATE INDEX IF NOT EXISTS idx_whatsapp_arquivos_tipo
       ON whatsapp_arquivos_classificados(tipo);
+
+    ALTER TABLE whatsapp_arquivos_classificados
+      DROP CONSTRAINT IF EXISTS whatsapp_arquivos_classificados_conversa_id_fkey;
+    ALTER TABLE whatsapp_arquivos_classificados
+      DROP CONSTRAINT IF EXISTS whatsapp_arquivos_classificados_mensagem_id_fkey;
+
+    UPDATE whatsapp_arquivos_classificados a
+       SET conversa_id=NULL
+     WHERE conversa_id IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM whatsapp_threads t WHERE t.id=a.conversa_id);
+
+    UPDATE whatsapp_arquivos_classificados a
+       SET mensagem_id=NULL
+     WHERE mensagem_id IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM whatsapp_thread_mensagens m WHERE m.id=a.mensagem_id);
+
+    DO $
+    BEGIN
+      IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname='whatsapp_arquivos_classificados_thread_id_fkey'
+      ) THEN
+        ALTER TABLE whatsapp_arquivos_classificados
+          ADD CONSTRAINT whatsapp_arquivos_classificados_thread_id_fkey
+          FOREIGN KEY (conversa_id) REFERENCES whatsapp_threads(id) ON DELETE SET NULL;
+      END IF;
+
+      IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname='whatsapp_arquivos_classificados_thread_message_id_fkey'
+      ) THEN
+        ALTER TABLE whatsapp_arquivos_classificados
+          ADD CONSTRAINT whatsapp_arquivos_classificados_thread_message_id_fkey
+          FOREIGN KEY (mensagem_id) REFERENCES whatsapp_thread_mensagens(id) ON DELETE SET NULL;
+      END IF;
+    END $;
 
     ALTER TABLE conversas ADD COLUMN IF NOT EXISTS modo_atendimento TEXT NOT NULL DEFAULT 'IA';
     ALTER TABLE conversas ADD COLUMN IF NOT EXISTS resumo_ia TEXT;
