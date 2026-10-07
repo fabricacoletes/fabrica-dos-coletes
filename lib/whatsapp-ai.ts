@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
+import { obterFluxoPublicadoParaIA } from "@/lib/whatsapp-flow-runtime";
 
 type AiResult={
   resposta:string;
@@ -41,7 +42,7 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
   if(!openAiConfigured())return null;
   await ensureWhatsappInboxSchema();
 
-  const [thread,messages,catalogo]=await Promise.all([
+  const [thread,messages,catalogo,fluxoPublicado]=await Promise.all([
     db.query(`
       SELECT t.dados_coletados,t.resumo_ia,t.modo_atendimento,
              c.nome AS cliente_nome,
@@ -79,7 +80,8 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
         END,
         p.codigo
       LIMIT 100
-    `).catch(()=>({rows:[]}))
+    `).catch(()=>({rows:[]})),
+    obterFluxoPublicadoParaIA().catch(()=>({disponivel:false,nome:null,publicado_em:null,nodes:[],edges:[],problemas:["Falha ao carregar fluxo publicado."]}))
   ]);
 
   if(!thread.rowCount||thread.rows[0].modo_atendimento!=="IA")return null;
@@ -106,6 +108,7 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
     "A conversa comercial deve sempre conduzir o cliente para a próxima informação necessária. Nunca deixe o cliente sem saber o que responder e nunca transfira um orçamento incompleto para um vendedor.",
     "O cliente NÃO é obrigado a seguir a ordem do fluxo. Ele pode mandar vários textos seguidos, responder fora de ordem, antecipar informações, mudar a ordem dos dados ou enviar vários dados na mesma mensagem. Extraia tudo que for útil antes de decidir a próxima pergunta.",
     "Trate o fluxo como uma lista de OBJETIVOS pendentes, não como frases obrigatórias. Se um objetivo já foi atendido no histórico ou nos dados anteriores, pule esse objetivo e nunca faça a pergunta correspondente novamente.",
+    "Quando fluxo_publicado.disponivel=true, ele é a referência oficial da jornada. Use apenas blocos e saídas que existam nele. Se houver um caminho quebrado indicado em fluxo_publicado.problemas, não invente uma continuação: mantenha a conversa segura e peça somente o dado necessário ou encaminhe para humano se não houver caminho válido.",
     "Ao receber várias informações de uma vez, atualize todos os campos compatíveis em dados_coletados e faça somente a próxima pergunta que ainda for realmente necessária.",
     "Se houver contradição entre uma informação nova e uma informação já confirmada, NÃO sobrescreva silenciosamente. Explique de forma curta a divergência e pergunte qual valor é o correto.",
     "Se a mensagem estiver confusa, ambígua ou insuficiente para tomar uma decisão segura, marque entendimento_confiavel=false e explique em motivo_duvida o que não foi possível determinar. Não invente dados.",
@@ -165,7 +168,8 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
       data_prevista_entrega:ctx.data_prevista_entrega,
       resumo_anterior:ctx.resumo_ia,
       dados_anteriores:ctx.dados_coletados??{},
-      catalogo_real:catalogo.rows
+      catalogo_real:catalogo.rows,
+      fluxo_publicado:fluxoPublicado
     },
     historico,
     mensagem_atual:mensagemAtualAgrupada
