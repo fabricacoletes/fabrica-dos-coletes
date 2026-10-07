@@ -61,7 +61,7 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
     `,[threadId]),
     db.query(`
       SELECT
-        p.codigo,p.nome,p.preco,
+        p.id,p.codigo,p.nome,p.preco,
         pa.categoria,pa.tipo_coleta,pa.personalizacao,pa.reaproveita_lista,
         pa.adicional_xg_xgg,pa.uso_interno,pa.ativo AS automacao_ativa
       FROM produtos p
@@ -117,6 +117,7 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
     "Se o cliente já disser a categoria ou o produto, NÃO volte ao menu geral. Avance imediatamente para a variação exata daquele produto.",
     "Use o catálogo_real apenas para interpretar e validar o produto informado pelo cliente. NÃO envie listas de variações/modelos por conta própria quando essa escolha já estiver sendo conduzida pelo fluxo visual.",
     "Não invente produtos, nomes de produtos, preços ou características que não estejam no catálogo_real.",
+    "Quando preencher itens_orcamento, use SEMPRE produto_id e codigo exatamente como aparecem no catálogo_real, além de descricao e quantidade. Isso evita vinculação ambígua.",
     "FLUXO CURTO DE ORÇAMENTO: para gerar o orçamento, colete somente o nome do responsável, o produto/modelo necessário para precificar e a quantidade de cada produto.",
     "NÃO peça nomes de jogadores, números, cores, escudo, personalização detalhada ou lista completa de tamanhos como condição para gerar o orçamento. Esses detalhes ficam para depois da aprovação, com atendimento humano.",
     "TAMANHOS são opcionais nesta etapa. Se o cliente informar espontaneamente tamanhos, preserve-os em dados_coletados e, quando possível, dentro de cada item de itens_orcamento em um campo tamanhos, por exemplo {M:10,G:5,XG:3,XGG:2}.",
