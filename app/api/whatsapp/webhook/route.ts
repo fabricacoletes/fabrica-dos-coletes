@@ -5,6 +5,7 @@ import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
 import { montarRespostaAutomatica, obterRespostaSistema } from "@/lib/whatsapp-auto-reply";
 import { enviarDocumentoWhatsapp, enviarMidiaWhatsapp, enviarTextoWhatsapp, metaWhatsappConfigured } from "@/lib/meta-whatsapp";
 import { baixarMidiaWhatsapp } from "@/lib/meta-whatsapp-media";
+import { transcreverAudioWhatsapp } from "@/lib/whatsapp-audio";
 import { resolverProcessoParaMensagem, resolverSelecaoPedido } from "@/lib/whatsapp-process-resolver";
 import { registrarArquivoWhatsapp } from "@/lib/whatsapp-file-router";
 import { processarMensagemIA } from "@/lib/whatsapp-ai";
@@ -475,6 +476,24 @@ async function processMessageEcho(echo:any,phoneNumberId?:string|null){
   }));
 }
 
+async function mensagemMaisRecenteAposJanela(threadId:string,mensagemId:string,ms=4500){
+  await new Promise(resolve=>setTimeout(resolve,ms));
+  const r=await db.query(`
+    SELECT 1
+    FROM whatsapp_thread_mensagens atual
+    WHERE atual.id=$2
+      AND EXISTS (
+        SELECT 1
+        FROM whatsapp_thread_mensagens nova
+        WHERE nova.thread_id=$1
+          AND nova.direcao='ENTRADA'
+          AND nova.criado_em>atual.criado_em
+      )
+    LIMIT 1
+  `,[threadId,mensagemId]);
+  return r.rowCount===0;
+}
+
 async function processMessage(message:any,contact:any,phoneNumberId?:string|null){
   const waId=String(message?.from??contact?.wa_id??"");
   if(!waId)return;
@@ -502,6 +521,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   let nomeArquivo:string|null=null;
   let mimeType:string|null=null;
   let legenda:string|null=null;
+  let midiaBaixada:any=null;
 
   if(message?.type==="text")texto=String(message?.text?.body??"");
   else if(["image","document","audio","video","sticker"].includes(message?.type)){
@@ -542,12 +562,57 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     return;
   }
 
-  const automacaoCfg=await db.query("SELECT automacao_ativa,ia_24h FROM whatsapp_configuracao WHERE id=1");
-  const automacaoAtiva=automacaoCfg.rows[0]?.automacao_ativa!==false;
-  const iaDinamicaAtiva=automacaoAtiva && automacaoCfg.rows[0]?.ia_24h!==false;
+  const automacaoCfg=await db.query(`
+    SELECT automacao_ativa,ia_24h,comandos_ativos,mensagens_automaticas_ativas,fluxo_ia_ativo,followups_ativos
+    FROM whatsapp_configuracao
+    WHERE id=1
+  `);
+  const cfg=automacaoCfg.rows[0]??{};
+  const automacaoAtiva=cfg.automacao_ativa===true;
+  const iaDinamicaAtiva=automacaoAtiva&&cfg.ia_24h===true;
+  const fluxoIaAtivo=automacaoAtiva&&cfg.fluxo_ia_ativo===true;
+  const mensagensAutomaticasAtivas=automacaoAtiva&&cfg.mensagens_automaticas_ativas===true;
+  const atendimentoIaAtivo=iaDinamicaAtiva&&fluxoIaAtivo;
+
+  // Áudio entra no mesmo contexto do texto quando o atendimento por IA estiver ativo.
+  if(atendimentoIaAtivo&&message?.type==="audio"&&mediaId){
+    try{
+      midiaBaixada=await baixarMidiaWhatsapp(mediaId);
+      const transcricao=await transcreverAudioWhatsapp({
+        arquivoPath:midiaBaixada.path,
+        mimeType:midiaBaixada.mimeType||mimeType,
+        nomeArquivo:nomeArquivo
+      });
+      if(transcricao){
+        texto=transcricao;
+        await db.query(`
+          UPDATE whatsapp_thread_mensagens
+             SET texto=$1,media_path=$2,mime_type=COALESCE(mime_type,$3),status='TRANSCRITA'
+           WHERE id=$4
+        `,[transcricao,midiaBaixada.path,midiaBaixada.mimeType,inserted.rows[0].id]);
+        await db.query(
+          "UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now(),atualizado_em=now() WHERE id=$2",
+          ["🎤 "+transcricao,thread.id]
+        );
+      }
+    }catch(error:any){
+      console.warn("[whatsapp-audio-transcription]",String(error?.message??error));
+    }
+  }
+
+  // Agrupa rajadas de texto/áudio para evitar várias respostas enquanto o
+  // cliente ainda está digitando ou enviando informações em sequência.
+  if(atendimentoIaAtivo&&texto&&(message?.type==="text"||message?.type==="audio")){
+    const deveProcessar=await mensagemMaisRecenteAposJanela(thread.id,inserted.rows[0].id);
+    if(!deveProcessar){
+      console.info("[whatsapp-batch] aguardando mensagem mais recente",JSON.stringify({threadId:thread.id}));
+      return;
+    }
+  }
 
   if(
-    message?.type==="text" &&
+    fluxoIaAtivo &&
+    (message?.type==="text"||message?.type==="audio") &&
     texto &&
     !thread.processo_id &&
     textoTemIntencaoComercial(texto)
@@ -560,7 +625,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   }
 
   if(
-    iaDinamicaAtiva &&
+    atendimentoIaAtivo &&
     message?.type==="text" &&
     texto &&
     thread.processo_id &&
@@ -660,11 +725,11 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     }
   }
 
-  if(iaDinamicaAtiva && message?.type==="text" && texto){
+  if(atendimentoIaAtivo && (message?.type==="text"||message?.type==="audio") && texto){
     // Fluxo determinístico para leads que chegam pelo anúncio pedindo catálogo.
     // A IA não improvisa a saudação nem escolhe arquivos: o backend envia
     // somente as mídias aprovadas na Biblioteca de Catálogo.
-    if(ehEntradaCatalogoAnuncio(texto) && metaWhatsappConfigured()){
+    if(mensagensAutomaticasAtivas && ehEntradaCatalogoAnuncio(texto) && metaWhatsappConfigured()){
       await marcarFluxoCatalogo(thread.id);
       const result=await enviarTextoWhatsapp(
         waId,
@@ -689,7 +754,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
       return;
     }
 
-    if(await fluxoCatalogoAtivo(thread.id)){
+    if(mensagensAutomaticasAtivas && await fluxoCatalogoAtivo(thread.id)){
       const categorias=categoriasCatalogoDaMensagem(texto);
       const nomeExtraido=extrairNomeRespostaCatalogo(texto);
       const nomeAtual=normalizarNomeCadastro(cliente?.nome||thread.nome);
@@ -931,7 +996,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     });
 
     try{
-      const media=await baixarMidiaWhatsapp(mediaId);
+      const media=midiaBaixada||await baixarMidiaWhatsapp(mediaId);
       if(String(media.mimeType||mimeType||"").toLowerCase().startsWith("image/")){
         try{
           const visual=await classificarImagemPagamentoWhatsapp({arquivoPath:media.path,mimeType:media.mimeType});
