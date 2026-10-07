@@ -1840,23 +1840,23 @@ export default function WhatsappPage(){
 
           <div style={{display:"grid",gap:10}}>
             {[
-              ["automacao_ativa","Automação do WhatsApp","Chave geral das automações do atendimento."],
+              ["automacao_ativa","Chave Geral","Desliga ou libera todos os recursos automáticos do WhatsApp."],
               ["ia_24h","IA dinâmica","Permite que a IA interprete a conversa e gere respostas."],
               ["comandos_ativos","Comandos","Permite o envio dos comandos manuais cadastrados."],
               ["mensagens_automaticas_ativas","Mensagens automáticas","Permite boas-vindas, gatilhos e mensagens fixas automáticas."],
-              ["fluxo_ia_ativo","Fluxo da IA","Permite que o atendimento comercial avance pelo fluxo de IA."],
-              ["followups_ativos","Follow-ups","Permite lembretes automáticos de retomada quando estiverem operacionais."]
+              ["fluxo_ia_ativo","Fluxo da IA","Permite que o atendimento comercial avance pelo fluxo de IA."]
             ].map(([campo,titulo,descricao])=>{
               const ativo=config?.[campo]===true;
-              return <div key={campo} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:"12px 14px",border:"1px solid #e5e7eb",borderRadius:10,background:"#fff"}}>
+              const bloqueado=campo!=="automacao_ativa"&&config?.automacao_ativa!==true;
+              return <div key={campo} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:"12px 14px",border:"1px solid #e5e7eb",borderRadius:10,background:bloqueado?"#f8fafc":"#fff",opacity:bloqueado?.62:1}}>
                 <div>
                   <strong style={{display:"block",marginBottom:3}}>{titulo}</strong>
-                  <span className="muted" style={{fontSize:12}}>{descricao}</span>
+                  <span className="muted" style={{fontSize:12}}>{descricao}{bloqueado?" · Ative a Chave Geral primeiro.":""}</span>
                 </div>
                 <button
                   type="button"
                   className={ativo?"primary":"button-secondary"}
-                  disabled={salvandoAutomacao}
+                  disabled={salvandoAutomacao||bloqueado}
                   onClick={()=>atualizarControleAutomacao(campo,!ativo)}
                   style={{minWidth:104}}
                 >{ativo?"Ativado":"Desativado"}</button>
@@ -1865,7 +1865,7 @@ export default function WhatsappPage(){
           </div>
 
           <div style={{marginTop:14,padding:"10px 12px",borderRadius:9,background:"#fff8e6",border:"1px solid #fde1a7",fontSize:12,color:"#7a5a14"}}>
-            Por segurança, Comandos, Mensagens automáticas, Fluxo da IA e Follow-ups estão desativados nesta fase.
+            Por segurança, os recursos automáticos permanecem desativados até você ligar a Chave Geral e cada função desejada. Os Follow-ups são configurados dentro do Fluxo da IA.
           </div>
         </div>
       </div>:null}
