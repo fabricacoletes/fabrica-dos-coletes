@@ -9,6 +9,8 @@ type AiResult={
   motivo_humano:string|null;
   solicitou_orcamento:boolean;
   solicitou_reposicao:boolean;
+  entendimento_confiavel:boolean;
+  motivo_duvida:string|null;
 };
 
 function outputText(data:any){
@@ -85,10 +87,27 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
     content:m.texto
   }));
 
+  const consecutivas:string[]=[];
+  for(let i=historico.length-1;i>=0;i--){
+    if(historico[i].role!=="user")break;
+    const valor=String(historico[i].content||"").trim();
+    if(valor)consecutivas.unshift(valor);
+  }
+  const mensagemAtualAgrupada=consecutivas.length
+    ?consecutivas.join("\n")
+    :String(textoRecebido||"").trim();
+
   const instructions=[
     "Você é a assistente virtual da Fábrica dos Coletes, uma confecção de materiais esportivos.",
     "Atenda em português do Brasil, de forma objetiva, cordial, natural e GUIADA.",
     "A conversa comercial deve sempre conduzir o cliente para a próxima informação necessária. Nunca deixe o cliente sem saber o que responder e nunca transfira um orçamento incompleto para um vendedor.",
+    "O cliente NÃO é obrigado a seguir a ordem do fluxo. Ele pode mandar vários textos seguidos, responder fora de ordem, antecipar informações, mudar a ordem dos dados ou enviar vários dados na mesma mensagem. Extraia tudo que for útil antes de decidir a próxima pergunta.",
+    "Trate o fluxo como uma lista de OBJETIVOS pendentes, não como frases obrigatórias. Se um objetivo já foi atendido no histórico ou nos dados anteriores, pule esse objetivo e nunca faça a pergunta correspondente novamente.",
+    "Ao receber várias informações de uma vez, atualize todos os campos compatíveis em dados_coletados e faça somente a próxima pergunta que ainda for realmente necessária.",
+    "Se houver contradição entre uma informação nova e uma informação já confirmada, NÃO sobrescreva silenciosamente. Explique de forma curta a divergência e pergunte qual valor é o correto.",
+    "Se a mensagem estiver confusa, ambígua ou insuficiente para tomar uma decisão segura, marque entendimento_confiavel=false e explique em motivo_duvida o que não foi possível determinar. Não invente dados.",
+    "Se a mensagem estiver suficientemente clara para avançar, marque entendimento_confiavel=true.",
+    "Áudios transcritos devem ser tratados exatamente como texto do cliente: extraia todos os dados úteis e preserve o contexto já conhecido.",
     "PROIBIDO usar frases vagas como: 'se quiser', 'posso anotar', 'quer seguir para o próximo passo?', 'me diga também qualquer observação', 'caso queira'. Se ainda falta um dado objetivo, faça a pergunta objetiva imediatamente.",
     "Não trate a empresa como se vendesse apenas coletes. Trabalhamos com camisas, coletes, shorts, abadás, outros produtos e reposições.",
     "NÃO apresente por conta própria menus numerados de categorias ou modelos de produtos. As escolhas de categoria/modelo pertencem ao fluxo visual configurado. Responda somente à etapa atual e nunca reinicie o atendimento com um menu geral.",
@@ -129,7 +148,7 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
     "Faça UMA pergunta objetiva por vez, exceto quando estiver apresentando uma lista numerada de opções para escolha.",
     "A resposta deve terminar com uma ação clara do cliente sempre que faltar informação, por exemplo: 'Qual dessas opções você deseja?' ou 'Quantas unidades você precisa?'. É proibido encerrar com frases abertas como 'pode me enviar por aqui' ou 'se houver alguma observação'.",
     "Se todos os dados obrigatórios dos produtos já estiverem completos e a equipe/empresa já estiver conhecida quando necessária, não faça pergunta repetida. Responda que os dados estão completos e que o orçamento está pronto para geração do PDF.",
-    "Retorne SOMENTE JSON válido com as chaves resposta, resumo, dados_coletados, solicitou_orcamento, solicitou_reposicao, precisa_humano, motivo_humano."
+    "Retorne SOMENTE JSON válido com as chaves resposta, resumo, dados_coletados, solicitou_orcamento, solicitou_reposicao, precisa_humano, motivo_humano, entendimento_confiavel, motivo_duvida."
   ].join("\n");
 
   const input={
@@ -145,7 +164,7 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
       catalogo_real:catalogo.rows
     },
     historico,
-    mensagem_atual:textoRecebido
+    mensagem_atual:mensagemAtualAgrupada
   };
 
   const modelos=[process.env.OPENAI_MODEL,"gpt-4.1-mini"].filter((x,i,a):x is string=>Boolean(x)&&a.indexOf(x)===i);
@@ -182,13 +201,39 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
 
   if(!parsed)throw new Error(ultimoErro);
 
+  const dadosBase=parsed.dados_coletados&&typeof parsed.dados_coletados==="object"
+    ?parsed.dados_coletados
+    :{};
+  const controleAnterior=(ctx.dados_coletados&&typeof ctx.dados_coletados==="object"
+    ?(ctx.dados_coletados as any).__controle
+    :null)||{};
+  const confiavel=parsed.entendimento_confiavel!==false;
+  const falhas=confiavel?0:Number(controleAnterior.falhas_entendimento||0)+1;
+  const motivoDuvida=parsed.motivo_duvida?String(parsed.motivo_duvida):null;
+  const dadosColetados={
+    ...dadosBase,
+    __controle:{
+      ...controleAnterior,
+      falhas_entendimento:falhas,
+      ultima_duvida:motivoDuvida,
+      atualizado_em:new Date().toISOString()
+    }
+  };
+
+  const forcarHumano=falhas>=3;
   return {
-    resposta:String(parsed.resposta??"").trim(),
+    resposta:forcarHumano
+      ?"Para não te passar nenhuma informação errada, vou deixar nossa equipe continuar com você por aqui."
+      :String(parsed.resposta??"").trim(),
     resumo:String(parsed.resumo??"").trim(),
-    dados_coletados:parsed.dados_coletados&&typeof parsed.dados_coletados==="object"?parsed.dados_coletados:{},
-    precisa_humano:Boolean(parsed.precisa_humano),
-    motivo_humano:parsed.motivo_humano?String(parsed.motivo_humano):null,
+    dados_coletados:dadosColetados,
+    precisa_humano:forcarHumano||Boolean(parsed.precisa_humano),
+    motivo_humano:forcarHumano
+      ?"Não foi possível interpretar com segurança após 3 tentativas consecutivas."
+      :(parsed.motivo_humano?String(parsed.motivo_humano):null),
     solicitou_orcamento:Boolean(parsed.solicitou_orcamento),
-    solicitou_reposicao:Boolean(parsed.solicitou_reposicao)
+    solicitou_reposicao:Boolean(parsed.solicitou_reposicao),
+    entendimento_confiavel:confiavel,
+    motivo_duvida:motivoDuvida
   };
 }
