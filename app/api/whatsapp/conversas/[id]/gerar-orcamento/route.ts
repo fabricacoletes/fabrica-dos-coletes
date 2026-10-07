@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
 import { garantirClienteWhatsapp, criarOuAtualizarOrcamentoWhatsapp } from "@/lib/whatsapp-customer-flow";
+import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
 
 export async function POST(
   _request:Request,
@@ -94,6 +95,8 @@ export async function POST(
         itens_incompletos:Boolean((orcamento as any).itensIncompletos)
       }
     ]).catch(()=>{});
+
+    await definirEtiquetaEtapaWhatsapp(thread.id,"GERAR ORÇAMENTO");
 
     return Response.json({
       ok:true,
