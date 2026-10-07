@@ -2816,3 +2816,58 @@ body{
   object-position:center!important;
   margin:0!important;
 }
+
+
+/* CALENDAR-LARGER-DESKTOP-2026-10-07 */
+@media(min-width:992px){
+  .calendar-page{
+    max-width:none!important;
+    padding-top:20px!important;
+    padding-bottom:16px!important;
+  }
+  .calendar-page .page-head{
+    margin-bottom:12px!important;
+  }
+  .calendar-panel{
+    min-height:calc(100vh - 145px)!important;
+    display:flex!important;
+    flex-direction:column!important;
+    padding:12px!important;
+  }
+  .calendar-topline{
+    flex:0 0 auto!important;
+    margin-bottom:8px!important;
+  }
+  .calendar-head{
+    flex:0 0 auto!important;
+    margin-bottom:0!important;
+  }
+  .month-grid{
+    flex:1 1 auto!important;
+    grid-auto-rows:minmax(118px,1fr)!important;
+    align-content:stretch!important;
+  }
+  .calendar-cell{
+    min-height:118px!important;
+    padding:7px!important;
+  }
+  .calendar-day{
+    width:26px!important;
+    height:26px!important;
+    font-size:13px!important;
+    margin-bottom:6px!important;
+  }
+  .calendar-events{
+    gap:4px!important;
+  }
+  .calendar-event{
+    min-height:24px!important;
+    padding:5px 7px!important;
+    font-size:11px!important;
+    line-height:1.25!important;
+  }
+  .calendar-head>div{
+    padding:9px 8px!important;
+    font-size:12px!important;
+  }
+}
