@@ -31,6 +31,18 @@ async function ensureCatalogo(){
     ALTER TABLE whatsapp_catalogo_midias ADD COLUMN IF NOT EXISTS titulo TEXT;
     CREATE INDEX IF NOT EXISTS idx_whatsapp_catalogo_categoria
       ON whatsapp_catalogo_midias(categoria,ativo,ordem,criado_em);
+
+    UPDATE whatsapp_catalogo_midias
+       SET categoria='CAMISA'
+     WHERE categoria IN ('CAMISA_FACE_UNICA','CAMISA_DUPLA_FACE');
+
+    UPDATE whatsapp_catalogo_midias
+       SET categoria='COLETE'
+     WHERE categoria IN ('COLETE_FACE_UNICA','COLETE_DUPLA_FACE');
+
+    UPDATE whatsapp_catalogo_midias
+       SET categoria='SHORT'
+     WHERE categoria IN ('SHORT_FACE_UNICA','SHORT_DUPLA_FACE');
   `);
 }
 
