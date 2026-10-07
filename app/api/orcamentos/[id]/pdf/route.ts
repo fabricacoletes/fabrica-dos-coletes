@@ -138,6 +138,16 @@ export async function GET(
 
   const pagamento="60% de entrada para início do pedido e 40% na entrega. Cartão de crédito em até 3x (Sem Juros).";
 
+  const temValor=(v:any)=>{
+    if(v==null||v==="")return false;
+    if(Array.isArray(v))return v.some(temValor);
+    if(typeof v==="object")return Object.values(v).some(temValor);
+    return String(v).trim().length>0;
+  };
+  const tamanhosInformados=temValor(dadosWhatsapp?.tamanhos);
+  const observacaoTamanhos="Os valores deste orçamento consideram peças nos tamanhos do P ao GG. Para tamanhos especiais, serão aplicados os seguintes acréscimos por peça: XG + R$ 8,00, XGG + R$ 16,00 e Sob Medida + R$ 32,00. Caso os tamanhos já tenham sido informados no orçamento, serão considerados os valores correspondentes.";
+  const observacaoFrete="O valor do frete ou envio do material não está incluso neste orçamento e será de responsabilidade do cliente. O custo será calculado conforme a forma de envio escolhida, destino, transportadora ou serviço de entrega utilizado.";
+
   const html=`<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -268,6 +278,15 @@ export async function GET(
     min-height:28px;
     line-height:1.35;
   }
+  .policy-note{
+    margin-top:8px;
+    border:1px solid #c9c9c9;
+    padding:7px 8px;
+    line-height:1.4;
+    font-size:9px;
+  }
+  .policy-note+.policy-note{margin-top:10px}
+  .policy-title{font-weight:800;margin-bottom:3px}
   .footer{
     margin-top:9px;
     text-align:right;
@@ -393,6 +412,10 @@ export async function GET(
   </table>
 
   ${o.observacoes?`<div class="obs"><b>OBSERVAÇÕES:</b> ${esc(o.observacoes)}</div>`:""}
+
+  ${!tamanhosInformados?`<div class="policy-note"><div class="policy-title">OBSERVAÇÃO SOBRE TAMANHOS</div>${esc(observacaoTamanhos)}</div>`:""}
+
+  <div class="policy-note"><div class="policy-title">FRETE / ENVIO</div>${esc(observacaoFrete)}</div>
 
   <div class="signature"><span>Assinatura do cliente</span></div>
 
