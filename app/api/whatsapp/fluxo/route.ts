@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
 
-const FLOW_TEMPLATE_VERSION=23;
+const FLOW_TEMPLATE_VERSION=24;
 
 type FlowNode={
   id:string;
@@ -240,262 +240,26 @@ const fluxoPadrao={
 function migrateToCurrent(draft:any){
   if(!draft||!Array.isArray(draft.nodes)||!Array.isArray(draft.edges))return fluxoPadrao;
   if(Number(draft.version||0)>=FLOW_TEMPLATE_VERSION)return draft;
-
   const nodes=draft.nodes.map((n:any)=>({...n}));
   const edges=draft.edges.map((e:any)=>({...e}));
-
-  const addNode=(node:FlowNode)=>{
-    if(!nodes.some((n:any)=>String(n.id)===node.id))nodes.push(node);
-  };
+  const addNode=(node:FlowNode)=>{if(!nodes.some((n:any)=>String(n.id)===node.id))nodes.push(node);};
   const addEdge=(edge:FlowEdge)=>{
-    const exists=edges.some((e:any)=>
-      String(e.from)===edge.from &&
-      String(e.to)===edge.to &&
-      String(e.sourceHandle||"")===String(edge.sourceHandle||"")
-    );
+    const exists=edges.some((e:any)=>String(e.from)===edge.from&&String(e.to)===edge.to&&String(e.sourceHandle||"")===String(edge.sourceHandle||""));
     if(!exists)edges.push(edge);
   };
 
-  // V23: ramo independente de REPOSIÇÃO.
-  // Não altera nenhum bloco existente e só se junta ao fluxo principal em AGUARDANDO PAGAMENTO.
-  addNode({
-    id:"tag-reposicao",
-    type:"label",
-    title:"REPOSIÇÃO",
-    text:"Aplicar quando o cliente informar que precisa de reposição de material de um pedido anterior.",
-    x:1040,y:980
-  });
+  addNode({id:"verificar-horario-atendimento-humano",type:"condition",title:"Está no horário de atendimento?",text:"Verificar o horário de funcionamento configurado no sistema.",choices:["Dentro do horário","Fora do horário"],x:1040,y:1500});
+  addNode({id:"mensagem-atendente-horario",type:"ai",title:"Encaminhar para atendente",text:"Claro! 😊\nVou encaminhar seu atendimento para nossa equipe.\nUm de nossos atendentes continuará seu atendimento por aqui.",instruction:"Enviar quando o cliente pedir atendimento humano e estiver dentro do horário de funcionamento.",x:1360,y:1400});
+  addNode({id:"mensagem-atendente-fora-horario",type:"ai",title:"Atendimento fora do horário",text:"Claro! 😊\nNo momento estamos fora do nosso horário de atendimento, mas pode continuar me enviando as informações por aqui.\nAssim que nosso atendimento for retomado, um de nossos atendentes continuará seu atendimento.",instruction:"Depois desta mensagem, apenas receber e guardar as mensagens do cliente até um atendente assumir.",x:1360,y:1620});
+  addNode({id:"tag-atendimento-humanizado-inicial",type:"human",title:"ATENDIMENTO HUMANIZADO",text:"Aplicar ao escolher Falar com atendente. Marcar a conversa como AGUARDANDO HUMANO.",x:1680,y:1500});
+  addNode({id:"aguardar-atendimento-humano",type:"finish",title:"AGUARDANDO HUMANO",text:"Receber e guardar novas mensagens do cliente sem resposta automática até um atendente assumir.",x:2000,y:1500});
 
-  addNode({
-    id:"pedir-identificacao-reposicao",
-    type:"ai",
-    title:"Identificar pedido da reposição",
-    text:"Claro! Para localizar seu material anterior, me informe por favor o nome da equipe, baba ou empresa e, se tiver, o número do pedido.",
-    instruction:"Aguarde a resposta do cliente nesta própria etapa. Aproveite qualquer dado que ele já tenha informado e não repita perguntas respondidas.",
-    x:1360,y:980
-  });
-
-  addNode({
-    id:"localizar-pedido-reposicao",
-    type:"collect",
-    title:"Localizar pedido anterior",
-    text:"Buscar no sistema o pedido anterior usando o nome da equipe, baba ou empresa, número do pedido quando informado, telefone do contato e demais dados reais disponíveis na conversa. Não escolher um pedido por suposição.",
-    x:1680,y:980
-  });
-
-  addNode({
-    id:"pedido-reposicao-encontrado",
-    type:"condition",
-    title:"Pedido anterior encontrado?",
-    text:"Decisão interna. Só considerar encontrado quando houver correspondência segura com um pedido anterior do cliente.",
-    choices:["Sim","Não"],
-    x:2000,y:980
-  });
-
-  addNode({
-    id:"recuperar-dados-reposicao",
-    type:"collect",
-    title:"Recuperar dados do pedido anterior",
-    text:"Recuperar do pedido localizado os produtos, modelos, tamanhos, equipe/baba/empresa, layout relacionado e demais informações úteis. Não copiar preço antigo como preço atual sem consultar as regras e valores vigentes no sistema.",
-    x:2320,y:860
-  });
-
-  addNode({
-    id:"perguntar-itens-reposicao",
-    type:"ai",
-    title:"Perguntar itens da reposição",
-    text:"Encontrei seu pedido anterior. 😊\nMe informe agora quais peças você precisa repor e as respectivas quantidades. Se quiser, pode informar também os tamanhos.",
-    instruction:"Aguarde a resposta do cliente nesta própria etapa. Use os dados do pedido anterior para identificar corretamente os produtos/modelos. Pergunte somente o que ainda for necessário para montar a reposição.",
-    x:2640,y:860
-  });
-
-  addNode({
-    id:"montar-resumo-reposicao",
-    type:"collect",
-    title:"Montar dados da reposição",
-    text:"Montar a reposição usando somente o pedido anterior localizado e os itens, quantidades e tamanhos informados pelo cliente. Usar preços e regras atuais cadastrados no sistema. Não inventar dados.",
-    x:2960,y:860
-  });
-
-  addNode({
-    id:"confirmar-reposicao",
-    type:"ai",
-    title:"Confirmar informações da reposição",
-    text:"Perfeito! Vou considerar:\n{resumo_da_reposicao}\n\nPosso gerar seu orçamento de reposição?",
-    instruction:"Preencha {resumo_da_reposicao} somente com dados reais da reposição: referência do pedido/equipe, produtos, quantidades, modelos e tamanhos quando informados. Não invente informações.",
-    choices:["Sim, pode gerar","Quero alterar"],
-    x:3280,y:860
-  });
-
-  addNode({
-    id:"perguntar-alteracao-reposicao",
-    type:"ai",
-    title:"Alterar reposição",
-    text:"Claro! O que você deseja alterar?",
-    instruction:"Aguarde a resposta do cliente nesta própria etapa. Alterar somente o que ele pedir e preservar os demais dados da reposição.",
-    x:3600,y:1080
-  });
-
-  addNode({
-    id:"atualizar-reposicao",
-    type:"collect",
-    title:"Atualizar dados da reposição",
-    text:"Atualizar somente os dados que o cliente pediu para alterar e preservar todas as demais informações já confirmadas da reposição.",
-    x:3920,y:1080
-  });
-
-  addNode({
-    id:"gerar-pdf-reposicao",
-    type:"pdf",
-    title:"Gerar orçamento de reposição",
-    text:"Gerar o orçamento de reposição no sistema e criar o PDF usando somente os dados confirmados. Usar preços e regras atuais cadastrados. Após gerar, disponibilizar o PDF para envio automático ao cliente no próximo bloco.",
-    x:3600,y:860
-  });
-
-  addNode({
-    id:"enviar-pdf-reposicao",
-    type:"ai",
-    title:"Enviar orçamento de reposição",
-    text:"Seu orçamento de reposição está pronto! 😊\n\nEstou enviando o PDF com todos os detalhes.\n\nSe estiver tudo certo, posso transformar este orçamento em Pedido e seguir com as condições de pagamento.",
-    instruction:"Enviar esta mensagem somente depois do orçamento de reposição e do PDF terem sido gerados com sucesso. Anexar o PDF gerado na conversa do WhatsApp.",
-    x:3920,y:860
-  });
-
-  addNode({
-    id:"interpretar-reposicao-pos-pdf",
-    type:"condition",
-    title:"Interpretar resposta da reposição",
-    text:"Decisão interna. Identificar se o cliente aprovou o orçamento de reposição, pediu alteração, desistiu ou ainda não respondeu.",
-    choices:["Aprovou","Pediu alteração","Desistiu","Não respondeu"],
-    x:4240,y:860
-  });
-
-  addNode({
-    id:"aprovar-reposicao",
-    type:"ai",
-    title:"Aprovar orçamento de reposição",
-    text:"Ótimo! Vou transformar seu orçamento de reposição em Pedido e te enviar as condições de pagamento.",
-    instruction:"Transformar o orçamento de reposição em Pedido/Venda. Não iniciar layout nem produção antes da confirmação do pagamento.",
-    x:4560,y:700
-  });
-
-  addNode({
-    id:"condicoes-pagamento-reposicao",
-    type:"ai",
-    title:"Condições de pagamento da reposição",
-    text:"Condições de pagamento:\n\n• 60% na aprovação do orçamento e 40% na entrega;\n\nou\n\n• Em até 3x sem juros no cartão de crédito.",
-    instruction:"Enviar somente as condições de pagamento aprovadas. Depois seguir para AGUARDANDO PAGAMENTO, onde o ramo passa a usar o mesmo fluxo de pagamento já existente.",
-    x:4880,y:700
-  });
-
-  addNode({
-    id:"alteracao-reposicao-pos-pdf",
-    type:"ai",
-    title:"Alterar orçamento de reposição",
-    text:"Claro! O que você deseja alterar no orçamento de reposição?",
-    instruction:"Aguarde a resposta do cliente nesta própria etapa. Atualize somente o que ele solicitar e mantenha a reposição em negociação.",
-    x:4560,y:900
-  });
-
-  addNode({
-    id:"tag-em-negociacao-reposicao",
-    type:"label",
-    title:"EM NEGOCIAÇÃO",
-    text:"Manter enquanto o cliente estiver avaliando ou solicitando alterações no orçamento de reposição.",
-    x:4880,y:900
-  });
-
-  addNode({
-    id:"atualizar-reposicao-pos-pdf",
-    type:"collect",
-    title:"Atualizar orçamento de reposição",
-    text:"Atualizar somente as alterações solicitadas e preservar os demais dados do orçamento de reposição.",
-    x:5200,y:900
-  });
-
-  addNode({
-    id:"desistencia-reposicao",
-    type:"ai",
-    title:"Desistência da reposição",
-    text:"Sem problemas! Qualquer coisa é só me chamar. 😊",
-    instruction:"Usar somente quando o cliente indicar claramente que não deseja continuar com a reposição.",
-    x:4560,y:1100
-  });
-
-  addNode({
-    id:"tag-cancelado-reposicao",
-    type:"label",
-    title:"CANCELADO",
-    text:"Aplicar quando o cliente desistir do orçamento de reposição.",
-    x:4880,y:1100
-  });
-
-  addNode({
-    id:"sem-resposta-reposicao",
-    type:"finish",
-    title:"Cliente não responde na reposição",
-    text:"Permanecer em negociação e não enviar novas mensagens automáticas.",
-    x:4560,y:1280
-  });
-
-  addNode({
-    id:"reposicao-nao-localizada",
-    type:"ai",
-    title:"Pedido de reposição não localizado",
-    text:"Não consegui localizar com segurança o pedido anterior. Vou direcionar seu atendimento para nossa equipe continuar por aqui.",
-    instruction:"Não inventar pedido, produto ou histórico. Encaminhar para atendimento humano quando não houver correspondência segura.",
-    x:2320,y:1180
-  });
-
-  addNode({
-    id:"tag-humanizado-reposicao",
-    type:"human",
-    title:"ATENDIMENTO HUMANIZADO",
-    text:"Aplicar junto com REPOSIÇÃO quando o pedido anterior não puder ser localizado com segurança.",
-    x:2640,y:1180
-  });
-
-  addEdge({
-    id:"v23-inicio-reposicao",
-    from:"boas-vindas",
-    to:"tag-reposicao",
-    label:"Preciso de reposição",
-    sourceHandle:"Preciso de reposição"
-  });
-  addEdge({id:"v23-identificar",from:"tag-reposicao",to:"pedir-identificacao-reposicao",sourceHandle:"__default"});
-  addEdge({id:"v23-localizar",from:"pedir-identificacao-reposicao",to:"localizar-pedido-reposicao",sourceHandle:"__default"});
-  addEdge({id:"v23-encontrado",from:"localizar-pedido-reposicao",to:"pedido-reposicao-encontrado",sourceHandle:"__default"});
-
-  addEdge({id:"v23-sim-pedido",from:"pedido-reposicao-encontrado",to:"recuperar-dados-reposicao",label:"Sim",sourceHandle:"Sim"});
-  addEdge({id:"v23-perguntar-itens",from:"recuperar-dados-reposicao",to:"perguntar-itens-reposicao",sourceHandle:"__default"});
-  addEdge({id:"v23-montar",from:"perguntar-itens-reposicao",to:"montar-resumo-reposicao",sourceHandle:"__default"});
-  addEdge({id:"v23-confirmar",from:"montar-resumo-reposicao",to:"confirmar-reposicao",sourceHandle:"__default"});
-
-  addEdge({id:"v23-gerar",from:"confirmar-reposicao",to:"gerar-pdf-reposicao",label:"Sim, pode gerar",sourceHandle:"Sim, pode gerar"});
-  addEdge({id:"v23-alterar",from:"confirmar-reposicao",to:"perguntar-alteracao-reposicao",label:"Quero alterar",sourceHandle:"Quero alterar"});
-  addEdge({id:"v23-atualizar",from:"perguntar-alteracao-reposicao",to:"atualizar-reposicao",sourceHandle:"__default"});
-  addEdge({id:"v23-voltar-resumo",from:"atualizar-reposicao",to:"montar-resumo-reposicao",sourceHandle:"__default"});
-
-  addEdge({id:"v23-enviar-pdf",from:"gerar-pdf-reposicao",to:"enviar-pdf-reposicao",sourceHandle:"__default"});
-  addEdge({id:"v23-interpretar",from:"enviar-pdf-reposicao",to:"interpretar-reposicao-pos-pdf",sourceHandle:"__default"});
-
-  addEdge({id:"v23-aprovou",from:"interpretar-reposicao-pos-pdf",to:"aprovar-reposicao",label:"Aprovou",sourceHandle:"Aprovou"});
-  addEdge({id:"v23-condicoes",from:"aprovar-reposicao",to:"condicoes-pagamento-reposicao",sourceHandle:"__default"});
-  // ÚNICO ponto de união com o fluxo existente:
-  addEdge({id:"v23-uniao-pagamento",from:"condicoes-pagamento-reposicao",to:"tag-aguardando-pagamento",sourceHandle:"__default"});
-
-  addEdge({id:"v23-pediu-alteracao",from:"interpretar-reposicao-pos-pdf",to:"alteracao-reposicao-pos-pdf",label:"Pediu alteração",sourceHandle:"Pediu alteração"});
-  addEdge({id:"v23-negociacao",from:"alteracao-reposicao-pos-pdf",to:"tag-em-negociacao-reposicao",sourceHandle:"__default"});
-  addEdge({id:"v23-atualizar-pos-pdf",from:"tag-em-negociacao-reposicao",to:"atualizar-reposicao-pos-pdf",sourceHandle:"__default"});
-  addEdge({id:"v23-novo-pdf",from:"atualizar-reposicao-pos-pdf",to:"gerar-pdf-reposicao",sourceHandle:"__default"});
-
-  addEdge({id:"v23-desistiu",from:"interpretar-reposicao-pos-pdf",to:"desistencia-reposicao",label:"Desistiu",sourceHandle:"Desistiu"});
-  addEdge({id:"v23-cancelado",from:"desistencia-reposicao",to:"tag-cancelado-reposicao",sourceHandle:"__default"});
-  addEdge({id:"v23-sem-resposta",from:"interpretar-reposicao-pos-pdf",to:"sem-resposta-reposicao",label:"Não respondeu",sourceHandle:"Não respondeu"});
-
-  addEdge({id:"v23-nao-pedido",from:"pedido-reposicao-encontrado",to:"reposicao-nao-localizada",label:"Não",sourceHandle:"Não"});
-  addEdge({id:"v23-humanizado",from:"reposicao-nao-localizada",to:"tag-humanizado-reposicao",sourceHandle:"__default"});
-
+  addEdge({id:"v24-falar-atendente",from:"boas-vindas",to:"verificar-horario-atendimento-humano",label:"Falar com atendente",sourceHandle:"Falar com atendente"});
+  addEdge({id:"v24-dentro-horario",from:"verificar-horario-atendimento-humano",to:"mensagem-atendente-horario",label:"Dentro do horário",sourceHandle:"Dentro do horário"});
+  addEdge({id:"v24-fora-horario",from:"verificar-horario-atendimento-humano",to:"mensagem-atendente-fora-horario",label:"Fora do horário",sourceHandle:"Fora do horário"});
+  addEdge({id:"v24-humanizado-dentro",from:"mensagem-atendente-horario",to:"tag-atendimento-humanizado-inicial",sourceHandle:"__default"});
+  addEdge({id:"v24-humanizado-fora",from:"mensagem-atendente-fora-horario",to:"tag-atendimento-humanizado-inicial",sourceHandle:"__default"});
+  addEdge({id:"v24-aguardando-humano",from:"tag-atendimento-humanizado-inicial",to:"aguardar-atendimento-humano",sourceHandle:"__default"});
   return {...draft,version:FLOW_TEMPLATE_VERSION,nodes,edges};
 }
 
