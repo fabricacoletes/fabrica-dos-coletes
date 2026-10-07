@@ -4,7 +4,15 @@ type Tone="primary"|"success"|"warning"|"accent"|"danger"|"secondary";
 type Icon="cash"|"receive"|"pay"|"calendar"|"factory"|"check"|"file"|"error"|"users"|"sales"|"box";
 
 function KpiIcon({name}:{name:Icon}){
-  const common={viewBox:"0 0 24 24","aria-hidden":true};
+  const common={
+    viewBox:"0 0 24 24",
+    "aria-hidden":true,
+    fill:"none",
+    stroke:"currentColor",
+    strokeWidth:1.9,
+    strokeLinecap:"round" as const,
+    strokeLinejoin:"round" as const
+  };
   if(name==="cash")return <svg {...common}><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9h1M17 15h1"/></svg>;
   if(name==="receive")return <svg {...common}><path d="M12 3v13M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>;
   if(name==="pay")return <svg {...common}><path d="M12 17V4M7 9l5-5 5 5"/><path d="M4 20h16"/></svg>;
