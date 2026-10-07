@@ -2767,3 +2767,29 @@ body{
 @media(max-width:560px){
   .reports-kpis{grid-template-columns:1fr!important}
 }
+
+
+/* SIDEBAR-COMPANY-LOGO-2026-10-07 */
+.sidebar-brand{
+  min-height:150px!important;
+  padding:10px 14px!important;
+  justify-content:center!important;
+}
+.sidebar-brand-logo{
+  display:block;
+  width:118px;
+  height:132px;
+  object-fit:contain;
+  object-position:center;
+  margin:0 auto;
+}
+@media(max-width:1100px){
+  .app-sidebar .sidebar-brand{
+    min-height:138px!important;
+    padding:8px 12px!important;
+  }
+  .sidebar-brand-logo{
+    width:108px;
+    height:122px;
+  }
+}
