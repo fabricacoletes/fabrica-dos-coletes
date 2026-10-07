@@ -242,7 +242,7 @@ export default function WhatsappFlowPage(){
     const r=await fetch("/api/whatsapp/fluxo",{
       method:"PUT",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({nome,rascunho:{version:11,nodes,edges}})
+      body:JSON.stringify({nome,rascunho:{version:12,nodes,edges}})
     });
     const d=await r.json().catch(()=>({}));
     setSaving(false);
