@@ -1424,7 +1424,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 }
 .table-wrap,
 .mobile-cards-table{
-  overscroll-behavior:contain;
+  /* Mantém o controle horizontal da tabela, mas deixa a roda do mouse
+     continuar rolando a página no eixo vertical. */
+  overscroll-behavior-x:contain;
+  overscroll-behavior-y:auto;
 }
 
 
