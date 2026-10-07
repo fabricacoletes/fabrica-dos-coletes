@@ -553,7 +553,7 @@ export default function WhatsappFlowPage(){
                     const c2=x2-escape;
                     return <g key={e.id}>
                       <path d={"M "+x1+" "+y1+" C "+c1+" "+y1+", "+c2+" "+y2+", "+x2+" "+y2} fill="none" stroke="#475569" strokeWidth="2" markerEnd="url(#flowArrow)"/>
-                      {e.label?<text x={(x1+x2)/2} y={(y1+y2)/2-8} textAnchor="middle" className="flow-edge-label">{e.label}</text>:null}
+
                     </g>
                   })}
                 </svg>
