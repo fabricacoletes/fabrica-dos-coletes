@@ -385,9 +385,13 @@ export default function WhatsappFlowPage(){
                     const a=byId[e.from],b=byId[e.to]; if(!a||!b)return null;
                     const sp=sourcePoint(a,e),tp=targetPoint(b);
                     const x1=sp.x,y1=sp.y,x2=tp.x,y2=tp.y;
-                    const dx=Math.max(60,Math.abs(x2-x1)*.45);
-                    const c1=x1+(x2>=x1?dx:-dx);
-                    const c2=x2-(x2>=x1?dx:-dx);
+                    const horizontalDistance=Math.abs(x2-x1);
+                    const escape=Math.max(70,Math.min(180,horizontalDistance*.35));
+                    // A saída sempre deixa o handle vermelho pela direita.
+                    // A chegada sempre entra no handle verde pela esquerda.
+                    // Isso evita que conexões de retorno atravessem o próprio card.
+                    const c1=x1+escape;
+                    const c2=x2-escape;
                     return <g key={e.id}>
                       <path d={"M "+x1+" "+y1+" C "+c1+" "+y1+", "+c2+" "+y2+", "+x2+" "+y2} fill="none" stroke="#475569" strokeWidth="2" markerEnd="url(#flowArrow)"/>
                       {e.label?<text x={(x1+x2)/2} y={(y1+y2)/2-8} textAnchor="middle" className="flow-edge-label">{e.label}</text>:null}
