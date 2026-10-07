@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
 
-const FLOW_TEMPLATE_VERSION=7;
+const FLOW_TEMPLATE_VERSION=8;
 
 type FlowNode={
   id:string;
@@ -53,55 +53,23 @@ const fluxoPadrao={
       y:150
     },
     {
-      id:"boas-vindas-pedir-nome",
+      id:"boas-vindas",
       type:"ai",
-      title:"Boas-vindas + pedir nome",
-      text:"Olá! 😊 Seja bem-vindo à Fábrica dos Coletes.\nMe chamo Tainá e vou te ajudar por aqui.\n\nPara começar, me informe por favor o seu nome.",
-      x:700,
-      y:150
-    },
-    {
-      id:"cliente-informa-nome",
-      type:"customer",
-      title:"Cliente informa o nome",
-      text:"O cliente informa o próprio nome em texto livre.",
-      examples:[
-        "Carlos",
-        "Meu nome é Carlos",
-        "Carlos Silva"
-      ],
-      x:1020,
-      y:150
-    },
-    {
-      id:"coleta-nome",
-      type:"collect",
-      title:"Coleta de dados — Nome do cliente",
-      text:"Salvar o nome informado no campo: Nome do cliente.\n\nSe o cliente já tiver informado o nome na primeira mensagem, aproveitar essa informação e não perguntar novamente.",
-      x:1340,
-      y:150
-    },
-    {
-      id:"boas-vindas-com-nome",
-      type:"ai",
-      title:"Continuar atendimento usando o nome",
-      text:"Prazer, {nome_cliente}! 😊\n\nTrabalhamos com:\n🦺 Coletes face única ou dupla face\n👕 Camisas face única ou dupla face\n🩳 Shorts face única ou dupla face\n👚 Abadás\n🔄 Reposição\n\nMe diga o que você está procurando para que eu consiga seguir com seu atendimento.",
+      title:"Boas-vindas",
+      text:"Olá! 😊 Seja bem-vindo à Fábrica dos Coletes.\nMe chamo Tainá e vou te ajudar por aqui.\n\nTrabalhamos com:\n🦺 Coletes face única ou dupla face\n👕 Camisas face única ou dupla face\n🩳 Shorts face única ou dupla face\n👚 Abadás\n🔄 Reposição\n\nMe diga o que você está procurando para que eu consiga seguir com seu atendimento.",
       choices:[
         "Ver produtos",
         "Quero um orçamento",
         "Preciso de reposição",
         "Falar com atendente"
       ],
-      x:1660,
+      x:700,
       y:120
     }
   ] as FlowNode[],
   edges:[
     {id:"e1",from:"inicio",to:"primeira-mensagem",sourceHandle:"__default"},
-    {id:"e2",from:"primeira-mensagem",to:"boas-vindas-pedir-nome",sourceHandle:"__default"},
-    {id:"e3",from:"boas-vindas-pedir-nome",to:"cliente-informa-nome",sourceHandle:"__default"},
-    {id:"e4",from:"cliente-informa-nome",to:"coleta-nome",sourceHandle:"__default"},
-    {id:"e5",from:"coleta-nome",to:"boas-vindas-com-nome",sourceHandle:"__default"}
+    {id:"e2",from:"primeira-mensagem",to:"boas-vindas",sourceHandle:"__default"}
   ] as FlowEdge[]
 };
 
@@ -109,7 +77,8 @@ function migrateToCurrent(draft:any){
   if(!draft||!Array.isArray(draft.nodes)||!Array.isArray(draft.edges))return fluxoPadrao;
   if(Number(draft.version||0)>=FLOW_TEMPLATE_VERSION)return draft;
 
-  // Versão 7: primeiro trecho aprovado do novo fluxo da IA.
+  // Versão 8: início simplificado, sem perguntar o nome neste momento.
+  // O nome do responsável será coletado depois, junto com os dados do orçamento/pedido.
   // A versão publicada permanece separada e não é alterada.
   return fluxoPadrao;
 }
