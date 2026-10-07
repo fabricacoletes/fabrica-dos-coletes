@@ -52,17 +52,19 @@ function normalizarTextoProduto(v:any){
     .replace(/\s+/g," ");
 }
 
-function normalizarItens(v:any):Array<{descricao:string;quantidade:number}>{
+function normalizarItens(v:any):Array<{produto_id:string|null;codigo:string|null;descricao:string;quantidade:number}>{
   if(!Array.isArray(v))return [];
   return v.map((x:any)=>({
+    produto_id:x?.produto_id?String(x.produto_id):null,
+    codigo:x?.codigo?String(x.codigo).trim():null,
     descricao:String(x?.descricao??x?.produto??x?.nome??"").trim(),
     quantidade:Number(x?.quantidade??0)
-  })).filter(x=>x.descricao&&Number.isFinite(x.quantidade)&&x.quantidade>0);
+  })).filter(x=>(x.produto_id||x.codigo||x.descricao)&&Number.isFinite(x.quantidade)&&x.quantidade>0);
 }
 
 async function vincularItensAoCatalogo(
   client:any,
-  itens:Array<{descricao:string;quantidade:number}>
+  itens:Array<{produto_id:string|null;codigo:string|null;descricao:string;quantidade:number}>
 ):Promise<Array<{
   produto_id:string;
   descricao:string;
@@ -97,16 +99,25 @@ async function vincularItensAoCatalogo(
 
   for(const item of itens){
     const alvo=normalizarTextoProduto(item.descricao);
-    if(!alvo)continue;
+    const codigo=normalizarTextoProduto(item.codigo);
+    let encontrados:any[]=[];
 
-    let encontrados=catalogo.filter((p:any)=>
-      p.nomeNormalizado===alvo ||
-      (p.codigoNormalizado&&p.codigoNormalizado===alvo)
-    );
+    if(item.produto_id){
+      encontrados=catalogo.filter((p:any)=>String(p.id)===String(item.produto_id));
+    }
+    if(!encontrados.length&&codigo){
+      encontrados=catalogo.filter((p:any)=>p.codigoNormalizado===codigo);
+    }
+    if(!encontrados.length&&alvo){
+      encontrados=catalogo.filter((p:any)=>
+        p.nomeNormalizado===alvo ||
+        (p.codigoNormalizado&&p.codigoNormalizado===alvo)
+      );
+    }
 
     // Tolerância apenas quando houver UM único produto compatível.
     // Isso evita a IA escolher uma variação errada por semelhança.
-    if(!encontrados.length){
+    if(!encontrados.length&&alvo){
       encontrados=catalogo.filter((p:any)=>
         p.nomeNormalizado.includes(alvo) || alvo.includes(p.nomeNormalizado)
       );
