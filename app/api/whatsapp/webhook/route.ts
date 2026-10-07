@@ -476,7 +476,7 @@ async function processMessageEcho(echo:any,phoneNumberId?:string|null){
   }));
 }
 
-async function mensagemMaisRecenteAposJanela(threadId:string,mensagemId:string,ms=4500){
+async function mensagemMaisRecenteAposJanela(threadId:string,mensagemId:string,ms=10000){
   await new Promise(resolve=>setTimeout(resolve,ms));
   const r=await db.query(`
     SELECT 1
