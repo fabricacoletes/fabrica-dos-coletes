@@ -57,7 +57,7 @@ export default function RelatoriosPage(){
       </div>
     </div>
 
-    <div className="summary-strip kpi-grid-reports reports-kpis">
+    <div className="bp-kpi-grid reports-kpis">
       <KpiCard label="Vendas no Período" value={resumo.vendas} tone="primary" icon="sales"/>
       <KpiCard label="Valor Vendido" value={resumo.faturamento.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})} tone="success" icon="cash"/>
       <KpiCard label="Valor Recebido" value={resumo.recebido.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})} tone="accent" icon="receive"/>
@@ -125,7 +125,7 @@ export default function RelatoriosPage(){
 
     <section className="report-section">
       <div className="report-section-head"><h2>Fiscal</h2></div>
-    <div className="summary-strip">
+    <div className="bp-kpi-grid reports-fiscal-kpis">
       <KpiCard label="Documentos" value={dados.fiscal?.total??0} tone="primary" icon="file"/>
       <KpiCard label="Rascunhos" value={dados.fiscal?.rascunhos??0} tone="secondary" icon="file"/>
       <KpiCard label="Autorizadas" value={dados.fiscal?.autorizadas??0} tone="success" icon="check"/>
