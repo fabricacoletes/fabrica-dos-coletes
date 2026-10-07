@@ -49,7 +49,7 @@ export default function OrcamentosPage(){
   const [salvando,setSalvando]=useState(false);
   const [compartilhando,setCompartilhando]=useState(false);
   const [form,setForm]=useState<any>({
-    cliente_id:"",vendedor_id:"",equipe_empresa:"",prazo_dias_uteis:"7",observacoes:"",itens:[]
+    cliente_id:"",cliente_nome:"",vendedor_id:"",equipe_empresa:"",prazo_dias_uteis:"7",observacoes:"",itens:[]
   });
   const [aprovacao,setAprovacao]=useState<any>({forma_pagamento:"PIX",parcelas_cartao:"1",reposicao:false});
   const [linkProcessoAberto,setLinkProcessoAberto]=useState(false);
@@ -73,13 +73,13 @@ export default function OrcamentosPage(){
 
   function novo(){
     setErro("");
-    setForm({cliente_id:"",vendedor_id:"",equipe_empresa:"",prazo_dias_uteis:"7",observacoes:"",itens:[]});
+    setForm({cliente_id:"",cliente_nome:"",vendedor_id:"",equipe_empresa:"",prazo_dias_uteis:"7",observacoes:"",itens:[]});
     setModal("novo");
   }
 
   function escolherCliente(id:string){
     const c=clientes.find(x=>x.id===id);
-    setForm((f:any)=>({...f,cliente_id:id,equipe_empresa:c?.equipe_empresa??f.equipe_empresa}));
+    setForm((f:any)=>({...f,cliente_id:id,cliente_nome:c?.nome??"",equipe_empresa:c?.equipe_empresa??f.equipe_empresa}));
   }
 
   function addItem(){
@@ -202,6 +202,7 @@ export default function OrcamentosPage(){
       fase:x.fase||"ORCAMENTO",
       status:x.status||"EM_ABERTO",
       cliente_id:x.cliente_id||"",
+      cliente_nome:x.cliente_nome||"",
       vendedor_id:x.vendedor_id||"",
       equipe_empresa:x.equipe_empresa||"",
       prazo_dias_uteis:String(x.prazo_dias_uteis||""),
@@ -382,6 +383,9 @@ export default function OrcamentosPage(){
               </select>
             </label>:null}
             <label className="span2">Cliente *<select required value={form.cliente_id} onChange={e=>escolherCliente(e.target.value)}><option value="">Selecione</option>{clientes.map(c=><option key={c.id} value={c.id}>{c.nome}{c.cpf_cnpj?" — "+c.cpf_cnpj:""}</option>)}</select></label>
+            {modal==="editar"?<label className="span2">Nome do cliente
+              <input required value={form.cliente_nome||""} onChange={e=>setForm({...form,cliente_nome:e.target.value})}/>
+            </label>:null}
             <label>Vendedor *<select required value={form.vendedor_id} onChange={e=>setForm({...form,vendedor_id:e.target.value})}><option value="">Selecione</option>{vendedores.map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}</select></label>
             <label>Equipe / Empresa<input value={form.equipe_empresa} onChange={e=>setForm({...form,equipe_empresa:e.target.value})}/></label>
             <label>Prazo em dias úteis<input type="number" min="1" value={form.prazo_dias_uteis} onChange={e=>setForm({...form,prazo_dias_uteis:e.target.value})}/></label>
