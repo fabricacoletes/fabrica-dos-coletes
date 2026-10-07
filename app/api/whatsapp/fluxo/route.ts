@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
 
-const FLOW_TEMPLATE_VERSION=3;
+const FLOW_TEMPLATE_VERSION=4;
 
 const fluxoPadrao={
   version:FLOW_TEMPLATE_VERSION,
@@ -55,23 +55,23 @@ const fluxoPadrao={
   edges:[
     {id:"e1",from:"inicio",to:"cliente-inicial"},
     {id:"e1b",from:"cliente-inicial",to:"boas-vindas"},
-    {id:"e2",from:"boas-vindas",to:"cliente-ver-produtos",label:"Ver produtos"},
+    {id:"e2",from:"boas-vindas",to:"cliente-ver-produtos",label:"Ver produtos",sourceHandle:"Ver produtos"},
     {id:"e3",from:"cliente-ver-produtos",to:"escolher-categoria"},
-    {id:"e4",from:"escolher-categoria",to:"catalogo-categorias",label:"Camisa / Colete / Short / Abadá"},
-    {id:"e5",from:"escolher-categoria",to:"catalogo-completo",label:"Ver catálogo completo"},
-    {id:"e6",from:"boas-vindas",to:"cliente-orcamento",label:"Quero um orçamento"},
+    {id:"e4",from:"escolher-categoria",to:"catalogo-categorias",label:"Camisa / Colete / Short / Abadá",sourceHandle:"Camisa"},
+    {id:"e5",from:"escolher-categoria",to:"catalogo-completo",label:"Ver catálogo completo",sourceHandle:"Ver catálogo completo"},
+    {id:"e6",from:"boas-vindas",to:"cliente-orcamento",label:"Quero um orçamento",sourceHandle:"Quero um orçamento"},
     {id:"e7",from:"cliente-orcamento",to:"tag-gerar"},
     {id:"e8",from:"tag-gerar",to:"coleta"},
     {id:"e9",from:"coleta",to:"modelo"},
-    {id:"e10",from:"modelo",to:"cliente-duvida-modelo",label:"Tenho dúvida"},
+    {id:"e10",from:"modelo",to:"cliente-duvida-modelo",label:"Tenho dúvida",sourceHandle:"Tenho dúvida"},
     {id:"e11",from:"cliente-duvida-modelo",to:"explicar-modelo"},
-    {id:"e12",from:"explicar-modelo",to:"modelo",label:"Volta para escolha"},
-    {id:"e13",from:"modelo",to:"tamanhos",label:"Modelo definido"},
+    {id:"e12",from:"explicar-modelo",to:"modelo",label:"Volta para escolha",sourceHandle:"Face Única"},
+    {id:"e13",from:"modelo",to:"tamanhos",label:"Modelo definido",sourceHandle:"Face Única"},
     {id:"e14",from:"tamanhos",to:"confirmar"},
-    {id:"e15",from:"confirmar",to:"cliente-alterar",label:"Quero alterar algo"},
+    {id:"e15",from:"confirmar",to:"cliente-alterar",label:"Quero alterar algo",sourceHandle:"Quero alterar algo"},
     {id:"e16",from:"cliente-alterar",to:"ajustar"},
     {id:"e17",from:"ajustar",to:"modelo",label:"Revalidar dados"},
-    {id:"e18",from:"confirmar",to:"pdf",label:"Sim, pode gerar"},
+    {id:"e18",from:"confirmar",to:"pdf",label:"Sim, pode gerar",sourceHandle:"Sim, pode gerar"},
     {id:"e19",from:"pdf",to:"tag-negociacao"},
     {id:"e20",from:"tag-negociacao",to:"cliente-pos-pdf"},
     {id:"e21",from:"cliente-pos-pdf",to:"pos-pdf"},
@@ -86,13 +86,13 @@ const fluxoPadrao={
     {id:"e30",from:"comprovante",to:"validar-pagamento"},
     {id:"e31",from:"validar-pagamento",to:"pagamento-ok",label:"Pagamento válido"},
     {id:"e32",from:"validar-pagamento",to:"pagamento-duvida",label:"Dúvida / inválido"},
-    {id:"e33",from:"boas-vindas",to:"cliente-reposicao",label:"Preciso de reposição"},
+    {id:"e33",from:"boas-vindas",to:"cliente-reposicao",label:"Preciso de reposição",sourceHandle:"Preciso de reposição"},
     {id:"e34",from:"cliente-reposicao",to:"tag-reposicao"},
     {id:"e35",from:"tag-reposicao",to:"reposicao"},
     {id:"e36",from:"reposicao",to:"reposicao-encontrou"},
     {id:"e37",from:"reposicao-encontrou",to:"coleta",label:"Localizado"},
     {id:"e38",from:"reposicao-encontrou",to:"humano",label:"Não localizado / dúvida"},
-    {id:"e39",from:"boas-vindas",to:"humano",label:"Falar com atendente"},
+    {id:"e39",from:"boas-vindas",to:"humano",label:"Falar com atendente",sourceHandle:"Falar com atendente"},
     {id:"e40",from:"tag-negociacao",to:"cliente-prazo",label:"Pergunta de prazo"},
     {id:"e41",from:"cliente-prazo",to:"prazo"},
     {id:"e42",from:"prazo",to:"prazo-normal",label:"Prazo normal"},
@@ -137,6 +137,29 @@ function migrarFluxo(draft:any){
     edges.push({id:old?.id||"e1",from:"inicio",to:"cliente-inicial"});
     edges.push({id:"e1b",from:"cliente-inicial",to:"boas-vindas"});
   }
+
+
+  const norm=(s:string)=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+  edges=edges.map((edge:any)=>{
+    if(edge.sourceHandle)return edge;
+    const node=nodes.find((n:any)=>n.id===edge.from);
+    if(!node?.choices?.length)return {...edge,sourceHandle:"__default"};
+    const label=norm(edge.label||"");
+    let choice=node.choices.find((ch:string)=>norm(ch)===label);
+    if(!choice){
+      choice=node.choices.find((ch:string)=>{
+        const nc=norm(ch);
+        return label&&nc&&(label.includes(nc)||nc.includes(label));
+      });
+    }
+    if(!choice&&node.id==="boas-vindas"){
+      if(label.includes("produto"))choice=node.choices.find((ch:string)=>norm(ch).includes("ver produtos"));
+      else if(label.includes("orcamento"))choice=node.choices.find((ch:string)=>norm(ch).includes("orcamento"));
+      else if(label.includes("reposicao"))choice=node.choices.find((ch:string)=>norm(ch).includes("reposicao"));
+      else if(label.includes("atendente")||label.includes("humano"))choice=node.choices.find((ch:string)=>norm(ch).includes("atendente"));
+    }
+    return {...edge,sourceHandle:choice||"__default"};
+  });
 
   return {...draft,version:FLOW_TEMPLATE_VERSION,nodes,edges};
 }
