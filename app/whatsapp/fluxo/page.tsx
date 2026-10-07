@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { WheelEvent } from "react";
 import AppShell from "@/components/ui/AppShell";
 
@@ -66,6 +66,10 @@ function idNovo(prefix:string){return prefix+"-"+Date.now().toString(36)+"-"+Mat
 
 export default function WhatsappFlowPage(){
   const canvasRef=useRef<HTMLDivElement|null>(null);
+  const worldRef=useRef<HTMLDivElement|null>(null);
+  const sourceHandleRefs=useRef<Record<string,HTMLButtonElement|null>>({});
+  const targetHandleRefs=useRef<Record<string,HTMLButtonElement|null>>({});
+  const [portPositions,setPortPositions]=useState<Record<string,{x:number;y:number}>>({});
   const [nome,setNome]=useState("Fluxo principal");
   const [nodes,setNodes]=useState<FlowNode[]>([]);
   const [edges,setEdges]=useState<FlowEdge[]>([]);
@@ -225,6 +229,45 @@ export default function WhatsappFlowPage(){
     else setStatus(d.erro||"Não foi possível publicar.");
   }
 
+
+  function measurePorts(){
+    const world=worldRef.current;
+    if(!world)return;
+    const wr=world.getBoundingClientRect();
+    const next:Record<string,{x:number;y:number}>={};
+
+    for(const [key,el] of Object.entries(sourceHandleRefs.current)){
+      if(!el)continue;
+      const r=el.getBoundingClientRect();
+      next["s:"+key]={
+        x:(r.left+r.width/2-wr.left)/zoom,
+        y:(r.top+r.height/2-wr.top)/zoom
+      };
+    }
+
+    for(const [key,el] of Object.entries(targetHandleRefs.current)){
+      if(!el)continue;
+      const r=el.getBoundingClientRect();
+      next["t:"+key]={
+        x:(r.left+r.width/2-wr.left)/zoom,
+        y:(r.top+r.height/2-wr.top)/zoom
+      };
+    }
+
+    setPortPositions(next);
+  }
+
+  useLayoutEffect(()=>{
+    const id=requestAnimationFrame(measurePorts);
+    return ()=>cancelAnimationFrame(id);
+  },[nodes,edges,zoom,selected]);
+
+  useEffect(()=>{
+    const onResize=()=>measurePorts();
+    window.addEventListener("resize",onResize);
+    return ()=>window.removeEventListener("resize",onResize);
+  },[zoom,nodes]);
+
   function addExample(){
     if(!selectedNode||selectedNode.type!=="customer")return;
     patchNode({examples:[...(selectedNode.examples||[]),""]});
@@ -232,21 +275,14 @@ export default function WhatsappFlowPage(){
 
 
   function sourcePoint(n:FlowNode,e:FlowEdge){
-    const x=n.x+260;
-    if(e.label&&n.choices?.length){
-      const idx=n.choices.findIndex(choice=>choice===e.label);
-      if(idx>=0){
-        // Header + body + each choice row. This matches the visual handle position closely.
-        const base=108;
-        const row=31;
-        return {x,y:n.y+base+idx*row+14};
-      }
-    }
-    return {x,y:n.y+70};
+    const key=e.label&&n.choices?.includes(e.label)
+      ? n.id+"::"+e.label
+      : n.id+"::__default";
+    return portPositions["s:"+key]||{x:n.x+260,y:n.y+70};
   }
 
   function targetPoint(n:FlowNode){
-    return {x:n.x,y:n.y+70};
+    return portPositions["t:"+n.id]||{x:n.x,y:n.y+70};
   }
 
   return <AppShell title="Fluxo da IA">
@@ -314,7 +350,7 @@ export default function WhatsappFlowPage(){
 
           <div ref={canvasRef} className="flow-canvas" onWheel={handleWheel}>
             <div className="flow-world-shell" style={{width:WORLD_WIDTH*zoom,height:WORLD_HEIGHT*zoom}}>
-              <div className="flow-world" style={{width:WORLD_WIDTH,height:WORLD_HEIGHT,transform:"scale("+zoom+")"}}>
+              <div ref={worldRef} className="flow-world" style={{width:WORLD_WIDTH,height:WORLD_HEIGHT,transform:"scale("+zoom+")"}}>
                 <svg className="flow-lines" width={WORLD_WIDTH} height={WORLD_HEIGHT}>
                   <defs>
                     <marker id="flowArrow" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
@@ -344,7 +380,7 @@ export default function WhatsappFlowPage(){
                   onDoubleClick={()=>setSelected(n.id)}
                   onClick={()=>setSelected(n.id)}
                 >
-                  <button className="flow-port input" title="Usar como destino" onClick={e=>{e.stopPropagation();completeConnection(n.id)}}/>
+                  <button ref={el=>{targetHandleRefs.current[n.id]=el}} className="flow-port input" title="Usar como destino" onClick={e=>{e.stopPropagation();completeConnection(n.id)}}/>
                   <div className="flow-node-head">
                     <span style={{background:cores[n.type]+"16",color:cores[n.type]}}>{tipos.find(t=>t.type===n.type)?.icon||"▶"}</span>
                     <div><b>{n.title}</b><small>{tipos.find(t=>t.type===n.type)?.label||n.type}</small></div>
@@ -355,6 +391,7 @@ export default function WhatsappFlowPage(){
                   {n.choices?.length?<div className="flow-node-choices">{n.choices.map(c=><div className="flow-choice-row" key={c}>
                     <span>{c}</span>
                     <button
+                      ref={el=>{sourceHandleRefs.current[n.id+"::"+c]=el}}
                       className={"flow-choice-port "+(connecting?.from===n.id&&connecting?.label===c?"active":"")}
                       title={"Conectar a opção: "+c}
                       onClick={e=>{
@@ -364,6 +401,7 @@ export default function WhatsappFlowPage(){
                     />
                   </div>)}</div>:null}
                   {!n.choices?.length?<button
+                    ref={el=>{sourceHandleRefs.current[n.id+"::__default"]=el}}
                     className={"flow-port output "+(connecting?.from===n.id&&!connecting?.label?"active":"")}
                     title="Criar conexão"
                     onClick={e=>{e.stopPropagation();setConnecting(connecting?.from===n.id&&!connecting?.label?null:{from:n.id})}}
