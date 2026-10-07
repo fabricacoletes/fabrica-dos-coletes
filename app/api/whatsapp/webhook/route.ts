@@ -652,24 +652,10 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
          WHERE id=$2
       `,[escolhido.id,thread.id]);
 
-      if(metaWhatsappConfigured()){
-        const confirmacao=await obterRespostaSistema("PEDIDO_VINCULADO",{numero_pedido:escolhido.numero})||"Perfeito! Vou vincular o arquivo ao pedido #"+escolhido.numero+".";
-        const result=await enviarTextoWhatsapp(waId,confirmacao,phoneNumberId);
-        await db.query(`
-          INSERT INTO whatsapp_thread_mensagens
-            (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
-          VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
-        `,[thread.id,result?.messages?.[0]?.id??null,confirmacao,result]);
-      }
       return;
-    }else if(metaWhatsappConfigured()){
-      const aviso=await obterRespostaSistema("PEDIDO_NAO_IDENTIFICADO")||"Não consegui identificar o pedido. Responda com o número da opção da lista ou com o número do pedido.";
-      const result=await enviarTextoWhatsapp(waId,aviso,phoneNumberId);
-      await db.query(`
-        INSERT INTO whatsapp_thread_mensagens
-          (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
-        VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
-      `,[thread.id,result?.messages?.[0]?.id??null,aviso,result]);
+    }else{
+      // Mantém a conversa aguardando a seleção do pedido, sem enviar
+      // mensagens automáticas de vinculação ou "pedido não identificado".
       return;
     }
   }
@@ -932,31 +918,6 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
             VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
           `,[thread.id,result?.messages?.[0]?.id??null,respostaFinal,result]);
           await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[respostaFinal,thread.id]);
-        }
-      }else if(metaWhatsappConfigured()){
-        const fallback=await obterRespostaSistema("FALLBACK")||"Olá! Recebi sua mensagem. Para começar seu atendimento, me informe seu nome e a quantidade de coletes que você precisa.";
-        const recente=await db.query(`
-          SELECT 1
-          FROM whatsapp_thread_mensagens
-          WHERE thread_id=$1
-            AND direcao='SAIDA'
-            AND texto=$2
-            AND criado_em>now()-interval '30 minutes'
-          LIMIT 1
-        `,[thread.id,fallback]);
-
-        if(!recente.rowCount){
-          try{
-            const result=await enviarTextoWhatsapp(waId,fallback,phoneNumberId);
-            await db.query(`
-              INSERT INTO whatsapp_thread_mensagens
-                (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
-              VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
-            `,[thread.id,result?.messages?.[0]?.id??null,fallback,result]);
-            await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[fallback,thread.id]);
-          }catch(error:any){
-            console.error("[whatsapp-fallback]",String(error?.message??error));
-          }
         }
       }
     }
