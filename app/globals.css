@@ -590,11 +590,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .wa-command-list{border:1px solid var(--bs-border);border-radius:8px;overflow:hidden;background:#fff}
 .wa-command-list-head{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-bottom:1px solid var(--bs-border);font-size:11px}
 .wa-command-list-head .button-secondary{height:27px;padding:0 8px;font-size:10px}
-.wa-command-item{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;border:0;border-bottom:1px solid #eef0f4;background:#fff;padding:5px 7px;text-align:left;cursor:pointer;min-height:48px}
+.wa-command-item{width:100%;display:flex;align-items:center;justify-content:space-between;gap:5px;border:0;border-bottom:1px solid #eef0f4;background:#fff;padding:4px 6px;text-align:left;cursor:pointer;min-height:36px}
 .wa-command-item:hover,.wa-command-item.active{background:#f7f6ff}
-.wa-command-item>div{display:grid;gap:0}
-.wa-command-item span,.wa-command-item small{font-size:9px;line-height:1.15;color:var(--bs-muted)}
-.wa-command-item strong{font-size:10px;line-height:1.1;color:var(--bs-purple-dark)}
+.wa-command-item>div{display:grid;gap:0;min-width:0}
+.wa-command-item span,.wa-command-item small{font-size:8px;line-height:1.05;color:var(--bs-muted)}
+.wa-command-item strong{font-size:9px;line-height:1.05;color:var(--bs-purple-dark)}
 .wa-command-form{border:1px solid var(--bs-border);border-radius:8px;padding:10px;background:#fff}
 .wa-command-form h3{margin:0 0 8px!important;font-size:14px}
 .wa-command-form .form-grid{gap:7px}
