@@ -181,31 +181,40 @@ function migrateToCurrent(draft:any){
   if(Number(draft.version||0)>=FLOW_TEMPLATE_VERSION)return draft;
 
   const nodes=draft.nodes.map((n:any)=>({...n}));
-  const edges=[...draft.edges];
+  const edges=draft.edges.map((e:any)=>({...e}));
 
-  // Preserva tudo que o usuário editou manualmente e apenas acrescenta
-  // o botão "Catálogo Completo" no bloco já existente, caso ainda não exista.
-  const categoryNode=nodes.find((n:any)=>String(n.id)==="escolher-categoria-produtos");
-  if(categoryNode){
-    const current=Array.isArray(categoryNode.choices)?[...categoryNode.choices]:[];
-    if(!current.includes("Catálogo Completo"))current.push("Catálogo Completo");
-    categoryNode.choices=current;
+  // V11: alteração estritamente aditiva. Preserva textos, posições,
+  // títulos, opções e conexões editadas manualmente pelo usuário.
+  const categoriaIndex=nodes.findIndex((n:any)=>String(n.id)==="escolher-categoria-produtos");
+  if(categoriaIndex>=0){
+    const atuais=Array.isArray(nodes[categoriaIndex].choices)?[...nodes[categoriaIndex].choices]:[];
+    if(!atuais.includes("Catálogo Completo")){
+      nodes[categoriaIndex]={...nodes[categoriaIndex],choices:[...atuais,"Catálogo Completo"]};
+    }
   }
 
-  const fullCatalogNode=(fluxoPadrao.nodes as FlowNode[]).find(n=>n.id==="catalogo-completo-4");
-  if(fullCatalogNode&&!nodes.some((n:any)=>String(n.id)==="catalogo-completo-4")){
-    nodes.push(fullCatalogNode);
+  if(!nodes.some((n:any)=>String(n.id)==="catalogo-completo-4")){
+    nodes.push({
+      id:"catalogo-completo-4",
+      type:"catalog",
+      title:"Enviar Catálogo - 4 catálogos",
+      text:"Enviar os 4 catálogos de produtos: Camisas, Coletes, Shorts e Abadás, com as respectivas mídias e legendas cadastradas.",
+      x:1340,
+      y:720
+    });
   }
 
-  const additions=(fluxoPadrao.edges as FlowEdge[]).filter(e=>["e14","e15"].includes(e.id));
-  for(const edge of additions){
+  const addEdge=(edge:FlowEdge)=>{
     const exists=edges.some((e:any)=>
       String(e.from)===edge.from &&
       String(e.to)===edge.to &&
       String(e.sourceHandle||"")===String(edge.sourceHandle||"")
     );
     if(!exists)edges.push(edge);
-  }
+  };
+
+  addEdge({id:"e14",from:"escolher-categoria-produtos",to:"catalogo-completo-4",label:"Catálogo Completo",sourceHandle:"Catálogo Completo"});
+  addEdge({id:"e15",from:"catalogo-completo-4",to:"cliente-pos-catalogo",sourceHandle:"__default"});
 
   return {...draft,version:FLOW_TEMPLATE_VERSION,nodes,edges};
 }
