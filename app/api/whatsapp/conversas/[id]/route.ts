@@ -8,7 +8,7 @@ import { ensureCommercialNamesNormalized } from "@/lib/ensure-commercial-names";
 import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
 import { aprovarLayoutEIniciarProducao } from "@/lib/production-start";
 
-export async function GET(_request:Request,context:{params:Promise<{id:string}>}){
+export async function GET(request:Request,context:{params:Promise<{id:string}>}){
   const session=await getSession();
   if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await Promise.all([ensureWhatsappInboxSchema(),ensureClientPhotoSchema(),ensureCommercialNamesNormalized()]);
@@ -94,7 +94,11 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
 
   if(!thread.rowCount)return Response.json({ok:false,erro:"Conversa não encontrada."},{status:404});
 
-  await db.query("UPDATE whatsapp_threads SET nao_lidas=0 WHERE id=$1",[id]);
+  const markRead=new URL(request.url).searchParams.get("markRead")!=="0";
+  if(markRead){
+    await db.query("UPDATE whatsapp_threads SET nao_lidas=0 WHERE id=$1",[id]);
+    thread.rows[0].nao_lidas=0;
+  }
 
   return Response.json({conversa:thread.rows[0],mensagens:msgs.rows});
 }
@@ -134,6 +138,13 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
       body.processo_id||null,
       id
     ]);
+
+    if(body.marcar_nao_lida===true){
+      await client.query(
+        "UPDATE whatsapp_threads SET nao_lidas=GREATEST(COALESCE(nao_lidas,0),1),atualizado_em=now() WHERE id=$1",
+        [id]
+      );
+    }
 
     if(Array.isArray(body.etiqueta_ids)){
       await client.query("DELETE FROM whatsapp_thread_etiquetas WHERE thread_id=$1",[id]);
