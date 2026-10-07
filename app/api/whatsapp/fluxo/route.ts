@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
 
-const FLOW_TEMPLATE_VERSION=8;
+const FLOW_TEMPLATE_VERSION=9;
 
 type FlowNode={
   id:string;
@@ -65,11 +65,46 @@ const fluxoPadrao={
       ],
       x:700,
       y:120
+    },
+    {
+      id:"escolher-categoria-produtos", type:"ai",
+      title:"Escolher categoria de produtos",
+      text:"Claro! Qual categoria você deseja conhecer?",
+      choices:["Camisas","Coletes","Shorts","Abadás"], x:1020, y:80
+    },
+    {id:"catalogo-camisas",type:"catalog",title:"Enviar catálogo — Camisas",text:"Enviar as mídias cadastradas na categoria Camisas, com suas respectivas legendas.",x:1340,y:0},
+    {id:"catalogo-coletes",type:"catalog",title:"Enviar catálogo — Coletes",text:"Enviar as mídias cadastradas na categoria Coletes, com suas respectivas legendas.",x:1340,y:180},
+    {id:"catalogo-shorts",type:"catalog",title:"Enviar catálogo — Shorts",text:"Enviar as mídias cadastradas na categoria Shorts, com suas respectivas legendas.",x:1340,y:360},
+    {id:"catalogo-abadas",type:"catalog",title:"Enviar catálogo — Abadás",text:"Enviar as mídias cadastradas na categoria Abadás, com suas respectivas legendas.",x:1340,y:540},
+    {
+      id:"cliente-pos-catalogo",type:"customer",
+      title:"Cliente responde após ver os produtos",
+      text:"O cliente pode pedir orçamento, querer ver outra categoria, fazer uma dúvida ou pedir atendimento.",
+      examples:["Gostei desse modelo","Quero um orçamento","Quero ver outra categoria","Tenho uma dúvida","Quero falar com atendente"],
+      x:1660,y:180
+    },
+    {
+      id:"pos-catalogo",type:"ai",
+      title:"Próximo passo após o catálogo",
+      text:"Gostou de algum modelo ou quer conhecer outra categoria?",
+      choices:["Quero orçamento","Ver outra categoria","Tenho uma dúvida","Falar com atendente"],
+      x:1980,y:180
     }
   ] as FlowNode[],
   edges:[
     {id:"e1",from:"inicio",to:"primeira-mensagem",sourceHandle:"__default"},
-    {id:"e2",from:"primeira-mensagem",to:"boas-vindas",sourceHandle:"__default"}
+    {id:"e2",from:"primeira-mensagem",to:"boas-vindas",sourceHandle:"__default"},
+    {id:"e3",from:"boas-vindas",to:"escolher-categoria-produtos",label:"Ver produtos",sourceHandle:"Ver produtos"},
+    {id:"e4",from:"escolher-categoria-produtos",to:"catalogo-camisas",label:"Camisas",sourceHandle:"Camisas"},
+    {id:"e5",from:"escolher-categoria-produtos",to:"catalogo-coletes",label:"Coletes",sourceHandle:"Coletes"},
+    {id:"e6",from:"escolher-categoria-produtos",to:"catalogo-shorts",label:"Shorts",sourceHandle:"Shorts"},
+    {id:"e7",from:"escolher-categoria-produtos",to:"catalogo-abadas",label:"Abadás",sourceHandle:"Abadás"},
+    {id:"e8",from:"catalogo-camisas",to:"cliente-pos-catalogo",sourceHandle:"__default"},
+    {id:"e9",from:"catalogo-coletes",to:"cliente-pos-catalogo",sourceHandle:"__default"},
+    {id:"e10",from:"catalogo-shorts",to:"cliente-pos-catalogo",sourceHandle:"__default"},
+    {id:"e11",from:"catalogo-abadas",to:"cliente-pos-catalogo",sourceHandle:"__default"},
+    {id:"e12",from:"cliente-pos-catalogo",to:"pos-catalogo",sourceHandle:"__default"},
+    {id:"e13",from:"pos-catalogo",to:"escolher-categoria-produtos",label:"Ver outra categoria",sourceHandle:"Ver outra categoria"}
   ] as FlowEdge[]
 };
 
@@ -77,7 +112,7 @@ function migrateToCurrent(draft:any){
   if(!draft||!Array.isArray(draft.nodes)||!Array.isArray(draft.edges))return fluxoPadrao;
   if(Number(draft.version||0)>=FLOW_TEMPLATE_VERSION)return draft;
 
-  // Versão 8: início simplificado, sem perguntar o nome neste momento.
+  // Versão 9: adiciona o caminho aprovado de Ver produtos.
   // O nome do responsável será coletado depois, junto com os dados do orçamento/pedido.
   // A versão publicada permanece separada e não é alterada.
   return fluxoPadrao;
