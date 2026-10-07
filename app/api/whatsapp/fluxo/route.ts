@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
 
-const FLOW_TEMPLATE_VERSION=18;
+const FLOW_TEMPLATE_VERSION=19;
 
 type FlowNode={
   id:string;
@@ -244,28 +244,35 @@ function migrateToCurrent(draft:any){
   const nodes=draft.nodes.map((n:any)=>({...n}));
   let edges=draft.edges.map((e:any)=>({...e}));
 
-  if(!nodes.some((n:any)=>String(n.id)==="perguntar-alteracao-orcamento")){
+  // V19: inclui somente o caminho aprovado "Sim, pode gerar" até o PDF.
+  if(!nodes.some((n:any)=>String(n.id)==="gerar-orcamento-pdf")){
     nodes.push({
-      id:"perguntar-alteracao-orcamento",
-      type:"ai",
-      title:"Perguntar o que deseja alterar",
-      text:"Claro! O que você deseja alterar?",
-      instruction:"Aguarde a resposta do cliente nesta própria etapa. Interprete somente a alteração solicitada e não mude outros dados do orçamento.",
+      id:"gerar-orcamento-pdf",
+      type:"pdf",
+      title:"Gerar orçamento PDF",
+      text:"Gerar o orçamento no sistema e o PDF usando somente os dados confirmados pelo cliente. Se os tamanhos não tiverem sido informados, incluir no PDF a observação padrão sobre P ao GG e acréscimos de XG, XGG e Sob Medida.",
       x:3540,
-      y:430
+      y:240
     });
   }
 
-  if(!nodes.some((n:any)=>String(n.id)==="atualizar-dados-alteracao")){
+  if(!nodes.some((n:any)=>String(n.id)==="enviar-orcamento-pronto")){
     nodes.push({
-      id:"atualizar-dados-alteracao",
-      type:"collect",
-      title:"Atualizar dados alterados",
-      text:"Atualizar somente os dados que o cliente pediu para alterar. Preservar todas as demais informações já coletadas no orçamento.",
+      id:"enviar-orcamento-pronto",
+      type:"ai",
+      title:"Enviar orçamento pronto",
+      text:"Seu orçamento está pronto! 😊\n\nEstou enviando o PDF com todos os detalhes.\n\nQualquer dúvida é só me chamar. Caso aprove o orçamento, já posso transformar em Pedido, te enviar as condições de pagamento e te dizer a previsão de entrega do seu pedido.",
+      instruction:"Envie esta mensagem somente depois que o orçamento e o PDF tiverem sido gerados com sucesso. Anexe o PDF gerado. Não altere valores, itens ou condições nesta etapa.",
       x:3860,
-      y:430
+      y:240
     });
   }
+
+  // Corrige somente a saída do botão Sim, pode gerar.
+  edges=edges.filter((e:any)=>!(
+    String(e.from)==="confirmar-dados-orcamento" &&
+    String(e.sourceHandle||e.label||"")==="Sim, pode gerar"
+  ));
 
   const addEdge=(edge:FlowEdge)=>{
     const exists=edges.some((e:any)=>
@@ -276,11 +283,8 @@ function migrateToCurrent(draft:any){
     if(!exists)edges.push(edge);
   };
 
-  // Preserva o SIM -> PDF e inclui somente o caminho Quero alterar.
-  addEdge({id:"v18-gerar-pdf",from:"confirmar-dados-orcamento",to:"gerar-orcamento-pdf",label:"Sim, pode gerar",sourceHandle:"Sim, pode gerar"});
-  addEdge({id:"v18-quero-alterar",from:"confirmar-dados-orcamento",to:"perguntar-alteracao-orcamento",label:"Quero alterar",sourceHandle:"Quero alterar"});
-  addEdge({id:"v18-atualizar",from:"perguntar-alteracao-orcamento",to:"atualizar-dados-alteracao",sourceHandle:"__default"});
-  addEdge({id:"v18-reler",from:"atualizar-dados-alteracao",to:"ler-contexto-orcamento",sourceHandle:"__default"});
+  addEdge({id:"v19-gerar-pdf",from:"confirmar-dados-orcamento",to:"gerar-orcamento-pdf",label:"Sim, pode gerar",sourceHandle:"Sim, pode gerar"});
+  addEdge({id:"v19-enviar-pdf",from:"gerar-orcamento-pdf",to:"enviar-orcamento-pronto",sourceHandle:"__default"});
 
   return {...draft,version:FLOW_TEMPLATE_VERSION,nodes,edges};
 }
