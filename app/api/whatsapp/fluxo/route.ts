@@ -2,26 +2,27 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
 
-const FLOW_TEMPLATE_VERSION=2;
+const FLOW_TEMPLATE_VERSION=3;
 
 const fluxoPadrao={
   version:FLOW_TEMPLATE_VERSION,
   nodes:[
     {id:"inicio",type:"start",title:"Início",text:"Início do atendimento",x:60,y:80},
-    {id:"boas-vindas",type:"ai",title:"Boas-vindas",text:"Olá! 👋 Seja bem-vindo(a) à Fábrica dos Coletes!\n\nTrabalhamos com:\n• Coletes (face única ou dupla face)\n• Camisas (face única ou dupla face)\n• Shorts (face única ou dupla face)\n• Abadás\n• Reposição\n\nMe diga o que você está procurando para que eu consiga seguir com seu atendimento.",choices:["Ver produtos","Quero um orçamento","Preciso de reposição","Falar com atendente"],x:340,y:40},
-    {id:"cliente-ver-produtos",type:"customer",title:"Cliente quer conhecer produtos",text:"Possíveis mensagens do cliente",examples:["Quero ver os produtos","Quero conhecer os produtos","Gostaria de conhecer o catálogo de produtos."],x:660,y:20},
-    {id:"escolher-categoria",type:"ai",title:"Escolher produto",text:"Qual produto você tem interesse em conhecer melhor?",choices:["Camisa","Colete","Short","Abadá","Ver catálogo completo"],x:960,y:20},
-    {id:"catalogo-categorias",type:"catalog",title:"Enviar mídias da categoria",text:"Enviar somente as mídias cadastradas na categoria escolhida. Cada mídia deve ser enviada com legenda clara identificando o produto.",choices:["Camisa Face Única","Camisa Dupla Face","Colete Face Única","Colete Dupla Face","Short Face Única","Short Dupla Face","Abadá"],x:1260,y:20},
-    {id:"catalogo-completo",type:"catalog",title:"Ver catálogo completo",text:"Enviar as mídias das 7 categorias cadastradas, sem tabelas:\nCamisa Face Única\nCamisa Dupla Face\nColete Face Única\nColete Dupla Face\nShort Face Única\nShort Dupla Face\nAbadá\n\nCada mídia segue com sua legenda.",x:1260,y:260},
+    {id:"cliente-inicial",type:"customer",title:"Primeira mensagem do cliente",text:"Possíveis mensagens que iniciam a conversa",examples:["Oi","Olá","Bom dia","Boa tarde","Boa noite"],x:340,y:80},
+    {id:"boas-vindas",type:"ai",title:"Boas-vindas",text:"Olá! 👋 Seja bem-vindo(a) à Fábrica dos Coletes!\n\nTrabalhamos com:\n• Coletes (face única ou dupla face)\n• Camisas (face única ou dupla face)\n• Shorts (face única ou dupla face)\n• Abadás\n• Reposição\n\nMe diga o que você está procurando para que eu consiga seguir com seu atendimento.",choices:["Ver produtos","Quero um orçamento","Preciso de reposição","Falar com atendente"],x:660,y:40},
+    {id:"cliente-ver-produtos",type:"customer",title:"Cliente quer conhecer produtos",text:"Possíveis mensagens do cliente",examples:["Quero ver os produtos","Quero conhecer os produtos","Gostaria de conhecer o catálogo de produtos."],x:980,y:20},
+    {id:"escolher-categoria",type:"ai",title:"Escolher produto",text:"Qual produto você tem interesse em conhecer melhor?",choices:["Camisa","Colete","Short","Abadá","Ver catálogo completo"],x:1280,y:20},
+    {id:"catalogo-categorias",type:"catalog",title:"Enviar mídias da categoria",text:"Enviar somente as mídias cadastradas na categoria escolhida. Cada mídia deve ser enviada com legenda clara identificando o produto.",choices:["Camisa Face Única","Camisa Dupla Face","Colete Face Única","Colete Dupla Face","Short Face Única","Short Dupla Face","Abadá"],x:1580,y:20},
+    {id:"catalogo-completo",type:"catalog",title:"Ver catálogo completo",text:"Enviar as mídias das 7 categorias cadastradas, sem tabelas:\nCamisa Face Única\nCamisa Dupla Face\nColete Face Única\nColete Dupla Face\nShort Face Única\nShort Dupla Face\nAbadá\n\nCada mídia segue com sua legenda.",x:1580,y:260},
 
-    {id:"cliente-orcamento",type:"customer",title:"Cliente quer orçamento",text:"Possíveis mensagens do cliente",examples:["Quero um orçamento","Quero cotar 20 camisas","Quanto fica 30 coletes?","Quero 20 camisas e 20 shorts"],x:660,y:360},
-    {id:"tag-gerar",type:"label",title:"GERAR ORÇAMENTO",text:"Aplicar quando houver intenção comercial real.",x:960,y:360},
-    {id:"coleta",type:"collect",title:"Coleta do orçamento",text:"Nome do responsável\nProduto(s) desejado(s)\nModelo (face única ou dupla face, quando aplicável)\nQuantidade de cada produto\nTamanhos (se souber)",x:1260,y:520},
-    {id:"modelo",type:"condition",title:"Produto sem definição de modelo?",text:"Se o cliente disser apenas '30 coletes', '20 camisas' ou '10 shorts', é obrigatório descobrir se é Face Única ou Dupla Face antes de gerar o orçamento.",choices:["Face Única","Dupla Face","Tenho dúvida"],x:1560,y:420},
-    {id:"cliente-duvida-modelo",type:"customer",title:"Cliente tem dúvida",text:"Possíveis mensagens do cliente",examples:["Tenho dúvida","Qual a diferença da face única para dupla face?","Qual a diferença da camisa dupla face?","E o short dupla face?","Qual a diferença do colete dupla face?"],x:1860,y:300},
-    {id:"explicar-modelo",type:"ai",title:"Esclarecer dúvida do produto",text:"Explicar de forma curta a diferença entre Face Única e Dupla Face para o produto solicitado. Enviar as mídias correspondentes com legenda clara, por exemplo 'Camisa Face Única' e 'Camisa Dupla Face'. Depois retornar para a escolha do modelo.",choices:["Face Única","Dupla Face"],x:2160,y:300},
-    {id:"tamanhos",type:"condition",title:"Tamanhos informados?",text:"Tamanhos NÃO são obrigatórios para gerar orçamento. Se forem informados, registrar e considerar no cálculo. Acréscimos: XG +R$8/un, XGG +R$16/un, Sob Medida +R$32/un.",choices:["Sim, foram informados","Não foram informados"],x:1860,y:580},
-    {id:"confirmar",type:"ai",title:"Confirmar informações",text:"Perfeito! Vou considerar:\n- 20 camisas (dupla face)\n- 20 shorts (face única)\n\nPosso gerar seu orçamento?",choices:["Sim, pode gerar","Quero alterar algo"],x:2160,y:560},
+    {id:"cliente-orcamento",type:"customer",title:"Cliente quer orçamento",text:"Possíveis mensagens do cliente",examples:["Quero um orçamento","Quero cotar 20 camisas","Quanto fica 30 coletes?","Quero 20 camisas e 20 shorts"],x:980,y:360},
+    {id:"tag-gerar",type:"label",title:"GERAR ORÇAMENTO",text:"Aplicar quando houver intenção comercial real.",x:1280,y:360},
+    {id:"coleta",type:"collect",title:"Coleta do orçamento",text:"Nome do responsável\nProduto(s) desejado(s)\nModelo (face única ou dupla face, quando aplicável)\nQuantidade de cada produto\nTamanhos (se souber)",x:1580,y:520},
+    {id:"modelo",type:"condition",title:"Produto sem definição de modelo?",text:"Se o cliente disser apenas '30 coletes', '20 camisas' ou '10 shorts', é obrigatório descobrir se é Face Única ou Dupla Face antes de gerar o orçamento.",choices:["Face Única","Dupla Face","Tenho dúvida"],x:1880,y:420},
+    {id:"cliente-duvida-modelo",type:"customer",title:"Cliente tem dúvida",text:"Possíveis mensagens do cliente",examples:["Tenho dúvida","Qual a diferença da face única para dupla face?","Qual a diferença da camisa dupla face?","E o short dupla face?","Qual a diferença do colete dupla face?"],x:2180,y:300},
+    {id:"explicar-modelo",type:"ai",title:"Esclarecer dúvida do produto",text:"Explicar de forma curta a diferença entre Face Única e Dupla Face para o produto solicitado. Enviar as mídias correspondentes com legenda clara, por exemplo 'Camisa Face Única' e 'Camisa Dupla Face'. Depois retornar para a escolha do modelo.",choices:["Face Única","Dupla Face"],x:2480,y:300},
+    {id:"tamanhos",type:"condition",title:"Tamanhos informados?",text:"Tamanhos NÃO são obrigatórios para gerar orçamento. Se forem informados, registrar e considerar no cálculo. Acréscimos: XG +R$8/un, XGG +R$16/un, Sob Medida +R$32/un.",choices:["Sim, foram informados","Não foram informados"],x:2180,y:580},
+    {id:"confirmar",type:"ai",title:"Confirmar informações",text:"Perfeito! Vou considerar:\n- 20 camisas (dupla face)\n- 20 shorts (face única)\n\nPosso gerar seu orçamento?",choices:["Sim, pode gerar","Quero alterar algo"],x:2480,y:560},
     {id:"cliente-alterar",type:"customer",title:"Cliente quer alterar antes do PDF",text:"Possíveis mensagens do cliente",examples:["Quero alterar algo","Quero 30 camisas em vez de 20","Troca para face única","Quero tirar os shorts","Quero acrescentar 10 coletes"],x:2460,y:760},
     {id:"ajustar",type:"ai",title:"Ajustar informações",text:"Claro! O que você deseja alterar no orçamento?\nPode me informar o produto, modelo, quantidade ou tamanho que deseja modificar.",x:2760,y:760},
 
@@ -40,11 +41,11 @@ const fluxoPadrao={
     {id:"pagamento-ok",type:"label",title:"LAYOUT EM DESENVOLVIMENTO",text:"Aplicar somente após existir pagamento confirmado/registrado no pedido.",x:4860,y:500},
     {id:"pagamento-duvida",type:"human",title:"Pagamento exige conferência",text:"Se valor duvidoso, comprovante ilegível, pagamento sem identificação ou valor diferente sem negociação registrada: manter AGUARDANDO PAGAMENTO e adicionar ATENDIMENTO HUMANIZADO.",x:4860,y:740},
 
-    {id:"cliente-reposicao",type:"customer",title:"Cliente pede reposição",text:"Possíveis mensagens do cliente",examples:["Preciso de uma reposição","Quero repor uma camisa","Preciso de 1 unidade do material antigo"],x:660,y:920},
-    {id:"tag-reposicao",type:"label",title:"REPOSIÇÃO",text:"Adicionar etiqueta REPOSIÇÃO.",x:960,y:920},
-    {id:"reposicao",type:"ai",title:"Localizar pedido anterior",text:"Certo! Para localizar seu pedido anterior, me informe algumas dessas informações:\n1. Nome da equipe/baba/empresa\n2. Número do pedido\n\nCom essas informações vou buscar seu pedido anterior e você me confirma as informações, vou gerar o novo orçamento e te enviar o PDF.\n\nSe eu não localizar o seu pedido ou houver dúvidas, vou passar para um de nossos atendentes.",x:1260,y:900},
-    {id:"reposicao-encontrou",type:"condition",title:"Pedido anterior localizado?",text:"Se localizado, confirmar as informações existentes e retornar à coleta do orçamento. Se não localizar ou houver dúvida, encaminhar para humano.",choices:["Localizado","Não localizado / dúvida"],x:1560,y:920},
-    {id:"humano",type:"human",title:"ATENDIMENTO HUMANIZADO",text:"Adicionar quando o cliente pedir atendente, quando a IA não conseguir continuar com segurança, em urgência/exceção ou quando houver validação manual necessária.",x:1860,y:1040},
+    {id:"cliente-reposicao",type:"customer",title:"Cliente pede reposição",text:"Possíveis mensagens do cliente",examples:["Preciso de uma reposição","Quero repor uma camisa","Preciso de 1 unidade do material antigo"],x:980,y:920},
+    {id:"tag-reposicao",type:"label",title:"REPOSIÇÃO",text:"Adicionar etiqueta REPOSIÇÃO.",x:1280,y:920},
+    {id:"reposicao",type:"ai",title:"Localizar pedido anterior",text:"Certo! Para localizar seu pedido anterior, me informe algumas dessas informações:\n1. Nome da equipe/baba/empresa\n2. Número do pedido\n\nCom essas informações vou buscar seu pedido anterior e você me confirma as informações, vou gerar o novo orçamento e te enviar o PDF.\n\nSe eu não localizar o seu pedido ou houver dúvidas, vou passar para um de nossos atendentes.",x:1580,y:900},
+    {id:"reposicao-encontrou",type:"condition",title:"Pedido anterior localizado?",text:"Se localizado, confirmar as informações existentes e retornar à coleta do orçamento. Se não localizar ou houver dúvida, encaminhar para humano.",choices:["Localizado","Não localizado / dúvida"],x:1880,y:920},
+    {id:"humano",type:"human",title:"ATENDIMENTO HUMANIZADO",text:"Adicionar quando o cliente pedir atendente, quando a IA não conseguir continuar com segurança, em urgência/exceção ou quando houver validação manual necessária.",x:2180,y:1040},
 
     {id:"cliente-prazo",type:"customer",title:"Cliente pergunta prazo",text:"Possíveis mensagens do cliente",examples:["Qual o prazo de entrega?","Quanto tempo demora?","Quando fica pronto?","Consegue entregar antes?","Preciso para sábado"],x:3060,y:940},
     {id:"prazo",type:"condition",title:"Prazo normal ou urgência?",text:"Nunca informar data específica de entrega.",choices:["Prazo normal","Urgência / antecipação"],x:3360,y:940},
@@ -52,7 +53,8 @@ const fluxoPadrao={
     {id:"prazo-urgente",type:"human",title:"Pedido de urgência",text:"Vou encaminhar sua solicitação para um de nossos atendentes verificar a possibilidade de antecipação do prazo.",x:3660,y:1080}
   ],
   edges:[
-    {id:"e1",from:"inicio",to:"boas-vindas"},
+    {id:"e1",from:"inicio",to:"cliente-inicial"},
+    {id:"e1b",from:"cliente-inicial",to:"boas-vindas"},
     {id:"e2",from:"boas-vindas",to:"cliente-ver-produtos",label:"Ver produtos"},
     {id:"e3",from:"cliente-ver-produtos",to:"escolher-categoria"},
     {id:"e4",from:"escolher-categoria",to:"catalogo-categorias",label:"Camisa / Colete / Short / Abadá"},
@@ -98,6 +100,47 @@ const fluxoPadrao={
   ]
 };
 
+
+function migrarFluxo(draft:any){
+  if(!draft||!Array.isArray(draft.nodes)||!Array.isArray(draft.edges))return fluxoPadrao;
+  const version=Number(draft.version||0);
+  if(version>=FLOW_TEMPLATE_VERSION)return draft;
+
+  let nodes=draft.nodes.map((n:any)=>({...n}));
+  let edges=draft.edges.map((e:any)=>({...e}));
+
+  if(!nodes.some((n:any)=>n.id==="cliente-inicial")){
+    const boas=nodes.find((n:any)=>n.id==="boas-vindas");
+    const inicio=nodes.find((n:any)=>n.id==="inicio");
+    const xInicio=Number(inicio?.x??60);
+    const yInicio=Number(inicio?.y??80);
+    const xBoas=Number(boas?.x??340);
+    const yBoas=Number(boas?.y??40);
+
+    // Move the welcome and all nodes to its right enough to make room.
+    const deslocar=300;
+    const limite=Math.min(xBoas,340)+1;
+    nodes=nodes.map((n:any)=>Number(n.x)>=limite?{...n,x:Number(n.x)+deslocar}:n);
+
+    nodes.push({
+      id:"cliente-inicial",
+      type:"customer",
+      title:"Primeira mensagem do cliente",
+      text:"Possíveis mensagens que iniciam a conversa",
+      examples:["Oi","Olá","Bom dia","Boa tarde","Boa noite"],
+      x:xInicio+280,
+      y:yInicio
+    });
+
+    const old=edges.find((e:any)=>e.from==="inicio"&&e.to==="boas-vindas");
+    edges=edges.filter((e:any)=>!(e.from==="inicio"&&e.to==="boas-vindas"));
+    edges.push({id:old?.id||"e1",from:"inicio",to:"cliente-inicial"});
+    edges.push({id:"e1b",from:"cliente-inicial",to:"boas-vindas"});
+  }
+
+  return {...draft,version:FLOW_TEMPLATE_VERSION,nodes,edges};
+}
+
 export async function GET(){
   const session=await getSession();
   if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
@@ -107,18 +150,18 @@ export async function GET(){
   const row=r.rows[0];
   const draft=row?.rascunho??{};
   const vazio=!Array.isArray(draft?.nodes)||!draft.nodes.length;
-  const legado=!row?.publicado && Number(draft?.version||0)<FLOW_TEMPLATE_VERSION;
+  const migrado=vazio?fluxoPadrao:migrarFluxo(draft);
   return Response.json({
     ok:true,
     fluxo:{
       id:1,
       nome:row?.nome||"Fluxo principal",
-      rascunho:(vazio||legado)?fluxoPadrao:draft,
+      rascunho:migrado,
       publicado:row?.publicado??null,
       publicado_em:row?.publicado_em??null,
       atualizado_em:row?.atualizado_em??null,
       template_version:FLOW_TEMPLATE_VERSION,
-      usando_template:vazio||legado
+      usando_template:vazio
     }
   });
 }
@@ -133,7 +176,7 @@ export async function PUT(request:Request){
     return Response.json({ok:false,erro:"Fluxo inválido."},{status:400});
   }
 
-  const rascunho={...body.rascunho,version:Number(body.rascunho.version||FLOW_TEMPLATE_VERSION)};
+  const rascunho={...body.rascunho,version:FLOW_TEMPLATE_VERSION};
   await db.query(`
     UPDATE whatsapp_fluxos
        SET nome=$1,rascunho=$2::jsonb,atualizado_em=now()
