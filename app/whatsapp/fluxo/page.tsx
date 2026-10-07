@@ -18,6 +18,7 @@ type FlowNode={
 };
 type FlowEdge={id:string;from:string;to:string;label?:string;sourceHandle?:string};
 type SimMessage={id:string;role:"customer"|"ai"|"system";text:string;nodeId?:string};
+type FollowupConfig={id:string;contexto:"ORCAMENTO"|"REPOSICAO";horas:number;texto:string;ativo:boolean};
 
 const WORLD_WIDTH=8200;
 const WORLD_HEIGHT=1800;
@@ -88,6 +89,10 @@ export default function WhatsappFlowPage(){
   const [simMessages,setSimMessages]=useState<SimMessage[]>([]);
   const [simInput,setSimInput]=useState("");
   const [simHistory,setSimHistory]=useState<string[]>([]);
+  const [waConfig,setWaConfig]=useState<any>(null);
+  const [modalFollowups,setModalFollowups]=useState(false);
+  const [followups,setFollowups]=useState<FollowupConfig[]>([]);
+  const [salvandoFollowups,setSalvandoFollowups]=useState(false);
 
   async function carregar(){
     const r=await fetch("/api/whatsapp/fluxo",{cache:"no-store"});
@@ -120,6 +125,11 @@ export default function WhatsappFlowPage(){
     setNodes(loadedNodes);
     setEdges(migratedEdges);
     setPublishedAt(d.fluxo?.publicado_em||null);
+    const cfg=await fetch("/api/whatsapp/configuracao",{cache:"no-store"}).then(x=>x.json()).catch(()=>null);
+    if(cfg){
+      setWaConfig(cfg);
+      setFollowups(Array.isArray(cfg.followups_config)?cfg.followups_config:[]);
+    }
     window.setTimeout(()=>fitFlow(),80);
   }
 
@@ -127,6 +137,81 @@ export default function WhatsappFlowPage(){
 
   const selectedNode=useMemo(()=>nodes.find(n=>n.id===selected)||null,[nodes,selected]);
   const byId=useMemo(()=>Object.fromEntries(nodes.map(n=>[n.id,n])),[nodes]);
+
+  const flowValidation=useMemo(()=>{
+    const nodeProblems:Record<string,string[]>={};
+    const edgeProblems=new Set<string>();
+    const addNodeProblem=(id:string,msg:string)=>{
+      nodeProblems[id]=nodeProblems[id]||[];
+      if(!nodeProblems[id].includes(msg))nodeProblems[id].push(msg);
+    };
+
+    const incoming=new Map<string,number>();
+    const outgoing=new Map<string,number>();
+    nodes.forEach(n=>{incoming.set(n.id,0);outgoing.set(n.id,0)});
+
+    for(const e of edges){
+      const origem=nodes.find(n=>n.id===e.from);
+      const destino=nodes.find(n=>n.id===e.to);
+      if(!origem||!destino){
+        edgeProblems.add(e.id);
+        if(origem)addNodeProblem(origem.id,"Conexão aponta para um bloco inexistente.");
+        if(destino)addNodeProblem(destino.id,"Conexão vem de um bloco inexistente.");
+        continue;
+      }
+      incoming.set(e.to,(incoming.get(e.to)||0)+1);
+      outgoing.set(e.from,(outgoing.get(e.from)||0)+1);
+      if(origem.choices?.length){
+        const handle=String(e.sourceHandle||e.label||"");
+        if(handle!=="__default"&&!origem.choices.includes(handle)){
+          edgeProblems.add(e.id);
+          addNodeProblem(origem.id,"Existe uma conexão ligada a uma opção que não existe mais.");
+        }
+      }
+    }
+
+    for(const n of nodes){
+      if(n.type!=="start"&&(incoming.get(n.id)||0)===0)addNodeProblem(n.id,"Bloco sem entrada.");
+      if(n.type!=="finish"&&(outgoing.get(n.id)||0)===0)addNodeProblem(n.id,"Bloco sem saída.");
+      for(const choice of n.choices||[]){
+        const ok=edges.some(e=>e.from===n.id&&(e.sourceHandle===choice||e.label===choice));
+        if(!ok)addNodeProblem(n.id,'Opção sem conexão: "'+choice+'".');
+      }
+      const seen=new Set<string>();
+      for(const e of edges.filter(e=>e.from===n.id)){
+        const key=String(e.sourceHandle||"__default");
+        if(seen.has(key)){
+          edgeProblems.add(e.id);
+          addNodeProblem(n.id,"Há mais de uma saída usando o mesmo conector.");
+        }
+        seen.add(key);
+      }
+    }
+
+    const starts=nodes.filter(n=>n.type==="start");
+    if(starts.length!==1){
+      starts.forEach(n=>addNodeProblem(n.id,"O fluxo deve possuir exatamente um bloco Início."));
+    }
+    const reachable=new Set<string>();
+    const start=starts[0];
+    if(start){
+      const queue=[start.id];
+      while(queue.length){
+        const id=queue.shift()!;
+        if(reachable.has(id))continue;
+        reachable.add(id);
+        for(const e of edges.filter(e=>e.from===id))if(byId[e.to])queue.push(e.to);
+      }
+      for(const n of nodes)if(!reachable.has(n.id))addNodeProblem(n.id,"Bloco não alcançável a partir do Início.");
+    }
+
+    return {
+      nodeProblems,
+      edgeProblems,
+      totalNodes:Object.keys(nodeProblems).length,
+      totalEdges:edgeProblems.size
+    };
+  },[nodes,edges,byId]);
 
   const tiposFiltrados=useMemo(()=>{
     const q=paletteSearch.trim().toLowerCase();
@@ -210,6 +295,55 @@ export default function WhatsappFlowPage(){
     e.preventDefault();
     const factor=e.deltaY<0?1.08:.92;
     zoomAt(zoom*factor,e.clientX,e.clientY);
+  }
+
+  async function salvarConfigParcial(patch:Record<string,any>){
+    if(!waConfig)return;
+    const novo={...waConfig,...patch};
+    const r=await fetch("/api/whatsapp/configuracao",{
+      method:"PUT",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(novo)
+    });
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){setStatus(d.erro||"Não foi possível atualizar a automação.");return false}
+    const atualizado=await fetch("/api/whatsapp/configuracao",{cache:"no-store"}).then(x=>x.json());
+    setWaConfig(atualizado);
+    setFollowups(Array.isArray(atualizado.followups_config)?atualizado.followups_config:[]);
+    return true;
+  }
+
+  async function alternarFluxo(){
+    if(!waConfig?.automacao_ativa){setStatus("Ative a Chave Geral no WhatsApp antes de ativar o Fluxo da IA.");return}
+    await salvarConfigParcial({fluxo_ia_ativo:waConfig.fluxo_ia_ativo!==true});
+  }
+
+  async function alternarFollowups(){
+    if(!waConfig?.automacao_ativa||!waConfig?.fluxo_ia_ativo){
+      setStatus("Ative a Chave Geral e o Fluxo da IA antes de ativar Follow-ups.");
+      return;
+    }
+    await salvarConfigParcial({followups_ativos:waConfig.followups_ativos!==true});
+  }
+
+  function novoFollowup(){
+    setFollowups(v=>[...v,{
+      id:idNovo("followup"),
+      contexto:"ORCAMENTO",
+      horas:24,
+      texto:"",
+      ativo:true
+    }]);
+  }
+
+  async function salvarFollowups(){
+    setSalvandoFollowups(true);
+    const limpos=followups
+      .filter(f=>String(f.texto||"").trim()&&Number(f.horas)>0)
+      .map(f=>({...f,horas:Math.max(1,Number(f.horas)),texto:String(f.texto).trim()}));
+    const ok=await salvarConfigParcial({followups_config:limpos});
+    setSalvandoFollowups(false);
+    if(ok){setModalFollowups(false);setStatus("Follow-ups salvos. Permanecem sujeitos às chaves Chave Geral, Fluxo da IA e Follow-ups.");}
   }
 
   function fitFlow(){
@@ -477,6 +611,13 @@ export default function WhatsappFlowPage(){
           <p>Monte, edite, conecte e teste a jornada antes de publicar para o atendimento real.</p>
         </div>
         <div className="flow-top-actions">
+          <button className="button-secondary" onClick={alternarFluxo} disabled={!waConfig?.automacao_ativa}>
+            Fluxo: {waConfig?.fluxo_ia_ativo?"Ativado":"Desativado"}
+          </button>
+          <button className="button-secondary" onClick={alternarFollowups} disabled={!waConfig?.automacao_ativa||!waConfig?.fluxo_ia_ativo}>
+            Follow-ups: {waConfig?.followups_ativos?"Ativados":"Desativados"}
+          </button>
+          <button className="button-secondary" onClick={()=>setModalFollowups(true)}>Editar Follow-ups</button>
           <button className="button-secondary" onClick={startSimulator}>▶ Testar fluxo</button>
           <button className="button-secondary" onClick={salvar} disabled={saving}>{saving?"Salvando...":"Salvar rascunho"}</button>
           <button className="primary flow-publish" onClick={publicar}>Publicar</button>
@@ -484,6 +625,10 @@ export default function WhatsappFlowPage(){
       </div>
 
       {status?<div className="flow-status">{status}</div>:null}
+      {flowValidation.totalNodes||flowValidation.totalEdges?<div className="flow-validation-alert">
+        <strong>⚠ Fluxo com pendências</strong>
+        <span>{flowValidation.totalNodes} bloco(s) e {flowValidation.totalEdges} conexão(ões) precisam de atenção. Eles estão destacados em vermelho. O sistema não altera nenhuma conexão automaticamente.</span>
+      </div>:<div className="flow-validation-ok">✓ Estrutura do fluxo sem conexões quebradas detectadas.</div>}
 
       <div className="flow-editor">
         <aside className="flow-palette">
@@ -552,7 +697,7 @@ export default function WhatsappFlowPage(){
                     const c1=x1+escape;
                     const c2=x2-escape;
                     return <g key={e.id}>
-                      <path d={"M "+x1+" "+y1+" C "+c1+" "+y1+", "+c2+" "+y2+", "+x2+" "+y2} fill="none" stroke="#475569" strokeWidth="2" markerEnd="url(#flowArrow)"/>
+                      <path d={"M "+x1+" "+y1+" C "+c1+" "+y1+", "+c2+" "+y2+", "+x2+" "+y2} fill="none" stroke={flowValidation.edgeProblems.has(e.id)?"#dc2626":"#475569"} strokeWidth={flowValidation.edgeProblems.has(e.id)?3:2} markerEnd="url(#flowArrow)"/>
 
                     </g>
                   })}
@@ -560,8 +705,9 @@ export default function WhatsappFlowPage(){
 
                 {nodes.map(n=><article
                   key={n.id}
-                  className={"flow-node "+(selected===n.id?"selected":"")+" type-"+n.type}
-                  style={{left:n.x,top:n.y,borderTopColor:cores[n.type]}}
+                  className={"flow-node "+(selected===n.id?"selected ":"")+(flowValidation.nodeProblems[n.id]?.length?"flow-node-invalid ":"")+"type-"+n.type}
+                  style={{left:n.x,top:n.y,borderTopColor:flowValidation.nodeProblems[n.id]?.length?"#dc2626":cores[n.type]}}
+                  title={flowValidation.nodeProblems[n.id]?.join("\n")||""}
                   draggable
                   onDragEnd={e=>dragEnd(e,n.id)}
                   onDoubleClick={()=>setSelected(n.id)}
@@ -573,6 +719,7 @@ export default function WhatsappFlowPage(){
                     <div><b>{n.title}</b><small>{tipos.find(t=>t.type===n.type)?.label||n.type}</small></div>
                     <button onClick={e=>{e.stopPropagation();removeNode(n.id)}} title="Excluir bloco">×</button>
                   </div>
+                  {flowValidation.nodeProblems[n.id]?.length?<div className="flow-node-problem">⚠ {flowValidation.nodeProblems[n.id][0]}</div>:null}
                   {n.text?<div className="flow-node-text">{n.text}</div>:null}
                   {n.examples?.length?<div className="flow-node-examples">{n.examples.filter(Boolean).slice(0,5).map((c,i)=><span key={i}>“{c}”</span>)}{n.examples.length>5?<small>+ {n.examples.length-5} mensagens</small>:null}</div>:null}
                   {n.choices?.length?<div className="flow-node-choices">{n.choices.map((c,i)=><div className="flow-choice-row" key={n.id+"-choice-"+i}>
@@ -734,6 +881,42 @@ export default function WhatsappFlowPage(){
           </div>
         </section>
       </div>:null}
+      {modalFollowups?<div className="modal-backdrop" onMouseDown={()=>setModalFollowups(false)}>
+        <div className="modal large" onMouseDown={e=>e.stopPropagation()} style={{width:"min(860px,94vw)"}}>
+          <div className="modal-head">
+            <div>
+              <h2>Follow-ups do Fluxo da IA</h2>
+              <p className="muted">Crie lembretes de retomada por contexto. Eles só serão enviados quando Chave Geral, Fluxo da IA e Follow-ups estiverem ativados.</p>
+            </div>
+            <button onClick={()=>setModalFollowups(false)}>✕</button>
+          </div>
+          <div style={{display:"grid",gap:10}}>
+            {followups.map((f,i)=><div key={f.id} style={{border:"1px solid #e5e7eb",borderRadius:10,padding:10,display:"grid",gridTemplateColumns:"150px 100px 1fr auto",gap:8,alignItems:"start"}}>
+              <select value={f.contexto} onChange={e=>setFollowups(v=>v.map((x,idx)=>idx===i?{...x,contexto:e.target.value as FollowupConfig["contexto"]}:x))}>
+                <option value="ORCAMENTO">Orçamento</option>
+                <option value="REPOSICAO">Reposição</option>
+              </select>
+              <label style={{display:"grid",gap:3,fontSize:11}}>Após (h)
+                <input type="number" min={1} value={f.horas} onChange={e=>setFollowups(v=>v.map((x,idx)=>idx===i?{...x,horas:Number(e.target.value)}:x))}/>
+              </label>
+              <textarea rows={3} value={f.texto} placeholder="Mensagem do follow-up" onChange={e=>setFollowups(v=>v.map((x,idx)=>idx===i?{...x,texto:e.target.value}:x))}/>
+              <div style={{display:"grid",gap:6}}>
+                <label style={{fontSize:11}}><input type="checkbox" checked={f.ativo} onChange={e=>setFollowups(v=>v.map((x,idx)=>idx===i?{...x,ativo:e.target.checked}:x))}/> Ativo</label>
+                <button className="button-secondary danger-link" type="button" onClick={()=>setFollowups(v=>v.filter((_,idx)=>idx!==i))}>Excluir</button>
+              </div>
+            </div>)}
+            {!followups.length?<div className="dashboard-empty">Nenhum follow-up configurado.</div>:null}
+          </div>
+          <div className="modal-footer" style={{display:"flex",justifyContent:"space-between",gap:8}}>
+            <button className="button-secondary" type="button" onClick={novoFollowup}>+ Novo Follow-up</button>
+            <div style={{display:"flex",gap:8}}>
+              <button className="button-secondary" type="button" onClick={()=>setModalFollowups(false)}>Cancelar</button>
+              <button className="primary" type="button" disabled={salvandoFollowups} onClick={salvarFollowups}>{salvandoFollowups?"Salvando...":"Salvar"}</button>
+            </div>
+          </div>
+        </div>
+      </div>:null}
+
     </main>
   </AppShell>
 }
