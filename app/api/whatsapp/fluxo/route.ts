@@ -70,6 +70,9 @@ const nodesV5:FlowNode[]=[
   {id:"aguardando",type:"label",title:"AGUARDANDO PAGAMENTO",text:"Aplicar após a aprovação do orçamento / pedido de PIX. O layout ainda não começa.",x:5180,y:820},
   {id:"aprovacao-msg",type:"ai",title:"Confirmação da aprovação",text:"Ótimo! Vou transformar seu orçamento em Pedido, te enviar as condições de pagamento. Após a confirmação do pagamento, seu pedido seguirá para o Desenvolvimento do Layout. Em breve um de nossos atendentes irá falar com você para confirmar algumas informações.",x:5480,y:700},
   {id:"condicoes-pagamento",type:"ai",title:"Condições de pagamento",text:"Condições de pagamento:\n• 60% na aprovação do orçamento e 40% na entrega;\nou\n• Em até 3x sem juros no cartão de crédito.",x:5780,y:700},
+  {id:"converter-venda-pix",type:"collect",title:"Converter orçamento em Pedido/Venda (PIX)",text:"Ação do sistema: cliente pediu PIX, portanto há intenção clara de fechar. Converter o orçamento em Pedido/Venda antes de enviar a chave.",x:4880,y:980},
+  {id:"aguardando-pix",type:"label",title:"AGUARDANDO PAGAMENTO",text:"Aplicar antes de enviar o PIX. O layout ainda não começa.",x:5180,y:980},
+  {id:"aprovacao-pix-msg",type:"ai",title:"Confirmação + condições antes do PIX",text:"Ótimo! Vou transformar seu orçamento em Pedido.\n\nCondições de pagamento:\n• 60% na aprovação do orçamento e 40% na entrega;\nou\n• Em até 3x sem juros no cartão de crédito.\n\nComo você solicitou o PIX, seguem os dados para pagamento.",x:5480,y:980},
   {id:"pix",type:"ai",title:"Enviar dados do PIX",text:"Seguem os dados para pagamento via PIX:\n\nChave PIX: 71 98831-3337\nNome: Sttaf Sport - Fábrica dos Coletes\nCNPJ: 52.261.915/0001-54\nBanco: Bradesco\n\nApós o pagamento, envie o comprovante por aqui com o texto \"comprovante\" para anexarmos ao seu pedido por gentileza.",x:5780,y:900},
 
   {id:"comprovante",type:"customer",title:"Cliente envia comprovante",text:"O cliente pode enviar imagem JPG/PNG, PDF ou uma mensagem acompanhando o comprovante.",examples:["comprovante","Segue o comprovante","Envio de JPG/PNG do comprovante","Envio de PDF do comprovante"],x:6080,y:820},
@@ -153,7 +156,7 @@ const edgesV5:FlowEdge[]=[
   {id:"e62",from:"tag-negociacao",to:"cliente-pos-pdf",sourceHandle:"__default"},
   {id:"e63",from:"cliente-pos-pdf",to:"pos-pdf",sourceHandle:"__default"},
   {id:"e64",from:"pos-pdf",to:"converter-venda",label:"Aprovou",sourceHandle:"Aprovou"},
-  {id:"e65",from:"pos-pdf",to:"converter-venda",label:"Pediu PIX",sourceHandle:"Pediu PIX"},
+  {id:"e65",from:"pos-pdf",to:"converter-venda-pix",label:"Pediu PIX",sourceHandle:"Pediu PIX"},
   {id:"e66",from:"pos-pdf",to:"alterar-pos-pdf",label:"Quer alterar",sourceHandle:"Quer alterar"},
   {id:"e67",from:"pos-pdf",to:"cancelado",label:"Desistiu",sourceHandle:"Desistiu"},
   {id:"e68",from:"pos-pdf",to:"cliente-prazo",label:"Perguntou prazo",sourceHandle:"Perguntou prazo"},
@@ -165,6 +168,9 @@ const edgesV5:FlowEdge[]=[
   {id:"e82",from:"aprovacao-msg",to:"condicoes-pagamento",sourceHandle:"__default"},
   {id:"e83",from:"condicoes-pagamento",to:"comprovante",sourceHandle:"__default"},
   {id:"e84",from:"pix",to:"comprovante",sourceHandle:"__default"},
+  {id:"e85",from:"converter-venda-pix",to:"aguardando-pix",sourceHandle:"__default"},
+  {id:"e86",from:"aguardando-pix",to:"aprovacao-pix-msg",sourceHandle:"__default"},
+  {id:"e87",from:"aprovacao-pix-msg",to:"pix",sourceHandle:"__default"},
 
   {id:"e90",from:"comprovante",to:"validar-pagamento",sourceHandle:"__default"},
   {id:"e91",from:"validar-pagamento",to:"pagamento-valido",sourceHandle:"__default"},
