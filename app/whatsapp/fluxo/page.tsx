@@ -18,8 +18,8 @@ type FlowNode={
 type FlowEdge={id:string;from:string;to:string;label?:string;sourceHandle?:string};
 type SimMessage={id:string;role:"customer"|"ai"|"system";text:string;nodeId?:string};
 
-const WORLD_WIDTH=5400;
-const WORLD_HEIGHT=1500;
+const WORLD_WIDTH=8200;
+const WORLD_HEIGHT=1800;
 const MIN_ZOOM=.45;
 const MAX_ZOOM=1.6;
 
@@ -242,7 +242,7 @@ export default function WhatsappFlowPage(){
     const r=await fetch("/api/whatsapp/fluxo",{
       method:"PUT",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({nome,rascunho:{version:3,nodes,edges}})
+      body:JSON.stringify({nome,rascunho:{version:5,nodes,edges}})
     });
     const d=await r.json().catch(()=>({}));
     setSaving(false);
@@ -363,7 +363,7 @@ export default function WhatsappFlowPage(){
     if(n.type==="ai"||n.type==="condition"||n.type==="catalog"){
       if(n.type==="ai")addSimMessage("ai",n.text||n.title,n.id);
       else if(n.type==="catalog")addSimMessage("system","CATÁLOGO: "+(n.text||n.title),n.id);
-      else addSimMessage("system","DECISÃO: "+(n.text||n.title),n.id);
+      else addSimMessage("system","DECISÃO INTERNA (o cliente não vê): "+(n.text||n.title),n.id);
 
       if(!n.choices?.length){
         const next=outgoing(n.id)[0]?.to;
@@ -401,24 +401,48 @@ export default function WhatsappFlowPage(){
     const text=simInput.trim();
     if(!text||!simNodeId)return;
     const n=byId[simNodeId] as FlowNode|undefined;
-    if(!n||n.type!=="customer")return;
+    if(!n||!(n.type==="customer"||n.type==="ai"))return;
     addSimMessage("customer",text,n.id);
     setSimInput("");
 
     const outs=outgoing(n.id);
     if(!outs.length){
-      addSimMessage("system","Este bloco de cliente não possui saída conectada.");
+      addSimMessage("system","Este bloco não possui saída conectada.");
       return;
     }
 
-    // Blocos de cliente normalmente possuem um único próximo passo.
-    // Se houver várias saídas, tenta casar o texto digitado com rótulo/sourceHandle.
+    const norm=(s:string)=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+    const nt=norm(text);
+
     let edge=outs[0];
-    if(outs.length>1){
-      const norm=(s:string)=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+
+    if(n.type==="ai"&&n.choices?.length){
+      const synonyms:Record<string,string[]>={
+        "ver produtos":["ver produtos","produtos","catalogo","catálogo","quero ver"],
+        "quero um orçamento":["orcamento","orçamento","cotacao","cotação","quanto fica","preco","preço"],
+        "preciso de reposição":["reposicao","reposição","repor"],
+        "falar com atendente":["atendente","humano","vendedor","pessoa"],
+        "face única":["face unica","face única","unica","única"],
+        "dupla face":["dupla face","dupla"],
+        "tenho dúvida":["duvida","dúvida","nao sei","não sei"],
+        "sim, pode gerar":["pode gerar","sim","gera","gerar"],
+        "quero alterar algo":["alterar","mudar","trocar","corrigir"]
+      };
+      const choice=n.choices.find(ch=>{
+        const nc=norm(ch);
+        if(nt.includes(nc)||nc.includes(nt))return true;
+        return (synonyms[ch.toLowerCase()]||[]).some(s=>nt.includes(norm(s)));
+      });
+      if(choice){
+        edge=edgeForChoice(n.id,choice)||outs[0];
+      }else{
+        addSimMessage("system","A resposta digitada não correspondeu com segurança a uma saída deste bloco. No atendimento real, a IA interpretará texto livre; no simulador escolha uma opção ou ajuste as conexões.");
+        return;
+      }
+    }else if(outs.length>1){
       edge=outs.find(e=>{
         const k=norm(e.sourceHandle||e.label||"");
-        return k&&norm(text).includes(k);
+        return k&&nt.includes(k);
       })||outs[0];
     }
     advanceSimulator(edge.to);
@@ -669,10 +693,10 @@ export default function WhatsappFlowPage(){
                   value={simInput}
                   onChange={e=>setSimInput(e.target.value)}
                   onKeyDown={e=>{if(e.key==="Enter")sendSimCustomer()}}
-                  placeholder={simNode?.type==="customer"?"Digite a mensagem do cliente...":"Aguardando próxima etapa..."}
-                  disabled={simNode?.type!=="customer"}
+                  placeholder={simNode?.type==="customer"||simNode?.type==="ai"?"Digite como o cliente responderia...":"Aguardando próxima etapa..."}
+                  disabled={!(simNode?.type==="customer"||simNode?.type==="ai")}
                 />
-                <button onClick={sendSimCustomer} disabled={simNode?.type!=="customer"||!simInput.trim()}>Enviar</button>
+                <button onClick={sendSimCustomer} disabled={!(simNode?.type==="customer"||simNode?.type==="ai")||!simInput.trim()}>Enviar</button>
               </div>
             </div>
 
