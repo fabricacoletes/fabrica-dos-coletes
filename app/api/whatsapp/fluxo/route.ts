@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
 
-export const FLOW_TEMPLATE_VERSION=2;
+const FLOW_TEMPLATE_VERSION=2;
 
 export const fluxoPadrao={
   version:FLOW_TEMPLATE_VERSION,
