@@ -912,7 +912,7 @@ export default function WhatsappPage(){
           <p className="muted">IA 24h · Seg–Sex 08:00–18:00 · Sáb 08:00–14:00</p>
         </div>
         <div style={{display:"flex",gap:8,alignItems:"center"}}>
-          <button className="button-secondary" onClick={()=>setModalComandos(true)}>IA What's App</button>
+          <button className="button-secondary" onClick={()=>setModalComandos(true)}>Comandos</button>
           <a className="button-secondary" href="/whatsapp/fluxo">Fluxo da IA</a>
           <button className="button-secondary" onClick={abrirEtiquetas}>Etiqueta</button>
           <button className="button-secondary" onClick={abrirCatalogo}>Catálogo</button>
@@ -1820,7 +1820,7 @@ export default function WhatsappPage(){
       {modalComandos?<div className="modal-backdrop" onMouseDown={()=>setModalComandos(false)}>
         <div className="modal large wa-command-modal" onMouseDown={e=>e.stopPropagation()}>
           <div className="modal-head">
-            <div><h2>Comandos do What's App</h2><p className="muted">Revise e edite as mensagens fixas enviadas pelo sistema. As respostas inteligentes da IA ficam separadas dos comandos.</p></div>
+            <div><h2>Comandos</h2><p className="muted">Revise e edite as mensagens fixas enviadas pelo sistema. As respostas inteligentes da IA ficam separadas dos comandos.</p></div>
             <button onClick={()=>setModalComandos(false)}>✕</button>
           </div>
 
