@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
 
-const FLOW_TEMPLATE_VERSION=12;
+const FLOW_TEMPLATE_VERSION=13;
 
 type FlowNode={
   id:string;
@@ -13,6 +13,7 @@ type FlowNode={
   y:number;
   choices?:string[];
   examples?:string[];
+  instruction?:string;
 };
 
 type FlowEdge={
@@ -136,7 +137,8 @@ const fluxoPadrao={
       id:"perguntar-dados-faltantes",
       type:"ai",
       title:"Perguntar somente os dados faltantes",
-      text:"Perfeito! 😊 Vou preparar seu orçamento. Pergunte apenas as informações que ainda estiverem faltando, em no máximo 3 perguntas por mensagem. Exemplos de dados que podem faltar: nome do responsável, quantidade e modelo Face Única ou Dupla Face. Se os tamanhos já tiverem sido informados, registrar; se não, não perguntar obrigatoriamente.",
+      text:"Perfeito! 😊 Vou preparar seu orçamento.",
+      instruction:"Analise toda a conversa e os dados já coletados. Pergunte somente as informações obrigatórias que ainda estiverem faltando, em no máximo 3 perguntas por mensagem. Exemplos: nome do responsável, quantidade e modelo Face Única ou Dupla Face quando se aplicar. Nunca pergunte novamente algo já informado. Tamanhos são opcionais: se o cliente informar, registre; se não informar, não exija.",
       x:3200,
       y:40
     },
@@ -153,7 +155,8 @@ const fluxoPadrao={
       id:"confirmar-dados-orcamento",
       type:"ai",
       title:"Confirmar informações do orçamento",
-      text:"Montar uma confirmação usando somente os dados reais coletados na conversa. Exemplo: Perfeito! Vou considerar: 30 camisas (dupla face). Responsável: Carlos Silva. Posso seguir com seu orçamento?",
+      text:"Perfeito! Vou considerar:\n{resumo_do_orcamento}\n\nPosso seguir com seu orçamento?",
+      instruction:"Preencha {resumo_do_orcamento} usando somente os dados reais já coletados na conversa. Inclua produto, quantidade, modelo Face Única ou Dupla Face quando aplicável, nome do responsável e tamanhos somente se tiverem sido informados. Não invente, não complete por suposição e não mostre esta instrução ao cliente.",
       choices:["Sim, pode gerar","Quero alterar"],
       x:3200,
       y:240
@@ -192,40 +195,40 @@ function migrateToCurrent(draft:any){
   if(Number(draft.version||0)>=FLOW_TEMPLATE_VERSION)return draft;
 
   const nodes=draft.nodes.map((n:any)=>({...n}));
-  let edges=draft.edges.map((e:any)=>({...e}));
+  const edges=draft.edges.map((e:any)=>({...e}));
 
-  // V12: altera somente o caminho entre a resposta do cliente após o catálogo
-  // e o próximo passo. Todo o restante do rascunho é preservado exatamente.
-  if(!nodes.some((n:any)=>String(n.id)==="interpretar-resposta-pos-catalogo")){
-    nodes.push({
-      id:"interpretar-resposta-pos-catalogo",
-      type:"condition",
-      title:"Interpretar resposta após o catálogo",
-      text:"Decisão interna. Se o cliente demonstrar intenção de orçamento — por exemplo: 'quero um orçamento', 'faz um orçamento', 'quanto fica?', 'quero cotar' — seguir direto para GERAR ORÇAMENTO. Caso contrário, seguir para Próximo passo após o catálogo.",
-      choices:["Quero orçamento","Outros"],
-      x:1840,
-      y:180
-    });
+  // V13: adiciona instrução interna aos blocos de Resposta da I.A.
+  // e separa somente os dois textos antigos que misturavam mensagem com orientação.
+  for(let i=0;i<nodes.length;i++){
+    const n=nodes[i];
+    if(String(n.type)==="ai" && typeof n.instruction!=="string"){
+      nodes[i]={...n,instruction:""};
+    }
   }
 
-  // Remove apenas a ligação direta antiga deste trecho.
-  edges=edges.filter((e:any)=>!(
-    String(e.from)==="cliente-pos-catalogo" &&
-    String(e.to)==="pos-catalogo"
-  ));
+  const perguntar=nodes.findIndex((n:any)=>String(n.id)==="perguntar-dados-faltantes");
+  if(perguntar>=0){
+    const legacy="Perfeito! 😊 Vou preparar seu orçamento. Pergunte apenas as informações que ainda estiverem faltando, em no máximo 3 perguntas por mensagem. Exemplos de dados que podem faltar: nome do responsável, quantidade e modelo Face Única ou Dupla Face. Se os tamanhos já tiverem sido informados, registrar; se não, não perguntar obrigatoriamente.";
+    if(String(nodes[perguntar].text||"")===legacy){
+      nodes[perguntar]={
+        ...nodes[perguntar],
+        text:"Perfeito! 😊 Vou preparar seu orçamento.",
+        instruction:"Analise toda a conversa e os dados já coletados. Pergunte somente as informações obrigatórias que ainda estiverem faltando, em no máximo 3 perguntas por mensagem. Exemplos: nome do responsável, quantidade e modelo Face Única ou Dupla Face quando se aplicar. Nunca pergunte novamente algo já informado. Tamanhos são opcionais: se o cliente informar, registre; se não informar, não exija."
+      };
+    }
+  }
 
-  const addEdge=(edge:FlowEdge)=>{
-    const exists=edges.some((e:any)=>
-      String(e.from)===edge.from &&
-      String(e.to)===edge.to &&
-      String(e.sourceHandle||"")===String(edge.sourceHandle||"")
-    );
-    if(!exists)edges.push(edge);
-  };
-
-  addEdge({id:"e12",from:"cliente-pos-catalogo",to:"interpretar-resposta-pos-catalogo",sourceHandle:"__default"});
-  addEdge({id:"e16",from:"interpretar-resposta-pos-catalogo",to:"tag-gerar-orcamento",label:"Quero orçamento",sourceHandle:"Quero orçamento"});
-  addEdge({id:"e17",from:"interpretar-resposta-pos-catalogo",to:"pos-catalogo",label:"Outros",sourceHandle:"Outros"});
+  const confirmar=nodes.findIndex((n:any)=>String(n.id)==="confirmar-dados-orcamento");
+  if(confirmar>=0){
+    const legacy="Montar uma confirmação usando somente os dados reais coletados na conversa. Exemplo: Perfeito! Vou considerar: 30 camisas (dupla face). Responsável: Carlos Silva. Posso seguir com seu orçamento?";
+    if(String(nodes[confirmar].text||"")===legacy){
+      nodes[confirmar]={
+        ...nodes[confirmar],
+        text:"Perfeito! Vou considerar:\n{resumo_do_orcamento}\n\nPosso seguir com seu orçamento?",
+        instruction:"Preencha {resumo_do_orcamento} usando somente os dados reais já coletados na conversa. Inclua produto, quantidade, modelo Face Única ou Dupla Face quando aplicável, nome do responsável e tamanhos somente se tiverem sido informados. Não invente, não complete por suposição e não mostre esta instrução ao cliente."
+      };
+    }
+  }
 
   return {...draft,version:FLOW_TEMPLATE_VERSION,nodes,edges};
 }
