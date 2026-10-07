@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
 
-const FLOW_TEMPLATE_VERSION=10;
+const FLOW_TEMPLATE_VERSION=11;
 
 type FlowNode={
   id:string;
@@ -70,12 +70,20 @@ const fluxoPadrao={
       id:"escolher-categoria-produtos", type:"ai",
       title:"Escolher categoria de produtos",
       text:"Claro! Qual categoria você deseja conhecer?",
-      choices:["Camisas","Coletes","Shorts","Abadás"], x:1020, y:80
+      choices:["Camisas","Coletes","Shorts","Abadás","Catálogo Completo"], x:1020, y:80
     },
     {id:"catalogo-camisas",type:"catalog",title:"Enviar catálogo — Camisas",text:"Enviar as mídias cadastradas na categoria Camisas, com suas respectivas legendas.",x:1340,y:0},
     {id:"catalogo-coletes",type:"catalog",title:"Enviar catálogo — Coletes",text:"Enviar as mídias cadastradas na categoria Coletes, com suas respectivas legendas.",x:1340,y:180},
     {id:"catalogo-shorts",type:"catalog",title:"Enviar catálogo — Shorts",text:"Enviar as mídias cadastradas na categoria Shorts, com suas respectivas legendas.",x:1340,y:360},
     {id:"catalogo-abadas",type:"catalog",title:"Enviar catálogo — Abadás",text:"Enviar as mídias cadastradas na categoria Abadás, com suas respectivas legendas.",x:1340,y:540},
+    {
+      id:"catalogo-completo-4",
+      type:"catalog",
+      title:"Enviar Catálogo - 4 catálogos",
+      text:"Enviar, em sequência, as mídias cadastradas nas 4 categorias de produtos: Camisas, Coletes, Shorts e Abadás. Usar as respectivas legendas de cada mídia. Não incluir Informações nem Tamanhos.",
+      x:1340,
+      y:720
+    },
     {
       id:"cliente-pos-catalogo",type:"customer",
       title:"Cliente responde após ver os produtos",
@@ -150,10 +158,12 @@ const fluxoPadrao={
     {id:"e5",from:"escolher-categoria-produtos",to:"catalogo-coletes",label:"Coletes",sourceHandle:"Coletes"},
     {id:"e6",from:"escolher-categoria-produtos",to:"catalogo-shorts",label:"Shorts",sourceHandle:"Shorts"},
     {id:"e7",from:"escolher-categoria-produtos",to:"catalogo-abadas",label:"Abadás",sourceHandle:"Abadás"},
+    {id:"e14",from:"escolher-categoria-produtos",to:"catalogo-completo-4",label:"Catálogo Completo",sourceHandle:"Catálogo Completo"},
     {id:"e8",from:"catalogo-camisas",to:"cliente-pos-catalogo",sourceHandle:"__default"},
     {id:"e9",from:"catalogo-coletes",to:"cliente-pos-catalogo",sourceHandle:"__default"},
     {id:"e10",from:"catalogo-shorts",to:"cliente-pos-catalogo",sourceHandle:"__default"},
     {id:"e11",from:"catalogo-abadas",to:"cliente-pos-catalogo",sourceHandle:"__default"},
+    {id:"e15",from:"catalogo-completo-4",to:"cliente-pos-catalogo",sourceHandle:"__default"},
     {id:"e12",from:"cliente-pos-catalogo",to:"pos-catalogo",sourceHandle:"__default"},
     {id:"e13",from:"pos-catalogo",to:"escolher-categoria-produtos",label:"Ver outra categoria",sourceHandle:"Ver outra categoria"},
     {id:"e20",from:"pos-catalogo",to:"tag-gerar-orcamento",label:"Quero orçamento",sourceHandle:"Quero orçamento"},
@@ -170,33 +180,31 @@ function migrateToCurrent(draft:any){
   if(!draft||!Array.isArray(draft.nodes)||!Array.isArray(draft.edges))return fluxoPadrao;
   if(Number(draft.version||0)>=FLOW_TEMPLATE_VERSION)return draft;
 
-  const nodes=[...draft.nodes];
+  const nodes=draft.nodes.map((n:any)=>({...n}));
   const edges=[...draft.edges];
 
-  const approvedNodes=(fluxoPadrao.nodes as FlowNode[]).filter(n=>[
-    "tag-gerar-orcamento",
-    "ler-contexto-orcamento",
-    "dados-orcamento-faltando",
-    "perguntar-dados-faltantes",
-    "cliente-informa-dados-orcamento",
-    "confirmar-dados-orcamento"
-  ].includes(n.id));
-
-  for(const node of approvedNodes){
-    if(!nodes.some((n:any)=>String(n.id)===node.id))nodes.push(node);
+  // Preserva tudo que o usuário editou manualmente e apenas acrescenta
+  // o botão "Catálogo Completo" no bloco já existente, caso ainda não exista.
+  const categoryNode=nodes.find((n:any)=>String(n.id)==="escolher-categoria-produtos");
+  if(categoryNode){
+    const current=Array.isArray(categoryNode.choices)?[...categoryNode.choices]:[];
+    if(!current.includes("Catálogo Completo"))current.push("Catálogo Completo");
+    categoryNode.choices=current;
   }
 
-  const approvedEdges=(fluxoPadrao.edges as FlowEdge[]).filter(e=>[
-    "e20","e21","e22","e23","e24","e25","e26"
-  ].includes(e.id));
+  const fullCatalogNode=(fluxoPadrao.nodes as FlowNode[]).find(n=>n.id==="catalogo-completo-4");
+  if(fullCatalogNode&&!nodes.some((n:any)=>String(n.id)==="catalogo-completo-4")){
+    nodes.push(fullCatalogNode);
+  }
 
-  for(const edge of approvedEdges){
-    const sameConnection=edges.some((e:any)=>
+  const additions=(fluxoPadrao.edges as FlowEdge[]).filter(e=>["e14","e15"].includes(e.id));
+  for(const edge of additions){
+    const exists=edges.some((e:any)=>
       String(e.from)===edge.from &&
       String(e.to)===edge.to &&
       String(e.sourceHandle||"")===String(edge.sourceHandle||"")
     );
-    if(!sameConnection)edges.push(edge);
+    if(!exists)edges.push(edge);
   }
 
   return {...draft,version:FLOW_TEMPLATE_VERSION,nodes,edges};
