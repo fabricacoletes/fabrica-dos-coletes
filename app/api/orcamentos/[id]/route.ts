@@ -50,6 +50,10 @@ export async function PUT(
     return Response.json({ok:false,erro:"Fase inválida."},{status:400});
   }
   if(!body?.cliente_id)return Response.json({ok:false,erro:"Selecione o cliente."},{status:400});
+  const clienteNome=String(body?.cliente_nome??"").trim();
+  if(Object.prototype.hasOwnProperty.call(body,"cliente_nome")&&!clienteNome){
+    return Response.json({ok:false,erro:"Informe o nome do cliente."},{status:400});
+  }
   if(!body?.vendedor_id)return Response.json({ok:false,erro:"Selecione o vendedor."},{status:400});
   if(!itens.length)return Response.json({ok:false,erro:"Adicione pelo menos um produto."},{status:400});
 
@@ -113,6 +117,13 @@ export async function PUT(
       Number(body.desconto_total||0)||0,
       id
     ]);
+
+    if(clienteNome){
+      await client.query(
+        "UPDATE clientes SET nome=$1,atualizado_em=now() WHERE id=$2 AND ativo=true",
+        [clienteNome,body.cliente_id]
+      );
+    }
 
     await client.query("DELETE FROM processo_itens WHERE processo_id=$1",[id]);
     for(const item of normalizados){
