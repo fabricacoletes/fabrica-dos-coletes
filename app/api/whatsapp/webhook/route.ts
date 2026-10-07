@@ -42,6 +42,30 @@ export async function GET(request:Request){
 
 let metaSubscriptionsEnsured=false;
 
+function textoTemIntencaoComercial(valor:string){
+  const t=String(valor||"")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"")
+    .toLocaleLowerCase("pt-BR")
+    .replace(/[^a-z0-9\s]/g," ")
+    .replace(/\s+/g," ")
+    .trim();
+
+  if(!t)return false;
+
+  // Frase usada em anúncio/catálogo é apenas descoberta, não oportunidade.
+  if(t==="gostaria de conhecer o catalogo de produtos")return false;
+
+  const pedidoExplicito=/(orcamento|cotacao|fazer um pedido|fechar pedido|quero pedir|quero comprar|quanto fica|quanto custa|qual o valor|qual o preco|preco de|valor de)/.test(t);
+  if(pedidoExplicito)return true;
+
+  const produto=/(colete|coletes|camisa|camisas|short|shorts|bermuda|bermudas|abada|abadas|uniforme|uniformes|kit|kits)/.test(t);
+  const quantidade=/\b\d{1,4}\b/.test(t);
+  const intencao=/(quero|preciso|gostaria|fazer|produzir|comprar|pedir)/.test(t);
+
+  return produto && quantidade && intencao;
+}
+
 function textoConfirmaLayoutAprovado(valor:string){
   const t=String(valor||"")
     .normalize("NFD")
@@ -521,6 +545,19 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   const automacaoCfg=await db.query("SELECT automacao_ativa,ia_24h FROM whatsapp_configuracao WHERE id=1");
   const automacaoAtiva=automacaoCfg.rows[0]?.automacao_ativa!==false;
   const iaDinamicaAtiva=automacaoAtiva && automacaoCfg.rows[0]?.ia_24h!==false;
+
+  if(
+    message?.type==="text" &&
+    texto &&
+    !thread.processo_id &&
+    textoTemIntencaoComercial(texto)
+  ){
+    await definirEtiquetaEtapaWhatsapp(thread.id,"GERAR ORÇAMENTO");
+    console.info("[whatsapp-intencao-comercial]",JSON.stringify({
+      threadId:thread.id,
+      gatilho:"GERAR ORÇAMENTO"
+    }));
+  }
 
   if(
     iaDinamicaAtiva &&
