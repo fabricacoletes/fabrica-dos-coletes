@@ -1,14 +1,29 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { WheelEvent } from "react";
 import AppShell from "@/components/ui/AppShell";
 
 type NodeType="start"|"customer"|"ai"|"condition"|"catalog"|"collect"|"label"|"pdf"|"payment"|"human"|"finish";
-type FlowNode={id:string;type:NodeType;title:string;text:string;x:number;y:number;choices?:string[]};
+type FlowNode={
+  id:string;
+  type:NodeType;
+  title:string;
+  text:string;
+  x:number;
+  y:number;
+  choices?:string[];
+  examples?:string[];
+};
 type FlowEdge={id:string;from:string;to:string;label?:string};
 
+const WORLD_WIDTH=5400;
+const WORLD_HEIGHT=1500;
+const MIN_ZOOM=.45;
+const MAX_ZOOM=1.6;
+
 const tipos:{type:NodeType;label:string;desc:string;icon:string}[]=[
-  {type:"customer",label:"Mensagem do cliente",desc:"Exemplo ou entrada esperada",icon:"💬"},
+  {type:"customer",label:"Mensagem do cliente",desc:"Exemplos e frases possíveis",icon:"💬"},
   {type:"ai",label:"Resposta da I.A.",desc:"Mensagem automática e botões",icon:"🤖"},
   {type:"condition",label:"Condição",desc:"Cria ramificações no fluxo",icon:"⑂"},
   {type:"catalog",label:"Enviar catálogo",desc:"Usa mídias cadastradas",icon:"🖼️"},
@@ -18,6 +33,28 @@ const tipos:{type:NodeType;label:string;desc:string;icon:string}[]=[
   {type:"payment",label:"Pagamento",desc:"Aguarda ou valida pagamento",icon:"💳"},
   {type:"human",label:"Atendimento humanizado",desc:"Direciona para um atendente",icon:"👤"},
   {type:"finish",label:"Finalizar",desc:"Encerra este caminho",icon:"🏁"}
+];
+
+const customerPresets=[
+  "Quero ver os produtos",
+  "Quero um orçamento",
+  "Quero 30 camisas",
+  "Quero 20 camisas e 20 shorts",
+  "Quero camisa dupla face",
+  "Qual a diferença da face única para dupla face?",
+  "Qual a diferença da camisa dupla face?",
+  "E o short dupla face?",
+  "Tenho dúvida",
+  "Quero alterar algo",
+  "Pode aprovar",
+  "Orçamento aprovado",
+  "Qual o PIX?",
+  "Me manda a chave PIX",
+  "Segue o comprovante",
+  "Preciso de uma reposição",
+  "Qual o prazo de entrega?",
+  "Consegue entregar antes?",
+  "Por enquanto vou deixar para depois"
 ];
 
 const cores:Record<NodeType,string>={
@@ -37,7 +74,9 @@ export default function WhatsappFlowPage(){
   const [saving,setSaving]=useState(false);
   const [status,setStatus]=useState("");
   const [publishedAt,setPublishedAt]=useState<string|null>(null);
-  const [zoom,setZoom]=useState(1);
+  const [zoom,setZoom]=useState(.75);
+  const [paletteSearch,setPaletteSearch]=useState("");
+  const [showPresets,setShowPresets]=useState(true);
 
   async function carregar(){
     const r=await fetch("/api/whatsapp/fluxo",{cache:"no-store"});
@@ -47,23 +86,32 @@ export default function WhatsappFlowPage(){
     setNodes(d.fluxo?.rascunho?.nodes||[]);
     setEdges(d.fluxo?.rascunho?.edges||[]);
     setPublishedAt(d.fluxo?.publicado_em||null);
+    window.setTimeout(()=>fitFlow(),80);
   }
 
   useEffect(()=>{carregar()},[]);
 
   const selectedNode=useMemo(()=>nodes.find(n=>n.id===selected)||null,[nodes,selected]);
+  const byId=useMemo(()=>Object.fromEntries(nodes.map(n=>[n.id,n])),[nodes]);
 
-  function addNode(type:NodeType){
+  const tiposFiltrados=useMemo(()=>{
+    const q=paletteSearch.trim().toLowerCase();
+    if(!q)return tipos;
+    return tipos.filter(t=>(t.label+" "+t.desc).toLowerCase().includes(q));
+  },[paletteSearch]);
+
+  function addNode(type:NodeType,preset?:string){
     const meta=tipos.find(t=>t.type===type);
     const canvas=canvasRef.current;
-    const x=Math.max(40,(canvas?.scrollLeft||0)+120);
-    const y=Math.max(40,(canvas?.scrollTop||0)+120);
+    const centerX=((canvas?.scrollLeft||0)+(canvas?.clientWidth||800)/2)/zoom;
+    const centerY=((canvas?.scrollTop||0)+(canvas?.clientHeight||600)/2)/zoom;
     const n:FlowNode={
       id:idNovo(type),type,
-      title:meta?.label||"Novo bloco",
-      text:type==="ai"?"Digite a mensagem que a I.A. enviará.":type==="customer"?"Digite uma mensagem de exemplo do cliente.":"",
-      x,y,
-      choices:type==="ai"||type==="condition"?[]:undefined
+      title:type==="customer"&&preset?"Mensagem possível do cliente":meta?.label||"Novo bloco",
+      text:type==="ai"?"Digite a mensagem que a I.A. enviará.":type==="customer"?"Possíveis mensagens do cliente":"",
+      examples:type==="customer"?(preset?[preset]:[]):undefined,
+      x:Math.max(20,centerX-130),y:Math.max(20,centerY-70),
+      choices:type==="ai"||type==="condition"||type==="catalog"?[]:undefined
     };
     setNodes(v=>[...v,n]);
     setSelected(n.id);
@@ -74,7 +122,15 @@ export default function WhatsappFlowPage(){
     setNodes(v=>v.map(n=>n.id===selected?{...n,...patch}:n));
   }
 
+  function duplicateNode(){
+    if(!selectedNode)return;
+    const n={...selectedNode,id:idNovo(selectedNode.type),title:selectedNode.title+" (cópia)",x:selectedNode.x+40,y:selectedNode.y+40};
+    setNodes(v=>[...v,n]);
+    setSelected(n.id);
+  }
+
   function removeNode(id:string){
+    if(!window.confirm("Excluir este bloco e suas conexões?"))return;
     setNodes(v=>v.filter(n=>n.id!==id));
     setEdges(v=>v.filter(e=>e.from!==id&&e.to!==id));
     if(selected===id)setSelected(null);
@@ -88,7 +144,7 @@ export default function WhatsappFlowPage(){
     setConnecting(null);
   }
 
-  function dragEnd(e:React.DragEvent, id:string){
+  function dragEnd(e:React.DragEvent,id:string){
     const rect=canvasRef.current?.getBoundingClientRect();
     if(!rect)return;
     const x=(e.clientX-rect.left+(canvasRef.current?.scrollLeft||0))/zoom-130;
@@ -96,24 +152,83 @@ export default function WhatsappFlowPage(){
     setNodes(v=>v.map(n=>n.id===id?{...n,x:Math.max(20,x),y:Math.max(20,y)}:n));
   }
 
+  function clampZoom(v:number){return Math.max(MIN_ZOOM,Math.min(MAX_ZOOM,Math.round(v*100)/100))}
+
+  function zoomAt(next:number,clientX?:number,clientY?:number){
+    const canvas=canvasRef.current;
+    if(!canvas){setZoom(clampZoom(next));return}
+    const z=clampZoom(next);
+    const rect=canvas.getBoundingClientRect();
+    const px=(clientX??(rect.left+rect.width/2))-rect.left;
+    const py=(clientY??(rect.top+rect.height/2))-rect.top;
+    const wx=(canvas.scrollLeft+px)/zoom;
+    const wy=(canvas.scrollTop+py)/zoom;
+    setZoom(z);
+    requestAnimationFrame(()=>{
+      canvas.scrollLeft=wx*z-px;
+      canvas.scrollTop=wy*z-py;
+    });
+  }
+
+  function handleWheel(e:WheelEvent<HTMLDivElement>){
+    if(e.shiftKey)return;
+    e.preventDefault();
+    const factor=e.deltaY<0?1.08:.92;
+    zoomAt(zoom*factor,e.clientX,e.clientY);
+  }
+
+  function fitFlow(){
+    const canvas=canvasRef.current;
+    if(!canvas||!nodes.length)return;
+    const minX=Math.min(...nodes.map(n=>n.x));
+    const minY=Math.min(...nodes.map(n=>n.y));
+    const maxX=Math.max(...nodes.map(n=>n.x+270));
+    const maxY=Math.max(...nodes.map(n=>n.y+190));
+    const contentW=maxX-minX+120;
+    const contentH=maxY-minY+120;
+    const z=clampZoom(Math.min(canvas.clientWidth/contentW,canvas.clientHeight/contentH,.9));
+    setZoom(z);
+    requestAnimationFrame(()=>{
+      canvas.scrollLeft=Math.max(0,(minX-60)*z);
+      canvas.scrollTop=Math.max(0,(minY-60)*z);
+    });
+  }
+
+  function centerSelected(){
+    if(!selectedNode||!canvasRef.current)return;
+    const canvas=canvasRef.current;
+    canvas.scrollTo({
+      left:Math.max(0,(selectedNode.x+130)*zoom-canvas.clientWidth/2),
+      top:Math.max(0,(selectedNode.y+80)*zoom-canvas.clientHeight/2),
+      behavior:"smooth"
+    });
+  }
+
   async function salvar(){
     setSaving(true);setStatus("");
-    const r=await fetch("/api/whatsapp/fluxo",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({nome,rascunho:{nodes,edges}})});
+    const r=await fetch("/api/whatsapp/fluxo",{
+      method:"PUT",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({nome,rascunho:{version:2,nodes,edges}})
+    });
     const d=await r.json().catch(()=>({}));
     setSaving(false);
-    setStatus(r.ok?"Rascunho salvo.":d.erro||"Não foi possível salvar.");
+    setStatus(r.ok?"Rascunho salvo. Nada foi publicado.":d.erro||"Não foi possível salvar.");
   }
 
   async function publicar(){
     await salvar();
-    if(!window.confirm("Publicar esta versão do fluxo? O atendimento real ainda continuará desligado enquanto a IA estiver desativada."))return;
+    if(!window.confirm("PUBLICAR ESTE FLUXO? Esta ação deve ser feita somente quando você terminar todos os testes. A IA continua sujeita à configuração geral de ligado/desligado."))return;
     const r=await fetch("/api/whatsapp/fluxo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({acao:"publicar"})});
     const d=await r.json().catch(()=>({}));
-    if(r.ok){setPublishedAt(d.publicado_em||new Date().toISOString());setStatus("Versão publicada.");}
+    if(r.ok){setPublishedAt(d.publicado_em||new Date().toISOString());setStatus("Versão publicada por sua confirmação.");}
     else setStatus(d.erro||"Não foi possível publicar.");
   }
 
-  const byId=useMemo(()=>Object.fromEntries(nodes.map(n=>[n.id,n])),[nodes]);
+  function addExample(){
+    if(!selectedNode||selectedNode.type!=="customer")return;
+    patchNode({examples:[...(selectedNode.examples||[]),""]});
+  }
 
   return <AppShell title="Fluxo da IA">
     <main className="flow-page">
@@ -121,12 +236,12 @@ export default function WhatsappFlowPage(){
         <div>
           <a href="/whatsapp" className="flow-back">← Voltar para What's App</a>
           <h1>Editor Visual de Fluxo da IA</h1>
-          <p>Monte, edite e conecte cada etapa do atendimento automático.</p>
+          <p>Monte, edite, conecte e teste a jornada antes de publicar para o atendimento real.</p>
         </div>
         <div className="flow-top-actions">
-          <button className="button-secondary" onClick={()=>setStatus("O simulador será conectado a este mesmo fluxo na próxima etapa.")}>▶ Testar fluxo</button>
+          <button className="button-secondary" onClick={()=>setStatus("O simulador usará este mesmo rascunho. Nenhuma mensagem real será enviada.")}>▶ Testar fluxo</button>
           <button className="button-secondary" onClick={salvar} disabled={saving}>{saving?"Salvando...":"Salvar rascunho"}</button>
-          <button className="primary" onClick={publicar}>Publicar</button>
+          <button className="primary flow-publish" onClick={publicar}>Publicar</button>
         </div>
       </div>
 
@@ -136,81 +251,138 @@ export default function WhatsappFlowPage(){
         <aside className="flow-palette">
           <div className="flow-palette-head">
             <strong>Adicionar nós</strong>
-            <small>Clique para adicionar ao fluxo</small>
+            <small>Clique em um bloco para adicioná-lo ao centro da tela</small>
           </div>
-          <input className="flow-search" placeholder="Buscar blocos..." readOnly/>
+          <input className="flow-search" value={paletteSearch} onChange={e=>setPaletteSearch(e.target.value)} placeholder="Buscar blocos..."/>
           <div className="flow-palette-list">
-            {tipos.map(t=><button key={t.type} onClick={()=>addNode(t.type)}>
+            {tiposFiltrados.map(t=><button key={t.type} onClick={()=>addNode(t.type)}>
               <span className="flow-palette-icon" style={{background:cores[t.type]+"16",color:cores[t.type]}}>{t.icon}</span>
               <span><b>{t.label}</b><small>{t.desc}</small></span>
               <em>＋</em>
             </button>)}
           </div>
+
+          <div className="flow-presets">
+            <button className="flow-presets-toggle" onClick={()=>setShowPresets(v=>!v)}>
+              <span>Mensagens possíveis do cliente</span><b>{showPresets?"−":"+"}</b>
+            </button>
+            {showPresets?<div className="flow-presets-list">
+              {customerPresets.map(msg=><button key={msg} onClick={()=>addNode("customer",msg)} title="Adicionar como bloco de cliente">＋ {msg}</button>)}
+            </div>:null}
+          </div>
+
           <div className="flow-version">
             <b>Versão publicada</b>
             <span>{publishedAt?new Date(publishedAt).toLocaleString("pt-BR"):"Ainda não publicada"}</span>
+            <small>Salvar rascunho não publica o fluxo.</small>
           </div>
         </aside>
 
         <section className="flow-canvas-wrap">
           <div className="flow-canvas-toolbar">
-            <span>{connecting?"Clique na entrada do bloco de destino":"Arraste os blocos para organizar"}</span>
-            <div>
-              <button onClick={()=>setZoom(v=>Math.max(.65,Math.round((v-.1)*10)/10))}>−</button>
+            <div className="flow-canvas-help">
+              <strong>{connecting?"Clique na entrada verde do bloco de destino":"Arraste os blocos para organizar"}</strong>
+              <span>Scroll do mouse = zoom · Shift + scroll = mover horizontalmente</span>
+            </div>
+            <div className="flow-zoom-controls">
+              <button title="Diminuir zoom" onClick={()=>zoomAt(zoom-.1)}>−</button>
               <b>{Math.round(zoom*100)}%</b>
-              <button onClick={()=>setZoom(v=>Math.min(1.4,Math.round((v+.1)*10)/10))}>＋</button>
+              <button title="Aumentar zoom" onClick={()=>zoomAt(zoom+.1)}>＋</button>
+              <button className="flow-fit" title="Enquadrar todo o fluxo" onClick={fitFlow}>Enquadrar</button>
+              {selectedNode?<button className="flow-fit" title="Centralizar bloco selecionado" onClick={centerSelected}>Centralizar</button>:null}
             </div>
           </div>
-          <div ref={canvasRef} className="flow-canvas">
-            <div className="flow-world" style={{transform:"scale("+zoom+")"}}>
-              <svg className="flow-lines" width="2600" height="1300">
-                {edges.map(e=>{
-                  const a=byId[e.from],b=byId[e.to]; if(!a||!b)return null;
-                  const x1=a.x+260,y1=a.y+70,x2=b.x,y2=b.y+70;
-                  const mx=(x1+x2)/2;
-                  return <g key={e.id}>
-                    <path d={"M "+x1+" "+y1+" C "+mx+" "+y1+", "+mx+" "+y2+", "+x2+" "+y2} fill="none" stroke="#475569" strokeWidth="2"/>
-                    <circle cx={x2} cy={y2} r="4" fill="#16a34a"/>
-                    {e.label?<text x={mx} y={(y1+y2)/2-7} textAnchor="middle" className="flow-edge-label">{e.label}</text>:null}
-                  </g>
-                })}
-              </svg>
 
-              {nodes.map(n=><article
-                key={n.id}
-                className={"flow-node "+(selected===n.id?"selected":"")}
-                style={{left:n.x,top:n.y,borderTopColor:cores[n.type]}}
-                draggable
-                onDragEnd={e=>dragEnd(e,n.id)}
-                onClick={()=>setSelected(n.id)}
-              >
-                <button className="flow-port input" title="Usar como destino" onClick={e=>{e.stopPropagation();completeConnection(n.id)}}/>
-                <div className="flow-node-head">
-                  <span style={{background:cores[n.type]+"16",color:cores[n.type]}}>{tipos.find(t=>t.type===n.type)?.icon||"▶"}</span>
-                  <div><b>{n.title}</b><small>{tipos.find(t=>t.type===n.type)?.label||n.type}</small></div>
-                  <button onClick={e=>{e.stopPropagation();removeNode(n.id)}}>×</button>
-                </div>
-                {n.text?<div className="flow-node-text">{n.text}</div>:null}
-                {n.choices?.length?<div className="flow-node-choices">{n.choices.map(c=><span key={c}>{c}</span>)}</div>:null}
-                <button className={"flow-port output "+(connecting===n.id?"active":"")} title="Criar conexão" onClick={e=>{e.stopPropagation();setConnecting(connecting===n.id?null:n.id)}}/>
-              </article>)}
+          <div ref={canvasRef} className="flow-canvas" onWheel={handleWheel}>
+            <div className="flow-world-shell" style={{width:WORLD_WIDTH*zoom,height:WORLD_HEIGHT*zoom}}>
+              <div className="flow-world" style={{width:WORLD_WIDTH,height:WORLD_HEIGHT,transform:"scale("+zoom+")"}}>
+                <svg className="flow-lines" width={WORLD_WIDTH} height={WORLD_HEIGHT}>
+                  <defs>
+                    <marker id="flowArrow" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+                      <path d="M0,0 L0,6 L8,3 z" fill="#475569"/>
+                    </marker>
+                  </defs>
+                  {edges.map(e=>{
+                    const a=byId[e.from],b=byId[e.to]; if(!a||!b)return null;
+                    const x1=a.x+260,y1=a.y+70,x2=b.x,y2=b.y+70;
+                    const dx=Math.max(60,Math.abs(x2-x1)*.45);
+                    const c1=x1+(x2>=x1?dx:-dx);
+                    const c2=x2-(x2>=x1?dx:-dx);
+                    return <g key={e.id}>
+                      <path d={"M "+x1+" "+y1+" C "+c1+" "+y1+", "+c2+" "+y2+", "+x2+" "+y2} fill="none" stroke="#475569" strokeWidth="2" markerEnd="url(#flowArrow)"/>
+                      {e.label?<text x={(x1+x2)/2} y={(y1+y2)/2-8} textAnchor="middle" className="flow-edge-label">{e.label}</text>:null}
+                    </g>
+                  })}
+                </svg>
+
+                {nodes.map(n=><article
+                  key={n.id}
+                  className={"flow-node "+(selected===n.id?"selected":"")+" type-"+n.type}
+                  style={{left:n.x,top:n.y,borderTopColor:cores[n.type]}}
+                  draggable
+                  onDragEnd={e=>dragEnd(e,n.id)}
+                  onDoubleClick={()=>setSelected(n.id)}
+                  onClick={()=>setSelected(n.id)}
+                >
+                  <button className="flow-port input" title="Usar como destino" onClick={e=>{e.stopPropagation();completeConnection(n.id)}}/>
+                  <div className="flow-node-head">
+                    <span style={{background:cores[n.type]+"16",color:cores[n.type]}}>{tipos.find(t=>t.type===n.type)?.icon||"▶"}</span>
+                    <div><b>{n.title}</b><small>{tipos.find(t=>t.type===n.type)?.label||n.type}</small></div>
+                    <button onClick={e=>{e.stopPropagation();removeNode(n.id)}} title="Excluir bloco">×</button>
+                  </div>
+                  {n.text?<div className="flow-node-text">{n.text}</div>:null}
+                  {n.examples?.length?<div className="flow-node-examples">{n.examples.filter(Boolean).slice(0,5).map((c,i)=><span key={i}>“{c}”</span>)}{n.examples.length>5?<small>+ {n.examples.length-5} mensagens</small>:null}</div>:null}
+                  {n.choices?.length?<div className="flow-node-choices">{n.choices.map(c=><span key={c}>{c}</span>)}</div>:null}
+                  <button className={"flow-port output "+(connecting===n.id?"active":"")} title="Criar conexão" onClick={e=>{e.stopPropagation();setConnecting(connecting===n.id?null:n.id)}}/>
+                </article>)}
+              </div>
             </div>
           </div>
         </section>
 
         <aside className="flow-inspector">
-          <h3>Configurações</h3>
+          <div className="flow-inspector-head">
+            <h3>Configurações</h3>
+            {selectedNode?<button onClick={duplicateNode}>Duplicar</button>:null}
+          </div>
           {selectedNode?<div className="flow-fields">
             <label>Tipo<input value={tipos.find(t=>t.type===selectedNode.type)?.label||selectedNode.type} readOnly/></label>
             <label>Título<input value={selectedNode.title} onChange={e=>patchNode({title:e.target.value})}/></label>
-            <label>Mensagem / conteúdo<textarea rows={8} value={selectedNode.text} onChange={e=>patchNode({text:e.target.value})}/></label>
-            {(selectedNode.type==="ai"||selectedNode.type==="condition")?<label>Botões / opções <small>Uma opção por linha</small><textarea rows={6} value={(selectedNode.choices||[]).join("\n")} onChange={e=>patchNode({choices:e.target.value.split("\n").map(x=>x.trim()).filter(Boolean)})}/></label>:null}
+            <label>Mensagem / conteúdo<textarea rows={7} value={selectedNode.text} onChange={e=>patchNode({text:e.target.value})}/></label>
+
+            {selectedNode.type==="customer"?<div className="flow-examples-editor">
+              <div className="flow-field-title"><span>Possíveis mensagens do cliente</span><button onClick={addExample}>＋ Adicionar</button></div>
+              {(selectedNode.examples||[]).map((ex,i)=><div className="flow-example-row" key={i}>
+                <textarea rows={2} value={ex} placeholder="Ex.: Quero 30 camisas" onChange={e=>{
+                  const arr=[...(selectedNode.examples||[])];arr[i]=e.target.value;patchNode({examples:arr});
+                }}/>
+                <button title="Remover" onClick={()=>{
+                  patchNode({examples:(selectedNode.examples||[]).filter((_,idx)=>idx!==i)});
+                }}>×</button>
+              </div>)}
+              {!selectedNode.examples?.length?<small>Adicione frases reais que o cliente pode escrever. A IA usará essas frases como exemplos de intenção.</small>:null}
+              <div className="flow-preset-picker">
+                <span>Adicionar exemplo rápido:</span>
+                <select defaultValue="" onChange={e=>{
+                  if(!e.target.value)return;
+                  patchNode({examples:[...(selectedNode.examples||[]),e.target.value]});
+                  e.target.value="";
+                }}>
+                  <option value="">Selecione...</option>
+                  {customerPresets.map(x=><option key={x} value={x}>{x}</option>)}
+                </select>
+              </div>
+            </div>:null}
+
+            {(selectedNode.type==="ai"||selectedNode.type==="condition"||selectedNode.type==="catalog")?<label>Botões / opções <small>Uma opção por linha</small><textarea rows={5} value={(selectedNode.choices||[]).join("\n")} onChange={e=>patchNode({choices:e.target.value.split("\n").map(x=>x.trim()).filter(Boolean)})}/></label>:null}
+
             <div className="flow-position"><span>X: {Math.round(selectedNode.x)}</span><span>Y: {Math.round(selectedNode.y)}</span></div>
             <button className="danger-link" onClick={()=>removeNode(selectedNode.id)}>Excluir bloco</button>
-          </div>:<p className="muted">Selecione um bloco no fluxo para editar seu conteúdo.</p>}
+          </div>:<p className="muted">Selecione um bloco no fluxo para editar mensagens, opções e caminhos.</p>}
 
           <hr/>
           <h3>Conexões</h3>
+          {selectedNode&&edges.filter(e=>e.from===selectedNode.id||e.to===selectedNode.id).length===0?<p className="flow-empty-connections">Este bloco ainda não possui conexões.</p>:null}
           {selectedNode?edges.filter(e=>e.from===selectedNode.id||e.to===selectedNode.id).map(e=><div key={e.id} className="flow-edge-row">
             <span>{e.from===selectedNode.id?"→ "+(byId[e.to]?.title||e.to):"← "+(byId[e.from]?.title||e.from)}</span>
             <input value={e.label||""} placeholder="Rótulo" onChange={ev=>setEdges(v=>v.map(x=>x.id===e.id?{...x,label:ev.target.value}:x))}/>
