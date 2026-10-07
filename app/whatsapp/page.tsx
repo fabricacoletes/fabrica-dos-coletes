@@ -158,6 +158,8 @@ export default function WhatsappPage(){
   const [somenteNaoLidas,setSomenteNaoLidas]=useState(false);
   const [comandos,setComandos]=useState<any[]>([]);
   const [modalComandos,setModalComandos]=useState(false);
+  const [modalAutomacao,setModalAutomacao]=useState(false);
+  const [salvandoAutomacao,setSalvandoAutomacao]=useState(false);
   const [modalEtiquetas,setModalEtiquetas]=useState(false);
   const [novaEtiqueta,setNovaEtiqueta]=useState({nome:"",cor:"#2563EB"});
   const [editandoEtiqueta,setEditandoEtiqueta]=useState<any>(null);
@@ -696,6 +698,21 @@ export default function WhatsappPage(){
     setConfig(cfg);
   }
 
+  async function atualizarControleAutomacao(campo:string,valor:boolean){
+    if(!config||salvandoAutomacao)return;
+    setSalvandoAutomacao(true);
+    const r=await fetch("/api/whatsapp/configuracao",{
+      method:"PUT",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({...config,[campo]:valor})
+    });
+    const d=await r.json().catch(()=>({}));
+    setSalvandoAutomacao(false);
+    if(!r.ok){alert(d.erro??"Não foi possível alterar a automação.");return}
+    const cfg=await fetch("/api/whatsapp/configuracao",{cache:"no-store"}).then(x=>x.json());
+    setConfig(cfg);
+  }
+
   async function testarIntegracao(){
     setTestando(true);
     const r=await fetch("/api/whatsapp/diagnostico",{method:"POST",cache:"no-store"});
@@ -911,18 +928,12 @@ export default function WhatsappPage(){
           <h1>What's App</h1>
           <p className="muted">IA 24h · Seg–Sex 08:00–18:00 · Sáb 08:00–14:00</p>
         </div>
-        <div style={{display:"flex",gap:8,alignItems:"center"}}>
+        <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
           <button className="button-secondary" onClick={()=>setModalComandos(true)}>Comandos</button>
           <a className="button-secondary" href="/whatsapp/fluxo">Fluxo da IA</a>
           <button className="button-secondary" onClick={abrirEtiquetas}>Etiqueta</button>
           <button className="button-secondary" onClick={abrirCatalogo}>Catálogo</button>
-          <button className="button-secondary" onClick={abrirConexaoFotos}>Conectar Fotos</button>
-          <button className="button-secondary" onClick={testarIntegracao} disabled={testando}>
-            {testando?"Testando...":"Testar Integração"}
-          </button>
-          <div className={config?.conectado?"badge ok":"badge partial"}>
-            {config?.conectado?"Meta Conectada":"Aguardando Meta"}
-          </div>
+          <button className="button-secondary" onClick={()=>setModalAutomacao(true)}>Automação</button>
         </div>
       </div>
 
@@ -1817,6 +1828,48 @@ export default function WhatsappPage(){
         </div>
       </div>:null}
 
+      {modalAutomacao?<div className="modal-backdrop" onMouseDown={()=>setModalAutomacao(false)}>
+        <div className="modal" onMouseDown={e=>e.stopPropagation()} style={{width:"min(680px,100%)"}}>
+          <div className="modal-head">
+            <div>
+              <h2>Automação do WhatsApp</h2>
+              <p className="muted">Controles separados para que uma função não ligue outra por engano.</p>
+            </div>
+            <button onClick={()=>setModalAutomacao(false)}>✕</button>
+          </div>
+
+          <div style={{display:"grid",gap:10}}>
+            {[
+              ["automacao_ativa","Automação do WhatsApp","Chave geral das automações do atendimento."],
+              ["ia_24h","IA dinâmica","Permite que a IA interprete a conversa e gere respostas."],
+              ["comandos_ativos","Comandos","Permite o envio dos comandos manuais cadastrados."],
+              ["mensagens_automaticas_ativas","Mensagens automáticas","Permite boas-vindas, gatilhos e mensagens fixas automáticas."],
+              ["fluxo_ia_ativo","Fluxo da IA","Permite que o atendimento comercial avance pelo fluxo de IA."],
+              ["followups_ativos","Follow-ups","Permite lembretes automáticos de retomada quando estiverem operacionais."]
+            ].map(([campo,titulo,descricao])=>{
+              const ativo=config?.[campo]===true;
+              return <div key={campo} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:"12px 14px",border:"1px solid #e5e7eb",borderRadius:10,background:"#fff"}}>
+                <div>
+                  <strong style={{display:"block",marginBottom:3}}>{titulo}</strong>
+                  <span className="muted" style={{fontSize:12}}>{descricao}</span>
+                </div>
+                <button
+                  type="button"
+                  className={ativo?"primary":"button-secondary"}
+                  disabled={salvandoAutomacao}
+                  onClick={()=>atualizarControleAutomacao(campo,!ativo)}
+                  style={{minWidth:104}}
+                >{ativo?"Ativado":"Desativado"}</button>
+              </div>
+            })}
+          </div>
+
+          <div style={{marginTop:14,padding:"10px 12px",borderRadius:9,background:"#fff8e6",border:"1px solid #fde1a7",fontSize:12,color:"#7a5a14"}}>
+            Por segurança, Comandos, Mensagens automáticas, Fluxo da IA e Follow-ups estão desativados nesta fase.
+          </div>
+        </div>
+      </div>:null}
+
       {modalComandos?<div className="modal-backdrop" onMouseDown={()=>setModalComandos(false)}>
         <div className="modal large wa-command-modal" onMouseDown={e=>e.stopPropagation()}>
           <div className="modal-head">
@@ -1826,26 +1879,6 @@ export default function WhatsappPage(){
 
           <div className="wa-command-layout">
             <div className="wa-command-list">
-              <div style={{padding:"12px",border:"1px solid #e5e7eb",borderRadius:12,marginBottom:14,background:"#f8fafc"}}>
-                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}>
-                  <div>
-                    <strong style={{display:"block"}}>IA What's App</strong>
-                    <span className="muted">A IA cria a resposta na hora conforme a conversa. Não existe um texto fixo.</span>
-                  </div>
-                  <button
-                    type="button"
-                    className={config?.ia_24h===false?"button-secondary":"primary"}
-                    disabled={alterandoIaDinamica||config?.automacao_ativa===false}
-                    onClick={alternarIaDinamica}
-                  >
-                    {alterandoIaDinamica?"Alterando...":config?.ia_24h===false?"Desativada":"Ativada"}
-                  </button>
-                </div>
-                {config?.automacao_ativa===false
-                  ?<small className="muted" style={{display:"block",marginTop:8}}>A chave geral de automação está desligada.</small>
-                  :null}
-              </div>
-
               <div className="wa-command-list-head"><strong>Mensagens fixas</strong><button className="button-secondary" onClick={novoComando}>+ Novo Comando</button></div>
               {comandos.map(c=><button key={c.id} className={"wa-command-item "+(editandoComando?.id===c.id?"active":"")} onClick={()=>editarComando(c)}>
                 <div><strong>{c.comando||"-"}</strong><span>{c.nome}</span></div>
