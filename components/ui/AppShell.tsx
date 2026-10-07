@@ -13,7 +13,6 @@ const menu:{label:string;href:string;icon:IconName}[] = [
   {label:"Calendário",href:"/calendario",icon:"calendar"},
   {label:"Orçamentos",href:"/orcamentos",icon:"quote"},
   {label:"Vendas",href:"/vendas",icon:"sales"},
-  {label:"Produção",href:"/producao",icon:"factory"},
   {label:"Clientes",href:"/clientes",icon:"users"},
   {label:"Produtos",href:"/produtos",icon:"box"},
   {label:"Estoque",href:"/estoque",icon:"stock"},
