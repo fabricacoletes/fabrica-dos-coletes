@@ -124,12 +124,19 @@ export default async function Home() {
       WHERE fase='VENDA' AND ativo=true
     `),
     db.query(`
-      SELECT titulo, data_inicio
-      FROM eventos_calendario
-      WHERE ativo=true
-        AND concluido=false
-        AND data_inicio >= now()
-      ORDER BY data_inicio
+      SELECT
+        e.titulo,
+        e.data_inicio,
+        p.numero AS processo_numero,
+        p.equipe_empresa,
+        c.nome AS cliente_nome
+      FROM eventos_calendario e
+      LEFT JOIN processos p ON p.id=e.processo_id
+      LEFT JOIN clientes c ON c.id=COALESCE(e.cliente_id,p.cliente_id)
+      WHERE e.ativo=true
+        AND e.concluido=false
+        AND e.data_inicio >= now()
+      ORDER BY e.data_inicio
       LIMIT 5
     `)
   ]);
@@ -223,7 +230,10 @@ export default async function Home() {
                       <span>{new Date(e.data_inicio).toLocaleDateString("pt-BR",{timeZone:"America/Bahia",month:"short"})}</span>
                     </div>
                     <div>
-                      <strong>{e.titulo}</strong>
+                      <strong>{e.equipe_empresa||e.titulo}</strong>
+                      {(e.processo_numero||e.cliente_nome)?<span>
+                        {[e.processo_numero?"Pedido #"+e.processo_numero:null,e.cliente_nome].filter(Boolean).join(" · ")}
+                      </span>:null}
                       <span>{new Date(e.data_inicio).toLocaleString("pt-BR",{timeZone:"America/Bahia"})}</span>
                     </div>
                   </div>
