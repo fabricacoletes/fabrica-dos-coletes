@@ -17,7 +17,7 @@ export async function transcreverAudioWhatsapp(args:{arquivoPath:string;mimeType
   const form=new FormData();
   form.set("model",process.env.OPENAI_TRANSCRIPTION_MODEL||"gpt-4o-mini-transcribe");
   form.set("language","pt");
-  form.set("file",new Blob([bytes],{type:args.mimeType||"audio/ogg"}),nome);
+  form.set("file",new Blob([new Uint8Array(bytes)],{type:args.mimeType||"audio/ogg"}),nome);
 
   const r=await fetch("https://api.openai.com/v1/audio/transcriptions",{
     method:"POST",
