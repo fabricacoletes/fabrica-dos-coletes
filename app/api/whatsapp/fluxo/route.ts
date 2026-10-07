@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
 
-const FLOW_TEMPLATE_VERSION=14;
+const FLOW_TEMPLATE_VERSION=15;
 
 type FlowNode={
   id:string;
@@ -146,8 +146,8 @@ const fluxoPadrao={
       id:"perguntar-dados-faltantes",
       type:"ai",
       title:"Perguntar somente os dados faltantes",
-      text:"Perfeito! 😊 Vou preparar seu orçamento.",
-      instruction:"Analise toda a conversa e os dados já coletados. Pergunte somente as informações obrigatórias que ainda estiverem faltando, em no máximo 3 perguntas por mensagem. Exemplos: nome do responsável, quantidade e modelo Face Única ou Dupla Face quando se aplicar. Nunca pergunte novamente algo já informado. Tamanhos são opcionais: se o cliente informar, registre; se não informar, não exija.",
+      text:"{perguntas_dados_faltantes}",
+      instruction:"Analise toda a conversa e os dados já coletados. Preencha {perguntas_dados_faltantes} perguntando diretamente somente os campos obrigatórios que ainda estiverem faltando. Não use introduções como 'vou preparar seu orçamento'. Faça no máximo 3 perguntas por mensagem. Nunca repita uma pergunta já respondida. Os campos obrigatórios são: nome do responsável, produto, quantidade e modelo Face Única ou Dupla Face quando se aplicar. Tamanhos são opcionais: se o cliente informar, registre; se não informar, não exija.",
       x:3200,
       y:40
     },
@@ -168,6 +168,23 @@ const fluxoPadrao={
       instruction:"Preencha {resumo_do_orcamento} usando somente os dados reais já coletados na conversa. Inclua produto, quantidade, modelo Face Única ou Dupla Face quando aplicável, nome do responsável e tamanhos somente se tiverem sido informados. Não invente, não complete por suposição e não mostre esta instrução ao cliente.",
       choices:["Sim, pode gerar","Quero alterar"],
       x:3200,
+      y:240
+    },
+    {
+      id:"gerar-orcamento-pdf",
+      type:"pdf",
+      title:"Gerar orçamento PDF",
+      text:"Gerar o orçamento no sistema e o PDF usando somente os dados confirmados pelo cliente. Se os tamanhos não tiverem sido informados, incluir no PDF a observação padrão sobre P ao GG e acréscimos de XG, XGG e Sob Medida.",
+      x:3540,
+      y:240
+    },
+    {
+      id:"enviar-orcamento-pronto",
+      type:"ai",
+      title:"Enviar orçamento pronto",
+      text:"Seu orçamento está pronto! 😊\n\nEstou enviando o PDF com todos os detalhes.\n\nQualquer dúvida é só me chamar. Caso aprove o orçamento, já posso transformar em Pedido, te enviar as condições de pagamento e te dizer a previsão de entrega do seu pedido.",
+      instruction:"Envie esta mensagem somente depois que o orçamento e o PDF tiverem sido gerados com sucesso. Anexe o PDF gerado. Não altere valores, itens ou condições nesta etapa.",
+      x:3860,
       y:240
     }
   ] as FlowNode[],
@@ -195,22 +212,69 @@ const fluxoPadrao={
     {id:"e23",from:"dados-orcamento-faltando",to:"perguntar-dados-faltantes",label:"Sim",sourceHandle:"Sim"},
     {id:"e24",from:"perguntar-dados-faltantes",to:"cliente-informa-dados-orcamento",sourceHandle:"__default"},
     {id:"e25",from:"cliente-informa-dados-orcamento",to:"ler-contexto-orcamento",sourceHandle:"__default"},
-    {id:"e26",from:"dados-orcamento-faltando",to:"confirmar-dados-orcamento",label:"Não",sourceHandle:"Não"}
+    {id:"e26",from:"dados-orcamento-faltando",to:"confirmar-dados-orcamento",label:"Não",sourceHandle:"Não"},
+    {id:"e28",from:"confirmar-dados-orcamento",to:"gerar-orcamento-pdf",label:"Sim, pode gerar",sourceHandle:"Sim, pode gerar"},
+    {id:"e29",from:"gerar-orcamento-pdf",to:"enviar-orcamento-pronto",sourceHandle:"__default"}
   ] as FlowEdge[]
 };
 
 function migrateToCurrent(draft:any){
   if(!draft||!Array.isArray(draft.nodes)||!Array.isArray(draft.edges))return fluxoPadrao;
   if(Number(draft.version||0)>=FLOW_TEMPLATE_VERSION)return draft;
-  let nodes=draft.nodes.map((n:any)=>({...n}));
+
+  const nodes=draft.nodes.map((n:any)=>({...n}));
   let edges=draft.edges.map((e:any)=>({...e}));
-  nodes=nodes.filter((n:any)=>!["cliente-pos-catalogo","interpretar-resposta-pos-catalogo"].includes(String(n.id)));
-  const posIndex=nodes.findIndex((n:any)=>String(n.id)==="pos-catalogo");
-  if(posIndex>=0)nodes[posIndex]={...nodes[posIndex],text:"Vamos continuar seu atendimento 😊 Como você prefere seguir agora?",choices:["Quero um orçamento","Ver outra categoria","Tenho uma dúvida"]};
-  if(!nodes.some((n:any)=>String(n.id)==="explicar-face-unica-dupla-face"))nodes.push({id:"explicar-face-unica-dupla-face",type:"ai",title:"Explicar Face Única x Dupla Face",text:"Claro! 😊\n\nA diferença principal é:\n\nFace Única: a personalização fica em um lado da peça.\n\nDupla Face: a peça pode ser usada dos dois lados, com personalizações diferentes em cada face.",instruction:"Explique de forma simples e objetiva a diferença entre Face Única e Dupla Face. Não invente características, preços, prazos ou condições comerciais.",x:2300,y:360});
-  edges=edges.filter((e:any)=>{const from=String(e.from),to=String(e.to);if(["cliente-pos-catalogo","interpretar-resposta-pos-catalogo"].includes(from)||["cliente-pos-catalogo","interpretar-resposta-pos-catalogo"].includes(to))return false;if(from==="pos-catalogo"&&["tag-gerar-orcamento","escolher-categoria-produtos","explicar-face-unica-dupla-face"].includes(to))return false;return true;});
-  for(const catalogId of ["catalogo-camisas","catalogo-coletes","catalogo-shorts","catalogo-abadas","catalogo-completo-4"]){edges=edges.filter((e:any)=>String(e.from)!==catalogId);edges.push({id:"v14-"+catalogId,from:catalogId,to:"pos-catalogo",sourceHandle:"__default"});}
-  edges.push({id:"v14-orcamento",from:"pos-catalogo",to:"tag-gerar-orcamento",label:"Quero um orçamento",sourceHandle:"Quero um orçamento"},{id:"v14-outra-categoria",from:"pos-catalogo",to:"escolher-categoria-produtos",label:"Ver outra categoria",sourceHandle:"Ver outra categoria"},{id:"v14-duvida",from:"pos-catalogo",to:"explicar-face-unica-dupla-face",label:"Tenho uma dúvida",sourceHandle:"Tenho uma dúvida"});
+
+  const perguntar=nodes.findIndex((n:any)=>String(n.id)==="perguntar-dados-faltantes");
+  if(perguntar>=0){
+    nodes[perguntar]={
+      ...nodes[perguntar],
+      text:"{perguntas_dados_faltantes}",
+      instruction:"Analise toda a conversa e os dados já coletados. Preencha {perguntas_dados_faltantes} perguntando diretamente somente os campos obrigatórios que ainda estiverem faltando. Não use introduções como 'vou preparar seu orçamento'. Faça no máximo 3 perguntas por mensagem. Nunca repita uma pergunta já respondida. Os campos obrigatórios são: nome do responsável, produto, quantidade e modelo Face Única ou Dupla Face quando se aplicar. Tamanhos são opcionais: se o cliente informar, registre; se não informar, não exija."
+    };
+  }
+
+  if(!nodes.some((n:any)=>String(n.id)==="gerar-orcamento-pdf")){
+    nodes.push({
+      id:"gerar-orcamento-pdf",
+      type:"pdf",
+      title:"Gerar orçamento PDF",
+      text:"Gerar o orçamento no sistema e o PDF usando somente os dados confirmados pelo cliente. Se os tamanhos não tiverem sido informados, incluir no PDF a observação padrão sobre P ao GG e acréscimos de XG, XGG e Sob Medida.",
+      x:3540,
+      y:240
+    });
+  }
+
+  if(!nodes.some((n:any)=>String(n.id)==="enviar-orcamento-pronto")){
+    nodes.push({
+      id:"enviar-orcamento-pronto",
+      type:"ai",
+      title:"Enviar orçamento pronto",
+      text:"Seu orçamento está pronto! 😊\n\nEstou enviando o PDF com todos os detalhes.\n\nQualquer dúvida é só me chamar. Caso aprove o orçamento, já posso transformar em Pedido, te enviar as condições de pagamento e te dizer a previsão de entrega do seu pedido.",
+      instruction:"Envie esta mensagem somente depois que o orçamento e o PDF tiverem sido gerados com sucesso. Anexe o PDF gerado. Não altere valores, itens ou condições nesta etapa.",
+      x:3860,
+      y:240
+    });
+  }
+
+  // Altera somente a saída "Sim, pode gerar". "Quero alterar" permanece intacto.
+  edges=edges.filter((e:any)=>!(
+    String(e.from)==="confirmar-dados-orcamento" &&
+    String(e.sourceHandle||e.label||"")==="Sim, pode gerar"
+  ));
+
+  const addEdge=(edge:FlowEdge)=>{
+    const exists=edges.some((e:any)=>
+      String(e.from)===edge.from &&
+      String(e.to)===edge.to &&
+      String(e.sourceHandle||"")===String(edge.sourceHandle||"")
+    );
+    if(!exists)edges.push(edge);
+  };
+
+  addEdge({id:"v15-gerar-pdf",from:"confirmar-dados-orcamento",to:"gerar-orcamento-pdf",label:"Sim, pode gerar",sourceHandle:"Sim, pode gerar"});
+  addEdge({id:"v15-enviar-pdf",from:"gerar-orcamento-pdf",to:"enviar-orcamento-pronto",sourceHandle:"__default"});
+
   return {...draft,version:FLOW_TEMPLATE_VERSION,nodes,edges};
 }
 
