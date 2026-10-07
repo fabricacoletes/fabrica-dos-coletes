@@ -78,15 +78,6 @@ export default function VendasPage(){
     });
   },[vendas,busca,filtroStatus]);
 
-  async function aprovarLayout(v:Venda){
-    if(v.data_aprovacao_layout)return;
-    if(!confirm("Confirmar que o layout foi aprovado pelo cliente? A partir de agora começa o prazo de entrega."))return;
-    const r=await fetch("/api/processos/"+v.id+"/aprovar-layout",{method:"POST"});
-    const d=await r.json().catch(()=>({}));
-    if(!r.ok){alert(d.erro??"Não foi possível aprovar o layout.");return}
-    await carregar();
-  }
-
   async function alterarStatus(v:Venda,status:string){
     const payload:any={status};
 
@@ -343,7 +334,7 @@ export default function VendasPage(){
     return new Date(v.data_prevista_entrega+"T12:00:00").getTime()<new Date().setHours(0,0,0,0);
   }
 
-  return <AppShell title="Vendas"><main className="content standalone bs-page">
+  return <AppShell title="Vendas"><main className="content standalone bs-page sales-page">
     <div className="page-head bs-page-head">
       <div><div className="page-kicker">COMERCIAL</div><h1>Vendas</h1><p className="muted">Pedidos aprovados, pagamentos e andamento da produção.</p></div>
       <div className="page-head-actions">
@@ -351,11 +342,9 @@ export default function VendasPage(){
       </div>
     </div>
 
-    <div className="bp-kpi-grid production-kpi-grid">
+    <div className="bp-kpi-grid">
       <KpiCard label="Total de Vendas" value={vendas.length} tone="primary" icon="sales"/>
-      <KpiCard label="Layout Aprovação" value={vendas.filter(v=>v.status==="LAYOUT_APROVACAO").length} tone="primary" icon="file"/>
-      <KpiCard label="Prensa" value={vendas.filter(v=>v.status==="PRENSA").length} tone="accent" icon="factory"/>
-      <KpiCard label="Costura" value={vendas.filter(v=>v.status==="COSTURA").length} tone="warning" icon="factory"/>
+      <KpiCard label="Em Produção" value={vendas.filter(v=>["PRENSA","COSTURA"].includes(v.status||"")).length} tone="accent" icon="factory"/>
       <KpiCard label="Material em Loja" value={vendas.filter(v=>v.status==="MATERIAL_EM_LOJA").length} tone="secondary" icon="box"/>
       <KpiCard label="Material Entregue" value={vendas.filter(v=>v.status==="ENTREGUE").length} tone="success" icon="check"/>
       <KpiCard label="Atrasados" value={vendas.filter(atraso).length} tone="danger" icon="error"/>
@@ -378,14 +367,13 @@ export default function VendasPage(){
     </div>
 
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
-      <th>Equipe/Empresa</th><th>Nº</th><th>Cliente</th><th>Fechamento</th><th>Entrega</th>
-      <th>Vendedor</th><th>Contato</th><th>Status</th><th>Peças</th><th>Financeiro</th><th>Pago</th><th>Total</th><th>Última atualização</th><th>Ações</th>
+      <th>Equipe/Empresa</th><th>Nº</th><th>Cliente</th><th>Entrega</th>
+      <th>Vendedor</th><th>Contato</th><th>Status</th><th>Peças</th><th>Financeiro</th><th>Pago</th><th>Total</th><th>Ações</th>
     </tr></thead><tbody>
       {filtradas.map(v=><tr key={v.id}>
         <td data-label="Equipe/Empresa"><strong>{v.equipe_empresa||"-"}</strong></td>
         <td data-label="Nº"><strong>#{v.numero}</strong>{atraso(v)?<div><span className="badge danger">Atrasado</span></div>:null}</td>
         <td data-label="Cliente">{v.cliente_nome||"-"}</td>
-        <td data-label="Fechamento">{v.data_fechamento?new Date(v.data_fechamento).toLocaleDateString("pt-BR"):"-"}</td>
         <td data-label="Entrega">{v.data_prevista_entrega?new Date(v.data_prevista_entrega+"T12:00:00").toLocaleDateString("pt-BR"):v.data_aprovacao_layout?"Calculando":"Aguardando layout"}</td>
         <td data-label="Vendedor">
           <select
@@ -410,8 +398,8 @@ export default function VendasPage(){
             </svg>
           </a>:"-"}
         </td>
-        <td data-label="Status">
-          <select value={v.status||"LAYOUT_APROVACAO"} onChange={e=>alterarStatus(v,e.target.value)}>
+        <td data-label="Status" className="sales-status-cell">
+          <select className="sales-status-select" value={v.status||"LAYOUT_APROVACAO"} onChange={e=>alterarStatus(v,e.target.value)}>
             <option value="LAYOUT_APROVACAO">Layout Aprovação</option>
             <option value="PRENSA">Prensa</option>
             <option value="COSTURA">Costura</option>
@@ -419,21 +407,19 @@ export default function VendasPage(){
             <option value="ENTREGUE">Entregue</option>
             <option value="CANCELADA">Cancelada</option>
           </select>
-          {v.status==="LAYOUT_APROVACAO"&&!v.data_aprovacao_layout?<div style={{marginTop:6}}><button type="button" onClick={()=>aprovarLayout(v)}>Aprovar Layout</button></div>:null}
-          {v.liberacao_financeira_manual?<div className="muted" style={{fontSize:12,marginTop:4}}>Liberação financeira manual</div>:null}
+          {v.liberacao_financeira_manual?<div className="sales-status-note">Liberação financeira manual</div>:null}
         </td>
         <td data-label="Peças">{Number(v.quantidade_pecas||0).toLocaleString("pt-BR")}</td>
         <td data-label="Financeiro">{badgeFinanceiro(v.status_financeiro)}</td>
         <td data-label="Pago">{Number(v.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td data-label="Total">{Number(v.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
-        <td data-label="Última atualização">{v.atualizado_em?new Date(v.atualizado_em).toLocaleString("pt-BR"):"-"}</td>
         <td className="actions" data-label="Ações">
           <ActionsMenu items={[
             {label:"Abrir pedido",icon:"edit",onClick:()=>abrirEdicao(v)}
           ]}/>
         </td>
       </tr>)}
-      {!filtradas.length&&<tr><td colSpan={14} className="empty">Nenhuma venda encontrada.</td></tr>}
+      {!filtradas.length&&<tr><td colSpan={12} className="empty">Nenhuma venda encontrada.</td></tr>}
     </tbody></table></div>
 
     {modal==="editar"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
