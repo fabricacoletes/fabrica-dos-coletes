@@ -903,6 +903,7 @@ export default function WhatsappPage(){
         </div>
         <div style={{display:"flex",gap:8,alignItems:"center"}}>
           <button className="button-secondary" onClick={()=>setModalComandos(true)}>IA What's App</button>
+          <a className="button-secondary" href="/whatsapp/fluxo">Fluxo da IA</a>
           <button className="button-secondary" onClick={abrirEtiquetas}>Etiqueta</button>
           <button className="button-secondary" onClick={abrirCatalogo}>Catálogo</button>
           <button className="button-secondary" onClick={abrirConexaoFotos}>Conectar Fotos</button>
