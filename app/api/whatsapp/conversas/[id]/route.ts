@@ -130,12 +130,17 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
          SET modo_atendimento=COALESCE($1,modo_atendimento),
              status_atendimento=COALESCE($2,status_atendimento),
              processo_id=COALESCE($3,processo_id),
+             aguardando_humano=CASE WHEN $4::boolean IS NULL THEN aguardando_humano ELSE $4 END,
+             motivo_humano=CASE WHEN $5::boolean THEN NULL ELSE COALESCE($6,motivo_humano) END,
              atualizado_em=now()
-       WHERE id=$4
+       WHERE id=$7
     `,[
       body.modo_atendimento||null,
       body.status_atendimento||null,
       body.processo_id||null,
+      typeof body.aguardando_humano==="boolean"?body.aguardando_humano:null,
+      body.aguardando_humano===false,
+      typeof body.motivo_humano==="string"?body.motivo_humano:null,
       id
     ]);
 
