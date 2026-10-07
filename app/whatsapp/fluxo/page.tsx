@@ -70,7 +70,7 @@ export default function WhatsappFlowPage(){
   const [nodes,setNodes]=useState<FlowNode[]>([]);
   const [edges,setEdges]=useState<FlowEdge[]>([]);
   const [selected,setSelected]=useState<string|null>(null);
-  const [connecting,setConnecting]=useState<string|null>(null);
+  const [connecting,setConnecting]=useState<{from:string;label?:string}|null>(null);
   const [saving,setSaving]=useState(false);
   const [status,setStatus]=useState("");
   const [publishedAt,setPublishedAt]=useState<string|null>(null);
@@ -134,13 +134,13 @@ export default function WhatsappFlowPage(){
     setNodes(v=>v.filter(n=>n.id!==id));
     setEdges(v=>v.filter(e=>e.from!==id&&e.to!==id));
     if(selected===id)setSelected(null);
-    if(connecting===id)setConnecting(null);
+    if(connecting?.from===id)setConnecting(null);
   }
 
   function completeConnection(target:string){
-    if(!connecting||connecting===target){setConnecting(null);return}
-    if(edges.some(e=>e.from===connecting&&e.to===target)){setConnecting(null);return}
-    setEdges(v=>[...v,{id:idNovo("edge"),from:connecting,to:target}]);
+    if(!connecting||connecting.from===target){setConnecting(null);return}
+    if(edges.some(e=>e.from===connecting.from&&e.to===target&&String(e.label||"")===String(connecting.label||""))){setConnecting(null);return}
+    setEdges(v=>[...v,{id:idNovo("edge"),from:connecting.from,to:target,label:connecting.label}]);
     setConnecting(null);
   }
 
@@ -281,7 +281,7 @@ export default function WhatsappFlowPage(){
         <section className="flow-canvas-wrap">
           <div className="flow-canvas-toolbar">
             <div className="flow-canvas-help">
-              <strong>{connecting?"Clique na entrada verde do bloco de destino":"Arraste os blocos para organizar"}</strong>
+              <strong>{connecting?"Conectando "+(connecting.label?"“"+connecting.label+"”":"bloco")+" — clique na entrada verde do destino":"Arraste os blocos para organizar"}</strong>
               <span>Scroll do mouse = zoom · Shift + scroll = mover horizontalmente</span>
             </div>
             <div className="flow-zoom-controls">
@@ -332,8 +332,22 @@ export default function WhatsappFlowPage(){
                   </div>
                   {n.text?<div className="flow-node-text">{n.text}</div>:null}
                   {n.examples?.length?<div className="flow-node-examples">{n.examples.filter(Boolean).slice(0,5).map((c,i)=><span key={i}>“{c}”</span>)}{n.examples.length>5?<small>+ {n.examples.length-5} mensagens</small>:null}</div>:null}
-                  {n.choices?.length?<div className="flow-node-choices">{n.choices.map(c=><span key={c}>{c}</span>)}</div>:null}
-                  <button className={"flow-port output "+(connecting===n.id?"active":"")} title="Criar conexão" onClick={e=>{e.stopPropagation();setConnecting(connecting===n.id?null:n.id)}}/>
+                  {n.choices?.length?<div className="flow-node-choices">{n.choices.map(c=><div className="flow-choice-row" key={c}>
+                    <span>{c}</span>
+                    <button
+                      className={"flow-choice-port "+(connecting?.from===n.id&&connecting?.label===c?"active":"")}
+                      title={"Conectar a opção: "+c}
+                      onClick={e=>{
+                        e.stopPropagation();
+                        setConnecting(connecting?.from===n.id&&connecting?.label===c?null:{from:n.id,label:c});
+                      }}
+                    />
+                  </div>)}</div>:null}
+                  {!n.choices?.length?<button
+                    className={"flow-port output "+(connecting?.from===n.id&&!connecting?.label?"active":"")}
+                    title="Criar conexão"
+                    onClick={e=>{e.stopPropagation();setConnecting(connecting?.from===n.id&&!connecting?.label?null:{from:n.id})}}
+                  />:null}
                 </article>)}
               </div>
             </div>
