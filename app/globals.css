@@ -3340,3 +3340,16 @@ body{
 .flow-choice-row>span{
   display:none!important;
 }
+
+
+/* FLOW CHOICE LABEL: immutable input rendering */
+.flow-choice-label{
+  pointer-events:none!important;
+  appearance:none!important;
+  -webkit-appearance:none!important;
+  outline:none!important;
+  cursor:default!important;
+  height:auto!important;
+  min-height:0!important;
+  font-family:inherit!important;
+}
