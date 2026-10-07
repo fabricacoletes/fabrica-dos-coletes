@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
 
-const FLOW_TEMPLATE_VERSION=13;
+const FLOW_TEMPLATE_VERSION=14;
 
 type FlowNode={
   id:string;
@@ -104,9 +104,18 @@ const fluxoPadrao={
     {
       id:"pos-catalogo",type:"ai",
       title:"Próximo passo após o catálogo",
-      text:"Gostou de algum modelo ou quer conhecer outra categoria?",
-      choices:["Quero orçamento","Ver outra categoria","Tenho uma dúvida","Falar com atendente"],
+      text:"Vamos continuar seu atendimento 😊 Como você prefere seguir agora?",
+      choices:["Quero um orçamento","Ver outra categoria","Tenho uma dúvida"],
       x:1980,y:180
+    },
+    {
+      id:"explicar-face-unica-dupla-face",
+      type:"ai",
+      title:"Explicar Face Única x Dupla Face",
+      text:"Claro! 😊\n\nA diferença principal é:\n\nFace Única: a personalização fica em um lado da peça.\n\nDupla Face: a peça pode ser usada dos dois lados, com personalizações diferentes em cada face.",
+      instruction:"Explique de forma simples e objetiva a diferença entre Face Única e Dupla Face. Não invente características, preços, prazos ou condições comerciais.",
+      x:2300,
+      y:360
     },
     {
       id:"tag-gerar-orcamento",
@@ -193,43 +202,15 @@ const fluxoPadrao={
 function migrateToCurrent(draft:any){
   if(!draft||!Array.isArray(draft.nodes)||!Array.isArray(draft.edges))return fluxoPadrao;
   if(Number(draft.version||0)>=FLOW_TEMPLATE_VERSION)return draft;
-
-  const nodes=draft.nodes.map((n:any)=>({...n}));
-  const edges=draft.edges.map((e:any)=>({...e}));
-
-  // V13: adiciona instrução interna aos blocos de Resposta da I.A.
-  // e separa somente os dois textos antigos que misturavam mensagem com orientação.
-  for(let i=0;i<nodes.length;i++){
-    const n=nodes[i];
-    if(String(n.type)==="ai" && typeof n.instruction!=="string"){
-      nodes[i]={...n,instruction:""};
-    }
-  }
-
-  const perguntar=nodes.findIndex((n:any)=>String(n.id)==="perguntar-dados-faltantes");
-  if(perguntar>=0){
-    const legacy="Perfeito! 😊 Vou preparar seu orçamento. Pergunte apenas as informações que ainda estiverem faltando, em no máximo 3 perguntas por mensagem. Exemplos de dados que podem faltar: nome do responsável, quantidade e modelo Face Única ou Dupla Face. Se os tamanhos já tiverem sido informados, registrar; se não, não perguntar obrigatoriamente.";
-    if(String(nodes[perguntar].text||"")===legacy){
-      nodes[perguntar]={
-        ...nodes[perguntar],
-        text:"Perfeito! 😊 Vou preparar seu orçamento.",
-        instruction:"Analise toda a conversa e os dados já coletados. Pergunte somente as informações obrigatórias que ainda estiverem faltando, em no máximo 3 perguntas por mensagem. Exemplos: nome do responsável, quantidade e modelo Face Única ou Dupla Face quando se aplicar. Nunca pergunte novamente algo já informado. Tamanhos são opcionais: se o cliente informar, registre; se não informar, não exija."
-      };
-    }
-  }
-
-  const confirmar=nodes.findIndex((n:any)=>String(n.id)==="confirmar-dados-orcamento");
-  if(confirmar>=0){
-    const legacy="Montar uma confirmação usando somente os dados reais coletados na conversa. Exemplo: Perfeito! Vou considerar: 30 camisas (dupla face). Responsável: Carlos Silva. Posso seguir com seu orçamento?";
-    if(String(nodes[confirmar].text||"")===legacy){
-      nodes[confirmar]={
-        ...nodes[confirmar],
-        text:"Perfeito! Vou considerar:\n{resumo_do_orcamento}\n\nPosso seguir com seu orçamento?",
-        instruction:"Preencha {resumo_do_orcamento} usando somente os dados reais já coletados na conversa. Inclua produto, quantidade, modelo Face Única ou Dupla Face quando aplicável, nome do responsável e tamanhos somente se tiverem sido informados. Não invente, não complete por suposição e não mostre esta instrução ao cliente."
-      };
-    }
-  }
-
+  let nodes=draft.nodes.map((n:any)=>({...n}));
+  let edges=draft.edges.map((e:any)=>({...e}));
+  nodes=nodes.filter((n:any)=>!["cliente-pos-catalogo","interpretar-resposta-pos-catalogo"].includes(String(n.id)));
+  const posIndex=nodes.findIndex((n:any)=>String(n.id)==="pos-catalogo");
+  if(posIndex>=0)nodes[posIndex]={...nodes[posIndex],text:"Vamos continuar seu atendimento 😊 Como você prefere seguir agora?",choices:["Quero um orçamento","Ver outra categoria","Tenho uma dúvida"]};
+  if(!nodes.some((n:any)=>String(n.id)==="explicar-face-unica-dupla-face"))nodes.push({id:"explicar-face-unica-dupla-face",type:"ai",title:"Explicar Face Única x Dupla Face",text:"Claro! 😊\n\nA diferença principal é:\n\nFace Única: a personalização fica em um lado da peça.\n\nDupla Face: a peça pode ser usada dos dois lados, com personalizações diferentes em cada face.",instruction:"Explique de forma simples e objetiva a diferença entre Face Única e Dupla Face. Não invente características, preços, prazos ou condições comerciais.",x:2300,y:360});
+  edges=edges.filter((e:any)=>{const from=String(e.from),to=String(e.to);if(["cliente-pos-catalogo","interpretar-resposta-pos-catalogo"].includes(from)||["cliente-pos-catalogo","interpretar-resposta-pos-catalogo"].includes(to))return false;if(from==="pos-catalogo"&&["tag-gerar-orcamento","escolher-categoria-produtos","explicar-face-unica-dupla-face"].includes(to))return false;return true;});
+  for(const catalogId of ["catalogo-camisas","catalogo-coletes","catalogo-shorts","catalogo-abadas","catalogo-completo-4"]){edges=edges.filter((e:any)=>String(e.from)!==catalogId);edges.push({id:"v14-"+catalogId,from:catalogId,to:"pos-catalogo",sourceHandle:"__default"});}
+  edges.push({id:"v14-orcamento",from:"pos-catalogo",to:"tag-gerar-orcamento",label:"Quero um orçamento",sourceHandle:"Quero um orçamento"},{id:"v14-outra-categoria",from:"pos-catalogo",to:"escolher-categoria-produtos",label:"Ver outra categoria",sourceHandle:"Ver outra categoria"},{id:"v14-duvida",from:"pos-catalogo",to:"explicar-face-unica-dupla-face",label:"Tenho uma dúvida",sourceHandle:"Tenho uma dúvida"});
   return {...draft,version:FLOW_TEMPLATE_VERSION,nodes,edges};
 }
 
