@@ -78,8 +78,8 @@ export async function obterRespostaSistema(codigo:string,extras:Record<string,st
 
 export async function montarRespostaPorComando(comando:string){
   await Promise.all([ensureWhatsappSchema(),ensureWhatsappAutomationSchema()]);
-  const cfg=await db.query("SELECT comandos_ativos FROM whatsapp_configuracao WHERE id=1");
-  if(cfg.rows[0]?.comandos_ativos!==true)return null;
+  const cfg=await db.query("SELECT automacao_ativa,comandos_ativos FROM whatsapp_configuracao WHERE id=1");
+  if(cfg.rows[0]?.automacao_ativa!==true||cfg.rows[0]?.comandos_ativos!==true)return null;
   const cmd=String(comando??"").trim().split(/\s+/)[0].toLowerCase();
   if(!cmd.startsWith("/"))return null;
 
