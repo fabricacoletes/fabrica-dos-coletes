@@ -45,7 +45,7 @@ export default function VendasPage(){
   const [salvando,setSalvando]=useState(false);
   const [form,setForm]=useState<any>({forma:"PIX",valor:"",parcelas:"1",observacao:"",comprovante:null});
   const [editForm,setEditForm]=useState<any>({
-    equipe_empresa:"",vendedor_id:"",status:"LAYOUT_APROVACAO",valor_total:"0",observacoes:"",
+    equipe_empresa:"",vendedor_id:"",status:"LAYOUT_APROVACAO",valor_total:"0",observacoes:"",data_prevista_entrega:"",
     cliente:{nome:"",whatsapp:"",telefone:"",email:"",cpf_cnpj:"",equipe_empresa:""},
     itens:[]
   });
@@ -138,6 +138,7 @@ export default function VendasPage(){
       status:v.status||"LAYOUT_APROVACAO",
       valor_total:String(v.valor_total??0),
       observacoes:"",
+      data_prevista_entrega:v.data_prevista_entrega?String(v.data_prevista_entrega).slice(0,10):"",
       cliente:{nome:v.cliente_nome||"",whatsapp:v.cliente_whatsapp||"",telefone:"",email:"",cpf_cnpj:"",equipe_empresa:v.equipe_empresa||""},
       itens:[]
     });
@@ -159,6 +160,7 @@ export default function VendasPage(){
         status:d.venda.status||"LAYOUT_APROVACAO",
         valor_total:String(d.venda.valor_total??0),
         observacoes:d.venda.observacoes||"",
+        data_prevista_entrega:d.venda.data_prevista_entrega?String(d.venda.data_prevista_entrega).slice(0,10):"",
         cliente:{
           nome:d.venda.cliente_nome||"",
           whatsapp:d.venda.cliente_whatsapp||"",
@@ -249,6 +251,7 @@ export default function VendasPage(){
           status:atualizado.venda.status||"LAYOUT_APROVACAO",
           valor_total:String(atualizado.venda.valor_total??0),
           observacoes:atualizado.venda.observacoes||"",
+          data_prevista_entrega:atualizado.venda.data_prevista_entrega?String(atualizado.venda.data_prevista_entrega).slice(0,10):"",
           cliente:{
             nome:atualizado.venda.cliente_nome||"",
             whatsapp:atualizado.venda.cliente_whatsapp||"",
@@ -508,11 +511,13 @@ export default function VendasPage(){
             <label>Valor total do pedido
               <input type="number" min="0" step="0.01" value={editForm.valor_total} onChange={e=>setEditForm({...editForm,valor_total:e.target.value})}/>
             </label>
+            <label>Previsão de entrega
+              <input type="date" value={editForm.data_prevista_entrega||""} onChange={e=>setEditForm({...editForm,data_prevista_entrega:e.target.value})}/>
+            </label>
           </div>
 
           <div className="detail-grid" style={{marginTop:16}}>
             <div><span>Fechamento</span><strong>{detalheVenda?.venda?.data_fechamento?new Date(detalheVenda.venda.data_fechamento).toLocaleDateString("pt-BR"):"-"}</strong></div>
-            <div><span>Previsão de entrega</span><strong>{detalheVenda?.venda?.data_prevista_entrega?new Date(detalheVenda.venda.data_prevista_entrega).toLocaleDateString("pt-BR"):"-"}</strong></div>
             <div><span>Valor pago</span><strong>{Number(selecionada.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
             <div><span>Financeiro</span><strong>{selecionada.status_financeiro||"PENDENTE"}</strong></div>
           </div>
