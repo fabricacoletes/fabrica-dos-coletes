@@ -1853,7 +1853,7 @@ export default function WhatsappPage(){
             ].map(([campo,titulo,descricao])=>{
               const ativo=config?.[campo]===true;
               const bloqueado=campo!=="automacao_ativa"&&config?.automacao_ativa!==true;
-              return <div key={campo} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:"12px 14px",border:"1px solid #e5e7eb",borderRadius:10,background:bloqueado?"#f8fafc":"#fff",opacity:bloqueado?.62:1}}>
+              return <div key={campo} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:"12px 14px",border:"1px solid #e5e7eb",borderRadius:10,background:bloqueado?"#f8fafc":"#fff",opacity:bloqueado?0.62:1}}>
                 <div>
                   <strong style={{display:"block",marginBottom:3}}>{titulo}</strong>
                   <span className="muted" style={{fontSize:12}}>{descricao}{bloqueado?" · Ative a Chave Geral primeiro.":""}</span>
