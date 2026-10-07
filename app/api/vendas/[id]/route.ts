@@ -123,9 +123,10 @@ export async function PATCH(
   const temStatus=Object.prototype.hasOwnProperty.call(body,"status");
   const temValorTotal=Object.prototype.hasOwnProperty.call(body,"valor_total");
   const temObservacoes=Object.prototype.hasOwnProperty.call(body,"observacoes");
+  const temDataPrevista=Object.prototype.hasOwnProperty.call(body,"data_prevista_entrega");
   const temCliente=body?.cliente&&typeof body.cliente==="object";
   const temItens=Array.isArray(body?.itens);
-  if(!temVendedor&&!temEquipe&&!temStatus&&!temValorTotal&&!temObservacoes&&!temCliente&&!temItens){
+  if(!temVendedor&&!temEquipe&&!temStatus&&!temValorTotal&&!temObservacoes&&!temDataPrevista&&!temCliente&&!temItens){
     return Response.json({ok:false,erro:"Nenhuma alteração informada."},{status:400});
   }
 
@@ -133,6 +134,10 @@ export async function PATCH(
   const equipe=temEquipe?nomeOuNull(body.equipe_empresa):undefined;
   const status=temStatus?String(body.status||"").toUpperCase():undefined;
   const valorTotal=temValorTotal?Number(body.valor_total):undefined;
+  const dataPrevista=temDataPrevista?(String(body.data_prevista_entrega||"").trim()||null):undefined;
+  if(temDataPrevista&&dataPrevista&&!/^\d{4}-\d{2}-\d{2}$/.test(dataPrevista)){
+    return Response.json({ok:false,erro:"Previsão de entrega inválida."},{status:400});
+  }
   if(temValorTotal&&(!Number.isFinite(valorTotal)||Number(valorTotal)<0)){
     return Response.json({ok:false,erro:"Valor total inválido."},{status:400});
   }
@@ -150,7 +155,7 @@ export async function PATCH(
   try{
     await client.query("BEGIN");
     const atual=await client.query(
-      "SELECT vendedor_id,equipe_empresa,status,numero,cliente_id,valor_total,observacoes FROM processos WHERE id=$1 AND fase='VENDA' AND ativo=true FOR UPDATE",
+      "SELECT vendedor_id,equipe_empresa,status,numero,cliente_id,valor_total,observacoes,data_prevista_entrega FROM processos WHERE id=$1 AND fase='VENDA' AND ativo=true FOR UPDATE",
       [id]
     );
     if(!atual.rowCount){
@@ -163,6 +168,7 @@ export async function PATCH(
     const novoStatus=temStatus?status:atual.rows[0].status;
     const novoValorTotal=temValorTotal?Number(valorTotal):Number(atual.rows[0].valor_total??0);
     const novasObservacoes=temObservacoes?(String(body.observacoes||"").trim()||null):atual.rows[0].observacoes;
+    const novaDataPrevista=temDataPrevista?dataPrevista:atual.rows[0].data_prevista_entrega;
 
     if(temCliente&&atual.rows[0].cliente_id){
       const clienteBody=body.cliente||{};
@@ -217,16 +223,28 @@ export async function PATCH(
     if(novoStatus==="PRENSA"&&atual.rows[0].status!=="PRENSA"){
       await client.query(`
         UPDATE processos
-           SET vendedor_id=$1,equipe_empresa=$2,valor_total=$3,observacoes=$4,atualizado_em=now()
-         WHERE id=$5
-      `,[novoVendedor,novaEquipe,novoValorTotal,novasObservacoes,id]);
+           SET vendedor_id=$1,equipe_empresa=$2,valor_total=$3,observacoes=$4,data_prevista_entrega=$5,atualizado_em=now()
+         WHERE id=$6
+      `,[novoVendedor,novaEquipe,novoValorTotal,novasObservacoes,novaDataPrevista,id]);
       await iniciarProducaoProcesso(client,id,session.userId);
     }else{
       await client.query(`
         UPDATE processos
-           SET vendedor_id=$1,equipe_empresa=$2,status=$3,valor_total=$4,observacoes=$5,atualizado_em=now()
-         WHERE id=$6
-      `,[novoVendedor,novaEquipe,novoStatus,novoValorTotal,novasObservacoes,id]);
+           SET vendedor_id=$1,equipe_empresa=$2,status=$3,valor_total=$4,observacoes=$5,data_prevista_entrega=$6,atualizado_em=now()
+         WHERE id=$7
+      `,[novoVendedor,novaEquipe,novoStatus,novoValorTotal,novasObservacoes,novaDataPrevista,id]);
+    }
+
+    if(temDataPrevista){
+      await client.query(`
+        UPDATE eventos_calendario
+           SET data_inicio=CASE WHEN $1::date IS NULL THEN data_inicio ELSE ($1::date + time '12:00') AT TIME ZONE 'America/Bahia' END,
+               origem=CASE WHEN $1::date IS NULL THEN origem ELSE 'ENTREGA_AJUSTADA' END,
+               atualizado_em=now()
+         WHERE processo_id=$2
+           AND origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA')
+           AND ativo=true
+      `,[novaDataPrevista,id]);
     }
 
     const pago=await client.query("SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",[id]);
@@ -247,13 +265,15 @@ export async function PATCH(
           vendedor_id:atual.rows[0].vendedor_id,
           equipe_empresa:atual.rows[0].equipe_empresa,
           status:atual.rows[0].status,
-          valor_total:atual.rows[0].valor_total
+          valor_total:atual.rows[0].valor_total,
+          data_prevista_entrega:atual.rows[0].data_prevista_entrega
         },
         {
           vendedor_id:novoVendedor,
           equipe_empresa:novaEquipe,
           status:novoStatus,
           valor_total:novoValorTotal,
+          data_prevista_entrega:novaDataPrevista,
           itens_editados:temItens,
           cliente_editado:temCliente
         }
