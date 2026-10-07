@@ -209,7 +209,7 @@ export default function WhatsappFlowPage(){
     const r=await fetch("/api/whatsapp/fluxo",{
       method:"PUT",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({nome,rascunho:{version:2,nodes,edges}})
+      body:JSON.stringify({nome,rascunho:{version:3,nodes,edges}})
     });
     const d=await r.json().catch(()=>({}));
     setSaving(false);
@@ -228,6 +228,25 @@ export default function WhatsappFlowPage(){
   function addExample(){
     if(!selectedNode||selectedNode.type!=="customer")return;
     patchNode({examples:[...(selectedNode.examples||[]),""]});
+  }
+
+
+  function sourcePoint(n:FlowNode,e:FlowEdge){
+    const x=n.x+260;
+    if(e.label&&n.choices?.length){
+      const idx=n.choices.findIndex(choice=>choice===e.label);
+      if(idx>=0){
+        // Header + body + each choice row. This matches the visual handle position closely.
+        const base=108;
+        const row=31;
+        return {x,y:n.y+base+idx*row+14};
+      }
+    }
+    return {x,y:n.y+70};
+  }
+
+  function targetPoint(n:FlowNode){
+    return {x:n.x,y:n.y+70};
   }
 
   return <AppShell title="Fluxo da IA">
@@ -304,7 +323,8 @@ export default function WhatsappFlowPage(){
                   </defs>
                   {edges.map(e=>{
                     const a=byId[e.from],b=byId[e.to]; if(!a||!b)return null;
-                    const x1=a.x+260,y1=a.y+70,x2=b.x,y2=b.y+70;
+                    const sp=sourcePoint(a,e),tp=targetPoint(b);
+                    const x1=sp.x,y1=sp.y,x2=tp.x,y2=tp.y;
                     const dx=Math.max(60,Math.abs(x2-x1)*.45);
                     const c1=x1+(x2>=x1?dx:-dx);
                     const c2=x2-(x2>=x1?dx:-dx);
