@@ -19,6 +19,7 @@ export async function GET(){
       WHEN 'GERAR ORÇAMENTO' THEN 10
       WHEN 'REPOSIÇÃO' THEN 20
       WHEN 'EM NEGOCIAÇÃO' THEN 30
+      WHEN 'CANCELADO' THEN 35
       WHEN 'AGUARDANDO PAGAMENTO' THEN 40
       WHEN 'CRIAR LAYOUT' THEN 50
       WHEN 'LAYOUT EM DESENVOLVIMENTO' THEN 60
@@ -27,8 +28,7 @@ export async function GET(){
       WHEN 'NA LOJA PARA RETIRADA' THEN 90
       WHEN 'PEDIDO CONCLUIDO' THEN 100
       WHEN 'IMPORTANTE' THEN 110
-      WHEN 'CANCELADO' THEN 120
-      ELSE 130
+      ELSE 120
     END,e.nome
   `);
   return Response.json({etiquetas:r.rows});
