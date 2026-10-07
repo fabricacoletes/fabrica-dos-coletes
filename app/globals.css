@@ -3157,3 +3157,36 @@ body{
   .flow-canvas-toolbar{align-items:center!important}
   .flow-canvas-help span{display:none!important}
 }
+
+
+/* FLOW BUTTON CONNECTIONS */
+.flow-node-choices{overflow:visible!important}
+.flow-choice-row{
+  position:relative!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) 18px!important;
+  align-items:center!important;
+  gap:5px!important;
+}
+.flow-choice-row>span{
+  width:100%!important;
+  margin:0!important;
+}
+.flow-choice-port{
+  width:14px!important;
+  height:14px!important;
+  border-radius:50%!important;
+  border:2px solid #fff!important;
+  box-shadow:0 0 0 1px #a9b2c2!important;
+  background:#ef4444!important;
+  padding:0!important;
+  cursor:crosshair!important;
+  justify-self:end!important;
+  position:relative!important;
+  z-index:5!important;
+}
+.flow-choice-port:hover{box-shadow:0 0 0 4px rgba(239,68,68,.12)!important}
+.flow-choice-port.active{
+  background:#7c3aed!important;
+  box-shadow:0 0 0 4px rgba(124,58,237,.16)!important;
+}
