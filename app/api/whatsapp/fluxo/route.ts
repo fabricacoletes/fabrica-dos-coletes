@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
 
-const FLOW_TEMPLATE_VERSION=24;
+const FLOW_TEMPLATE_VERSION=25;
 
 type FlowNode={
   id:string;
@@ -118,11 +118,20 @@ const fluxoPadrao={
       y:360
     },
     {
+      id:"solicitar-dados-orcamento-pos-catalogo",
+      type:"ai",
+      title:"Solicitar informações para o orçamento",
+      text:"Perfeito! Para eu preparar seu orçamento, preciso de algumas informações:\n\n1️⃣ Nome do responsável\n2️⃣ Produto(s) desejado(s)\n3️⃣ Modelo (face única ou dupla face)\n4️⃣ Quantidade de cada produto\n5️⃣ Tamanhos (se souber)\n\nPode me informar?",
+      instruction:"Enviar somente quando o cliente escolher “Quero um orçamento” no bloco “Próximo passo após o catálogo”. Os tamanhos são opcionais. Depois desta mensagem, seguir para a etiqueta GERAR ORÇAMENTO.",
+      x:2300,
+      y:120
+    },
+    {
       id:"tag-gerar-orcamento",
       type:"label",
       title:"GERAR ORÇAMENTO",
       text:"Aplicar quando o cliente demonstrar intenção real de solicitar orçamento.",
-      x:2300,
+      x:2600,
       y:120
     },
     {
@@ -130,7 +139,7 @@ const fluxoPadrao={
       type:"collect",
       title:"Ler dados já informados",
       text:"Antes de perguntar qualquer coisa, ler toda a conversa e aproveitar os dados já informados. Se o cliente veio do catálogo, aproveitar também a categoria visualizada. Dados necessários nesta etapa: nome do responsável, produto, quantidade e modelo Face Única ou Dupla Face quando se aplicar. Tamanhos são opcionais: se o cliente informar, registrar; se não informar, não exigir.",
-      x:2600,
+      x:2900,
       y:120
     },
     {
@@ -139,7 +148,7 @@ const fluxoPadrao={
       title:"Faltam dados para o orçamento?",
       text:"Decisão interna. Verificar somente o que ainda está faltando. Nunca perguntar novamente uma informação que o cliente já forneceu.",
       choices:["Sim","Não"],
-      x:2900,
+      x:3200,
       y:120
     },
     {
@@ -148,7 +157,7 @@ const fluxoPadrao={
       title:"Perguntar somente os dados faltantes",
       text:"{perguntas_dados_faltantes}",
       instruction:"Analise toda a conversa e pergunte diretamente somente os campos obrigatórios que ainda estiverem faltando. Aguarde a resposta do cliente nesta própria etapa antes de continuar. Não use introduções como 'vou preparar seu orçamento'. Faça no máximo 3 perguntas por mensagem. Nunca repita uma pergunta já respondida. Campos obrigatórios: nome do responsável, produto, quantidade e modelo Face Única ou Dupla Face quando se aplicar. Tamanhos são opcionais e não impedem o avanço.",
-      x:3200,
+      x:3500,
       y:40
     },
     {
@@ -157,7 +166,7 @@ const fluxoPadrao={
       title:"Cliente informa os dados faltantes",
       text:"O cliente responde em texto livre. O sistema deve extrair tudo o que ele informar e voltar a conferir se ainda falta algum dado obrigatório.",
       examples:["Carlos, 30 camisas dupla face","30 unidades","Dupla face","Carlos Silva"],
-      x:3500,
+      x:3800,
       y:40
     },
     {
@@ -167,7 +176,7 @@ const fluxoPadrao={
       text:"Perfeito! Vou considerar:\n{resumo_do_orcamento}\n\nPosso seguir com seu orçamento?",
       instruction:"Preencha {resumo_do_orcamento} usando somente os dados reais já coletados na conversa. Inclua produto, quantidade, modelo Face Única ou Dupla Face quando aplicável, nome do responsável e tamanhos somente se tiverem sido informados. Não invente, não complete por suposição e não mostre esta instrução ao cliente.",
       choices:["Sim, pode gerar","Quero alterar"],
-      x:3200,
+      x:3500,
       y:240
     },
     {
@@ -176,7 +185,7 @@ const fluxoPadrao={
       title:"Perguntar o que deseja alterar",
       text:"Claro! O que você deseja alterar?",
       instruction:"Aguarde a resposta do cliente nesta própria etapa. Interprete somente a alteração solicitada e não mude outros dados do orçamento.",
-      x:3540,
+      x:3840,
       y:430
     },
     {
@@ -184,7 +193,7 @@ const fluxoPadrao={
       type:"collect",
       title:"Atualizar dados alterados",
       text:"Atualizar somente os dados que o cliente pediu para alterar. Preservar todas as demais informações já coletadas no orçamento.",
-      x:3860,
+      x:4160,
       y:430
     },
     {
@@ -192,7 +201,7 @@ const fluxoPadrao={
       type:"pdf",
       title:"Gerar orçamento PDF",
       text:"Gerar o orçamento no sistema e o PDF usando somente os dados confirmados pelo cliente. Se os tamanhos não tiverem sido informados, incluir no PDF a observação padrão sobre P ao GG e acréscimos de XG, XGG e Sob Medida.",
-      x:3540,
+      x:3840,
       y:240
     },
     {
@@ -201,7 +210,7 @@ const fluxoPadrao={
       title:"Enviar orçamento pronto",
       text:"Seu orçamento está pronto! 😊\n\nEstou enviando o PDF com todos os detalhes.\n\nQualquer dúvida é só me chamar. Caso aprove o orçamento, já posso transformar em Pedido, te enviar as condições de pagamento e te dizer a previsão de entrega do seu pedido.",
       instruction:"Envie esta mensagem somente depois que o orçamento e o PDF tiverem sido gerados com sucesso. Anexe o PDF gerado. Não altere valores, itens ou condições nesta etapa.",
-      x:3860,
+      x:4160,
       y:240
     }
   ] as FlowNode[],
@@ -223,7 +232,8 @@ const fluxoPadrao={
     {id:"e16",from:"interpretar-resposta-pos-catalogo",to:"tag-gerar-orcamento",label:"Quero orçamento",sourceHandle:"Quero orçamento"},
     {id:"e17",from:"interpretar-resposta-pos-catalogo",to:"pos-catalogo",label:"Outros",sourceHandle:"Outros"},
     {id:"e13",from:"pos-catalogo",to:"escolher-categoria-produtos",label:"Ver outra categoria",sourceHandle:"Ver outra categoria"},
-    {id:"e20",from:"pos-catalogo",to:"tag-gerar-orcamento",label:"Quero orçamento",sourceHandle:"Quero orçamento"},
+    {id:"e20",from:"pos-catalogo",to:"solicitar-dados-orcamento-pos-catalogo",label:"Quero orçamento",sourceHandle:"Quero orçamento"},
+    {id:"e20b",from:"solicitar-dados-orcamento-pos-catalogo",to:"tag-gerar-orcamento",sourceHandle:"__default"},
     {id:"e21",from:"tag-gerar-orcamento",to:"ler-contexto-orcamento",sourceHandle:"__default"},
     {id:"e22",from:"ler-contexto-orcamento",to:"dados-orcamento-faltando",sourceHandle:"__default"},
     {id:"e23",from:"dados-orcamento-faltando",to:"perguntar-dados-faltantes",label:"Sim",sourceHandle:"Sim"},
@@ -253,6 +263,25 @@ function migrateToCurrent(draft:any){
   addNode({id:"mensagem-atendente-fora-horario",type:"ai",title:"Atendimento fora do horário",text:"Claro! 😊\nNo momento estamos fora do nosso horário de atendimento, mas pode continuar me enviando as informações por aqui.\nAssim que nosso atendimento for retomado, um de nossos atendentes continuará seu atendimento.",instruction:"Depois desta mensagem, apenas receber e guardar as mensagens do cliente até um atendente assumir.",x:1360,y:1620});
   addNode({id:"tag-atendimento-humanizado-inicial",type:"human",title:"ATENDIMENTO HUMANIZADO",text:"Aplicar ao escolher Falar com atendente. Marcar a conversa como AGUARDANDO HUMANO.",x:1680,y:1500});
   addNode({id:"aguardar-atendimento-humano",type:"finish",title:"AGUARDANDO HUMANO",text:"Receber e guardar novas mensagens do cliente sem resposta automática até um atendente assumir.",x:2000,y:1500});
+
+  addNode({
+    id:"solicitar-dados-orcamento-pos-catalogo",
+    type:"ai",
+    title:"Solicitar informações para o orçamento",
+    text:"Perfeito! Para eu preparar seu orçamento, preciso de algumas informações:\n\n1️⃣ Nome do responsável\n2️⃣ Produto(s) desejado(s)\n3️⃣ Modelo (face única ou dupla face)\n4️⃣ Quantidade de cada produto\n5️⃣ Tamanhos (se souber)\n\nPode me informar?",
+    instruction:"Enviar somente quando o cliente escolher “Quero um orçamento” no bloco “Próximo passo após o catálogo”. Os tamanhos são opcionais. Depois desta mensagem, seguir para a etiqueta GERAR ORÇAMENTO.",
+    x:2300,
+    y:120
+  });
+
+  const edgePosCatalogoOrcamento=edges.find((e:any)=>
+    String(e.from)==="pos-catalogo" &&
+    (String(e.sourceHandle||"")==="Quero orçamento" || String(e.label||"")==="Quero orçamento")
+  );
+  if(edgePosCatalogoOrcamento){
+    edgePosCatalogoOrcamento.to="solicitar-dados-orcamento-pos-catalogo";
+  }
+  addEdge({id:"v25-solicitar-dados-para-tag",from:"solicitar-dados-orcamento-pos-catalogo",to:"tag-gerar-orcamento",sourceHandle:"__default"});
 
   addEdge({id:"v24-falar-atendente",from:"boas-vindas",to:"verificar-horario-atendimento-humano",label:"Falar com atendente",sourceHandle:"Falar com atendente"});
   addEdge({id:"v24-dentro-horario",from:"verificar-horario-atendimento-humano",to:"mensagem-atendente-horario",label:"Dentro do horário",sourceHandle:"Dentro do horário"});
