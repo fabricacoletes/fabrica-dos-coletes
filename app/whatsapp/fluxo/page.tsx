@@ -575,8 +575,8 @@ export default function WhatsappFlowPage(){
                   </div>
                   {n.text?<div className="flow-node-text">{n.text}</div>:null}
                   {n.examples?.length?<div className="flow-node-examples">{n.examples.filter(Boolean).slice(0,5).map((c,i)=><span key={i}>“{c}”</span>)}{n.examples.length>5?<small>+ {n.examples.length-5} mensagens</small>:null}</div>:null}
-                  {n.choices?.length?<div className="flow-node-choices">{n.choices.map(c=><div className="flow-choice-row" key={c}>
-                    <span>{c}</span>
+                  {n.choices?.length?<div className="flow-node-choices">{n.choices.map((c,i)=><div className="flow-choice-row" key={n.id+"-choice-"+i}>
+                    <div className="flow-choice-label">{c}</div>
                     <button
                       ref={el=>{sourceHandleRefs.current[n.id+"::"+c]=el}}
                       className={"flow-choice-port "+(connecting?.from===n.id&&connecting?.sourceHandle===c?"active":"")}
