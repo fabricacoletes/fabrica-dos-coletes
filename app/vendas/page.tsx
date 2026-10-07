@@ -3,12 +3,14 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
+import KpiCard from "@/components/ui/KpiCard";
 
 type Venda = {
   id:string; numero:number; data_fechamento:string|null; data_prevista_entrega:string|null; data_aprovacao_layout:string|null;
   status:string|null; valor_total:string|number; valor_pago:string|number; status_financeiro:string|null;
   forma_pagamento:string|null; parcelas_cartao:number|null; reposicao:boolean; equipe_empresa:string|null;
   cliente_nome:string|null; cliente_whatsapp:string|null; vendedor_id:string|null; vendedor_nome:string|null; quantidade_pecas:string|number;
+  liberacao_financeira_manual:boolean; liberacao_financeira_motivo:string|null; atualizado_em:string;
 };
 type Vendedor = { id:string; nome:string; ativo:boolean };
 type Produto = { id:string; codigo:string; nome:string; preco:string|number|null; tamanho:string|null };
@@ -66,7 +68,10 @@ export default function VendasPage(){
   const filtradas=useMemo(()=>{
     const q=busca.trim().toLowerCase();
     return vendas.filter(v=>{
-      if(filtroStatus && v.status!==filtroStatus)return false;
+      if(filtroStatus==="ATRASADOS"){
+        if(!v.data_prevista_entrega||v.status==="ENTREGUE")return false;
+        if(new Date(v.data_prevista_entrega+"T12:00:00").getTime()>=new Date().setHours(0,0,0,0))return false;
+      }else if(filtroStatus && v.status!==filtroStatus)return false;
       if(!q)return true;
       return [v.numero,v.cliente_nome,v.equipe_empresa,v.vendedor_nome,statusLabel[v.status||""],v.status_financeiro]
         .filter(Boolean).some(x=>String(x).toLowerCase().includes(q));
@@ -333,6 +338,11 @@ export default function VendasPage(){
     return <span className={s==="PAGO"?"badge ok":s==="PARCIAL"?"badge partial":"badge off"}>{s==="PAGO"?"Pago":s==="PARCIAL"?"Parcial":"Pendente"}</span>;
   }
 
+  function atraso(v:Venda){
+    if(!v.data_prevista_entrega||v.status==="ENTREGUE")return false;
+    return new Date(v.data_prevista_entrega+"T12:00:00").getTime()<new Date().setHours(0,0,0,0);
+  }
+
   return <AppShell title="Vendas"><main className="content standalone bs-page">
     <div className="page-head bs-page-head">
       <div><div className="page-kicker">COMERCIAL</div><h1>Vendas</h1><p className="muted">Pedidos aprovados, pagamentos e andamento da produção.</p></div>
@@ -341,11 +351,14 @@ export default function VendasPage(){
       </div>
     </div>
 
-    <div className="summary-strip">
-      <div><span>Total de Vendas</span><strong>{vendas.length}</strong></div>
-      <div><span>Em Produção</span><strong>{vendas.filter(v=>["PRENSA","COSTURA"].includes(v.status||"")).length}</strong></div>
-      <div><span>Material em Loja</span><strong>{vendas.filter(v=>v.status==="MATERIAL_EM_LOJA").length}</strong></div>
-      <div><span>Entregues</span><strong>{vendas.filter(v=>v.status==="ENTREGUE").length}</strong></div>
+    <div className="bp-kpi-grid production-kpi-grid">
+      <KpiCard label="Total de Vendas" value={vendas.length} tone="primary" icon="sales"/>
+      <KpiCard label="Layout Aprovação" value={vendas.filter(v=>v.status==="LAYOUT_APROVACAO").length} tone="primary" icon="file"/>
+      <KpiCard label="Prensa" value={vendas.filter(v=>v.status==="PRENSA").length} tone="accent" icon="factory"/>
+      <KpiCard label="Costura" value={vendas.filter(v=>v.status==="COSTURA").length} tone="warning" icon="factory"/>
+      <KpiCard label="Material em Loja" value={vendas.filter(v=>v.status==="MATERIAL_EM_LOJA").length} tone="secondary" icon="box"/>
+      <KpiCard label="Material Entregue" value={vendas.filter(v=>v.status==="ENTREGUE").length} tone="success" icon="check"/>
+      <KpiCard label="Atrasados" value={vendas.filter(atraso).length} tone="danger" icon="error"/>
     </div>
 
     <div className="toolbar bs-toolbar">
@@ -358,20 +371,22 @@ export default function VendasPage(){
         <option value="MATERIAL_EM_LOJA">Material em Loja</option>
         <option value="ENTREGUE">Entregue</option>
         <option value="CANCELADA">Cancelada</option>
+        <option value="ATRASADOS">Atrasados</option>
       </select>
       <button type="button" className="button-secondary filter-clear" onClick={()=>{setBusca("");setFiltroStatus("")}}>Limpar</button>
       <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
     </div>
 
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
-      <th>Equipe/Empresa</th><th>Nº</th><th>Cliente</th><th>Fechamento</th>
-      <th>Vendedor</th><th>Contato</th><th>Status</th><th>Financeiro</th><th>Pago</th><th>Total</th><th>Ações</th>
+      <th>Equipe/Empresa</th><th>Nº</th><th>Cliente</th><th>Fechamento</th><th>Entrega</th>
+      <th>Vendedor</th><th>Contato</th><th>Status</th><th>Peças</th><th>Financeiro</th><th>Pago</th><th>Total</th><th>Última atualização</th><th>Ações</th>
     </tr></thead><tbody>
       {filtradas.map(v=><tr key={v.id}>
         <td data-label="Equipe/Empresa"><strong>{v.equipe_empresa||"-"}</strong></td>
-        <td data-label="Nº"><strong>#{v.numero}</strong></td>
+        <td data-label="Nº"><strong>#{v.numero}</strong>{atraso(v)?<div><span className="badge danger">Atrasado</span></div>:null}</td>
         <td data-label="Cliente">{v.cliente_nome||"-"}</td>
         <td data-label="Fechamento">{v.data_fechamento?new Date(v.data_fechamento).toLocaleDateString("pt-BR"):"-"}</td>
+        <td data-label="Entrega">{v.data_prevista_entrega?new Date(v.data_prevista_entrega+"T12:00:00").toLocaleDateString("pt-BR"):v.data_aprovacao_layout?"Calculando":"Aguardando layout"}</td>
         <td data-label="Vendedor">
           <select
             value={v.vendedor_id||""}
@@ -404,17 +419,21 @@ export default function VendasPage(){
             <option value="ENTREGUE">Entregue</option>
             <option value="CANCELADA">Cancelada</option>
           </select>
+          {v.status==="LAYOUT_APROVACAO"&&!v.data_aprovacao_layout?<div style={{marginTop:6}}><button type="button" onClick={()=>aprovarLayout(v)}>Aprovar Layout</button></div>:null}
+          {v.liberacao_financeira_manual?<div className="muted" style={{fontSize:12,marginTop:4}}>Liberação financeira manual</div>:null}
         </td>
+        <td data-label="Peças">{Number(v.quantidade_pecas||0).toLocaleString("pt-BR")}</td>
         <td data-label="Financeiro">{badgeFinanceiro(v.status_financeiro)}</td>
         <td data-label="Pago">{Number(v.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td data-label="Total">{Number(v.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
+        <td data-label="Última atualização">{v.atualizado_em?new Date(v.atualizado_em).toLocaleString("pt-BR"):"-"}</td>
         <td className="actions" data-label="Ações">
           <ActionsMenu items={[
             {label:"Abrir pedido",icon:"edit",onClick:()=>abrirEdicao(v)}
           ]}/>
         </td>
       </tr>)}
-      {!filtradas.length&&<tr><td colSpan={11} className="empty">Nenhuma venda encontrada.</td></tr>}
+      {!filtradas.length&&<tr><td colSpan={14} className="empty">Nenhuma venda encontrada.</td></tr>}
     </tbody></table></div>
 
     {modal==="editar"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
