@@ -22,7 +22,9 @@ async function promoverParaVenda(processoId:string){
 }
 
 async function etiqueta(threadId:string,p:any|null){
-  if(!p)return definirEtiquetaEtapaWhatsapp(threadId,"GERAR ORÇAMENTO");
+  // Conversa sem orçamento/pedido começa sem etapa comercial.
+  // "GERAR ORÇAMENTO" só deve nascer de intenção comercial real ou ação manual.
+  if(!p)return;
   if(p.fase==="VENDA"){
     if(["PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"].includes(String(p.status||"").toUpperCase())){
       return definirEtiquetaEtapaWhatsapp(threadId,"EM PRODUÇÃO");
@@ -44,6 +46,17 @@ export async function reconciliarWhatsappOperacao(opts?:{force?:boolean;maxMidia
 
   try{
     await garantirEtiquetasComerciaisWhatsapp();
+
+    // Remove falso positivo legado: conversas sem processo não devem aparecer
+    // automaticamente como "GERAR ORÇAMENTO".
+    await db.query(`
+      DELETE FROM whatsapp_thread_etiquetas wte
+      USING whatsapp_etiquetas e, whatsapp_threads t
+      WHERE wte.etiqueta_id=e.id
+        AND wte.thread_id=t.id
+        AND e.nome='GERAR ORÇAMENTO'
+        AND t.processo_id IS NULL
+    `);
 
     const autoCfg=await db.query("SELECT automacao_ativa,ia_24h FROM whatsapp_configuracao WHERE id=1");
     const iaGlobalAtiva=autoCfg.rows[0]?.automacao_ativa!==false && autoCfg.rows[0]?.ia_24h!==false;
