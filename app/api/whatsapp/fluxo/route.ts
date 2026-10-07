@@ -124,14 +124,14 @@ const fluxoPadrao={
       text:"Perfeito! Para eu preparar seu orçamento, preciso de algumas informações:\n\n1️⃣ Nome do responsável\n2️⃣ Produto(s) desejado(s)\n3️⃣ Modelo (face única ou dupla face)\n4️⃣ Quantidade de cada produto\n5️⃣ Tamanhos (se souber)\n\nPode me informar?",
       instruction:"Enviar somente quando o cliente escolher “Quero um orçamento” no bloco “Próximo passo após o catálogo”. Os tamanhos são opcionais. Depois desta mensagem, seguir para a etiqueta GERAR ORÇAMENTO.",
       x:2300,
-      y:120
+      y:560
     },
     {
       id:"tag-gerar-orcamento",
       type:"label",
       title:"GERAR ORÇAMENTO",
       text:"Aplicar quando o cliente demonstrar intenção real de solicitar orçamento.",
-      x:2600,
+      x:2300,
       y:120
     },
     {
@@ -139,7 +139,7 @@ const fluxoPadrao={
       type:"collect",
       title:"Ler dados já informados",
       text:"Antes de perguntar qualquer coisa, ler toda a conversa e aproveitar os dados já informados. Se o cliente veio do catálogo, aproveitar também a categoria visualizada. Dados necessários nesta etapa: nome do responsável, produto, quantidade e modelo Face Única ou Dupla Face quando se aplicar. Tamanhos são opcionais: se o cliente informar, registrar; se não informar, não exigir.",
-      x:2900,
+      x:2600,
       y:120
     },
     {
@@ -148,7 +148,7 @@ const fluxoPadrao={
       title:"Faltam dados para o orçamento?",
       text:"Decisão interna. Verificar somente o que ainda está faltando. Nunca perguntar novamente uma informação que o cliente já forneceu.",
       choices:["Sim","Não"],
-      x:3200,
+      x:2900,
       y:120
     },
     {
@@ -157,7 +157,7 @@ const fluxoPadrao={
       title:"Perguntar somente os dados faltantes",
       text:"{perguntas_dados_faltantes}",
       instruction:"Analise toda a conversa e pergunte diretamente somente os campos obrigatórios que ainda estiverem faltando. Aguarde a resposta do cliente nesta própria etapa antes de continuar. Não use introduções como 'vou preparar seu orçamento'. Faça no máximo 3 perguntas por mensagem. Nunca repita uma pergunta já respondida. Campos obrigatórios: nome do responsável, produto, quantidade e modelo Face Única ou Dupla Face quando se aplicar. Tamanhos são opcionais e não impedem o avanço.",
-      x:3500,
+      x:3200,
       y:40
     },
     {
@@ -166,7 +166,7 @@ const fluxoPadrao={
       title:"Cliente informa os dados faltantes",
       text:"O cliente responde em texto livre. O sistema deve extrair tudo o que ele informar e voltar a conferir se ainda falta algum dado obrigatório.",
       examples:["Carlos, 30 camisas dupla face","30 unidades","Dupla face","Carlos Silva"],
-      x:3800,
+      x:3500,
       y:40
     },
     {
@@ -176,7 +176,7 @@ const fluxoPadrao={
       text:"Perfeito! Vou considerar:\n{resumo_do_orcamento}\n\nPosso seguir com seu orçamento?",
       instruction:"Preencha {resumo_do_orcamento} usando somente os dados reais já coletados na conversa. Inclua produto, quantidade, modelo Face Única ou Dupla Face quando aplicável, nome do responsável e tamanhos somente se tiverem sido informados. Não invente, não complete por suposição e não mostre esta instrução ao cliente.",
       choices:["Sim, pode gerar","Quero alterar"],
-      x:3500,
+      x:3200,
       y:240
     },
     {
@@ -185,7 +185,7 @@ const fluxoPadrao={
       title:"Perguntar o que deseja alterar",
       text:"Claro! O que você deseja alterar?",
       instruction:"Aguarde a resposta do cliente nesta própria etapa. Interprete somente a alteração solicitada e não mude outros dados do orçamento.",
-      x:3840,
+      x:3540,
       y:430
     },
     {
@@ -193,7 +193,7 @@ const fluxoPadrao={
       type:"collect",
       title:"Atualizar dados alterados",
       text:"Atualizar somente os dados que o cliente pediu para alterar. Preservar todas as demais informações já coletadas no orçamento.",
-      x:4160,
+      x:3860,
       y:430
     },
     {
@@ -201,7 +201,7 @@ const fluxoPadrao={
       type:"pdf",
       title:"Gerar orçamento PDF",
       text:"Gerar o orçamento no sistema e o PDF usando somente os dados confirmados pelo cliente. Se os tamanhos não tiverem sido informados, incluir no PDF a observação padrão sobre P ao GG e acréscimos de XG, XGG e Sob Medida.",
-      x:3840,
+      x:3540,
       y:240
     },
     {
@@ -210,7 +210,7 @@ const fluxoPadrao={
       title:"Enviar orçamento pronto",
       text:"Seu orçamento está pronto! 😊\n\nEstou enviando o PDF com todos os detalhes.\n\nQualquer dúvida é só me chamar. Caso aprove o orçamento, já posso transformar em Pedido, te enviar as condições de pagamento e te dizer a previsão de entrega do seu pedido.",
       instruction:"Envie esta mensagem somente depois que o orçamento e o PDF tiverem sido gerados com sucesso. Anexe o PDF gerado. Não altere valores, itens ou condições nesta etapa.",
-      x:4160,
+      x:3860,
       y:240
     }
   ] as FlowNode[],
@@ -271,7 +271,7 @@ function migrateToCurrent(draft:any){
     text:"Perfeito! Para eu preparar seu orçamento, preciso de algumas informações:\n\n1️⃣ Nome do responsável\n2️⃣ Produto(s) desejado(s)\n3️⃣ Modelo (face única ou dupla face)\n4️⃣ Quantidade de cada produto\n5️⃣ Tamanhos (se souber)\n\nPode me informar?",
     instruction:"Enviar somente quando o cliente escolher “Quero um orçamento” no bloco “Próximo passo após o catálogo”. Os tamanhos são opcionais. Depois desta mensagem, seguir para a etiqueta GERAR ORÇAMENTO.",
     x:2300,
-    y:120
+    y:560
   });
 
   const edgePosCatalogoOrcamento=edges.find((e:any)=>
