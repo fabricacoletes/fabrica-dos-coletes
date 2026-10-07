@@ -195,7 +195,7 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
             format:{
               type:"json_schema",
               name:"whatsapp_atendimento",
-              strict:true,
+              strict:false,
               schema:{
                 type:"object",
                 additionalProperties:false,
@@ -265,7 +265,7 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
   const controleAnterior=(dadosAnteriores.__controle&&typeof dadosAnteriores.__controle==="object"
     ?dadosAnteriores.__controle
     :null)||{};
-  const confiavel=parsed.entendimento_confiavel!==false;
+  const confiavel=parsed.entendimento_confiavel===true;
   const falhas=confiavel?0:Number(controleAnterior.falhas_entendimento||0)+1;
   const motivoDuvida=parsed.motivo_duvida?String(parsed.motivo_duvida):null;
   const dadosColetados={
