@@ -1928,12 +1928,14 @@ export default function WhatsappPage(){
                   style={{minWidth:110,height:36}}
                 >Excluir</button>:null}
 
-                {selecionada?.id&&editandoComando?<button
+                <button
                   className="button-secondary"
                   type="button"
+                  disabled={!selecionada?.id||!editandoComando}
                   onClick={abrirConfirmacaoEnvioComando}
-                  style={{minWidth:110,height:36}}
-                >Enviar</button>:null}
+                  title={!selecionada?.id?"Selecione uma conversa":!editandoComando?"Selecione um comando":"Enviar este comando para a conversa selecionada"}
+                  style={{minWidth:90,height:30}}
+                >Enviar</button>
 
                 <button
                   className="primary"
