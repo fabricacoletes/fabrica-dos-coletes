@@ -416,7 +416,7 @@ export default function WhatsappPage(){
   }
 
   async function abrir(id:string){
-    const r=await fetch("/api/whatsapp/conversas/"+id,{cache:"no-store"});
+    const r=await fetch("/api/whatsapp/conversas/"+id+"?markRead=1",{cache:"no-store"});
     const d=await r.json();
     if(!r.ok)return;
     setSelecionada(d.conversa);
@@ -459,7 +459,7 @@ export default function WhatsappPage(){
       setComandos(cmds.respostas??[]);
 
       if(selecionada?.id){
-        const r=await fetch("/api/whatsapp/conversas/"+selecionada.id,{cache:"no-store"});
+        const r=await fetch("/api/whatsapp/conversas/"+selecionada.id+"?markRead=0",{cache:"no-store"});
         const d=await r.json().catch(()=>null);
         if(ativo&&r.ok&&d){
           setSelecionada(d.conversa);
@@ -526,6 +526,19 @@ export default function WhatsappPage(){
       ].filter(Boolean).some(x=>String(x).toLowerCase().includes(q));
     });
   },[busca,conversas,somenteNaoLidas,filtroEtiqueta]);
+
+  async function marcarComoNaoLida(){
+    if(!selecionada?.id)return;
+    const r=await fetch("/api/whatsapp/conversas/"+selecionada.id,{
+      method:"PUT",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({marcar_nao_lida:true})
+    });
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){alert(d.erro??"Não foi possível marcar a conversa como não lida.");return}
+    setSelecionada((atual:any)=>atual?{...atual,nao_lidas:Math.max(1,Number(atual.nao_lidas||0))}:atual);
+    setConversas(lista=>lista.map((c:any)=>c.id===selecionada.id?{...c,nao_lidas:Math.max(1,Number(c.nao_lidas||0))}:c));
+  }
 
   async function enviar(e:FormEvent){
     e.preventDefault();
@@ -993,6 +1006,13 @@ export default function WhatsappPage(){
                   onClick={()=>abrirEventoConversa("CONTATO")}
                   title="Criar evento na agenda vinculado a esta conversa"
                 >Evento</button>
+                <button
+                  type="button"
+                  className="button-secondary"
+                  style={{padding:"5px 9px",fontSize:11}}
+                  onClick={marcarComoNaoLida}
+                  title="Marcar esta conversa como não lida"
+                >Não lida</button>
                 <div className="wa-mode">
                 <button className={selecionada.modo_atendimento==="IA"?"active":""} onClick={()=>modo("IA")}>IA</button>
                 {selecionada.modo_atendimento==="AGUARDANDO"?<span className="wa-waiting">Aguardando</span>:null}
