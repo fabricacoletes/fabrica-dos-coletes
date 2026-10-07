@@ -947,7 +947,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
         const orcamento=cliente?.id?await criarOuAtualizarOrcamentoWhatsapp({
           threadId:thread.id,
           clienteId:cliente.id,
-          solicitouOrcamento:ai.solicitou_orcamento,
+          solicitouOrcamento:ai.orcamento_confirmado,
           solicitouReposicao:ai.solicitou_reposicao,
           dados:ai.dados_coletados as Record<string,any>,
           resumo:ai.resumo
