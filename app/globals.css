@@ -3353,3 +3353,26 @@ body{
   min-height:0!important;
   font-family:inherit!important;
 }
+
+
+/* SALES-PAGE-2026-10-07 */
+.sales-page .bp-kpi-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+.sales-page .table-wrap{overflow-x:auto}
+.sales-page .data-table{min-width:1180px}
+.sales-page .data-table th,.sales-page .data-table td{vertical-align:middle}
+.sales-page .sales-status-cell{min-width:170px}
+.sales-page .sales-status-select{
+  width:100%;
+  min-width:155px;
+  height:34px;
+  border:1px solid #d9dde5;
+  border-radius:8px;
+  background:#fff;
+  padding:0 10px;
+  font-weight:700;
+  color:#343a46;
+}
+.sales-page .sales-status-select:focus{border-color:#b7b0ff;box-shadow:0 0 0 3px rgba(117,103,248,.10);outline:0}
+.sales-page .sales-status-note{margin-top:5px;font-size:10px;line-height:1.2;color:#7a8291}
+@media(max-width:1100px){.sales-page .bp-kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.sales-page .bp-kpi-grid{grid-template-columns:1fr 1fr}}
