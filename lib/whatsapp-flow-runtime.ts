@@ -39,8 +39,8 @@ export async function obterFluxoPublicadoParaIA():Promise<FlowRuntimeSnapshot>{
 
   const nodeIds=new Set(nodes.map(n=>n.id));
   const problemas:string[]=[];
-  const incoming=new Map(nodes.map(n=>[n.id,0]));
-  const outgoing=new Map(nodes.map(n=>[n.id,0]));
+  const incoming=new Map<string,number>(nodes.map(n=>[n.id,0] as [string,number]));
+  const outgoing=new Map<string,number>(nodes.map(n=>[n.id,0] as [string,number]));
   for(const e of edges){
     if(!nodeIds.has(e.from)||!nodeIds.has(e.to)){
       problemas.push("Conexão "+e.id+" aponta para bloco inexistente.");
