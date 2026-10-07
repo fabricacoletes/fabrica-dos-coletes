@@ -902,16 +902,10 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
           resumo:ai.resumo
         }):null;
 
+        // O orçamento pode ser criado/vinculado silenciosamente no sistema.
+        // Não envie mensagens extras anunciando número de orçamento, nem mensagens
+        // legadas de reposição. O cliente recebe somente a resposta da etapa atual.
         let respostaFinal=ai.resposta;
-        if(orcamento?.criado&&orcamento?.reposicao){
-          const equipeTexto=orcamento.equipe?" da equipe "+orcamento.equipe:"";
-          const anteriorTexto=orcamento.pedidoAnteriorNumero?" e localizei o pedido anterior #"+orcamento.pedidoAnteriorNumero:"";
-          const msgReposicao="Perfeito! Criamos um novo orçamento de reposição #"+orcamento.numero+equipeTexto+anteriorTexto+". Agora me informe qual peça deseja repor, a quantidade, o tamanho e, se houver personalização, o nome e o número.";
-          respostaFinal=msgReposicao;
-        }else if(orcamento?.criado){
-          const msgOrcamento=await obterRespostaSistema("ORCAMENTO_INICIADO",{numero_orcamento:orcamento.numero})||("Seu orçamento foi iniciado com o número #"+orcamento.numero+". Vou continuar coletando os dados que faltarem por aqui.");
-          respostaFinal=[respostaFinal,msgOrcamento].filter(Boolean).join("\n\n");
-        }
         if(ai.precisa_humano){
           const conf=await db.query("SELECT * FROM whatsapp_configuracao WHERE id=1");
           const w=conf.rows[0];
