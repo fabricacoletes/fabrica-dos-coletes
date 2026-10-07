@@ -88,6 +88,7 @@ export default function RelatoriosPage(){
     </tbody></table></div>
     </section>
 
+    <div className="reports-lower-grid">
     <section className="report-section">
     <div className="report-section-head">
       <h2>Produtos vendidos</h2>
@@ -122,8 +123,9 @@ export default function RelatoriosPage(){
       </tr>)}
     </tbody></table></div>
     </section>
+    </div>
 
-    <section className="report-section">
+    <section className="report-section reports-fiscal-section">
       <div className="report-section-head"><h2>Fiscal</h2></div>
     <div className="bp-kpi-grid reports-fiscal-kpis">
       <KpiCard label="Documentos" value={dados.fiscal?.total??0} tone="primary" icon="file"/>
