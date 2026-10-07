@@ -3369,3 +3369,59 @@ body{
   min-height:0!important;
   font-family:inherit!important;
 }
+
+
+/* WHATSAPP-COMMANDS-COMPACT-2026-10-07
+   Mantido no fim do arquivo para prevalecer sobre estilos legados da tela. */
+.whatsapp-page .wa-command-modal{width:min(980px,94vw)!important;padding:14px!important}
+.whatsapp-page .wa-command-layout{
+  grid-template-columns:260px minmax(0,1fr)!important;
+  gap:12px!important;
+}
+.whatsapp-page .wa-command-list{
+  padding:8px!important;
+  border-radius:10px!important;
+}
+.whatsapp-page .wa-command-list-head{
+  padding:4px 2px 8px!important;
+  margin-bottom:4px!important;
+  font-size:10px!important;
+}
+.whatsapp-page .wa-command-item{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto!important;
+  align-items:center!important;
+  gap:6px!important;
+  margin:0 0 5px!important;
+  padding:6px 8px!important;
+  min-height:40px!important;
+  border-radius:8px!important;
+}
+.whatsapp-page .wa-command-item:last-child{margin-bottom:0!important}
+.whatsapp-page .wa-command-item>div{gap:1px!important}
+.whatsapp-page .wa-command-item strong{
+  font-size:11px!important;
+  line-height:1.05!important;
+}
+.whatsapp-page .wa-command-item span{
+  font-size:9px!important;
+  line-height:1.1!important;
+}
+.whatsapp-page .wa-command-item small{
+  font-size:8.5px!important;
+  line-height:1.1!important;
+  white-space:nowrap!important;
+}
+.whatsapp-page .wa-command-form{
+  padding:12px!important;
+  border-radius:10px!important;
+}
+.whatsapp-page .wa-command-form h3{font-size:14px!important;margin:0 0 8px!important}
+.whatsapp-page .wa-command-field{font-size:10px!important;gap:3px!important;margin-top:8px!important}
+.whatsapp-page .wa-command-field>span{font-size:9px!important}
+.whatsapp-page .wa-command-field input,
+.whatsapp-page .wa-command-field select,
+.whatsapp-page .wa-command-field textarea{font-size:11px!important}
+@media(max-width:900px){
+  .whatsapp-page .wa-command-layout{grid-template-columns:1fr!important}
+}
