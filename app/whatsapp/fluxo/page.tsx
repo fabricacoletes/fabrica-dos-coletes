@@ -16,6 +16,7 @@ type FlowNode={
   examples?:string[];
 };
 type FlowEdge={id:string;from:string;to:string;label?:string;sourceHandle?:string};
+type SimMessage={id:string;role:"customer"|"ai"|"system";text:string;nodeId?:string};
 
 const WORLD_WIDTH=5400;
 const WORLD_HEIGHT=1500;
@@ -81,6 +82,11 @@ export default function WhatsappFlowPage(){
   const [zoom,setZoom]=useState(.75);
   const [paletteSearch,setPaletteSearch]=useState("");
   const [showPresets,setShowPresets]=useState(true);
+  const [simOpen,setSimOpen]=useState(false);
+  const [simNodeId,setSimNodeId]=useState<string|null>(null);
+  const [simMessages,setSimMessages]=useState<SimMessage[]>([]);
+  const [simInput,setSimInput]=useState("");
+  const [simHistory,setSimHistory]=useState<string[]>([]);
 
   async function carregar(){
     const r=await fetch("/api/whatsapp/fluxo",{cache:"no-store"});
@@ -309,6 +315,133 @@ export default function WhatsappFlowPage(){
     return portPositions["t:"+n.id]||{x:n.x,y:n.y+70};
   }
 
+
+  function outgoing(nodeId:string){
+    return edges.filter(e=>e.from===nodeId);
+  }
+
+  function edgeForChoice(nodeId:string,choice:string){
+    const list=outgoing(nodeId);
+    return list.find(e=>e.sourceHandle===choice)
+      || list.find(e=>String(e.label||"")===choice)
+      || list.find(e=>String(e.label||"").toLowerCase()===choice.toLowerCase())
+      || null;
+  }
+
+  function addSimMessage(role:SimMessage["role"],text:string,nodeId?:string){
+    setSimMessages(v=>[...v,{id:idNovo("sim"),role,text,nodeId}]);
+  }
+
+  function systemTextForNode(n:FlowNode){
+    if(n.type==="label")return "AÇÃO DO SISTEMA: aplicar etiqueta “"+n.title+"”.";
+    if(n.type==="pdf")return "AÇÃO DO SISTEMA: "+(n.text||"Gerar orçamento PDF.");
+    if(n.type==="payment")return "AÇÃO DO SISTEMA: "+(n.text||"Validar pagamento.");
+    if(n.type==="human")return "AÇÃO DO SISTEMA: encaminhar para atendimento humanizado.\n"+(n.text||"");
+    if(n.type==="collect")return "COLETA DE DADOS: "+(n.text||"");
+    if(n.type==="finish")return "FLUXO FINALIZADO: "+(n.text||n.title);
+    return n.text||n.title;
+  }
+
+  function advanceSimulator(startId:string|null,guard=0){
+    if(!startId||guard>30)return;
+    const n=byId[startId] as FlowNode|undefined;
+    if(!n){addSimMessage("system","Bloco não encontrado no rascunho: "+startId);return}
+    setSimNodeId(n.id);
+    setSimHistory(v=>[...v,n.id]);
+
+    if(n.type==="start"){
+      const next=outgoing(n.id)[0]?.to;
+      if(next)advanceSimulator(next,guard+1);
+      return;
+    }
+
+    if(n.type==="customer"){
+      // Aguarda o usuário digitar uma mensagem.
+      return;
+    }
+
+    if(n.type==="ai"||n.type==="condition"||n.type==="catalog"){
+      if(n.type==="ai")addSimMessage("ai",n.text||n.title,n.id);
+      else if(n.type==="catalog")addSimMessage("system","CATÁLOGO: "+(n.text||n.title),n.id);
+      else addSimMessage("system","DECISÃO: "+(n.text||n.title),n.id);
+
+      if(!n.choices?.length){
+        const next=outgoing(n.id)[0]?.to;
+        if(next)window.setTimeout(()=>advanceSimulator(next,guard+1),120);
+      }
+      return;
+    }
+
+    addSimMessage("system",systemTextForNode(n),n.id);
+    const outs=outgoing(n.id);
+    if(outs.length===1){
+      window.setTimeout(()=>advanceSimulator(outs[0].to,guard+1),120);
+    }
+  }
+
+  function startSimulator(){
+    setSimMessages([]);
+    setSimHistory([]);
+    setSimInput("");
+    setSimOpen(true);
+    const start=nodes.find(n=>n.type==="start")||nodes[0];
+    window.setTimeout(()=>advanceSimulator(start?.id||null),0);
+  }
+
+  function resetSimulator(){
+    setSimMessages([]);
+    setSimHistory([]);
+    setSimInput("");
+    const start=nodes.find(n=>n.type==="start")||nodes[0];
+    setSimNodeId(null);
+    window.setTimeout(()=>advanceSimulator(start?.id||null),0);
+  }
+
+  function sendSimCustomer(){
+    const text=simInput.trim();
+    if(!text||!simNodeId)return;
+    const n=byId[simNodeId] as FlowNode|undefined;
+    if(!n||n.type!=="customer")return;
+    addSimMessage("customer",text,n.id);
+    setSimInput("");
+
+    const outs=outgoing(n.id);
+    if(!outs.length){
+      addSimMessage("system","Este bloco de cliente não possui saída conectada.");
+      return;
+    }
+
+    // Blocos de cliente normalmente possuem um único próximo passo.
+    // Se houver várias saídas, tenta casar o texto digitado com rótulo/sourceHandle.
+    let edge=outs[0];
+    if(outs.length>1){
+      const norm=(s:string)=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+      edge=outs.find(e=>{
+        const k=norm(e.sourceHandle||e.label||"");
+        return k&&norm(text).includes(k);
+      })||outs[0];
+    }
+    advanceSimulator(edge.to);
+  }
+
+  function chooseSim(choice:string){
+    if(!simNodeId)return;
+    const n=byId[simNodeId] as FlowNode|undefined;
+    if(!n)return;
+
+    if(n.type==="ai")addSimMessage("customer",choice,n.id);
+    else addSimMessage("system","ESCOLHA: "+choice,n.id);
+
+    const edge=edgeForChoice(n.id,choice);
+    if(!edge){
+      addSimMessage("system","A opção “"+choice+"” ainda não está conectada a outro bloco.");
+      return;
+    }
+    advanceSimulator(edge.to);
+  }
+
+  const simNode=simNodeId?(byId[simNodeId] as FlowNode|undefined):undefined;
+
   return <AppShell title="Fluxo da IA">
     <main className="flow-page">
       <div className="flow-topbar">
@@ -318,7 +451,7 @@ export default function WhatsappFlowPage(){
           <p>Monte, edite, conecte e teste a jornada antes de publicar para o atendimento real.</p>
         </div>
         <div className="flow-top-actions">
-          <button className="button-secondary" onClick={()=>setStatus("O simulador usará este mesmo rascunho. Nenhuma mensagem real será enviada.")}>▶ Testar fluxo</button>
+          <button className="button-secondary" onClick={startSimulator}>▶ Testar fluxo</button>
           <button className="button-secondary" onClick={salvar} disabled={saving}>{saving?"Salvando...":"Salvar rascunho"}</button>
           <button className="primary flow-publish" onClick={publicar}>Publicar</button>
         </div>
@@ -424,7 +557,7 @@ export default function WhatsappFlowPage(){
                       title={"Conectar a opção: "+c}
                       onClick={e=>{
                         e.stopPropagation();
-                        setConnecting(connecting?.from===n.id&&connecting?.sourceHandle===c?null:{from:n.id,label:c});
+                        setConnecting(connecting?.from===n.id&&connecting?.sourceHandle===c?null:{from:n.id,label:c,sourceHandle:c});
                       }}
                     />
                   </div>)}</div>:null}
@@ -432,7 +565,7 @@ export default function WhatsappFlowPage(){
                     ref={el=>{sourceHandleRefs.current[n.id+"::__default"]=el}}
                     className={"flow-port output "+(connecting?.from===n.id&&connecting?.sourceHandle==="__default"?"active":"")}
                     title="Criar conexão"
-                    onClick={e=>{e.stopPropagation();setConnecting(connecting?.from===n.id&&connecting?.sourceHandle==="__default"?null:{from:n.id})}}
+                    onClick={e=>{e.stopPropagation();setConnecting(connecting?.from===n.id&&connecting?.sourceHandle==="__default"?null:{from:n.id,sourceHandle:"__default"})}}
                   />:null}
                 </article>)}
               </div>
@@ -490,6 +623,82 @@ export default function WhatsappFlowPage(){
           </div>):null}
         </aside>
       </div>
+
+      {simOpen?<div className="flow-sim-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setSimOpen(false)}}>
+        <section className="flow-sim-modal">
+          <header className="flow-sim-head">
+            <div>
+              <span>SIMULADOR DO RASCUNHO</span>
+              <h2>Teste do Fluxo da IA</h2>
+              <p>Nenhuma mensagem real, etiqueta, orçamento ou pagamento será criado.</p>
+            </div>
+            <div>
+              <button className="button-secondary" onClick={resetSimulator}>Reiniciar</button>
+              <button className="flow-sim-close" onClick={()=>setSimOpen(false)}>×</button>
+            </div>
+          </header>
+
+          <div className="flow-sim-body">
+            <div className="flow-sim-chat">
+              <div className="flow-sim-chat-head">
+                <div className="flow-sim-avatar">FC</div>
+                <div><strong>Fábrica dos Coletes</strong><span>Simulação · não envia WhatsApp</span></div>
+              </div>
+
+              <div className="flow-sim-messages">
+                {simMessages.length===0?<div className="flow-sim-empty">Iniciando simulação...</div>:null}
+                {simMessages.map(m=><div key={m.id} className={"flow-sim-msg "+m.role}>
+                  <small>{m.role==="customer"?"Cliente":m.role==="ai"?"Tainá (I.A.)":"Sistema"}</small>
+                  <div>{m.text}</div>
+                </div>)}
+
+                {simNode?.type==="customer"?<div className="flow-sim-waiting">
+                  <strong>Agora escreva como o cliente.</strong>
+                  {simNode.examples?.length?<div className="flow-sim-suggestions">
+                    {simNode.examples.filter(Boolean).map((x,i)=><button key={i} onClick={()=>setSimInput(x)}>{x}</button>)}
+                  </div>:null}
+                </div>:null}
+
+                {(simNode?.type==="ai"||simNode?.type==="condition"||simNode?.type==="catalog")&&simNode.choices?.length?<div className="flow-sim-choices">
+                  {simNode.choices.map(choice=><button key={choice} onClick={()=>chooseSim(choice)}>{choice}</button>)}
+                </div>:null}
+              </div>
+
+              <div className="flow-sim-compose">
+                <input
+                  value={simInput}
+                  onChange={e=>setSimInput(e.target.value)}
+                  onKeyDown={e=>{if(e.key==="Enter")sendSimCustomer()}}
+                  placeholder={simNode?.type==="customer"?"Digite a mensagem do cliente...":"Aguardando próxima etapa..."}
+                  disabled={simNode?.type!=="customer"}
+                />
+                <button onClick={sendSimCustomer} disabled={simNode?.type!=="customer"||!simInput.trim()}>Enviar</button>
+              </div>
+            </div>
+
+            <aside className="flow-sim-diagnostic">
+              <h3>Leitura do fluxo</h3>
+              <div className="flow-sim-kv"><span>Bloco atual</span><strong>{simNode?.title||"-"}</strong></div>
+              <div className="flow-sim-kv"><span>Tipo</span><strong>{simNode?tipos.find(t=>t.type===simNode.type)?.label||simNode.type:"-"}</strong></div>
+              <div className="flow-sim-kv"><span>ID</span><code>{simNode?.id||"-"}</code></div>
+              <div className="flow-sim-kv"><span>Saídas</span><strong>{simNodeId?outgoing(simNodeId).length:0}</strong></div>
+
+              <h3>Próximos caminhos</h3>
+              <div className="flow-sim-paths">
+                {simNodeId&&outgoing(simNodeId).length?outgoing(simNodeId).map(e=><div key={e.id}>
+                  <b>{e.sourceHandle&&e.sourceHandle!=="__default"?e.sourceHandle:e.label||"Automático"}</b>
+                  <span>→ {byId[e.to]?.title||e.to}</span>
+                </div>):<p>Nenhuma saída conectada.</p>}
+              </div>
+
+              <h3>Histórico de blocos</h3>
+              <div className="flow-sim-history">
+                {simHistory.map((id,i)=><div key={i}><span>{i+1}</span><b>{byId[id]?.title||id}</b></div>)}
+              </div>
+            </aside>
+          </div>
+        </section>
+      </div>:null}
     </main>
   </AppShell>
 }
