@@ -65,7 +65,7 @@ export async function GET(request: Request) {
     SELECT
       e.id,
       CASE
-        WHEN e.origem='ENTREGA_AUTOMATICA' THEN
+        WHEN e.origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA') THEN
           COALESCE(
             NULLIF(BTRIM(p.equipe_empresa),''),
             'Pedido #' || p.numero::text || ' - ' || COALESCE(NULLIF(BTRIM(c.nome),''),'Cliente')
