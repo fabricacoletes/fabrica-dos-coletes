@@ -114,7 +114,7 @@ export async function executarFollowupsWhatsapp(){
           t.wa_id,
           String(f.texto).trim(),
           undefined,
-          {automatico:true,origem:"FOLLOWUP",followup_id:String(f.id)}
+          {automatico:true,origem:"FOLLOWUP"}
         );
         const msg=await db.query(`
           INSERT INTO whatsapp_thread_mensagens
