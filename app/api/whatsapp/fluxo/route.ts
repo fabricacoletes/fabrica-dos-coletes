@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
 
-const FLOW_TEMPLATE_VERSION=15;
+const FLOW_TEMPLATE_VERSION=16;
 
 type FlowNode={
   id:string;
@@ -225,43 +225,29 @@ function migrateToCurrent(draft:any){
   const nodes=draft.nodes.map((n:any)=>({...n}));
   let edges=draft.edges.map((e:any)=>({...e}));
 
-  const perguntar=nodes.findIndex((n:any)=>String(n.id)==="perguntar-dados-faltantes");
-  if(perguntar>=0){
-    nodes[perguntar]={
-      ...nodes[perguntar],
-      text:"{perguntas_dados_faltantes}",
-      instruction:"Analise toda a conversa e os dados já coletados. Preencha {perguntas_dados_faltantes} perguntando diretamente somente os campos obrigatórios que ainda estiverem faltando. Não use introduções como 'vou preparar seu orçamento'. Faça no máximo 3 perguntas por mensagem. Nunca repita uma pergunta já respondida. Os campos obrigatórios são: nome do responsável, produto, quantidade e modelo Face Única ou Dupla Face quando se aplicar. Tamanhos são opcionais: se o cliente informar, registre; se não informar, não exija."
-    };
-  }
-
-  if(!nodes.some((n:any)=>String(n.id)==="gerar-orcamento-pdf")){
+  // V16: corrige somente o circuito do SIM em "Faltam dados para o orçamento?".
+  // SIM -> perguntar faltantes -> cliente responde -> reler dados -> verificar novamente.
+  if(!nodes.some((n:any)=>String(n.id)==="cliente-informa-dados-orcamento")){
     nodes.push({
-      id:"gerar-orcamento-pdf",
-      type:"pdf",
-      title:"Gerar orçamento PDF",
-      text:"Gerar o orçamento no sistema e o PDF usando somente os dados confirmados pelo cliente. Se os tamanhos não tiverem sido informados, incluir no PDF a observação padrão sobre P ao GG e acréscimos de XG, XGG e Sob Medida.",
-      x:3540,
-      y:240
+      id:"cliente-informa-dados-orcamento",
+      type:"customer",
+      title:"Cliente informa os dados faltantes",
+      text:"O cliente responde em texto livre. O sistema deve extrair tudo o que ele informar e voltar a conferir se ainda falta algum dado obrigatório.",
+      examples:["Carlos, 30 camisas dupla face","30 unidades","Dupla face","Carlos Silva"],
+      x:3500,
+      y:40
     });
   }
 
-  if(!nodes.some((n:any)=>String(n.id)==="enviar-orcamento-pronto")){
-    nodes.push({
-      id:"enviar-orcamento-pronto",
-      type:"ai",
-      title:"Enviar orçamento pronto",
-      text:"Seu orçamento está pronto! 😊\n\nEstou enviando o PDF com todos os detalhes.\n\nQualquer dúvida é só me chamar. Caso aprove o orçamento, já posso transformar em Pedido, te enviar as condições de pagamento e te dizer a previsão de entrega do seu pedido.",
-      instruction:"Envie esta mensagem somente depois que o orçamento e o PDF tiverem sido gerados com sucesso. Anexe o PDF gerado. Não altere valores, itens ou condições nesta etapa.",
-      x:3860,
-      y:240
-    });
-  }
-
-  // Altera somente a saída "Sim, pode gerar". "Quero alterar" permanece intacto.
-  edges=edges.filter((e:any)=>!(
-    String(e.from)==="confirmar-dados-orcamento" &&
-    String(e.sourceHandle||e.label||"")==="Sim, pode gerar"
-  ));
+  // Remove apenas conexões conflitantes dentro desse circuito específico.
+  edges=edges.filter((e:any)=>{
+    const from=String(e.from);
+    const handle=String(e.sourceHandle||e.label||"");
+    if(from==="dados-orcamento-faltando" && handle==="Sim")return false;
+    if(from==="perguntar-dados-faltantes" && String(e.sourceHandle||"__default")==="__default")return false;
+    if(from==="cliente-informa-dados-orcamento" && String(e.sourceHandle||"__default")==="__default")return false;
+    return true;
+  });
 
   const addEdge=(edge:FlowEdge)=>{
     const exists=edges.some((e:any)=>
@@ -272,8 +258,9 @@ function migrateToCurrent(draft:any){
     if(!exists)edges.push(edge);
   };
 
-  addEdge({id:"v15-gerar-pdf",from:"confirmar-dados-orcamento",to:"gerar-orcamento-pdf",label:"Sim, pode gerar",sourceHandle:"Sim, pode gerar"});
-  addEdge({id:"v15-enviar-pdf",from:"gerar-orcamento-pdf",to:"enviar-orcamento-pronto",sourceHandle:"__default"});
+  addEdge({id:"v16-sim-faltam",from:"dados-orcamento-faltando",to:"perguntar-dados-faltantes",label:"Sim",sourceHandle:"Sim"});
+  addEdge({id:"v16-pergunta-resposta",from:"perguntar-dados-faltantes",to:"cliente-informa-dados-orcamento",sourceHandle:"__default"});
+  addEdge({id:"v16-resposta-reler",from:"cliente-informa-dados-orcamento",to:"ler-contexto-orcamento",sourceHandle:"__default"});
 
   return {...draft,version:FLOW_TEMPLATE_VERSION,nodes,edges};
 }
