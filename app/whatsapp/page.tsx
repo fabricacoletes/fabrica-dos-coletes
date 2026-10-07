@@ -115,15 +115,9 @@ function AvatarWhatsapp({c,large=false,profileReady=false}:{c:any;large?:boolean
 }
 
 const CATALOGO_CATEGORIAS=[
-  ["INICIO","Início"],
-  ["CAMISA_FACE_UNICA","Camisa face única"],
-  ["CAMISA_DUPLA_FACE","Camisa dupla face"],
-  ["COLETE_FACE_UNICA","Colete face única"],
-  ["COLETE_DUPLA_FACE","Colete dupla face"],
-  ["SHORT_FACE_UNICA","Short face única"],
-  ["SHORT_DUPLA_FACE","Short dupla face"],
-  ["ABADA","Abadá"],
-  ["PERSONALIZADOS","Tamanhos"]
+  ["CAMISA","Camisa"],
+  ["COLETE","Colete"],
+  ["SHORT","Shorts"]
 ] as const;
 
 function rotuloCategoriaCatalogo(valor:string){
@@ -189,14 +183,14 @@ export default function WhatsappPage(){
   const [gerandoOrcamento,setGerandoOrcamento]=useState(false);
   const [modalCatalogo,setModalCatalogo]=useState(false);
   const [catalogoMidias,setCatalogoMidias]=useState<any[]>([]);
-  const [catalogoFiltro,setCatalogoFiltro]=useState("INICIO");
+  const [catalogoFiltro,setCatalogoFiltro]=useState("CAMISA");
   const [catalogoSalvando,setCatalogoSalvando]=useState(false);
   const [catalogoEnviando,setCatalogoEnviando]=useState<string|null>(null);
   const [catalogoEditando,setCatalogoEditando]=useState<any>(null);
   const [catalogoTituloEdit,setCatalogoTituloEdit]=useState("");
   const [catalogoLegendaEdit,setCatalogoLegendaEdit]=useState("");
   const [catalogoPreview,setCatalogoPreview]=useState<any>(null);
-  const [catalogoForm,setCatalogoForm]=useState<any>({categoria:"COLETE_FACE_UNICA",titulo:"",legenda:"",ordem:"0",arquivo:null});
+  const [catalogoForm,setCatalogoForm]=useState<any>({categoria:"CAMISA",titulo:"",legenda:"",ordem:"0",arquivo:null});
 
   async function carregarCatalogo(){
     const r=await fetch("/api/whatsapp/catalogo",{cache:"no-store"});
