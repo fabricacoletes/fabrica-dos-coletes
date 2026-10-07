@@ -3296,3 +3296,19 @@ body{
   .flow-sim-diagnostic{display:none}
   .flow-sim-msg{max-width:88%}
 }
+
+
+/* FLOW LAYERS: keep connection lines/labels behind cards */
+.flow-lines{
+  z-index:0!important;
+}
+.flow-node{
+  z-index:2!important;
+}
+.flow-node.selected{
+  z-index:3!important;
+}
+.flow-port,
+.flow-choice-port{
+  z-index:12!important;
+}
