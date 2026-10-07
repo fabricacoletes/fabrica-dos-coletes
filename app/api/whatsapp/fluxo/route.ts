@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
 
-const FLOW_TEMPLATE_VERSION=16;
+const FLOW_TEMPLATE_VERSION=17;
 
 type FlowNode={
   id:string;
@@ -147,7 +147,7 @@ const fluxoPadrao={
       type:"ai",
       title:"Perguntar somente os dados faltantes",
       text:"{perguntas_dados_faltantes}",
-      instruction:"Analise toda a conversa e os dados já coletados. Preencha {perguntas_dados_faltantes} perguntando diretamente somente os campos obrigatórios que ainda estiverem faltando. Não use introduções como 'vou preparar seu orçamento'. Faça no máximo 3 perguntas por mensagem. Nunca repita uma pergunta já respondida. Os campos obrigatórios são: nome do responsável, produto, quantidade e modelo Face Única ou Dupla Face quando se aplicar. Tamanhos são opcionais: se o cliente informar, registre; se não informar, não exija.",
+      instruction:"Analise toda a conversa e pergunte diretamente somente os campos obrigatórios que ainda estiverem faltando. Aguarde a resposta do cliente nesta própria etapa antes de continuar. Não use introduções como 'vou preparar seu orçamento'. Faça no máximo 3 perguntas por mensagem. Nunca repita uma pergunta já respondida. Campos obrigatórios: nome do responsável, produto, quantidade e modelo Face Única ou Dupla Face quando se aplicar. Tamanhos são opcionais e não impedem o avanço.",
       x:3200,
       y:40
     },
@@ -210,8 +210,7 @@ const fluxoPadrao={
     {id:"e21",from:"tag-gerar-orcamento",to:"ler-contexto-orcamento",sourceHandle:"__default"},
     {id:"e22",from:"ler-contexto-orcamento",to:"dados-orcamento-faltando",sourceHandle:"__default"},
     {id:"e23",from:"dados-orcamento-faltando",to:"perguntar-dados-faltantes",label:"Sim",sourceHandle:"Sim"},
-    {id:"e24",from:"perguntar-dados-faltantes",to:"cliente-informa-dados-orcamento",sourceHandle:"__default"},
-    {id:"e25",from:"cliente-informa-dados-orcamento",to:"ler-contexto-orcamento",sourceHandle:"__default"},
+    {id:"e24",from:"perguntar-dados-faltantes",to:"ler-contexto-orcamento",sourceHandle:"__default"},
     {id:"e26",from:"dados-orcamento-faltando",to:"confirmar-dados-orcamento",label:"Não",sourceHandle:"Não"},
     {id:"e28",from:"confirmar-dados-orcamento",to:"gerar-orcamento-pdf",label:"Sim, pode gerar",sourceHandle:"Sim, pode gerar"},
     {id:"e29",from:"gerar-orcamento-pdf",to:"enviar-orcamento-pronto",sourceHandle:"__default"}
@@ -222,30 +221,26 @@ function migrateToCurrent(draft:any){
   if(!draft||!Array.isArray(draft.nodes)||!Array.isArray(draft.edges))return fluxoPadrao;
   if(Number(draft.version||0)>=FLOW_TEMPLATE_VERSION)return draft;
 
-  const nodes=draft.nodes.map((n:any)=>({...n}));
+  let nodes=draft.nodes.map((n:any)=>({...n}));
   let edges=draft.edges.map((e:any)=>({...e}));
 
-  // V16: corrige somente o circuito do SIM em "Faltam dados para o orçamento?".
-  // SIM -> perguntar faltantes -> cliente responde -> reler dados -> verificar novamente.
-  if(!nodes.some((n:any)=>String(n.id)==="cliente-informa-dados-orcamento")){
-    nodes.push({
-      id:"cliente-informa-dados-orcamento",
-      type:"customer",
-      title:"Cliente informa os dados faltantes",
-      text:"O cliente responde em texto livre. O sistema deve extrair tudo o que ele informar e voltar a conferir se ainda falta algum dado obrigatório.",
-      examples:["Carlos, 30 camisas dupla face","30 unidades","Dupla face","Carlos Silva"],
-      x:3500,
-      y:40
-    });
+  const perguntar=nodes.findIndex((n:any)=>String(n.id)==="perguntar-dados-faltantes");
+  if(perguntar>=0){
+    nodes[perguntar]={
+      ...nodes[perguntar],
+      text:"{perguntas_dados_faltantes}",
+      instruction:"Analise toda a conversa e pergunte diretamente somente os campos obrigatórios que ainda estiverem faltando. Aguarde a resposta do cliente nesta própria etapa antes de continuar. Não use introduções como 'vou preparar seu orçamento'. Faça no máximo 3 perguntas por mensagem. Nunca repita uma pergunta já respondida. Campos obrigatórios: nome do responsável, produto, quantidade e modelo Face Única ou Dupla Face quando se aplicar. Tamanhos são opcionais e não impedem o avanço."
+    };
   }
 
-  // Remove apenas conexões conflitantes dentro desse circuito específico.
+  // Remove somente o bloco intermediário de mensagem do cliente deste circuito.
+  nodes=nodes.filter((n:any)=>String(n.id)!=="cliente-informa-dados-orcamento");
+
   edges=edges.filter((e:any)=>{
-    const from=String(e.from);
-    const handle=String(e.sourceHandle||e.label||"");
-    if(from==="dados-orcamento-faltando" && handle==="Sim")return false;
+    const from=String(e.from),to=String(e.to);
+    if(from==="cliente-informa-dados-orcamento"||to==="cliente-informa-dados-orcamento")return false;
+    if(from==="dados-orcamento-faltando" && String(e.sourceHandle||e.label||"")==="Sim")return false;
     if(from==="perguntar-dados-faltantes" && String(e.sourceHandle||"__default")==="__default")return false;
-    if(from==="cliente-informa-dados-orcamento" && String(e.sourceHandle||"__default")==="__default")return false;
     return true;
   });
 
@@ -258,9 +253,21 @@ function migrateToCurrent(draft:any){
     if(!exists)edges.push(edge);
   };
 
-  addEdge({id:"v16-sim-faltam",from:"dados-orcamento-faltando",to:"perguntar-dados-faltantes",label:"Sim",sourceHandle:"Sim"});
-  addEdge({id:"v16-pergunta-resposta",from:"perguntar-dados-faltantes",to:"cliente-informa-dados-orcamento",sourceHandle:"__default"});
-  addEdge({id:"v16-resposta-reler",from:"cliente-informa-dados-orcamento",to:"ler-contexto-orcamento",sourceHandle:"__default"});
+  addEdge({id:"v17-sim-faltam",from:"dados-orcamento-faltando",to:"perguntar-dados-faltantes",label:"Sim",sourceHandle:"Sim"});
+  addEdge({id:"v17-reler-apos-resposta",from:"perguntar-dados-faltantes",to:"ler-contexto-orcamento",sourceHandle:"__default"});
+
+  // Garante apenas o caminho já aprovado até o PDF.
+  if(nodes.some((n:any)=>String(n.id)==="gerar-orcamento-pdf")){
+    edges=edges.filter((e:any)=>!(
+      String(e.from)==="confirmar-dados-orcamento" &&
+      String(e.sourceHandle||e.label||"")==="Sim, pode gerar"
+    ));
+    addEdge({id:"v17-gerar-pdf",from:"confirmar-dados-orcamento",to:"gerar-orcamento-pdf",label:"Sim, pode gerar",sourceHandle:"Sim, pode gerar"});
+  }
+  if(nodes.some((n:any)=>String(n.id)==="enviar-orcamento-pronto")){
+    edges=edges.filter((e:any)=>!(String(e.from)==="gerar-orcamento-pdf" && String(e.to)!=="enviar-orcamento-pronto"));
+    addEdge({id:"v17-enviar-pdf",from:"gerar-orcamento-pdf",to:"enviar-orcamento-pronto",sourceHandle:"__default"});
+  }
 
   return {...draft,version:FLOW_TEMPLATE_VERSION,nodes,edges};
 }
