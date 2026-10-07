@@ -3312,3 +3312,31 @@ body{
 .flow-choice-port{
   z-index:12!important;
 }
+
+
+/* FLOW CHOICE LABEL ISOLATION */
+.flow-choice-row{
+  isolation:isolate!important;
+}
+.flow-choice-label{
+  position:relative!important;
+  z-index:20!important;
+  display:block!important;
+  width:100%!important;
+  box-sizing:border-box!important;
+  padding:6px 28px 6px 8px!important;
+  border:1px solid #cfe0ff!important;
+  border-radius:6px!important;
+  text-align:center!important;
+  color:#2563eb!important;
+  background:#fbfdff!important;
+  font-size:10px!important;
+  font-weight:700!important;
+  line-height:1.2!important;
+  white-space:normal!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+}
+.flow-choice-row>span{
+  display:none!important;
+}
