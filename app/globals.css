@@ -2793,3 +2793,26 @@ body{
     height:122px;
   }
 }
+
+
+/* SIDEBAR-LOGO-FULL-248X150 */
+.sidebar-brand{
+  width:100%!important;
+  height:150px!important;
+  min-height:150px!important;
+  padding:0!important;
+  margin:0!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  overflow:hidden!important;
+}
+.sidebar-brand-logo{
+  display:block!important;
+  width:100%!important;
+  height:150px!important;
+  max-width:none!important;
+  object-fit:cover!important;
+  object-position:center!important;
+  margin:0!important;
+}
