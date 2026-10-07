@@ -916,7 +916,12 @@ export default function WhatsappPage(){
     if(!selecionada)return;
     await fetch("/api/whatsapp/conversas/"+selecionada.id,{
       method:"PUT",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({modo_atendimento})
+      body:JSON.stringify({
+        modo_atendimento,
+        status_atendimento:"ABERTO",
+        aguardando_humano:false,
+        motivo_humano:null
+      })
     });
     await abrir(selecionada.id);
   }
