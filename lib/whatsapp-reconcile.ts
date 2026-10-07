@@ -45,6 +45,13 @@ export async function reconciliarWhatsappOperacao(opts?:{force?:boolean;maxMidia
   const resumo={threads:0,iaReativada:0,midiasRevisadas:0,pagamentosDetectados:0,convertidos:0,erros:0};
 
   try{
+    const autoCfg=await db.query("SELECT automacao_ativa,ia_24h,fluxo_ia_ativo FROM whatsapp_configuracao WHERE id=1");
+    const cfg=autoCfg.rows[0]??{};
+    if(cfg.automacao_ativa!==true){
+      console.info("[whatsapp-reconcile] ignorado: Chave Geral desativada");
+      return {ok:true,ignorado:"chave_geral_desativada",...resumo};
+    }
+
     await garantirEtiquetasComerciaisWhatsapp();
 
     // Remove falso positivo legado: conversas sem processo não devem aparecer
@@ -58,8 +65,7 @@ export async function reconciliarWhatsappOperacao(opts?:{force?:boolean;maxMidia
         AND t.processo_id IS NULL
     `);
 
-    const autoCfg=await db.query("SELECT automacao_ativa,ia_24h FROM whatsapp_configuracao WHERE id=1");
-    const iaGlobalAtiva=autoCfg.rows[0]?.automacao_ativa!==false && autoCfg.rows[0]?.ia_24h!==false;
+    const iaGlobalAtiva=cfg.automacao_ativa===true && cfg.ia_24h===true && cfg.fluxo_ia_ativo===true;
 
     const reativadas=iaGlobalAtiva?await db.query(`
       UPDATE whatsapp_threads t
