@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
 
-const FLOW_TEMPLATE_VERSION=9;
+const FLOW_TEMPLATE_VERSION=10;
 
 type FlowNode={
   id:string;
@@ -89,6 +89,57 @@ const fluxoPadrao={
       text:"Gostou de algum modelo ou quer conhecer outra categoria?",
       choices:["Quero orçamento","Ver outra categoria","Tenho uma dúvida","Falar com atendente"],
       x:1980,y:180
+    },
+    {
+      id:"tag-gerar-orcamento",
+      type:"label",
+      title:"GERAR ORÇAMENTO",
+      text:"Aplicar quando o cliente demonstrar intenção real de solicitar orçamento.",
+      x:2300,
+      y:120
+    },
+    {
+      id:"ler-contexto-orcamento",
+      type:"collect",
+      title:"Ler dados já informados",
+      text:"Antes de perguntar qualquer coisa, ler toda a conversa e aproveitar os dados já informados. Se o cliente veio do catálogo, aproveitar também a categoria visualizada. Dados necessários nesta etapa: nome do responsável, produto, quantidade e modelo Face Única ou Dupla Face quando se aplicar. Tamanhos são opcionais: se o cliente informar, registrar; se não informar, não exigir.",
+      x:2600,
+      y:120
+    },
+    {
+      id:"dados-orcamento-faltando",
+      type:"condition",
+      title:"Faltam dados para o orçamento?",
+      text:"Decisão interna. Verificar somente o que ainda está faltando. Nunca perguntar novamente uma informação que o cliente já forneceu.",
+      choices:["Sim","Não"],
+      x:2900,
+      y:120
+    },
+    {
+      id:"perguntar-dados-faltantes",
+      type:"ai",
+      title:"Perguntar somente os dados faltantes",
+      text:"Perfeito! 😊 Vou preparar seu orçamento. Pergunte apenas as informações que ainda estiverem faltando, em no máximo 3 perguntas por mensagem. Exemplos de dados que podem faltar: nome do responsável, quantidade e modelo Face Única ou Dupla Face. Se os tamanhos já tiverem sido informados, registrar; se não, não perguntar obrigatoriamente.",
+      x:3200,
+      y:40
+    },
+    {
+      id:"cliente-informa-dados-orcamento",
+      type:"customer",
+      title:"Cliente informa os dados faltantes",
+      text:"O cliente responde em texto livre. O sistema deve extrair tudo o que ele informar e voltar a conferir se ainda falta algum dado obrigatório.",
+      examples:["Carlos, 30 camisas dupla face","30 unidades","Dupla face","Carlos Silva"],
+      x:3500,
+      y:40
+    },
+    {
+      id:"confirmar-dados-orcamento",
+      type:"ai",
+      title:"Confirmar informações do orçamento",
+      text:"Montar uma confirmação usando somente os dados reais coletados na conversa. Exemplo: Perfeito! Vou considerar: 30 camisas (dupla face). Responsável: Carlos Silva. Posso seguir com seu orçamento?",
+      choices:["Sim, pode gerar","Quero alterar"],
+      x:3200,
+      y:240
     }
   ] as FlowNode[],
   edges:[
@@ -104,7 +155,14 @@ const fluxoPadrao={
     {id:"e10",from:"catalogo-shorts",to:"cliente-pos-catalogo",sourceHandle:"__default"},
     {id:"e11",from:"catalogo-abadas",to:"cliente-pos-catalogo",sourceHandle:"__default"},
     {id:"e12",from:"cliente-pos-catalogo",to:"pos-catalogo",sourceHandle:"__default"},
-    {id:"e13",from:"pos-catalogo",to:"escolher-categoria-produtos",label:"Ver outra categoria",sourceHandle:"Ver outra categoria"}
+    {id:"e13",from:"pos-catalogo",to:"escolher-categoria-produtos",label:"Ver outra categoria",sourceHandle:"Ver outra categoria"},
+    {id:"e20",from:"pos-catalogo",to:"tag-gerar-orcamento",label:"Quero orçamento",sourceHandle:"Quero orçamento"},
+    {id:"e21",from:"tag-gerar-orcamento",to:"ler-contexto-orcamento",sourceHandle:"__default"},
+    {id:"e22",from:"ler-contexto-orcamento",to:"dados-orcamento-faltando",sourceHandle:"__default"},
+    {id:"e23",from:"dados-orcamento-faltando",to:"perguntar-dados-faltantes",label:"Sim",sourceHandle:"Sim"},
+    {id:"e24",from:"perguntar-dados-faltantes",to:"cliente-informa-dados-orcamento",sourceHandle:"__default"},
+    {id:"e25",from:"cliente-informa-dados-orcamento",to:"ler-contexto-orcamento",sourceHandle:"__default"},
+    {id:"e26",from:"dados-orcamento-faltando",to:"confirmar-dados-orcamento",label:"Não",sourceHandle:"Não"}
   ] as FlowEdge[]
 };
 
@@ -112,10 +170,36 @@ function migrateToCurrent(draft:any){
   if(!draft||!Array.isArray(draft.nodes)||!Array.isArray(draft.edges))return fluxoPadrao;
   if(Number(draft.version||0)>=FLOW_TEMPLATE_VERSION)return draft;
 
-  // Versão 9: adiciona o caminho aprovado de Ver produtos.
-  // O nome do responsável será coletado depois, junto com os dados do orçamento/pedido.
-  // A versão publicada permanece separada e não é alterada.
-  return fluxoPadrao;
+  const nodes=[...draft.nodes];
+  const edges=[...draft.edges];
+
+  const approvedNodes=(fluxoPadrao.nodes as FlowNode[]).filter(n=>[
+    "tag-gerar-orcamento",
+    "ler-contexto-orcamento",
+    "dados-orcamento-faltando",
+    "perguntar-dados-faltantes",
+    "cliente-informa-dados-orcamento",
+    "confirmar-dados-orcamento"
+  ].includes(n.id));
+
+  for(const node of approvedNodes){
+    if(!nodes.some((n:any)=>String(n.id)===node.id))nodes.push(node);
+  }
+
+  const approvedEdges=(fluxoPadrao.edges as FlowEdge[]).filter(e=>[
+    "e20","e21","e22","e23","e24","e25","e26"
+  ].includes(e.id));
+
+  for(const edge of approvedEdges){
+    const sameConnection=edges.some((e:any)=>
+      String(e.from)===edge.from &&
+      String(e.to)===edge.to &&
+      String(e.sourceHandle||"")===String(edge.sourceHandle||"")
+    );
+    if(!sameConnection)edges.push(edge);
+  }
+
+  return {...draft,version:FLOW_TEMPLATE_VERSION,nodes,edges};
 }
 
 export async function GET(){
