@@ -9,6 +9,9 @@ type AiResult={
   motivo_humano:string|null;
   solicitou_orcamento:boolean;
   solicitou_reposicao:boolean;
+  orcamento_confirmado:boolean;
+  alteracao_confirmada:boolean;
+  campos_alterados:string[];
   entendimento_confiavel:boolean;
   motivo_duvida:string|null;
 };
@@ -148,7 +151,7 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
     "Faça UMA pergunta objetiva por vez, exceto quando estiver apresentando uma lista numerada de opções para escolha.",
     "A resposta deve terminar com uma ação clara do cliente sempre que faltar informação, por exemplo: 'Qual dessas opções você deseja?' ou 'Quantas unidades você precisa?'. É proibido encerrar com frases abertas como 'pode me enviar por aqui' ou 'se houver alguma observação'.",
     "Se todos os dados obrigatórios dos produtos já estiverem completos e a equipe/empresa já estiver conhecida quando necessária, não faça pergunta repetida. Responda que os dados estão completos e que o orçamento está pronto para geração do PDF.",
-    "Retorne SOMENTE JSON válido com as chaves resposta, resumo, dados_coletados, solicitou_orcamento, solicitou_reposicao, precisa_humano, motivo_humano, entendimento_confiavel, motivo_duvida."
+    "Retorne SOMENTE o objeto estruturado solicitado. solicitou_orcamento indica intenção comercial; orcamento_confirmado só pode ser true depois que produto/modelo/quantidade necessários estiverem claros e o cliente tiver confirmado explicitamente que pode gerar/seguir com o orçamento. alteracao_confirmada só pode ser true quando o cliente confirmar explicitamente uma mudança de um dado já registrado. campos_alterados deve listar os campos cuja alteração foi confirmada."
   ].join("\n");
 
   const input={
@@ -183,6 +186,36 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
           model,
           instructions,
           input:JSON.stringify(input),
+          text:{
+            format:{
+              type:"json_schema",
+              name:"whatsapp_atendimento",
+              strict:true,
+              schema:{
+                type:"object",
+                additionalProperties:false,
+                properties:{
+                  resposta:{type:"string"},
+                  resumo:{type:"string"},
+                  dados_coletados:{type:"object",additionalProperties:true},
+                  precisa_humano:{type:"boolean"},
+                  motivo_humano:{anyOf:[{type:"string"},{type:"null"}]},
+                  solicitou_orcamento:{type:"boolean"},
+                  solicitou_reposicao:{type:"boolean"},
+                  orcamento_confirmado:{type:"boolean"},
+                  alteracao_confirmada:{type:"boolean"},
+                  campos_alterados:{type:"array",items:{type:"string"}},
+                  entendimento_confiavel:{type:"boolean"},
+                  motivo_duvida:{anyOf:[{type:"string"},{type:"null"}]}
+                },
+                required:[
+                  "resposta","resumo","dados_coletados","precisa_humano","motivo_humano",
+                  "solicitou_orcamento","solicitou_reposicao","orcamento_confirmado",
+                  "alteracao_confirmada","campos_alterados","entendimento_confiavel","motivo_duvida"
+                ]
+              }
+            }
+          },
           max_output_tokens:1200
         })
       });
@@ -201,11 +234,31 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
 
   if(!parsed)throw new Error(ultimoErro);
 
-  const dadosBase=parsed.dados_coletados&&typeof parsed.dados_coletados==="object"
-    ?parsed.dados_coletados
+  const dadosAnteriores=ctx.dados_coletados&&typeof ctx.dados_coletados==="object"
+    ?ctx.dados_coletados as Record<string,any>
     :{};
-  const controleAnterior=(ctx.dados_coletados&&typeof ctx.dados_coletados==="object"
-    ?(ctx.dados_coletados as any).__controle
+  const dadosNovos=parsed.dados_coletados&&typeof parsed.dados_coletados==="object"
+    ?parsed.dados_coletados as Record<string,any>
+    :{};
+  const alteracaoConfirmada=parsed.alteracao_confirmada===true;
+  const camposAlterados=Array.isArray(parsed.campos_alterados)?parsed.campos_alterados.map(String):[];
+  const pendentes:Record<string,any>={};
+  const camposCriticos=new Set(["nome_cliente","nome","equipe_empresa","equipe","time","produto","modelo","quantidade","itens_orcamento"]);
+
+  const dadosBase:{[key:string]:any}={...dadosAnteriores};
+  for(const [chave,valorNovo] of Object.entries(dadosNovos)){
+    if(chave==="__controle")continue;
+    const valorAntigo=dadosAnteriores[chave];
+    const mudou=valorAntigo!==undefined&&JSON.stringify(valorAntigo)!==JSON.stringify(valorNovo);
+    if(mudou&&camposCriticos.has(chave)&&!alteracaoConfirmada&&!camposAlterados.includes(chave)){
+      pendentes[chave]={anterior:valorAntigo,novo:valorNovo};
+      continue;
+    }
+    dadosBase[chave]=valorNovo;
+  }
+
+  const controleAnterior=(dadosAnteriores.__controle&&typeof dadosAnteriores.__controle==="object"
+    ?dadosAnteriores.__controle
     :null)||{};
   const confiavel=parsed.entendimento_confiavel!==false;
   const falhas=confiavel?0:Number(controleAnterior.falhas_entendimento||0)+1;
@@ -216,6 +269,7 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
       ...controleAnterior,
       falhas_entendimento:falhas,
       ultima_duvida:motivoDuvida,
+      alteracoes_pendentes:Object.keys(pendentes).length?pendentes:(controleAnterior.alteracoes_pendentes??{}),
       atualizado_em:new Date().toISOString()
     }
   };
@@ -233,6 +287,9 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
       :(parsed.motivo_humano?String(parsed.motivo_humano):null),
     solicitou_orcamento:Boolean(parsed.solicitou_orcamento),
     solicitou_reposicao:Boolean(parsed.solicitou_reposicao),
+    orcamento_confirmado:Boolean(parsed.orcamento_confirmado),
+    alteracao_confirmada:alteracaoConfirmada,
+    campos_alterados:camposAlterados,
     entendimento_confiavel:confiavel,
     motivo_duvida:motivoDuvida
   };
