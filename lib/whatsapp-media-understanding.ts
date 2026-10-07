@@ -61,7 +61,7 @@ export async function entenderMidiaWhatsapp(args:{
         format:{
           type:"json_schema",
           name:"whatsapp_media_context",
-          strict:true,
+          strict:false,
           schema:{
             type:"object",
             additionalProperties:false,
