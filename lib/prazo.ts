@@ -96,11 +96,9 @@ export function calcularDataPrevistaEntrega(fechamento: Date, diasUteis: number)
   const local = partesLocais(fechamento);
   let cursor = new Date(Date.UTC(local.year, local.month - 1, local.day));
 
-  const podeContarHoje =
-    ehDiaUtil(cursor) &&
-    (local.hour < 17 || (local.hour === 17 && local.minute === 0));
-
-  if (!podeContarHoje) {
+  // O dia em que a produção/layout é aprovado conta como o 1º dia útil,
+  // independentemente do horário. Fins de semana e feriados nunca contam.
+  if (!ehDiaUtil(cursor)) {
     cursor = proximoDiaUtil(somarDiasUTC(cursor, 1));
   }
 
