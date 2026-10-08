@@ -81,6 +81,8 @@ export default function WhatsappFlowPage(){
   const [saving,setSaving]=useState(false);
   const [testing30,setTesting30]=useState(false);
   const [testReport,setTestReport]=useState<any>(null);
+  const [repairPreview,setRepairPreview]=useState<any>(null);
+  const [repairBusy,setRepairBusy]=useState(false);
   const [catalogReport,setCatalogReport]=useState<any>(null);
   const [testingCatalog,setTestingCatalog]=useState(false);
   const [status,setStatus]=useState("");
@@ -386,6 +388,37 @@ export default function WhatsappFlowPage(){
     finally{setTesting30(false);}
   }
 
+  async function analisarCorrecoes(){
+    setRepairBusy(true);setRepairPreview(null);
+    try{
+      const r=await fetch("/api/whatsapp/fluxo/reparar",{cache:"no-store"});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(d.erro||"Falha ao analisar conexões.");
+      setRepairPreview(d);
+      setStatus(d.aplicavel?"Prévia das quatro correções pronta. O fluxo ainda não foi alterado.":"Há situações que exigem revisão manual; nada foi alterado.");
+    }catch(error:any){setStatus(String(error?.message||error));}
+    finally{setRepairBusy(false);}
+  }
+
+  async function aplicarCorrecoes(){
+    if(!repairPreview?.aplicavel)return;
+    if(!window.confirm("Aplicar estas correções somente ao RASCUNHO SALVO? Uma cópia de segurança será registrada. Alterações locais ainda não salvas serão descartadas ao recarregar. O fluxo PUBLICADO e a Chave Geral NÃO serão alterados."))return;
+    setRepairBusy(true);
+    try{
+      const r=await fetch("/api/whatsapp/fluxo/reparar",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({acao:"aplicar",versaoRascunho:repairPreview.versaoRascunho})
+      });
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(d.erro||"Falha ao aplicar as correções.");
+      setRepairPreview(null);setTestReport(null);
+      await carregar();
+      setStatus("Rascunho corrigido: "+d.removidas+" conexões redundantes/inseguras removidas, backup salvo. Publicação e Chave Geral inalteradas.");
+      await executar30Testes();
+    }catch(error:any){setStatus(String(error?.message||error));}
+    finally{setRepairBusy(false);}
+  }
+
   async function executarTesteCatalogo(){
     setTestingCatalog(true);setCatalogReport(null);
     try{
@@ -658,12 +691,21 @@ export default function WhatsappFlowPage(){
           <button className="button-secondary" onClick={startSimulator}>▶ Testar fluxo</button>
           <button className="button-secondary" onClick={executar30Testes} disabled={testing30}>{testing30?"Verificando...":"Executar 30 cenários"}</button>
           <button className="button-secondary" onClick={executarTesteCatalogo} disabled={testingCatalog}>{testingCatalog?"Validando...":"Testar catálogo real (sem gravação)"}</button>
+          <button className="button-secondary" onClick={analisarCorrecoes} disabled={repairBusy}>{repairBusy?"Analisando...":"Analisar 4 conectores"}</button>
           <button className="button-secondary" onClick={salvar} disabled={saving}>{saving?"Salvando...":"Salvar rascunho"}</button>
           <button className="primary flow-publish" onClick={publicar}>Publicar</button>
         </div>
       </div>
 
       {status?<div className="flow-status">{status}</div>:null}
+      {repairPreview?<section className="flow-status" style={{marginBottom:12,background:"#f8fafc",color:"#172554"}}>
+        <strong>Prévia de correção dos 4 conectores — rascunho salvo</strong>
+        <p>{repairPreview.conectoresAntes} saídas múltiplas antes · {repairPreview.conectoresDepois} após · {(repairPreview.removidas||[]).length} conexões a remover.</p>
+        {(repairPreview.diagnosticos||[]).map((m:string,i:number)=><p key={i}>✓ {m}</p>)}
+        {(repairPreview.pendentes||[]).map((m:string,i:number)=><p key={i}>⚠ {m}</p>)}
+        <p><small>Nenhum nó, mensagem ou versão publicada será alterado. Cópia de segurança automática antes da gravação.</small></p>
+        <button className="button-secondary" onClick={aplicarCorrecoes} disabled={!repairPreview.aplicavel||repairBusy}>Aplicar correções ao rascunho com backup</button>
+      </section>:null}
       {catalogReport?<section className="flow-status" style={{marginBottom:12,background:"#f8fafc",color:"#172554",maxHeight:360,overflow:"auto"}}>
         <strong>Validação do catálogo real — somente leitura</strong>
         <p>{catalogReport.aprovados}/{catalogReport.total} testes aprovados · {catalogReport.produtosAtivos||0} produtos ativos · {catalogReport.falhas||0} falhas.</p>
