@@ -88,6 +88,8 @@ export default function WhatsappFlowPage(){
   const [semanticRunning,setSemanticRunning]=useState(false);
   const [authorizationReport,setAuthorizationReport]=useState<any>(null);
   const [authorizationRunning,setAuthorizationRunning]=useState(false);
+  const [integratedReports,setIntegratedReports]=useState<Record<string,any>>({});
+  const [integratedBusy,setIntegratedBusy]=useState<string|null>(null);
   const [testingCatalog,setTestingCatalog]=useState(false);
   const [status,setStatus]=useState("");
   const [publishedAt,setPublishedAt]=useState<string|null>(null);
@@ -423,6 +425,18 @@ export default function WhatsappFlowPage(){
     finally{setRepairBusy(false);}
   }
 
+  async function testarIntegracaoSegura(tipo:"pdf"|"followups"|"integracao"){
+    setIntegratedBusy(tipo);
+    try{
+      const r=await fetch("/api/whatsapp/fluxo/testes/"+tipo,{cache:"no-store"});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(d.erro||"Falha ao executar teste.");
+      setIntegratedReports(v=>({...v,[tipo]:d}));
+      setStatus("Teste "+tipo+" concluído em ambiente isolado; nenhuma ação comercial executada.");
+    }catch(error:any){setStatus("Teste "+tipo+": "+String(error?.message||error));}
+    finally{setIntegratedBusy(null);}
+  }
+
   async function testarAutorizacao(){
     setAuthorizationRunning(true);setAuthorizationReport(null);
     try{
@@ -721,6 +735,9 @@ export default function WhatsappFlowPage(){
           <button className="button-secondary" onClick={executar30Testes} disabled={testing30}>{testing30?"Verificando...":"Executar 30 cenários"}</button>
           <button className="button-secondary" onClick={executarTesteCatalogo} disabled={testingCatalog}>{testingCatalog?"Validando...":"Testar catálogo real (sem gravação)"}</button>
           <button className="button-secondary" onClick={analisarCorrecoes} disabled={repairBusy}>{repairBusy?"Analisando...":"Analisar 4 conectores"}</button>
+          <button className="button-secondary" onClick={()=>testarIntegracaoSegura("pdf")} disabled={Boolean(integratedBusy)}>{integratedBusy==="pdf"?"Gerando PDF...":"1. Validar PDF fictício"}</button>
+          <button className="button-secondary" onClick={()=>testarIntegracaoSegura("followups")} disabled={Boolean(integratedBusy)}>{integratedBusy==="followups"?"Testando...":"2. Validar 24h/72h"}</button>
+          <button className="button-secondary" onClick={()=>testarIntegracaoSegura("integracao")} disabled={Boolean(integratedBusy)}>{integratedBusy==="integracao"?"Validando...":"3. Testar IA → ERP → PDF (isolado)"}</button>
           <button className="button-secondary" onClick={testarAutorizacao} disabled={authorizationRunning}>{authorizationRunning?"Testando...":"Testar segurança das confirmações"}</button>
           <button className="button-secondary" onClick={executarTesteSemantico} disabled={semanticRunning}>{semanticRunning?"Consultando OpenAI...":"Testar 30 diálogos com OpenAI real"}</button>
           <button className="button-secondary" onClick={salvar} disabled={saving}>{saving?"Salvando...":"Salvar rascunho"}</button>
@@ -737,6 +754,18 @@ export default function WhatsappFlowPage(){
         <p><small>Nenhum nó, mensagem ou versão publicada será alterado. Cópia de segurança automática antes da gravação.</small></p>
         <button className="button-secondary" onClick={aplicarCorrecoes} disabled={!repairPreview.aplicavel||repairBusy}>Aplicar correções ao rascunho com backup</button>
       </section>:null}
+      {(["pdf","followups","integracao"] as const).map(tipo=>{
+        const d=integratedReports[tipo];
+        if(!d)return null;
+        const titulo=tipo==="pdf"?"PDF do orçamento com dados fictícios":tipo==="followups"?"Follow-ups de 24h e 72h":"Integração segura com catálogo e PDF";
+        return <section key={tipo} className="flow-status" style={{marginBottom:12,background:"#f8fafc",color:"#172554",maxHeight:380,overflow:"auto"}}>
+          <strong>{titulo}</strong>
+          <p>{d.aprovados}/{d.total} cenários aprovados. Nenhuma mensagem enviada ou pedido gravado.</p>
+          {(d.testes||d.casos||[]).map((c:any,i:number)=><p key={i} style={{margin:"4px 0"}}>{(c.passou??c.aprovado)?"✓":"⚠"} {c.nome} {(c.esperado!==undefined&&tipo==="followups")?" — esperado "+(c.esperado||"nenhum")+", encontrado "+(c.obtido||"nenhum"):""}</p>)}
+          {tipo==="pdf"?<p><a href="/api/whatsapp/fluxo/testes/pdf?formato=png" target="_blank" rel="noreferrer">Abrir prévia PNG</a> · <a href="/api/whatsapp/fluxo/testes/pdf?formato=pdf" target="_blank" rel="noreferrer">Abrir PDF de teste</a></p>:null}
+          <p><small>{d.aviso||d.observacao}</small></p>
+        </section>;
+      })}
       {authorizationReport?<section className="flow-status" style={{marginBottom:12,background:"#f8fafc",color:"#172554"}}>
         <strong>Autorização contextual — teste em memória</strong>
         <p>{authorizationReport.aprovados}/{authorizationReport.total} verificações aprovadas. Sem chamadas à OpenAI ou escrita no banco.</p>
