@@ -9,6 +9,17 @@ function secret() {
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  // Homologação não aceita webhooks nem disparadores externos, mesmo se
+  // alguém configurar credenciais por engano.
+  if(pathname.startsWith("/api/whatsapp/webhook")||
+     pathname.startsWith("/api/whatsapp/followups/run")||
+     pathname.startsWith("/api/whatsapp/send")){
+    return Response.json({ok:false,erro:"INTEGRACAO_EXTERNA_DESATIVADA_NA_HOMOLOGACAO"},{status:403});
+  }
+  if(pathname.startsWith("/api/setup")||pathname==="/setup"){
+    return Response.json({ok:false,erro:"PRIMEIRO_USUARIO_GERADO_COM_CREDENCIAIS_ISOLADAS"},{status:403});
+  }
+
 
   if (
     pathname.startsWith("/login") ||
