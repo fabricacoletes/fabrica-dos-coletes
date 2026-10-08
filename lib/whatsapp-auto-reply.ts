@@ -76,6 +76,24 @@ export async function obterRespostaSistema(codigo:string,extras:Record<string,st
   return renderizar(r.rows[0].texto,extras);
 }
 
+export function perguntaSobreHorario(texto:string){
+  const normal=normalizar(texto).replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();
+  if(normal.startsWith("/horario"))return true;
+  return /\b(horario|horarios|funcionamento|abrem|abre|fecham|fecha|funcionam|funciona|atendem|atendimento|aberto)\b/.test(normal)
+    && (/\b(qual|quais|que horas|quando|sabado|domingo|hoje|amanha|voces|loja|empresa|funcionam|funciona|abrem|abre|fecham|fecha|horario|horarios|funcionamento)\b/.test(normal));
+}
+
+export async function obterHorarioOficial(){
+  await ensureWhatsappAutomationSchema();
+  const r=await db.query(`
+    SELECT texto FROM whatsapp_respostas_automaticas
+    WHERE ativo=true AND lower(comando)='/horario'
+    LIMIT 1
+  `);
+  if(!r.rowCount||!String(r.rows[0].texto||"").trim())return null;
+  return renderizar(String(r.rows[0].texto));
+}
+
 export async function montarRespostaPorComando(comando:string){
   await Promise.all([ensureWhatsappSchema(),ensureWhatsappAutomationSchema()]);
   const cfg=await db.query("SELECT automacao_ativa,comandos_ativos FROM whatsapp_configuracao WHERE id=1");
@@ -115,6 +133,12 @@ export async function montarRespostaAutomatica(textoRecebido:string){
 
   const direto=await montarRespostaPorComando(textoRecebido);
   if(direto)return direto;
+
+  // Horário utiliza um único cadastro oficial, antes dos gatilhos genéricos.
+  if(perguntaSobreHorario(textoRecebido)){
+    const resposta=await montarRespostaPorComando("/horario");
+    if(resposta?.texto)return resposta;
+  }
 
   const recebido=normalizar(textoRecebido);
   const r=await db.query(`
