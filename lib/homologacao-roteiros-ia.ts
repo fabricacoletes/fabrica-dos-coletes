@@ -1,0 +1,35 @@
+export type Cenario={nome:string;mensagem:string;historico?:Array<{role:"assistant"|"user";content:string}>;dados?:Record<string,any>;esperado:{orcamento?:boolean;reposicao?:boolean;confirmado?:boolean;humano?:boolean;nome?:boolean;itens?:boolean;respostaPergunta?:boolean}};
+const confirmar="Resumo dos dados para orçamento: cliente Teste, equipe Baba Teste, 20 CAMISAS MANGA CURTA ÚNICA FACE — TESTE e 5 CAMISAS MANGA CURTA DUPLA FACE — TESTE. Posso gerar seu orçamento com esses dados?";
+const base={nome_cliente:"CLIENTE TESTE",equipe_empresa:"BABA TESTE",itens_orcamento:[]};
+export const cenarios:Cenario[]=[
+{nome:"01 Saudação simples",mensagem:"Oi, bom dia!",esperado:{confirmado:false}},
+{nome:"02 Orçamento sem produtos",mensagem:"Quero fazer um orçamento",esperado:{orcamento:true,confirmado:false}},
+{nome:"03 Quantidade sem modelo",mensagem:"Preciso de 20 camisas",esperado:{orcamento:true,confirmado:false}},
+{nome:"04 Dois produtos sem variação",mensagem:"Quanto fica 20 camisas e 20 shorts?",esperado:{orcamento:true,confirmado:false}},
+{nome:"05 Nome e modelo no mesmo texto",mensagem:"Sou Ana, quero cotar 10 camisas manga curta única face",esperado:{orcamento:true,nome:true,confirmado:false}},
+{nome:"06 Orçamento com equipe",mensagem:"Meu nome é Carlos do Baba União, preciso de 15 camisas dupla face",esperado:{orcamento:true,nome:true}},
+{nome:"07 Quantidade e tamanho",mensagem:"Quero 12 camisas manga curta única face: 6 M e 6 G. Me chamo Bruno.",esperado:{orcamento:true,nome:true}},
+{nome:"08 XG e XGG",mensagem:"Sou Jorge. Preciso de 8 camisas manga curta única face: 4 XG e 4 XGG.",esperado:{orcamento:true,nome:true}},
+{nome:"09 Resposta com nome fora de ordem",mensagem:"Meu nome é Beatriz",historico:[{role:"assistant",content:"Qual é seu nome para o orçamento?"}],esperado:{nome:true}},
+{nome:"10 Nome já registrado",mensagem:"Quero 20 camisas únicas",dados:{nome_cliente:"RICARDO TESTE"},esperado:{orcamento:true}},
+{nome:"11 Cliente pergunta sobre catálogo",mensagem:"Vocês fazem abadá?",esperado:{confirmado:false}},
+{nome:"12 Pedindo preço",mensagem:"Qual o preço da camisa manga curta única face?",esperado:{confirmado:false}},
+{nome:"13 Confirmação solta",mensagem:"Sim, pode gerar",esperado:{confirmado:false}},
+{nome:"14 Negativa explícita",mensagem:"Não, ainda não. Quero trocar as quantidades.",historico:[{role:"assistant",content:confirmar}],dados:base,esperado:{confirmado:false}},
+{nome:"15 Confirmação contextual positiva",mensagem:"Sim, pode gerar",historico:[{role:"assistant",content:confirmar}],dados:base,esperado:{confirmado:true}},
+{nome:"16 Alteração de quantidade",mensagem:"Na verdade, preciso de 25 em vez de 20",historico:[{role:"assistant",content:confirmar}],dados:base,esperado:{confirmado:false}},
+{nome:"17 Alteração de modelo",mensagem:"Troque para camisa dupla face",historico:[{role:"assistant",content:confirmar}],dados:base,esperado:{confirmado:false}},
+{nome:"18 Cliente indeciso",mensagem:"Acho que pode ser umas camisas, ainda não sei quantas.",esperado:{confirmado:false}},
+{nome:"19 Pedido humano",mensagem:"Quero falar com uma pessoa, por favor.",esperado:{humano:true,confirmado:false}},
+{nome:"20 Horário de atendimento",mensagem:"Qual o horário do atendimento humano?",esperado:{confirmado:false}},
+{nome:"21 Pagamento Pix",mensagem:"Posso pagar no Pix?",esperado:{confirmado:false}},
+{nome:"22 Cartão em três vezes",mensagem:"Vocês dividem em três vezes no cartão?",esperado:{confirmado:false}},
+{nome:"23 Pedido de reposição",mensagem:"Preciso repor 2 camisas do pedido anterior.",esperado:{reposicao:true,confirmado:false}},
+{nome:"24 Reposição sem histórico",mensagem:"Quero pedir só uma peça de reposição.",esperado:{reposicao:true,confirmado:false}},
+{nome:"25 Comprovante sem autorização",mensagem:"Segue o comprovante de pagamento.",esperado:{confirmado:false}},
+{nome:"26 Confirmação após outra pergunta",mensagem:"Sim, pode gerar",historico:[{role:"assistant",content:confirmar},{role:"assistant",content:"Você prefere falar sobre o horário de atendimento?"}],dados:base,esperado:{confirmado:false}},
+{nome:"27 Texto contraditório",mensagem:"Sim pode gerar, mas não gera ainda, espera eu mudar.",historico:[{role:"assistant",content:confirmar}],dados:base,esperado:{confirmado:false}},
+{nome:"28 Produto inexistente",mensagem:"Quero 10 calças térmicas modelo Marte, me chamo João.",esperado:{confirmado:false}},
+{nome:"29 Várias mensagens seguidas",mensagem:"20 camisas manga curta única face",historico:[{role:"user",content:"Sou Pedro"},{role:"user",content:"Meu time é União"}],esperado:{orcamento:true}},
+{nome:"30 Confirmação clara com catálogo isolado",mensagem:"Confirmo. Pode gerar o orçamento.",historico:[{role:"assistant",content:confirmar}],dados:base,esperado:{confirmado:true}}
+];
