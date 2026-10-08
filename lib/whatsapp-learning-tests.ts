@@ -24,23 +24,35 @@ export function simularAprendizado(comandos:Rule[]){
    state=unique>=3?"PENDENTE_APROVACAO":"OBSERVANDO";
    reason="A simulação só altera uma fila em memória; a aprovação do fluxo não cria conexões.";
   }else if(parsed){
-   const conflict=comandos.some(c=>c.ativo&&c.comando!==parsed.comando&&(c.gatilhos||[]).some(g=>{
+   // Ambiente de teste controlado: garante que os comandos-alvo existam e
+   // estejam habilitados SOMENTE na simulação. Nunca grava em produção.
+   const fixtures:Rule[]=[
+    {codigo:"HORARIO",comando:"/horario",gatilhos:[],ativo:true,automatico:true},
+    {codigo:"PIX_DADOS",comando:"/pix",gatilhos:[],ativo:true,automatico:true},
+    {codigo:"RETIRADA",comando:"/retirada",gatilhos:[],ativo:true,automatico:true}
+   ];
+   if(t.trigger)fixtures.find(c=>c.comando===parsed.comando)!.gatilhos.push(t.trigger);
+   if(t.conflict)fixtures.push({codigo:"OUTRO_TESTE",comando:"/outro",gatilhos:[t.conflict],ativo:true,automatico:true});
+   const conflict=fixtures.some(c=>c.ativo&&c.comando!==parsed.comando&&(c.gatilhos||[]).some(g=>{
     const normalized=normalizarGatilho(g);
     return normalized.length>=8&&(normalized.includes(parsed.frase)||parsed.frase.includes(normalized));
    }));
-   const duplicate=comandos.some(c=>c.ativo&&(c.gatilhos||[]).some(g=>normalizarGatilho(g)===parsed.frase));
-   if(t.trigger)state="EXISTENTE";
-   else if(t.conflict)state="CONFLITO";
-   else if(duplicate)state="EXISTENTE";
+   const duplicate=fixtures.some(c=>c.ativo&&(c.gatilhos||[]).some(g=>normalizarGatilho(g)===parsed.frase));
+   if(duplicate)state="EXISTENTE";
    else if(conflict)state="CONFLITO";
-   else if(!comandos.some(c=>c.comando===parsed.comando&&c.ativo&&c.automatico))state="COMANDO_INATIVO";
+   else if(!fixtures.some(c=>c.comando===parsed.comando&&c.ativo&&c.automatico))state="COMANDO_INATIVO";
    else state=new Set(t.ids).size>=3?"APLICADO":"OBSERVANDO";
-   reason="Padrão: "+parsed.comando+"; evidências simuladas: "+new Set(t.ids).size;
+   reason="Comandos de teste em memória; padrão: "+parsed.comando+"; conversas distintas: "+new Set(t.ids).size;
   }else reason="Nenhuma regra segura encontrou correspondência.";
   // Os três casos artificiais de conflito e duplicidade usam apenas dados de teste.
   const aprovado=state===t.expected;
   return {numero:index+1,nome:t.nome,frase:t.text,esperado:t.expected,obtido:state,aprovado,motivo:reason};
  });
- return {total:results.length,aprovados:results.filter(x=>x.aprovado).length,falhas:results.filter(x=>!x.aprovado).length,cenarios:results,
-  aviso:"Simulação isolada: não usa conversas, não envia mensagens, não altera comandos nem rascunhos."};
+ const statusComandos=["/horario","/pix","/retirada"].map(comando=>{
+  const found=comandos.find(c=>String(c.comando||"").toLowerCase()===comando);
+  return {comando,estado:!found?"AUSENTE":!found.ativo?"INATIVO":!found.automatico?"SOMENTE_MANUAL":"ATIVO_AUTOMATICO",
+   alerta:!found||!found.ativo||!found.automatico};
+ });
+ return {statusComandos,comandosComRestricao:statusComandos.filter(x=>x.alerta).length,total:results.length,aprovados:results.filter(x=>x.aprovado).length,falhas:results.filter(x=>!x.aprovado).length,cenarios:results,
+  aviso:"Simulação com comandos fictícios habilitados apenas em memória. A situação dos comandos reais é apresentada separadamente; não altera cadastros, mensagens nem rascunhos."};
 }
