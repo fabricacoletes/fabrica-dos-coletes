@@ -44,8 +44,14 @@ export const roteiros:R[]=[
 ];
 export function testarConversasCompletas(){
  const casos=roteiros.map((r,i)=>{
+  // Contexto de atendimento fica em memória durante todas as mensagens do roteiro.
+  // Fatos são fornecidos pelo cenário; não afirmamos que a IA os extraiu.
+  const contexto:Contexto={etapa:"início",dados:undefined,clienteRespondeu:false};
   const turnos=r.turnos.map((t,j)=>{
-   const result=decidirFluxo(t.fala,{etapa:t.etapa,dados:t.dados,clienteRespondeu:t.respondeu});
+   if(t.etapa!==undefined)contexto.etapa=t.etapa;
+   if(t.dados!==undefined)contexto.dados=t.dados;
+   if(t.respondeu!==undefined)contexto.clienteRespondeu=t.respondeu;
+   const result=decidirFluxo(t.fala,contexto);
    const classifica=result.intencao===t.esperado;
    const gera=t.deveLiberar===undefined||(!result.bloquearGeracao===t.deveLiberar);
    const followup=t.respondeu===undefined||result.followupCancelado===t.respondeu;
@@ -57,5 +63,5 @@ export function testarConversasCompletas(){
  });
  return {tipo:"dialogos_com_contexto_simulado",total:casos.length,aprovados:casos.filter(c=>c.resultado==="APROVADO").length,
   revisar:casos.filter(c=>c.resultado==="REVISAR").length,turnos:casos.reduce((n,c)=>n+c.turnos.length,0),casos,
-  limitacoes:"Os roteiros injetam fatos simulados e testam o motor determinístico isolado. Não testam extração pela OpenAI, ações do ERP, mensagens reais, timers, transição efetiva entre blocos ou geração de PDF."};
+  limitacoes:"Contexto preservado entre turnos, com fatos estruturados fornecidos pelos roteiros. Não comprova extração pela OpenAI, ações do ERP, mensagens reais, timers, transição entre blocos ou geração de PDF."};
 }
