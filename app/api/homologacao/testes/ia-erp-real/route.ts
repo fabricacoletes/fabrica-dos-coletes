@@ -36,17 +36,17 @@ export async function POST(){
   testes.push({nome:"IA fez pergunta explícita de confirmação",passou:respostaDeConfirmacao});
   // Não fabrica autorização: apenas prossegue se o próprio modelo tiver pedido confirmação contextual.
   if(!respostaDeConfirmacao){
-   return Response.json({ok:false,total:6,aprovados:testes.filter(x=>x.passou).length,testes,limite:"IA não solicitou confirmação explícita; não criamos orçamento. O teste necessita corrigir o fluxo ou completar etapas pendentes."});
+   return Response.json({ok:false,total:8,aprovados:testes.filter(x=>x.passou).length,testes,limite:"IA não solicitou confirmação explícita; não criamos orçamento. O teste necessita corrigir o fluxo ou completar etapas pendentes."});
   }
   const aceite="Sim, pode gerar meu orçamento com esses dados.";
   await db.query("INSERT INTO whatsapp_thread_mensagens(thread_id,meta_message_id,direcao,tipo,texto) VALUES($1,$2,'ENTRADA','TEXT',$3)",[threadId,tag+"-2",aceite]);
   const segunda=await processarMensagemIA(threadId,aceite);
   testes.push({nome:"IA validou aceite contextual",passou:segunda?.orcamento_confirmado===true});
-  if(segunda?.orcamento_confirmado!==true) return Response.json({ok:false,total:6,aprovados:testes.filter(x=>x.passou).length,testes,limite:"Sem autorização contextual o ERP não foi acionado."});
+  if(segunda?.orcamento_confirmado!==true) return Response.json({ok:false,total:8,aprovados:testes.filter(x=>x.passou).length,testes,limite:"Sem autorização contextual o ERP não foi acionado."});
   const gerado=await criarOuAtualizarOrcamentoWhatsapp({threadId,clienteId:clienteId!,solicitouOrcamento:segunda.solicitou_orcamento||primeira.solicitou_orcamento,dados:segunda.dados_coletados,resumo:segunda.resumo});
   processoId=gerado?.id||null;
   testes.push({nome:"ERP criou orçamento a partir dos dados da IA",passou:Boolean(processoId&&gerado?.criado)});
-  if(!processoId)return Response.json({ok:false,total:6,aprovados:testes.filter(x=>x.passou).length,testes,limite:"ERP bloqueou criação com dados incompletos; nenhuma substituição por dados artificiais foi feita."});
+  if(!processoId)return Response.json({ok:false,total:8,aprovados:testes.filter(x=>x.passou).length,testes,limite:"ERP bloqueou criação com dados incompletos; nenhuma substituição por dados artificiais foi feita."});
   const [p,pi,empresa]=await Promise.all([
    db.query("SELECT p.*,c.nome cliente_nome FROM processos p JOIN clientes c ON c.id=p.cliente_id WHERE p.id=$1",[processoId]),
    db.query("SELECT i.*,pr.codigo,pr.nome produto_nome,pr.tamanho,pr.unidade FROM processo_itens i LEFT JOIN produtos pr ON pr.id=i.produto_id WHERE i.processo_id=$1 ORDER BY i.id",[processoId]),
@@ -55,9 +55,9 @@ export async function POST(){
   const pdfResposta=await renderizarOrcamentoPdf(p.rows[0],pi,empresa,{rows:[{dados_coletados:segunda.dados_coletados}]});
   const pdf=Buffer.from(await pdfResposta.arrayBuffer());
   testes.push({nome:"PDF válido com itens vinculados",passou:pi.rows.length>0&&pdf.subarray(0,5).toString()==="%PDF-"});
-  return Response.json({ok:testes.length===7&&testes.every(t=>t.passou),total:7,aprovados:testes.filter(x=>x.passou).length,testes,semMeta:true,
+  return Response.json({ok:testes.length===8&&testes.every(t=>t.passou),total:8,aprovados:testes.filter(x=>x.passou).length,testes,semMeta:true,
    limite:"Integra a resposta real de processarMensagemIA ao ERP e PDF em dados fictícios. Se a IA não perguntar confirmação, bloqueia antes de criar. Não aciona WhatsApp/cron."});
- }catch(e:any){return Response.json({ok:false,erro:String(e?.message||e).slice(0,250),testes,total:7,aprovados:testes.filter(x=>x.passou).length},{status:500});}
+ }catch(e:any){return Response.json({ok:false,erro:String(e?.message||e).slice(0,250),testes,total:8,aprovados:testes.filter(x=>x.passou).length},{status:500});}
  finally{
   if(threadId)await db.query("DELETE FROM whatsapp_thread_mensagens WHERE thread_id=$1",[threadId]).catch(()=>{});
   if(threadId)await db.query("DELETE FROM whatsapp_threads WHERE id=$1",[threadId]).catch(()=>{});
