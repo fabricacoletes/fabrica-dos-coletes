@@ -315,7 +315,12 @@ export default function WhatsappFlowPage(){
 
   async function alternarFluxo(){
     if(!waConfig?.automacao_ativa){setStatus("Ative a Chave Geral no WhatsApp antes de ativar o Fluxo da IA.");return}
-    await salvarConfigParcial({fluxo_ia_ativo:waConfig.fluxo_ia_ativo!==true});
+    const vaiAtivar=waConfig.fluxo_ia_ativo!==true;
+    if(vaiAtivar&&(flowValidation.totalNodes>0||flowValidation.totalEdges>0)){
+      setStatus("O Fluxo da IA não pode ser ativado enquanto houver blocos ou conexões sinalizados em vermelho.");
+      return;
+    }
+    await salvarConfigParcial({fluxo_ia_ativo:vaiAtivar});
   }
 
   async function alternarFollowups(){
@@ -386,8 +391,12 @@ export default function WhatsappFlowPage(){
   }
 
   async function publicar(){
+    if(flowValidation.totalNodes>0||flowValidation.totalEdges>0){
+      setStatus("Corrija os blocos e conexões destacados em vermelho antes de publicar. Nenhuma conexão foi alterada automaticamente.");
+      return;
+    }
     await salvar();
-    if(!window.confirm("PUBLICAR ESTE FLUXO? Esta ação deve ser feita somente quando você terminar todos os testes. A IA continua sujeita à configuração geral de ligado/desligado."))return;
+    if(!window.confirm("PUBLICAR ESTE FLUXO? Esta ação deve ser feita somente quando você terminar todos os testes. A IA continua sujeita à Chave Geral e permanece desligada até ser ativada manualmente."))return;
     const r=await fetch("/api/whatsapp/fluxo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({acao:"publicar"})});
     const d=await r.json().catch(()=>({}));
     if(r.ok){setPublishedAt(d.publicado_em||new Date().toISOString());setStatus("Versão publicada por sua confirmação.");}
