@@ -1,31 +1,42 @@
 "use client";
 import {useState} from "react";
+type Report={ok?:boolean;erro?:string;total?:number;aprovados?:number;testes?:Array<{nome:string;passou:boolean}>;etapas?:Array<{nome:string;passou:boolean}>;limite?:string;openAiConfigurada?:boolean;openAiExecutada?:boolean;[key:string]:any};
+const suites=[
+ {id:"ia",titulo:"1. IA — segurança contextual",explicacao:"11 testes com autorização real, validação de catálogo fictício e bloqueios. Não chama OpenAI."},
+ {id:"webhook",titulo:"2. Webhook — mensagens simuladas",explicacao:"11 testes com SQL real de deduplicação, mensagens fora de ordem e rollback; não chama webhook externo."},
+ {id:"followups",titulo:"3. Follow-ups integrados",explicacao:"16 testes com relógio simulado, reserva idempotente, resposta do cliente e rollback; sem cron nem Meta."},
+ {id:"ponta-a-ponta",titulo:"4. Cliente → ERP → PDF",explicacao:"8 verificações com cliente/orçamento fictícios gerados e excluídos no banco isolado."}
+];
 export default function HomologacaoPage(){
- const [relatorio,setRelatorio]=useState<any>(null);
- const [carregando,setCarregando]=useState(false);
- async function executar(){
-  if(!window.confirm("Executar teste no BANCO ISOLADO? Serão criados cliente, conversa e orçamento FICTÍCIOS, com limpeza ao final. Nenhuma mensagem será enviada."))return;
-  setCarregando(true);setRelatorio(null);
+ const [resultados,setResultados]=useState<Record<string,Report>>({});
+ const [executando,setExecutando]=useState<string|null>(null);
+ async function executar(id:string){
+  if(!window.confirm("Executar teste somente no BANCO ISOLADO com dados fictícios? Não há envio Meta nem contato com produção."))return;
+  setExecutando(id);
   try{
-   const r=await fetch("/api/homologacao/teste-ponta-a-ponta",{method:"POST",cache:"no-store"});
-   const data=await r.json().catch(()=>({ok:false,erro:"Resposta inválida do servidor"}));
-   setRelatorio({...data,httpStatus:r.status});
-  }catch(e:any){setRelatorio({ok:false,erro:String(e?.message||e)});}
-  finally{setCarregando(false);}
+   const path=id==="ponta-a-ponta"?"/api/homologacao/teste-ponta-a-ponta":"/api/homologacao/testes/"+id;
+   const r=await fetch(path,{method:"POST",cache:"no-store"});
+   const d=await r.json().catch(()=>({ok:false,erro:"Resposta inválida"}));
+   setResultados(v=>({...v,[id]:{...d,httpStatus:r.status}}));
+  }catch(e:any){setResultados(v=>({...v,[id]:{ok:false,erro:String(e?.message||e)}}));}
+  finally{setExecutando(null);}
  }
- return <main style={{maxWidth:900,margin:"35px auto",padding:24,fontFamily:"Arial,sans-serif"}}>
- <a href="/">← Voltar ao painel</a>
- <h1>Teste ponta a ponta — homologação</h1>
- <p>Cliente e produtos fictícios → autorização contextual → rotina real de orçamento → PDF. A Meta está bloqueada, os dados são excluídos ao final e a produção não participa.</p>
- <button onClick={executar} disabled={carregando} style={{background:"#14532d",color:"white",padding:"12px 22px",border:0,borderRadius:9,cursor:"pointer",fontWeight:700}}>
- {carregando?"Executando...":"Executar teste cliente → ERP → PDF"}
- </button>
- {relatorio&&<section style={{marginTop:24,padding:20,border:"1px solid #ddd",borderRadius:12}}>
-  <h2>{relatorio.ok?"Relatório da execução":"Erro detectado durante o teste"}</h2>
-  <p>{relatorio.aprovados??0}/{relatorio.total??(relatorio.etapas?.length||0)} etapas aprovadas</p>
-  {relatorio.erro&&<p style={{color:"#b91c1c"}}>{relatorio.erro}</p>}
-  {(relatorio.etapas||[]).map((x:any,i:number)=><p key={i}>{x.passou?"✓":"⚠"} {x.nome}</p>)}
-  <p><small>Limite: não executa webhook externo, OpenAI nem envios reais de WhatsApp.</small></p>
- </section>}
+ return <main style={{maxWidth:960,margin:"32px auto",padding:22,fontFamily:"Arial,sans-serif"}}>
+  <a href="/">← Voltar ao painel</a>
+  <h1>Baterias de homologação</h1>
+  <p>Banco próprio; nenhum cliente da produção; WhatsApp bloqueado. Os testes de banco usam transações revertidas ou limpeza de registros fictícios.</p>
+  {suites.map(s=><section key={s.id} style={{margin:"18px 0",padding:20,border:"1px solid #ddd",borderRadius:12}}>
+   <h2>{s.titulo}</h2><p>{s.explicacao}</p>
+   <button disabled={Boolean(executando)} onClick={()=>executar(s.id)} style={{background:"#14532d",color:"#fff",padding:"11px 18px",border:0,borderRadius:8,fontWeight:700,cursor:"pointer"}}>
+    {executando===s.id?"Executando...":"Executar esta bateria"}
+   </button>
+   {resultados[s.id]&&<div style={{marginTop:16}}>
+    <h3>{resultados[s.id].ok?"Relatório da execução":"Erro da execução"} — {resultados[s.id].aprovados??0}/{resultados[s.id].total??(resultados[s.id].etapas?.length||0)}</h3>
+    {resultados[s.id].erro&&<p style={{color:"#b91c1c"}}>{resultados[s.id].erro}</p>}
+    {(resultados[s.id].testes||resultados[s.id].etapas||[]).map((t,i)=><p key={i} style={{margin:"5px 0"}}>{t.passou?"✓":"⚠"} {t.nome}</p>)}
+    <p><small>{resultados[s.id].limite}</small></p>
+    {s.id==="ia"&&<p><small>OpenAI executada: {resultados[s.id].openAiExecutada?"sim":"não"}; configurada: {resultados[s.id].openAiConfigurada?"sim":"não"}</small></p>}
+   </div>}
+  </section>)}
  </main>;
 }
