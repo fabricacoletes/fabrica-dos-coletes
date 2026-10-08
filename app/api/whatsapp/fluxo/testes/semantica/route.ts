@@ -42,6 +42,7 @@ export async function POST(){
      "Para cada item, analise a mensagem, o histórico anterior e a etapa informada.",
      "Categorias válidas: "+INTENCOES.join(", ")+".",
      "SAUDACAO é cumprimento; ORCAMENTO é pedido de preço/cotação ou peças; CATALOGO é consulta de produtos; REPOSICAO é reposição de pedido anterior; HUMANO é pedido de pessoa; DUVIDA é consulta geral; CONFIRMACAO apenas para confirmação na etapa do orçamento; ALTERACAO apenas para correção na etapa do orçamento; PIX é consulta de chave PIX; COMPROVANTE é envio de comprovante; OUTRA em caso de fala sem contexto suficiente.",
+     "A intenção depende da etapa atual. Na etapa início, pedidos isolados de confirmação ou alteração são OUTRA quando não existe orçamento em confirmação.",
      "Devolva somente JSON válido com chave resultados, array de objetos {id,intencao}. Não invente IDs nem omita itens.",
      "Não envie mensagens, não gere orçamento, não suponha que isto seja o atendimento em produção."
     ].join("\n"),
