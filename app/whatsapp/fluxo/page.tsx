@@ -730,7 +730,7 @@ export default function WhatsappFlowPage(){
                   </div>
                   {flowValidation.nodeProblems[n.id]?.length?<div className="flow-node-problem">⚠ {flowValidation.nodeProblems[n.id][0]}</div>:null}
                   {n.text?<div className="flow-node-text">{n.text}</div>:null}
-                  {n.examples?.length?<div className="flow-node-examples">{n.examples.filter(Boolean).slice(0,5).map((c,i)=><span key={i}>“{c}”</span>)}{n.examples.length>5?<small>+ {n.examples.length-5} mensagens</small>:null}</div>:null}
+                  
                   {n.type==="customer"&&n.examples?.some(Boolean)?<div className="flow-node-choices">{[...new Set(n.examples.filter(Boolean))].map((msg,i)=><div className="flow-choice-row" key={n.id+"-message-"+i}>
                     <input className="flow-choice-label" value={msg} readOnly tabIndex={-1} aria-label={msg}/>
                     <button ref={el=>{sourceHandleRefs.current[n.id+"::"+msg]=el}} className={"flow-choice-port "+(connecting?.from===n.id&&connecting?.sourceHandle===msg?"active":"")} title={"Criar uma ou mais saídas para: "+msg} onClick={e=>{e.stopPropagation();setConnecting(connecting?.from===n.id&&connecting?.sourceHandle===msg?null:{from:n.id,label:msg,sourceHandle:msg})}}/>
