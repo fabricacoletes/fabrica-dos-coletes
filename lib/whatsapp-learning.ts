@@ -91,6 +91,41 @@ export async function aprenderGatilhoSeguro(texto:string,threadId:string){
   return {estado:"APLICADO",comando:c.comando,frase:c.frase};
  }catch(e){await client.query("ROLLBACK").catch(()=>{});throw e;}finally{client.release();}
 }
+export async function observarPossivelAjusteFluxo(texto:string,threadId:string){
+ const frase=normalizarGatilho(texto);
+ if(!/^[a-f0-9-]{36}$/i.test(threadId)||frase.length<12||frase.length>90||STOP.test(frase)||/\d/.test(frase)||candidatoDeComando(frase))return {estado:"IGNORADO"};
+ // Apenas situações genéricas do atendimento, sem nomes, números ou dados privados.
+ const assuntos=[
+  {nome:"ORCAMENTO",padrao:/\b(orcamento|orcamentos|orcar|cotar|cotacao)\b/},
+  {nome:"REPOSICAO",padrao:/\b(reposicao|repor)\b/},
+  {nome:"ATENDIMENTO_HUMANO",padrao:/\b(atendente|falar com pessoa|atendimento humano)\b/}
+ ];
+ const encontrados=assuntos.filter(x=>x.padrao.test(frase));
+ if(encontrados.length!==1)return {estado:"IGNORADO"};
+ await ensureWhatsappLearningSchema();
+ const row=await db.query("SELECT rascunho FROM whatsapp_fluxos WHERE id=1 LIMIT 1").catch(()=>({rows:[]}));
+ const d=row.rows[0]?.rascunho;
+ if(!d||!Array.isArray(d.nodes))return {estado:"SEM_FLUXO"};
+ const handles=d.nodes.flatMap((n:any)=>[...(Array.isArray(n.examples)?n.examples:[]),...(Array.isArray(n.choices)?n.choices:[])]);
+ if(handles.some((h:string)=>normalizarGatilho(h)===frase))return {estado:"JA_COBERTO"};
+ const client=await db.connect();
+ try{
+  await client.query("BEGIN");
+  const r=await client.query(`
+   INSERT INTO whatsapp_aprendizados(tipo,frase,estado,motivo,confianca)
+   VALUES('FLUXO',$1,'OBSERVANDO',$2,0.95)
+   ON CONFLICT(tipo,frase) DO UPDATE SET atualizado_em=now()
+   RETURNING id,estado
+  `,[frase,"Revisar caminho para intenção "+encontrados[0].nome+" identificada em conversas distintas"]);
+  if(r.rows[0].estado==="DESCARTADO"||r.rows[0].estado==="APROVADO_PARA_EDICAO"){await client.query("COMMIT");return {estado:r.rows[0].estado};}
+  await client.query("INSERT INTO whatsapp_aprendizado_evidencias(aprendizado_id,thread_id) VALUES($1,$2) ON CONFLICT DO NOTHING",[r.rows[0].id,threadId]);
+  const count=await client.query("SELECT COUNT(*)::int AS n FROM whatsapp_aprendizado_evidencias WHERE aprendizado_id=$1",[r.rows[0].id]);
+  const n=Number(count.rows[0]?.n||0);
+  await client.query("UPDATE whatsapp_aprendizados SET ocorrencias=$1,estado=CASE WHEN $1>=3 THEN 'PENDENTE_APROVACAO' ELSE 'OBSERVANDO' END,atualizado_em=now() WHERE id=$2",[n,r.rows[0].id]);
+  await client.query("COMMIT");
+  return {estado:n>=3?"PENDENTE_APROVACAO":"OBSERVANDO",ocorrencias:n};
+ }catch(e){await client.query("ROLLBACK").catch(()=>{});throw e;}finally{client.release();}
+}
 export async function sugerirAjusteFluxo(frase:string,motivo:string){
  const normalized=normalizarGatilho(frase);
  if(normalized.length<10||normalized.length>90||STOP.test(normalized)||/\d/.test(normalized))return {estado:"IGNORADO"};
