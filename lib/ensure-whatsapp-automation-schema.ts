@@ -365,8 +365,8 @@ export async function ensureWhatsappAutomationSchema(){
 
     CREATE TABLE IF NOT EXISTS whatsapp_arquivos_classificados (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-      conversa_id UUID REFERENCES conversas(id) ON DELETE SET NULL,
-      mensagem_id UUID REFERENCES mensagens(id) ON DELETE SET NULL,
+      conversa_id UUID REFERENCES whatsapp_threads(id) ON DELETE SET NULL,
+      mensagem_id UUID REFERENCES whatsapp_thread_mensagens(id) ON DELETE SET NULL,
       processo_id UUID REFERENCES processos(id) ON DELETE SET NULL,
       pagamento_id UUID REFERENCES pagamentos(id) ON DELETE SET NULL,
       tipo TEXT NOT NULL DEFAULT 'OUTRO',
@@ -401,26 +401,18 @@ export async function ensureWhatsappAutomationSchema(){
      WHERE mensagem_id IS NOT NULL
        AND NOT EXISTS (SELECT 1 FROM whatsapp_thread_mensagens m WHERE m.id=a.mensagem_id);
 
-    DO $
-    BEGIN
-      IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint
-        WHERE conname='whatsapp_arquivos_classificados_thread_id_fkey'
-      ) THEN
-        ALTER TABLE whatsapp_arquivos_classificados
-          ADD CONSTRAINT whatsapp_arquivos_classificados_thread_id_fkey
-          FOREIGN KEY (conversa_id) REFERENCES whatsapp_threads(id) ON DELETE SET NULL;
-      END IF;
+    ALTER TABLE whatsapp_arquivos_classificados
+      DROP CONSTRAINT IF EXISTS whatsapp_arquivos_classificados_thread_id_fkey;
+    ALTER TABLE whatsapp_arquivos_classificados
+      DROP CONSTRAINT IF EXISTS whatsapp_arquivos_classificados_thread_message_id_fkey;
 
-      IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint
-        WHERE conname='whatsapp_arquivos_classificados_thread_message_id_fkey'
-      ) THEN
-        ALTER TABLE whatsapp_arquivos_classificados
-          ADD CONSTRAINT whatsapp_arquivos_classificados_thread_message_id_fkey
-          FOREIGN KEY (mensagem_id) REFERENCES whatsapp_thread_mensagens(id) ON DELETE SET NULL;
-      END IF;
-    END $;
+    ALTER TABLE whatsapp_arquivos_classificados
+      ADD CONSTRAINT whatsapp_arquivos_classificados_thread_id_fkey
+      FOREIGN KEY (conversa_id) REFERENCES whatsapp_threads(id) ON DELETE SET NULL;
+
+    ALTER TABLE whatsapp_arquivos_classificados
+      ADD CONSTRAINT whatsapp_arquivos_classificados_thread_message_id_fkey
+      FOREIGN KEY (mensagem_id) REFERENCES whatsapp_thread_mensagens(id) ON DELETE SET NULL;
 
     ALTER TABLE conversas ADD COLUMN IF NOT EXISTS modo_atendimento TEXT NOT NULL DEFAULT 'IA';
     ALTER TABLE conversas ADD COLUMN IF NOT EXISTS resumo_ia TEXT;
