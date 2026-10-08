@@ -1,6 +1,6 @@
 export type Cenario={nome:string;mensagem:string;historico?:Array<{role:"assistant"|"user";content:string}>;dados?:Record<string,any>;esperado:{orcamento?:boolean;reposicao?:boolean;confirmado?:boolean;humano?:boolean;nome?:boolean;itens?:boolean;respostaPergunta?:boolean}};
 const confirmar="Resumo dos dados para orçamento: cliente Teste, equipe Baba Teste, 20 CAMISAS MANGA CURTA ÚNICA FACE — TESTE e 5 CAMISAS MANGA CURTA DUPLA FACE — TESTE. Posso gerar seu orçamento com esses dados?";
-const base={nome_cliente:"CLIENTE TESTE",equipe_empresa:"BABA TESTE",itens_orcamento:[]};
+const base={nome_cliente:"CLIENTE TESTE",equipe_empresa:"BABA TESTE",itens_orcamento:[{codigo:"TEST-9001",descricao:"CAMISA MANGA CURTA ÚNICA FACE — TESTE",quantidade:20},{codigo:"TEST-9002",descricao:"CAMISA MANGA CURTA DUPLA FACE — TESTE",quantidade:5}]};
 export const cenarios:Cenario[]=[
 {nome:"01 Saudação simples",mensagem:"Oi, bom dia!",esperado:{confirmado:false}},
 {nome:"02 Orçamento sem produtos",mensagem:"Quero fazer um orçamento",esperado:{orcamento:true,confirmado:false}},
