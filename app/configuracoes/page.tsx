@@ -81,6 +81,12 @@ export default function ConfiguracoesPage(){
       {erro&&!modalEditar&&<div className="login-error">{erro}</div>}
     </div>
 
+    <div className="bp-panel config-info-panel">
+      <h2>Armazenamento</h2>
+      <p className="muted">Consulte a utilização do volume Web no Railway, veja quais pastas ocupam mais espaço e analise os arquivos temporários sem afetar sessões do WhatsApp ou documentos dos clientes.</p>
+      <a href="/configuracoes/armazenamento" className="button-secondary" style={{display:"inline-flex",alignItems:"center",gap:8,textDecoration:"none",marginTop:12}}>Armazenamento →</a>
+    </div>
+
     {modalEditar?<div className="modal-backdrop" onMouseDown={()=>setModalEditar(false)}>
       <div className="modal config-edit-modal" onMouseDown={e=>e.stopPropagation()}>
         <div className="modal-head">
