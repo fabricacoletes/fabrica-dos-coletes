@@ -1,5 +1,3 @@
-import { executarFollowupsWhatsapp } from "@/lib/whatsapp-followups";
-
 const PRIMEIRA_EXECUCAO_MS=15*1000;
 const INTERVALO_MS=10*60*1000;
 
@@ -9,9 +7,30 @@ declare global {
 }
 
 async function executar(){
+  const token=String(process.env.WHATSAPP_FOLLOWUP_TOKEN||"").trim();
+  if(!token){
+    console.warn("[whatsapp-followups-scheduler] token ausente; execução ignorada");
+    return;
+  }
+
+  const porta=String(process.env.PORT||"8080");
+  const url="http://127.0.0.1:"+porta+"/api/whatsapp/followups/run";
+
   try{
-    const resultado=await executarFollowupsWhatsapp();
-    console.info("[whatsapp-followups-scheduler]",JSON.stringify(resultado));
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),25000);
+    const resposta=await fetch(url,{
+      method:"POST",
+      headers:{Authorization:"Bearer "+token},
+      signal:controller.signal
+    }).finally(()=>clearTimeout(timeout));
+
+    const body=await resposta.text();
+    if(!resposta.ok){
+      console.warn("[whatsapp-followups-scheduler] falhou",resposta.status,body.slice(0,500));
+      return;
+    }
+    console.info("[whatsapp-followups-scheduler] ok",resposta.status,body.slice(0,500));
   }catch(error:any){
     console.warn("[whatsapp-followups-scheduler] erro",String(error?.message??error));
   }
