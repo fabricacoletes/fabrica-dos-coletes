@@ -3,7 +3,7 @@ export const runtime="nodejs";
 export const dynamic="force-dynamic";
 export async function POST(){
   if(!await getSession())return Response.json({ok:false,erro:"Não autorizado"},{status:401});
-  if(process.env.HOMOLOGACAO_ISOLADA!=="true")return Response.json({ok:false,erro:"Apenas homologação isolada"},{status:403});
+  if(process.env.HOMOLOGACAO_ISOLADA!=="SIM")return Response.json({ok:false,erro:"Apenas homologação isolada"},{status:403});
   const key=process.env.OPENAI_API_KEY,model=process.env.OPENAI_MODEL;
   if(!key||!model)return Response.json({ok:false,erro:"OPENAI_API_KEY ou OPENAI_MODEL ausente"},{status:400});
   const casos=[
