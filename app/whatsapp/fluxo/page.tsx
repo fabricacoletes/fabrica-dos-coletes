@@ -754,7 +754,7 @@ export default function WhatsappFlowPage(){
                       }}
                     />
                   </div>)}</div>:null}
-                  {!n.choices?.length&&!(n.type==="customer"&&n.examples?.some(Boolean))?<button
+                  {!n.choices?.length&&(!(n.type==="customer"&&n.examples?.some(Boolean))||edges.some(e=>e.from===n.id&&(!e.sourceHandle||e.sourceHandle==="__default")))?<button
                     ref={el=>{sourceHandleRefs.current[n.id+"::__default"]=el}}
                     className={"flow-port output "+(connecting?.from===n.id&&connecting?.sourceHandle==="__default"?"active":"")}
                     title="Criar conexão"
