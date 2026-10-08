@@ -86,6 +86,22 @@ export async function GET(){
      observacao:"Múltiplos destinos: não executar automaticamente todos os caminhos sem regra definida."
    }));
  });
+ const riscos=multipleExits.map(item=>{
+   const source=byId.get(item.blocoId);
+   const destinos=(adjacency.get(item.blocoId)||[]).filter(e=>String(e.sourceHandle||"__default")===item.saida).map(e=>byId.get(e.to)).filter((n):n is N=>Boolean(n));
+   const names=destinos.map(n=>norm((n.title||"")+" "+n.id));
+   const isBudgetSource=norm((source?.title||"")+" "+(source?.id||"")).includes("dados do orcamento");
+   const jumpsToBudget=names.some(t=>t.includes("gerar orcamento"));
+   const isStart=source?.type==="start";
+   const followup=/follow.?up|apos 24h/i.test((source?.title||"")+" "+(source?.id||""));
+   const level=isBudgetSource&&jumpsToBudget?"ALTO":isStart?"ALTO":followup?"MODERADO":"MODERADO";
+   const motivo=isBudgetSource&&jumpsToBudget
+    ?"Existe um caminho para gerar orçamento e outro para ler dados. Sem condição, a verificação de campos pode ser ignorada."
+    :isStart?"O bloco Início possui múltiplas saídas sem condição. É necessário definir qual entrada será usada em cada conversa."
+    :followup?"O follow-up pode continuar para outra mensagem agendada ou retornar ao início. Precisa de regra temporal e cancelamento quando o cliente responder."
+    :"Saída com destinos múltiplos sem semântica de execução definida.";
+   return {nivel:level,bloco:item.bloco,blocoId:item.blocoId,saida:item.saida,motivo,destinos:item.destinos,alterado:false};
+ });
  const orphanHandles=nodes.flatMap(n=>{
    const handles=n.type==="customer"?(n.examples||[]):n.choices||[];
    return [...new Set(handles.filter(Boolean))].filter(h=>!(adjacency.get(n.id)||[]).some(e=>e.sourceHandle===h||e.label===h)).map(h=>({bloco:n.title||n.id,blocoId:n.id,saida:h}));
@@ -94,7 +110,7 @@ export async function GET(){
   ok:true,kind:"simulacao_estrutural_somente_leitura",publishedUnchanged:true,
   from:"PostgreSQL — rascunho real",atualizado_em:rr.rows[0]?.atualizado_em,
   summary:{total:scenarios.length,saidasMultiplasReais:multipleExits.length,saidasSemConexaoReais:orphanHandles.length,estruturais:count("ESTRUTURAL"),multiplos:count("MULTIPLO"),ambiguos:count("AMBIGUO"),semConexao:count("SEM_CONEXAO"),inconclusivos:count("INCONCLUSIVO"),falhas:count("FALHA"),bloqueados:count("BLOQUEADO"),blocos:nodes.length,conexoes:edges.length,alcancaveis:reachable.size,problemas:problems.length},
-  problemas:problems.slice(0,100),saidasMultiplas:multipleExits,saidasSemConexao:orphanHandles,cenarios:scenarios,
+  problemas:problems.slice(0,100),riscos,riscosAltos:riscos.filter(r=>r.nivel==="ALTO").length,saidasMultiplas:multipleExits,saidasSemConexao:orphanHandles,cenarios:scenarios,
   aviso:"Varredura de saídas exatas em todos os blocos alcançáveis, não de diálogos completos. Não invoca OpenAI, não envia WhatsApp, não publica o fluxo. Frases sinônimas e contexto devem ser avaliados em testes semânticos separados."
  },{headers:{"Cache-Control":"no-store"}});
 }
