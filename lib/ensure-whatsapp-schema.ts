@@ -15,12 +15,8 @@ export async function ensureWhatsappSchema() {
       mensagens_automaticas_ativas BOOLEAN NOT NULL DEFAULT false,
       fluxo_ia_ativo BOOLEAN NOT NULL DEFAULT false,
       followups_ativos BOOLEAN NOT NULL DEFAULT false,
-      followups_config JSONB NOT NULL DEFAULT '[
-        {"id":"orcamento-24h","contexto":"ORCAMENTO","horas":24,"texto":"Oi! 😊 Passando só para lembrar que fiquei aguardando as informações para preparar seu orçamento.\n\nQuando puder, me envie os dados e seguimos por aqui.","ativo":true},
-        {"id":"orcamento-72h","contexto":"ORCAMENTO","horas":72,"texto":"Oi! 😊 Vi que não conseguimos concluir seu orçamento.\n\nSem problema! Quando quiser continuar, é só me chamar por aqui que retomamos de onde paramos.","ativo":true},
-        {"id":"reposicao-24h","contexto":"REPOSICAO","horas":24,"texto":"Oi! 😊 Passando só para lembrar que fiquei aguardando as informações para preparar sua reposição.\n\nQuando puder, me envie os dados e seguimos por aqui.","ativo":true},
-        {"id":"reposicao-72h","contexto":"REPOSICAO","horas":72,"texto":"Oi! 😊 Vi que não conseguimos concluir sua solicitação de reposição.\n\nSem problema! Quando quiser continuar, é só me chamar por aqui que retomamos de onde paramos.","ativo":true}
-      ]'::jsonb,
+      followups_config JSONB NOT NULL DEFAULT '[]'::jsonb,
+      followups_inicializados BOOLEAN NOT NULL DEFAULT false,
       arquitetura_ia_v2_inicializada BOOLEAN NOT NULL DEFAULT false,
       humano_seg_sex_inicio TIME NOT NULL DEFAULT '08:00',
       humano_seg_sex_fim TIME NOT NULL DEFAULT '18:00',
@@ -45,12 +41,8 @@ export async function ensureWhatsappSchema() {
     ALTER TABLE whatsapp_configuracao ADD COLUMN IF NOT EXISTS mensagens_automaticas_ativas BOOLEAN NOT NULL DEFAULT false;
     ALTER TABLE whatsapp_configuracao ADD COLUMN IF NOT EXISTS fluxo_ia_ativo BOOLEAN NOT NULL DEFAULT false;
     ALTER TABLE whatsapp_configuracao ADD COLUMN IF NOT EXISTS followups_ativos BOOLEAN NOT NULL DEFAULT false;
-    ALTER TABLE whatsapp_configuracao ADD COLUMN IF NOT EXISTS followups_config JSONB NOT NULL DEFAULT '[
-      {"id":"orcamento-24h","contexto":"ORCAMENTO","horas":24,"texto":"Oi! 😊 Passando só para lembrar que fiquei aguardando as informações para preparar seu orçamento.\n\nQuando puder, me envie os dados e seguimos por aqui.","ativo":true},
-      {"id":"orcamento-72h","contexto":"ORCAMENTO","horas":72,"texto":"Oi! 😊 Vi que não conseguimos concluir seu orçamento.\n\nSem problema! Quando quiser continuar, é só me chamar por aqui que retomamos de onde paramos.","ativo":true},
-      {"id":"reposicao-24h","contexto":"REPOSICAO","horas":24,"texto":"Oi! 😊 Passando só para lembrar que fiquei aguardando as informações para preparar sua reposição.\n\nQuando puder, me envie os dados e seguimos por aqui.","ativo":true},
-      {"id":"reposicao-72h","contexto":"REPOSICAO","horas":72,"texto":"Oi! 😊 Vi que não conseguimos concluir sua solicitação de reposição.\n\nSem problema! Quando quiser continuar, é só me chamar por aqui que retomamos de onde paramos.","ativo":true}
-    ]'::jsonb;
+    ALTER TABLE whatsapp_configuracao ADD COLUMN IF NOT EXISTS followups_config JSONB NOT NULL DEFAULT '[]'::jsonb;
+    ALTER TABLE whatsapp_configuracao ADD COLUMN IF NOT EXISTS followups_inicializados BOOLEAN NOT NULL DEFAULT false;
     ALTER TABLE whatsapp_configuracao ADD COLUMN IF NOT EXISTS arquitetura_ia_v2_inicializada BOOLEAN NOT NULL DEFAULT false;
 
     INSERT INTO whatsapp_configuracao (
@@ -66,6 +58,33 @@ export async function ensureWhatsappSchema() {
       false, 'America/Bahia', 'META_CLOUD_API', false
     )
     ON CONFLICT (id) DO NOTHING;
+
+    UPDATE whatsapp_configuracao
+       SET followups_config=jsonb_build_array(
+         jsonb_build_object(
+           'id','orcamento-24h','contexto','ORCAMENTO','horas',24,
+           'texto',E'Oi! 😊 Passando só para lembrar que fiquei aguardando as informações para preparar seu orçamento.\\n\\nQuando puder, me envie os dados e seguimos por aqui.',
+           'ativo',true
+         ),
+         jsonb_build_object(
+           'id','orcamento-72h','contexto','ORCAMENTO','horas',72,
+           'texto',E'Oi! 😊 Vi que não conseguimos concluir seu orçamento.\\n\\nSem problema! Quando quiser continuar, é só me chamar por aqui que retomamos de onde paramos.',
+           'ativo',true
+         ),
+         jsonb_build_object(
+           'id','reposicao-24h','contexto','REPOSICAO','horas',24,
+           'texto',E'Oi! 😊 Passando só para lembrar que fiquei aguardando as informações para preparar sua reposição.\\n\\nQuando puder, me envie os dados e seguimos por aqui.',
+           'ativo',true
+         ),
+         jsonb_build_object(
+           'id','reposicao-72h','contexto','REPOSICAO','horas',72,
+           'texto',E'Oi! 😊 Vi que não conseguimos concluir sua solicitação de reposição.\\n\\nSem problema! Quando quiser continuar, é só me chamar por aqui que retomamos de onde paramos.',
+           'ativo',true
+         )
+       ),
+       followups_inicializados=true,
+       atualizado_em=now()
+     WHERE id=1 AND followups_inicializados=false;
 
     UPDATE whatsapp_configuracao
        SET automacao_ativa=false,
