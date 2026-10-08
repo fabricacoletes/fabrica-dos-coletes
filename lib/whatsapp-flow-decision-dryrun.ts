@@ -12,6 +12,7 @@ export function classificarIntencao(texto:string,etapa=""): {intencao:Intencao;m
  if(match(/\b(atendente|falar com (uma )?pessoa|atendimento humano|falar com (um )?vendedor|humano)\b/))return {intencao:"HUMANO",motivo:"Pedido explícito de atendimento humano.",confianca:"ALTA"};
  if(match(/\b(alterar|mudar|trocar|corrigir|quero alterar)\b/)&&/confirm|orcament|dados|alterac/.test(fase))return {intencao:"ALTERACAO",motivo:"Alteração solicitada no contexto de orçamento.",confianca:"ALTA"};
  if(match(/\b(sim pode gerar|pode gerar|pode aprovar|confirmo|aprovado)\b/)&&/confirm|orcament|dados/.test(fase))return {intencao:"CONFIRMACAO",motivo:"Confirmação contextual.",confianca:"ALTA"};
+ if(match(/\b(quero|preciso|pedido de|fazer)\b.*\b[0-9]+\s*(camisas?|coletes?|shorts?|abadas?)\b/))return {intencao:"ORCAMENTO",motivo:"Quantidade de peças em pedido comercial.",confianca:"ALTA"};
  if(match(/\b(orcamento|orcar|cotar|cotacao|quanto custa|quanto custam|quanto fica|preco|valores|pdf)\b/))return {intencao:"ORCAMENTO",motivo:"Intenção comercial de orçamento/preço.",confianca:"ALTA"};
  if(match(/\b(catalogo|mostrar|mostra|ver|conhecer|modelos|produtos|camisas|coletes|shorts|abadas)\b/) && !match(/\b(quero [0-9]+|[0-9]+ camisas|[0-9]+ coletes)\b/))return {intencao:"CATALOGO",motivo:"Interesse em produtos ou catálogo.",confianca:"ALTA"};
  if(match(/\b(duvida|diferenca|face unica ou dupla face|qual o horario|como funciona)\b/))return {intencao:"DUVIDA",motivo:"Dúvida sobre produtos ou atendimento.",confianca:"ALTA"};
