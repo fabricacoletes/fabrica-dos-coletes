@@ -33,18 +33,28 @@ export async function POST(){
   if(!primeira)throw Error("OpenAI retornou vazio");
   await db.query("UPDATE whatsapp_threads SET dados_coletados=$2::jsonb,resumo_ia=$3 WHERE id=$1",[threadId,JSON.stringify(dados),primeira.resumo||""]);
   if(primeira.resposta)await db.query("INSERT INTO whatsapp_thread_mensagens(thread_id,meta_message_id,direcao,tipo,texto) VALUES($1,$2,'SAIDA','TEXT',$3)",[threadId,tag+"-R1",primeira.resposta]);
-  const textoPrimeiraResposta=String(primeira.resposta||"");
-  const respostaDeConfirmacao=verificarAutorizacaoGeracao([{role:"assistant",content:textoPrimeiraResposta}],"Sim, pode gerar meu orçamento com esses dados.").permitido && textoPrimeiraResposta.includes("?");
-  testes.push({nome:"IA fez pergunta explícita de confirmação",passou:respostaDeConfirmacao,detalhe:"respostaIA="+textoPrimeiraResposta.slice(0,400)});
-  // Não fabrica autorização: apenas prossegue se o próprio modelo tiver pedido confirmação contextual.
-  if(!respostaDeConfirmacao){
-   return Response.json({ok:false,total:8,aprovados:testes.filter(x=>x.passou).length,testes,limite:"Não houve pergunta explícita reconhecida. Conferir respostaIA para distinguir pendência legítima de falha; nenhum orçamento criado."});
+  let respostaAtual=String(primeira.resposta||"");
+  let resultadoAtual=primeira;
+  let perguntaFinal=false;
+  let confirmou=false;
+  const respostas:string[]=[respostaAtual];
+  for(let etapa=0;etapa<4;etapa++){
+   perguntaFinal=verificarAutorizacaoGeracao([{role:"assistant",content:respostaAtual}],"Sim, pode gerar meu orçamento com esses dados.").confirmacaoPerguntada;
+   const respostaCliente=perguntaFinal?"Sim, pode gerar meu orçamento com esses dados.":"Sim, o produto e a quantidade estão corretos. Pode apresentar o resumo para gerar o orçamento.";
+   await db.query("INSERT INTO whatsapp_thread_mensagens(thread_id,meta_message_id,direcao,tipo,texto) VALUES($1,$2,'ENTRADA','TEXT',$3)",[threadId,tag+"-E"+etapa,respostaCliente]);
+   resultadoAtual=await processarMensagemIA(threadId,respostaCliente) || resultadoAtual;
+   if(perguntaFinal && resultadoAtual.orcamento_confirmado===true){confirmou=true;break;}
+   if(resultadoAtual.resposta){
+    respostaAtual=String(resultadoAtual.resposta);
+    respostas.push(respostaAtual);
+    await db.query("UPDATE whatsapp_threads SET dados_coletados=$2::jsonb,resumo_ia=$3 WHERE id=$1",[threadId,JSON.stringify(resultadoAtual.dados_coletados||{}),resultadoAtual.resumo||""]);
+    await db.query("INSERT INTO whatsapp_thread_mensagens(thread_id,meta_message_id,direcao,tipo,texto) VALUES($1,$2,'SAIDA','TEXT',$3)",[threadId,tag+"-RE"+etapa,respostaAtual]);
+   }
   }
-  const aceite="Sim, pode gerar meu orçamento com esses dados.";
-  await db.query("INSERT INTO whatsapp_thread_mensagens(thread_id,meta_message_id,direcao,tipo,texto) VALUES($1,$2,'ENTRADA','TEXT',$3)",[threadId,tag+"-2",aceite]);
-  const segunda=await processarMensagemIA(threadId,aceite);
-  testes.push({nome:"IA validou aceite contextual",passou:segunda?.orcamento_confirmado===true});
-  if(segunda?.orcamento_confirmado!==true) return Response.json({ok:false,total:8,aprovados:testes.filter(x=>x.passou).length,testes,limite:"Sem autorização contextual o ERP não foi acionado."});
+  testes.push({nome:"IA fez pergunta explícita de confirmação",passou:perguntaFinal,detalhe:"perguntas="+respostas.join(" | ").slice(0,850)});
+  testes.push({nome:"IA validou aceite contextual",passou:confirmou,detalhe:"confirmado="+Boolean(resultadoAtual.orcamento_confirmado)});
+  if(!confirmou)return Response.json({ok:false,total:8,aprovados:testes.filter(x=>x.passou).length,testes,limite:"O diálogo não chegou a autorização final válida em até 4 interações. Nenhum orçamento criado."});
+  const segunda=resultadoAtual;
   const gerado=await criarOuAtualizarOrcamentoWhatsapp({threadId,clienteId:clienteId!,solicitouOrcamento:segunda.solicitou_orcamento||primeira.solicitou_orcamento,dados:segunda.dados_coletados,resumo:segunda.resumo});
   processoId=gerado?.id||null;
   testes.push({nome:"ERP criou orçamento a partir dos dados da IA",passou:Boolean(processoId&&gerado?.criado)});
