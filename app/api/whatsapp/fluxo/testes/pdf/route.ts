@@ -2,7 +2,7 @@ import { getSession } from "@/lib/auth";
 import { renderizarOrcamentoPdf } from "@/lib/orcamento-pdf-renderer";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
-export function dadosOrcamentoFicticio(){
+function dadosOrcamentoFicticio(){
  const o={
   numero:"TESTE-0001",data_criacao:"2026-10-08T12:00:00-03:00",
   prazo_dias_uteis:8,observacoes:"SIMULAÇÃO — SEM VALIDADE COMERCIAL — não é um pedido real.",
