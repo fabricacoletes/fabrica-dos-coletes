@@ -16,6 +16,8 @@ export async function iniciarHomologacao(){
   cep text,logradouro text,numero text,complemento text,bairro text,cidade text,uf text,
   foto_url text,ativo boolean NOT NULL DEFAULT true,vendedor_padrao_id uuid REFERENCES vendedores(id),
   criado_em timestamptz DEFAULT now(),atualizado_em timestamptz DEFAULT now());
+ ALTER TABLE clientes ADD COLUMN IF NOT EXISTS tipo_pessoa text DEFAULT 'PF';
+ ALTER TABLE clientes ADD COLUMN IF NOT EXISTS recebe_campanhas boolean DEFAULT false;
  CREATE TABLE IF NOT EXISTS produtos(
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),codigo text NOT NULL UNIQUE,nome text NOT NULL,
   preco numeric(12,2) NOT NULL,tamanho text,unidade text NOT NULL DEFAULT 'UND',
