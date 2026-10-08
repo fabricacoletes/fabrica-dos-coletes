@@ -84,6 +84,8 @@ export default function WhatsappFlowPage(){
   const [repairPreview,setRepairPreview]=useState<any>(null);
   const [repairBusy,setRepairBusy]=useState(false);
   const [catalogReport,setCatalogReport]=useState<any>(null);
+  const [semanticReport,setSemanticReport]=useState<any>(null);
+  const [semanticRunning,setSemanticRunning]=useState(false);
   const [testingCatalog,setTestingCatalog]=useState(false);
   const [status,setStatus]=useState("");
   const [publishedAt,setPublishedAt]=useState<string|null>(null);
@@ -419,6 +421,19 @@ export default function WhatsappFlowPage(){
     finally{setRepairBusy(false);}
   }
 
+  async function executarTesteSemantico(){
+    if(!window.confirm("Executar 30 roteiros em uma chamada REAL e paga à OpenAI? O teste é isolado: não envia WhatsApp, não cria pedidos e não publica o fluxo."))return;
+    setSemanticRunning(true);setSemanticReport(null);
+    try{
+      const r=await fetch("/api/whatsapp/fluxo/testes/semantica",{method:"POST",cache:"no-store"});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(d.erro||"Falha no teste semântico.");
+      setSemanticReport(d);
+      setStatus("Teste semântico concluído. Não houve escrita de pedidos nem envio de mensagens.");
+    }catch(error:any){setStatus("OpenAI: "+String(error?.message||error));}
+    finally{setSemanticRunning(false);}
+  }
+
   async function executarTesteCatalogo(){
     setTestingCatalog(true);setCatalogReport(null);
     try{
@@ -692,6 +707,7 @@ export default function WhatsappFlowPage(){
           <button className="button-secondary" onClick={executar30Testes} disabled={testing30}>{testing30?"Verificando...":"Executar 30 cenários"}</button>
           <button className="button-secondary" onClick={executarTesteCatalogo} disabled={testingCatalog}>{testingCatalog?"Validando...":"Testar catálogo real (sem gravação)"}</button>
           <button className="button-secondary" onClick={analisarCorrecoes} disabled={repairBusy}>{repairBusy?"Analisando...":"Analisar 4 conectores"}</button>
+          <button className="button-secondary" onClick={executarTesteSemantico} disabled={semanticRunning}>{semanticRunning?"Consultando OpenAI...":"Testar 30 diálogos com OpenAI real"}</button>
           <button className="button-secondary" onClick={salvar} disabled={saving}>{saving?"Salvando...":"Salvar rascunho"}</button>
           <button className="primary flow-publish" onClick={publicar}>Publicar</button>
         </div>
@@ -705,6 +721,15 @@ export default function WhatsappFlowPage(){
         {(repairPreview.pendentes||[]).map((m:string,i:number)=><p key={i}>⚠ {m}</p>)}
         <p><small>Nenhum nó, mensagem ou versão publicada será alterado. Cópia de segurança automática antes da gravação.</small></p>
         <button className="button-secondary" onClick={aplicarCorrecoes} disabled={!repairPreview.aplicavel||repairBusy}>Aplicar correções ao rascunho com backup</button>
+      </section>:null}
+      {semanticReport?<section className="flow-status" style={{marginBottom:12,background:"#f8fafc",color:"#172554",maxHeight:420,overflow:"auto"}}>
+        <strong>OpenAI real — testes semânticos isolados</strong>
+        <p>{semanticReport.roteirosAprovados}/{semanticReport.roteiros} roteiros e {semanticReport.turnosAprovados}/{semanticReport.turnosEsperados} mensagens aprovadas; {semanticReport.turnosRespondidos} retornadas pelo modelo.</p>
+        <p><small>{semanticReport.aviso}</small></p>
+        {(semanticReport.casos||[]).map((c:any)=><details key={c.numero} style={{padding:"5px 0",borderBottom:"1px solid #cbd5e1"}}>
+          <summary>{c.aprovado?"✓":"⚠"} {c.nome}</summary>
+          {(c.turnos||[]).map((t:any)=><p key={t.id} style={{margin:"4px 0"}}>{t.aprovado?"✓":"⚠"} {t.fala} — esperado {t.esperado}, OpenAI {t.obtido||"SEM RESPOSTA"}</p>)}
+        </details>)}
       </section>:null}
       {catalogReport?<section className="flow-status" style={{marginBottom:12,background:"#f8fafc",color:"#172554",maxHeight:360,overflow:"auto"}}>
         <strong>Validação do catálogo real — somente leitura</strong>
