@@ -7,7 +7,7 @@ export function simularAprendizado(comandos:Rule[]){
   {nome:"Três mensagens da mesma conversa",text:same,ids:["A","A","A"],expected:"OBSERVANDO"},
   {nome:"Duas conversas distintas",text:same,ids:["A","B"],expected:"OBSERVANDO"},
   {nome:"Comando duplicado",text:same,ids:["A","B","C"],expected:"EXISTENTE",trigger:same},
-  {nome:"Conflito de comando",text:same,ids:["A","B","C"],expected:"CONFLITO",conflict:same},
+  {nome:"Conflito de comando",text:same,ids:["A","B","C"],expected:"CONFLITO",conflict:same+" na loja"},
   {nome:"Mensagem com CPF",text:"qual horario meu cpf 12345678900",ids:["A","B","C"],expected:"IGNORADO"},
   {nome:"Pedido de orçamento",text:"quero orcamento de 30 camisas",ids:["A","B","C"],expected:"IGNORADO"},
   {nome:"Pergunta sobre PIX",text:"me passa o pix da empresa",ids:["A","B","C"],expected:"APLICADO",command:"/pix"},
