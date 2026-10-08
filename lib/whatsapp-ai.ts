@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
 import { obterFluxoPublicadoParaIA } from "@/lib/whatsapp-flow-runtime";
+import { obterHorarioOficial } from "@/lib/whatsapp-auto-reply";
 
 type AiResult={
   resposta:string;
@@ -87,6 +88,7 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
   if(!thread.rowCount||thread.rows[0].modo_atendimento!=="IA")return null;
 
   const ctx=thread.rows[0];
+  const horarioOficial=await obterHorarioOficial().catch(()=>null);
   const historico=messages.rows.reverse().map((m:any)=>({
     role:m.direcao==="ENTRADA"?"user":"assistant",
     content:m.texto
@@ -151,6 +153,7 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
     "Nunca repita em loop uma pergunta que o cliente não respondeu corretamente. Se o dado não for obrigatório para o orçamento, siga adiante sem ele.",
     "Se contexto_atual.equipe_empresa tiver valor, considere a equipe/empresa DEFINITIVAMENTE conhecida e é PROIBIDO perguntar novamente o nome da equipe/empresa.",
     "Nunca invente prazo de entrega, pagamento, estoque ou status.",
+    "Para horários de funcionamento e atendimento, a fonte oficial exclusiva é contexto_atual.horario_oficial, originada do comando /horario. Não deduza horários do fluxo visual nem de memória. Se horário_oficial for nulo, não invente horários: informe que precisa confirmar com a equipe.",
     "Somente marque precisa_humano=true se o cliente pedir explicitamente uma pessoa, houver reclamação/conflito, alteração pós-aprovação ou decisão comercial que realmente não possa ser resolvida pelo fluxo. Pedido de orçamento, pedido de PDF, escolha de produto, quantidade, tamanhos, nomes, números, cores e personalização NÃO são motivo para encaminhar ao vendedor.",
     "Faça UMA pergunta objetiva por vez, exceto quando estiver apresentando uma lista numerada de opções para escolha.",
     "A resposta deve terminar com uma ação clara do cliente sempre que faltar informação, por exemplo: 'Qual dessas opções você deseja?' ou 'Quantas unidades você precisa?'. É proibido encerrar com frases abertas como 'pode me enviar por aqui' ou 'se houver alguma observação'.",
@@ -169,6 +172,7 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
       resumo_anterior:ctx.resumo_ia,
       dados_anteriores:ctx.dados_coletados??{},
       catalogo_real:catalogo.rows,
+      horario_oficial:horarioOficial,
       fluxo_publicado:fluxoPublicado
     },
     historico,
