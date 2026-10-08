@@ -17,6 +17,7 @@ export async function GET(){
   const session=await getSession();
   if(!session)return Response.json({ok:false,erro:"Não autorizado"},{status:401});
   const folders=new Map<string,DirStat>();
+  const subfolders=new Map<string,DirStat>();
   const candidates:FileCandidate[]=[];
   const errors:string[]=[];
   let examined=0,totalBytes=0,totalFiles=0;
@@ -33,13 +34,19 @@ export async function GET(){
       const group=rel.split("/")[0];
       if(!folders.has(group))folders.set(group,{path:group,bytes:0,files:0,directories:0});
       const item=folders.get(group)!;
+      const parts=rel.split("/");
+      const subgroup=parts.length>1?parts.slice(0,2).join("/"):(entry.isFile()?group+"/(arquivos na raiz)":null);
+      if(subgroup&&!subfolders.has(subgroup))subfolders.set(subgroup,{path:subgroup,bytes:0,files:0,directories:0});
+      const subitem=subgroup?subfolders.get(subgroup)!:null;
       if(entry.isDirectory()){
         item.directories++;
+        if(subitem)subitem.directories++;
         await walk(full,rel,depth+1);
       }else if(entry.isFile()){
         try{
           const st=await fs.stat(full);
           item.bytes+=st.size;item.files++;totalBytes+=st.size;totalFiles++;
+          if(subitem){subitem.bytes+=st.size;subitem.files++;}
           const protectedPath=rel.split("/").some(part=>PROTECTED.some(v=>part.toLowerCase().includes(v)));
           if(!protectedPath&&TEMP_EXT.test(entry.name)&&Date.now()-st.mtimeMs>=7*DAY)
             candidates.push({path:rel,bytes:st.size,ageDays:Math.floor((Date.now()-st.mtimeMs)/DAY)});
@@ -55,6 +62,7 @@ export async function GET(){
     scannedEntries:examined,truncated:examined>=MAX_ENTRIES,
     capacityBytes,totalBytes,totalFiles,
     folders:[...folders.values()].sort((a,b)=>b.bytes-a.bytes),
+    subfolders:[...subfolders.values()].sort((a,b)=>b.bytes-a.bytes).slice(0,100),
     cleanupCandidates:candidates.sort((a,b)=>b.bytes-a.bytes).slice(0,100),
     cleanupCandidateBytes:candidates.reduce((x,y)=>x+y.bytes,0),
     errors:errors.slice(0,25),
