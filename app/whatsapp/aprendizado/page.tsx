@@ -8,12 +8,19 @@ export default function AprendizadoPage(){
  const [status,setStatus]=useState("");
  const [frase,setFrase]=useState("");
  const [motivo,setMotivo]=useState("");
+ const [testes,setTestes]=useState<any>(null);
+ const [testando,setTestando]=useState(false);
  const load=useCallback(async()=>{
   setLoading(true);
   try{const r=await fetch("/api/whatsapp/aprendizado",{cache:"no-store"});const d=await r.json();if(!r.ok)throw Error(d.erro||"Falha ao consultar");setItems(d.aprendizados||[]);}
   catch(e:any){setStatus(String(e.message||e));}finally{setLoading(false);}
  },[]);
  useEffect(()=>{load();},[load]);
+ async function executarTestes(){
+  setTestando(true);setStatus("");
+  try{const r=await fetch("/api/whatsapp/aprendizado/testes",{cache:"no-store"});const d=await r.json();if(!r.ok)throw Error(d.erro||"Falha ao executar testes");setTestes(d);}
+  catch(e:any){setStatus(String(e.message||e));}finally{setTestando(false);}
+ }
  async function action(acao:string,id?:string){
   setStatus("");
   try{
@@ -33,6 +40,19 @@ export default function AprendizadoPage(){
    <p>Um gatilho novo só é incorporado automaticamente a um comando ativo depois de três ocorrências válidas, com correspondência de alta confiança e sem conflito com outros comandos. A Chave Geral desligada impede novos aprendizados em conversas.</p>
    <p>As sugestões de alteração de fluxo não criam nem excluem blocos: ao aprovar, você autoriza a preparação da edição, que deve ser revisada no Editor Visual antes de qualquer publicação.</p>
    <a href="/whatsapp/fluxo" className="button-secondary" style={{display:"inline-block",textDecoration:"none"}}>Abrir Editor Visual</a>
+  </div>
+  <div className="bp-panel" style={{marginBottom:16}}>
+   <h2>Testes de segurança do aprendizado</h2>
+   <p>Valida regras de intenção, repetição, duplicidade e aprovação sem enviar WhatsApp, consultar OpenAI ou modificar comandos.</p>
+   <button type="button" className="button-secondary" disabled={testando} onClick={executarTestes}>{testando?"Executando...":"Executar simulações"}</button>
+   {testes?<div style={{marginTop:12}}>
+    <strong>{testes.aprovados}/{testes.total} cenários aprovados · {testes.falhas} falhas</strong>
+    <p className="muted">{testes.aviso}</p>
+    <div style={{display:"grid",gap:5}}>{(testes.cenarios||[]).map((t:any)=><div key={t.numero} style={{borderBottom:"1px solid #ddd",padding:"5px 0"}}>
+      <b>{t.aprovado?"✓":"⚠"} {t.numero}. {t.nome}</b> — {t.obtido}
+      {!t.aprovado?<div>Esperado: {t.esperado}</div>:null}
+     </div>)}</div>
+   </div>:null}
   </div>
   <div className="bp-panel" style={{marginBottom:16}}>
    <h2>Sugerir melhoria no fluxo</h2>
