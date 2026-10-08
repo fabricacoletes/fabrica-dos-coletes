@@ -1,3 +1,4 @@
+import { decidirFluxo } from "@/lib/whatsapp-flow-decision-dryrun";
 import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
@@ -74,6 +75,17 @@ export async function GET(){
    return {numero:index+1,mensagem,categoria,resultado:"AMBIGUO",detalhe:"A mesma frase ocorre em vários blocos alcançáveis. O contexto atual é necessário para escolher qual aplicar.",blocos:viable.map(f=>f.node.title||f.node.id),destinos};
   return {numero:index+1,mensagem,categoria,resultado:"ESTRUTURAL",detalhe:"Saída exata encontrada em bloco alcançável. Não comprova que a IA chegará a esse bloco no momento correto.",blocos:[viable[0].node.title||viable[0].node.id],destinos};
  });
+ const secos=CASES.map(([mensagem,categoria],index)=>{
+   const etapa=categoria==="confirmação"||categoria==="alteração"?"confirmação do orçamento":categoria==="pós-catálogo"?"pós catálogo":"início";
+   const ctx={etapa,clienteRespondeu:true,dados:{nome_cliente:"Cliente Teste",itens_orcamento:[{descricao:"Camisa dupla face",modelo:"dupla face",quantidade:20}]}};
+   const d=decidirFluxo(mensagem,ctx);
+   const expected:{[key:string]:string}={"boas-vindas":"SAUDACAO","orçamento":"ORCAMENTO","catálogo":"CATALOGO","reposição":"REPOSICAO","atendente":"HUMANO","pós-catálogo":"OUTRA","dúvida":"DUVIDA","confirmação":"CONFIRMACAO","alteração":"ALTERACAO","pagamento":"PIX"};
+   const esperado=expected[categoria]||"OUTRA";
+   const aprovado=d.intencao===esperado||(categoria==="pagamento"&&d.intencao==="COMPROVANTE")||(categoria==="pós-catálogo"&&["ORCAMENTO","CATALOGO","DUVIDA","OUTRA"].includes(d.intencao));
+   return {numero:index+1,mensagem,etapa,esperado,identificado:d.intencao,resultado:aprovado?"APROVADO":"REVISAR",acao:d.proximaAcao,motivo:d.motivo};
+ });
+ const testeBloqueioIncompleto=decidirFluxo("Sim pode gerar",{etapa:"confirmação do orçamento",dados:{nome_cliente:"Teste",itens_orcamento:[{descricao:"Camisa",quantidade:20}]}}).bloquearGeracao;
+ const testePermissaoCompleta=!decidirFluxo("Sim pode gerar",{etapa:"confirmação do orçamento",dados:{nome_cliente:"Teste",itens_orcamento:[{descricao:"Camisa dupla face",quantidade:20,modelo:"dupla face"}]}}).bloquearGeracao;
  const count=(resultado:string)=>scenarios.filter(x=>x.resultado===resultado).length;
  const multipleExits=nodes.flatMap(n=>{
    const byHandle=new Map<string,E[]>();
@@ -110,6 +122,7 @@ export async function GET(){
   ok:true,kind:"simulacao_estrutural_somente_leitura",publishedUnchanged:true,
   from:"PostgreSQL — rascunho real",atualizado_em:rr.rows[0]?.atualizado_em,
   summary:{total:scenarios.length,saidasMultiplasReais:multipleExits.length,saidasSemConexaoReais:orphanHandles.length,estruturais:count("ESTRUTURAL"),multiplos:count("MULTIPLO"),ambiguos:count("AMBIGUO"),semConexao:count("SEM_CONEXAO"),inconclusivos:count("INCONCLUSIVO"),falhas:count("FALHA"),bloqueados:count("BLOQUEADO"),blocos:nodes.length,conexoes:edges.length,alcancaveis:reachable.size,problemas:problems.length},
+  diagnosticoDecisao:{tipo:"dry_run_deterministico",total:secos.length,aprovados:secos.filter(t=>t.resultado==="APROVADO").length,revisar:secos.filter(t=>t.resultado==="REVISAR").length,testeBloqueioIncompleto,testePermissaoCompleta,cenarios:secos,observacao:"Não usa OpenAI, não envia mensagens, não faz ações no banco e não executa o fluxo publicado."},
   problemas:problems.slice(0,100),riscos,riscosAltos:riscos.filter(r=>r.nivel==="ALTO").length,saidasMultiplas:multipleExits,saidasSemConexao:orphanHandles,cenarios:scenarios,
   aviso:"Varredura de saídas exatas em todos os blocos alcançáveis, não de diálogos completos. Não invoca OpenAI, não envia WhatsApp, não publica o fluxo. Frases sinônimas e contexto devem ser avaliados em testes semânticos separados."
  },{headers:{"Cache-Control":"no-store"}});
