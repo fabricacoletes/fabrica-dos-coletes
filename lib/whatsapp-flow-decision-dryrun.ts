@@ -9,7 +9,7 @@ export function classificarIntencao(texto:string,etapa=""): {intencao:Intencao;m
  if(match(/\b(comprovante|segue o pix|paguei|pagamento realizado)\b/))return {intencao:"COMPROVANTE",motivo:"Menção a comprovante ou pagamento realizado.",confianca:"ALTA"};
  if(match(/\b(chave pix|qual o pix|me manda o pix|manda o pix|pagar via pix)\b/))return {intencao:"PIX",motivo:"Solicitação de dados PIX.",confianca:"ALTA"};
  if(match(/\b(reposicao|repor|pedido anterior|mais uma camisa do pedido|outras unidades do pedido)\b/))return {intencao:"REPOSICAO",motivo:"Reposição ou referência a pedido anterior.",confianca:"ALTA"};
- if(match(/\b(atendente|falar com (uma )?pessoa|atendimento humano|falar com (um )?vendedor|humano)\b/))return {intencao:"HUMANO",motivo:"Pedido explícito de atendimento humano.",confianca:"ALTA"};
+ if(match(/\b(atendente|falar com (uma )?pessoa|quero (falar com )?(uma )?pessoa|atendimento humano|falar com (um )?vendedor|humano)\b/))return {intencao:"HUMANO",motivo:"Pedido explícito de atendimento humano.",confianca:"ALTA"};
  if(match(/\b(alterar|mudar|trocar|corrigir|quero alterar)\b/)&&/confirm|orcament|dados|alterac/.test(fase))return {intencao:"ALTERACAO",motivo:"Alteração solicitada no contexto de orçamento.",confianca:"ALTA"};
  if(match(/\b(sim pode gerar|pode gerar|pode aprovar|confirmo|aprovado)\b/)&&/confirm|orcament|dados/.test(fase))return {intencao:"CONFIRMACAO",motivo:"Confirmação contextual.",confianca:"ALTA"};
  if(match(/\b(quero|preciso|pedido de|fazer)\b.*\b[0-9]+\s*(camisas?|coletes?|shorts?|abadas?)\b/))return {intencao:"ORCAMENTO",motivo:"Quantidade de peças em pedido comercial.",confianca:"ALTA"};
