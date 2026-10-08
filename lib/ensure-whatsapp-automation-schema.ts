@@ -324,8 +324,8 @@ export async function ensureWhatsappAutomationSchema(){
       ativo=true,
       atualizado_em=now();
 
-    -- Atualiza o comando /retirada já existente com a resposta rápida
-    -- cadastrada no WhatsApp Business, mantendo-o manual.
+    -- Seed de /retirada apenas para bancos novos. Nunca sobrescrever edição,
+    -- status manual/automático ou gatilhos já salvos pelo usuário.
     INSERT INTO whatsapp_respostas_automaticas
       (codigo,comando,nome,gatilhos,texto,automatico,ativo)
     VALUES (
@@ -337,14 +337,7 @@ export async function ensureWhatsappAutomationSchema(){
       false,
       true
     )
-    ON CONFLICT (codigo) DO UPDATE SET
-      comando=EXCLUDED.comando,
-      nome=EXCLUDED.nome,
-      gatilhos=EXCLUDED.gatilhos,
-      texto=EXCLUDED.texto,
-      automatico=false,
-      ativo=true,
-      atualizado_em=now();
+    ON CONFLICT (codigo) DO NOTHING;
 
     UPDATE whatsapp_respostas_automaticas
        SET comando='/materialloja',
