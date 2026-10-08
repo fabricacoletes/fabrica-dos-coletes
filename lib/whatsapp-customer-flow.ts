@@ -62,6 +62,39 @@ function normalizarItens(v:any):Array<{produto_id:string|null;codigo:string|null
   })).filter(x=>(x.produto_id||x.codigo||x.descricao)&&Number.isFinite(x.quantidade)&&x.quantidade>0);
 }
 
+export type ProdutoCatalogoTeste={id:string;codigo:string|null;nome:string;preco:number|string|null};
+export type ItemParaOrcamento={produto_id?:string|null;codigo?:string|null;descricao?:string|null;quantidade:number};
+export function validarItensNoCatalogoSomenteLeitura(
+  itens:ItemParaOrcamento[],produtos:ProdutoCatalogoTeste[]
+){
+  const normalizados=(produtos||[]).map(p=>({...p,nomeNormalizado:normalizarTextoProduto(p.nome),codigoNormalizado:normalizarTextoProduto(p.codigo)}));
+  const resolvidos=itens.map((item,index)=>{
+    const id=String(item.produto_id||"").trim(),codigo=normalizarTextoProduto(item.codigo),descricao=normalizarTextoProduto(item.descricao);
+    const quantidade=Number(item.quantidade);
+    if(!Number.isFinite(quantidade)||quantidade<=0)return {index,ok:false,erro:"QUANTIDADE_INVALIDA",candidatos:0};
+    if(!id&&!codigo&&!descricao)return {index,ok:false,erro:"PRODUTO_NAO_INFORMADO",candidatos:0};
+    // Identificadores explícitos são restrições fortes: não recorrer a nome aproximado
+    // se o ID/código especificado for inexistente ou corresponder a outro produto.
+    let encontrados=id?normalizados.filter(p=>String(p.id)===id):normalizados;
+    if(codigo)encontrados=encontrados.filter(p=>p.codigoNormalizado===codigo);
+    if(descricao){
+      if(id||codigo)encontrados=encontrados.filter(p=>p.nomeNormalizado===descricao||p.codigoNormalizado===descricao);
+      else{
+        let exatos=encontrados.filter(p=>p.nomeNormalizado===descricao||p.codigoNormalizado===descricao);
+        if(!exatos.length)exatos=encontrados.filter(p=>p.nomeNormalizado.includes(descricao)||descricao.includes(p.nomeNormalizado));
+        encontrados=exatos;
+      }
+    }
+    if(encontrados.length!==1)return {index,ok:false,erro:encontrados.length?"PRODUTO_AMBIGUO":"PRODUTO_NAO_ENCONTRADO",candidatos:encontrados.length};
+    const p=encontrados[0],preco=Number(p.preco);
+    if(!Number.isFinite(preco)||preco<=0)return {index,ok:false,erro:"PRECO_INVALIDO",candidatos:1};
+    const subtotal=Number((preco*quantidade).toFixed(2));
+    if(!Number.isFinite(subtotal)||subtotal<=0)return {index,ok:false,erro:"SUBTOTAL_INVALIDO",candidatos:1};
+    return {index,ok:true,produto_id:p.id,codigo:p.codigo,descricao:p.nome,quantidade,valor_unitario:preco,subtotal,candidatos:1};
+  });
+  return {aprovado:itens.length>0&&resolvidos.every(x=>x.ok),itens:resolvidos,valor_total:resolvidos.reduce((t,x)=>t+("subtotal" in x?Number(x.subtotal):0),0)};
+}
+
 async function vincularItensAoCatalogo(
   client:any,
   itens:Array<{produto_id:string|null;codigo:string|null;descricao:string;quantidade:number}>
@@ -81,70 +114,14 @@ async function vincularItensAoCatalogo(
     WHERE ativo=true
     ORDER BY nome,codigo
   `);
-
-  const catalogo=produtos.rows.map((p:any)=>({
-    ...p,
-    nomeNormalizado:normalizarTextoProduto(p.nome),
-    codigoNormalizado:normalizarTextoProduto(p.codigo)
-  }));
-
-  const resultado=[] as Array<{
-    produto_id:string;
-    descricao:string;
-    quantidade:number;
-    valor_unitario:number;
-    desconto:number;
-    subtotal:number;
-  }>;
-
-  for(const item of itens){
-    const alvo=normalizarTextoProduto(item.descricao);
-    const codigo=normalizarTextoProduto(item.codigo);
-    let encontrados:any[]=[];
-
-    if(item.produto_id){
-      encontrados=catalogo.filter((p:any)=>String(p.id)===String(item.produto_id));
-    }
-    if(!encontrados.length&&codigo){
-      encontrados=catalogo.filter((p:any)=>p.codigoNormalizado===codigo);
-    }
-    if(!encontrados.length&&alvo){
-      encontrados=catalogo.filter((p:any)=>
-        p.nomeNormalizado===alvo ||
-        (p.codigoNormalizado&&p.codigoNormalizado===alvo)
-      );
-    }
-
-    // Tolerância apenas quando houver UM único produto compatível.
-    // Isso evita a IA escolher uma variação errada por semelhança.
-    if(!encontrados.length&&alvo){
-      encontrados=catalogo.filter((p:any)=>
-        p.nomeNormalizado.includes(alvo) || alvo.includes(p.nomeNormalizado)
-      );
-    }
-
-    if(encontrados.length!==1){
-      console.warn("[whatsapp-orcamento-produto-nao-vinculado]",JSON.stringify({
-        descricao:item.descricao,
-        quantidade:item.quantidade,
-        candidatos:encontrados.map((p:any)=>({id:p.id,codigo:p.codigo,nome:p.nome}))
-      }));
-      continue;
-    }
-
-    const produto=encontrados[0];
-    const valorUnitario=Number(produto.preco??0);
-    const subtotal=item.quantidade*valorUnitario;
-
-    resultado.push({
-      produto_id:produto.id,
-      descricao:String(produto.nome),
-      quantidade:item.quantidade,
-      valor_unitario:valorUnitario,
-      desconto:0,
-      subtotal
-    });
+  const avaliacao=validarItensNoCatalogoSomenteLeitura(itens,produtos.rows);
+  if(!avaliacao.aprovado){
+    console.warn("[whatsapp-orcamento-catalogo-bloqueado]",JSON.stringify({
+      erros:avaliacao.itens.filter(x=>!x.ok).map(x=>({index:x.index,erro:"erro" in x?x.erro:"DESCONHECIDO"}))
+    }));
+    return [];
   }
+  const resultado=avaliacao.itens.filter((x):x is Extract<typeof x,{ok:true}>=>x.ok) as Array<any>;
 
   return resultado;
 }
