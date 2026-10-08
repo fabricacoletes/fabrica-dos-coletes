@@ -1,0 +1,95 @@
+import { db } from "@/lib/db";
+import { ensureWhatsappAutomationSchema } from "@/lib/ensure-whatsapp-automation-schema";
+
+export type LearningKind="COMANDO"|"FLUXO";
+export function normalizarGatilho(v:string){
+ return String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()
+   .replace(/[^a-z0-9 ?!]/g," ").replace(/\s+/g," ").trim().replace(/[?!]+$/,"").trim();
+}
+const STOP=/\b(\d|cpf|cnpj|pedido|comprovante|senha|cartao|telefone|pix\s*\d)\b/i;
+const RULES=[
+ {comando:"/horario", words:/\b(horario|horarios|funcionamento|abre|abrem|fecha|fecham|funciona|funcionam|atendem|que horas|aberto|sabado|domingo)\b/,
+  extra:/\b(loja|voces|empresa|atendimento|horario|horarios|funcionamento|abre|abrem|fecha|fecham|funcionam|atendem|aberto|sabado|domingo)\b/},
+ {comando:"/pix", words:/\b(chave pix|qual o pix|mandar o pix|manda o pix|me passa o pix|dados para pagar|pagar com pix)\b/,extra:/\b(pix|pagar)\b/},
+ {comando:"/retirada", words:/\b(onde retirar|retirar na loja|buscar na loja|como retirar|local de retirada|endereco para retirar)\b/,extra:/\b(retirar|retirada|buscar)\b/}
+];
+export function candidatoDeComando(texto:string){
+ const normalized=normalizarGatilho(texto);
+ if(normalized.length<12||normalized.length>90||STOP.test(normalized)||normalized.includes("/")||/\b(meu nome|me chamo|sou o|numero|quantidade|camisas|coletes|shorts|orcamento|pedido|comprovante|pagamento feito)\b/.test(normalized))
+  return null;
+ const found=RULES.filter(x=>x.words.test(normalized)&&x.extra.test(normalized));
+ return found.length===1?{comando:found[0].comando,frase:normalized,confianca:0.99}:null;
+}
+export async function ensureWhatsappLearningSchema(){
+ await ensureWhatsappAutomationSchema();
+ await db.query(`
+ CREATE TABLE IF NOT EXISTS whatsapp_aprendizados (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tipo text NOT NULL CHECK(tipo IN ('COMANDO','FLUXO')),
+  frase text NOT NULL,
+  comando text,
+  ocorrencias integer NOT NULL DEFAULT 1,
+  estado text NOT NULL DEFAULT 'OBSERVANDO',
+  motivo text NOT NULL DEFAULT '',
+  confianca numeric(4,3) NOT NULL DEFAULT 0,
+  criado_em timestamptz NOT NULL DEFAULT now(),
+  atualizado_em timestamptz NOT NULL DEFAULT now(),
+  aprovado_em timestamptz,
+  UNIQUE(tipo,frase)
+ );
+ `);
+}
+export async function aprenderGatilhoSeguro(texto:string){
+ const c=candidatoDeComando(texto);
+ if(!c)return {estado:"NAO_ELEGIVEL"};
+ await ensureWhatsappLearningSchema();
+ const cfg=await db.query("SELECT automacao_ativa,fluxo_ia_ativo,comandos_ativos,mensagens_automaticas_ativas FROM whatsapp_configuracao WHERE id=1");
+ const z=cfg.rows[0]||{};
+ if(z.automacao_ativa!==true||z.fluxo_ia_ativo!==true||z.comandos_ativos!==true||z.mensagens_automaticas_ativas!==true)return {estado:"DESATIVADO"};
+ const client=await db.connect();
+ try{
+  await client.query("BEGIN");
+  const commands=await client.query("SELECT codigo,comando,gatilhos,automatico,ativo FROM whatsapp_respostas_automaticas WHERE ativo=true AND comando IS NOT NULL FOR UPDATE");
+  const target=commands.rows.find(x=>String(x.comando).toLowerCase()===c.comando);
+  if(!target||target.automatico!==true){await client.query("ROLLBACK");return {estado:"COMANDO_INATIVO"};}
+  const normalize=normalizarGatilho;
+  if(commands.rows.some(x=>x.gatilhos?.some((g:string)=>normalize(g)===c.frase)||normalize(x.comando)===c.frase)){
+   await client.query("ROLLBACK");return {estado:"EXISTENTE"};
+  }
+  const conflicts=commands.rows.filter(x=>String(x.comando).toLowerCase()!==c.comando&&x.gatilhos?.some((g:string)=>{
+   const old=normalize(g);return old.length>=8&&(old.includes(c.frase)||c.frase.includes(old));
+  }));
+  if(conflicts.length){await client.query("ROLLBACK");return {estado:"CONFLITO"};}
+  const entry=await client.query(`
+   INSERT INTO whatsapp_aprendizados(tipo,frase,comando,confianca,motivo)
+   VALUES('COMANDO',$1,$2,$3,'Correspondência determinística forte, sujeita a repetição e ausência de conflito')
+   ON CONFLICT(tipo,frase) DO UPDATE SET
+    ocorrencias=whatsapp_aprendizados.ocorrencias+1, atualizado_em=now()
+   RETURNING id,ocorrencias,estado
+  `,[c.frase,c.comando,c.confianca]);
+  const it=entry.rows[0];
+  if(it.estado==="APLICADO"||it.estado==="DESCARTADO"){await client.query("COMMIT");return {estado:it.estado};}
+  if(it.ocorrencias<3){await client.query("COMMIT");return {estado:"OBSERVANDO",ocorrencias:it.ocorrencias};}
+  const updated=await client.query(`
+   UPDATE whatsapp_respostas_automaticas SET gatilhos=array_append(COALESCE(gatilhos,'{}'::text[]),$1),atualizado_em=now()
+   WHERE codigo=$2 AND ativo=true AND automatico=true
+   RETURNING codigo
+  `,[c.frase,target.codigo]);
+  if(!updated.rowCount){await client.query("ROLLBACK");return {estado:"COMANDO_INATIVO"};}
+  await client.query("UPDATE whatsapp_aprendizados SET estado='APLICADO',atualizado_em=now(),aprovado_em=now() WHERE id=$1",[it.id]);
+  await client.query("COMMIT");
+  return {estado:"APLICADO",comando:c.comando,frase:c.frase};
+ }catch(e){await client.query("ROLLBACK").catch(()=>{});throw e;}finally{client.release();}
+}
+export async function sugerirAjusteFluxo(frase:string,motivo:string){
+ const normalized=normalizarGatilho(frase);
+ if(normalized.length<10||normalized.length>90||STOP.test(normalized)||/\d/.test(normalized))return {estado:"IGNORADO"};
+ await ensureWhatsappLearningSchema();
+ const r=await db.query(`
+ INSERT INTO whatsapp_aprendizados(tipo,frase,estado,motivo)
+ VALUES('FLUXO',$1,'PENDENTE_APROVACAO',$2)
+ ON CONFLICT(tipo,frase) DO UPDATE SET ocorrencias=whatsapp_aprendizados.ocorrencias+1,atualizado_em=now()
+ RETURNING id,estado
+ `,[normalized,String(motivo).slice(0,250)]);
+ return {estado:r.rows[0]?.estado,id:r.rows[0]?.id};
+}
