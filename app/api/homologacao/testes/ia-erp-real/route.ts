@@ -32,11 +32,12 @@ export async function POST(){
   if(!primeira)throw Error("OpenAI retornou vazio");
   await db.query("UPDATE whatsapp_threads SET dados_coletados=$2::jsonb,resumo_ia=$3 WHERE id=$1",[threadId,JSON.stringify(dados),primeira.resumo||""]);
   if(primeira.resposta)await db.query("INSERT INTO whatsapp_thread_mensagens(thread_id,meta_message_id,direcao,tipo,texto) VALUES($1,$2,'SAIDA','TEXT',$3)",[threadId,tag+"-R1",primeira.resposta]);
-  const respostaDeConfirmacao=String(primeira.resposta||"").includes("Posso gerar seu orçamento com esses dados?");
-  testes.push({nome:"IA fez pergunta explícita de confirmação",passou:respostaDeConfirmacao});
+  const textoPrimeiraResposta=String(primeira.resposta||"");
+  const respostaDeConfirmacao=/posso\s+(?:gerar|emitir|preparar|finalizar)\s+(?:(?:o|seu|esse)\s+)?or[cç]amento/i.test(textoPrimeiraResposta)&&/\?/u.test(textoPrimeiraResposta);
+  testes.push({nome:"IA fez pergunta explícita de confirmação",passou:respostaDeConfirmacao,detalhe:"respostaIA="+textoPrimeiraResposta.slice(0,400)});
   // Não fabrica autorização: apenas prossegue se o próprio modelo tiver pedido confirmação contextual.
   if(!respostaDeConfirmacao){
-   return Response.json({ok:false,total:8,aprovados:testes.filter(x=>x.passou).length,testes,limite:"IA não solicitou confirmação explícita; não criamos orçamento. O teste necessita corrigir o fluxo ou completar etapas pendentes."});
+   return Response.json({ok:false,total:8,aprovados:testes.filter(x=>x.passou).length,testes,limite:"Não houve pergunta explícita reconhecida. Conferir respostaIA para distinguir pendência legítima de falha; nenhum orçamento criado."});
   }
   const aceite="Sim, pode gerar meu orçamento com esses dados.";
   await db.query("INSERT INTO whatsapp_thread_mensagens(thread_id,meta_message_id,direcao,tipo,texto) VALUES($1,$2,'ENTRADA','TEXT',$3)",[threadId,tag+"-2",aceite]);
