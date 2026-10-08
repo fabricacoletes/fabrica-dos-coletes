@@ -6,7 +6,8 @@ const suites=[
  {id:"webhook",titulo:"2. Webhook — mensagens simuladas",explicacao:"11 testes com SQL real de deduplicação, mensagens fora de ordem e rollback; não chama webhook externo."},
  {id:"followups",titulo:"3. Follow-ups integrados",explicacao:"16 testes com relógio simulado, reserva idempotente, resposta do cliente e rollback; sem cron nem Meta."},
  {id:"ponta-a-ponta",titulo:"4. Cliente → ERP → PDF",explicacao:"8 verificações com cliente/orçamento fictícios gerados e excluídos no banco isolado."},
- {id:"openai-real",titulo:"5. OpenAI real — teste isolado",explicacao:"3 testes reais de compreensão via API OpenAI. Sem WhatsApp, sem gravação e sem produção. A API pode gerar cobrança."}
+ {id:"openai-real",titulo:"5. OpenAI real — teste isolado",explicacao:"3 testes reais de compreensão via API OpenAI. Sem WhatsApp, sem gravação e sem produção. A API pode gerar cobrança."},
+ {id:"ia-30",titulo:"6. OpenAI real — 30 cenários",explicacao:"30 mensagens fictícias independentes, classificadas pela OpenAI real. Não testa diálogo completo. Não envia WhatsApp; a API pode gerar cobrança."}
 ];
 export default function HomologacaoPage(){
  const [resultados,setResultados]=useState<Record<string,Report>>({});
