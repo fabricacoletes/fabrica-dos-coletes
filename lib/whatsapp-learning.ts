@@ -37,9 +37,16 @@ export async function ensureWhatsappLearningSchema(){
   aprovado_em timestamptz,
   UNIQUE(tipo,frase)
  );
+ CREATE TABLE IF NOT EXISTS whatsapp_aprendizado_evidencias (
+  aprendizado_id uuid NOT NULL REFERENCES whatsapp_aprendizados(id) ON DELETE CASCADE,
+  thread_id uuid NOT NULL,
+  criado_em timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY(aprendizado_id,thread_id)
+ );
  `);
 }
-export async function aprenderGatilhoSeguro(texto:string){
+export async function aprenderGatilhoSeguro(texto:string,threadId:string){
+ if(!/^[a-f0-9-]{36}$/i.test(String(threadId||"")))return {estado:"THREAD_INVALIDA"};
  const c=candidatoDeComando(texto);
  if(!c)return {estado:"NAO_ELEGIVEL"};
  await ensureWhatsappLearningSchema();
@@ -63,11 +70,14 @@ export async function aprenderGatilhoSeguro(texto:string){
   const entry=await client.query(`
    INSERT INTO whatsapp_aprendizados(tipo,frase,comando,confianca,motivo)
    VALUES('COMANDO',$1,$2,$3,'Correspondência determinística forte, sujeita a repetição e ausência de conflito')
-   ON CONFLICT(tipo,frase) DO UPDATE SET
-    ocorrencias=whatsapp_aprendizados.ocorrencias+1, atualizado_em=now()
+   ON CONFLICT(tipo,frase) DO UPDATE SET atualizado_em=now()
    RETURNING id,ocorrencias,estado
   `,[c.frase,c.comando,c.confianca]);
   const it=entry.rows[0];
+  await client.query("INSERT INTO whatsapp_aprendizado_evidencias(aprendizado_id,thread_id) VALUES($1,$2) ON CONFLICT DO NOTHING",[it.id,threadId]);
+  const evidence=await client.query("SELECT COUNT(*)::int AS n FROM whatsapp_aprendizado_evidencias WHERE aprendizado_id=$1",[it.id]);
+  it.ocorrencias=Number(evidence.rows[0]?.n||0);
+  await client.query("UPDATE whatsapp_aprendizados SET ocorrencias=$1 WHERE id=$2",[it.ocorrencias,it.id]);
   if(it.estado==="APLICADO"||it.estado==="DESCARTADO"){await client.query("COMMIT");return {estado:it.estado};}
   if(it.ocorrencias<3){await client.query("COMMIT");return {estado:"OBSERVANDO",ocorrencias:it.ocorrencias};}
   const updated=await client.query(`
