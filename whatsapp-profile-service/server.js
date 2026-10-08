@@ -1390,41 +1390,6 @@ setInterval(()=>{
   try{cleanupPersistentStorage("periodic")}catch(e){console.warn("[profile-worker-storage] limpeza periodica falhou",String(e?.message||e))}
 },6*60*60*1000);
 
-let followupRunning=false;
-async function runFollowups(){
-  if(followupRunning)return;
-  const url="http://web.railway.internal:8080/api/whatsapp/followups/run";
-  const token=String(process.env.FOLLOWUP_TOKEN||process.env.WORKER_ACCESS_TOKEN||"").trim();
-
-  followupRunning=true;
-  try{
-    const controller=new AbortController();
-    const timeout=setTimeout(()=>controller.abort(),25000);
-    const headers={};
-    if(url.includes(".railway.internal"))headers["x-internal-followup"]="profile-worker";
-    if(token)headers.Authorization="Bearer "+token;
-    const response=await fetch(url,{
-      method:"POST",
-      headers,
-      signal:controller.signal
-    }).finally(()=>clearTimeout(timeout));
-    const body=await response.text();
-    if(!response.ok){
-      console.warn("[followups] falhou",response.status,body.slice(0,500));
-      return;
-    }
-    console.log("[followups] ok",response.status,body.slice(0,500));
-  }catch(e){
-    console.warn("[followups] erro",String(e?.message||e));
-  }finally{
-    followupRunning=false;
-  }
-}
-
-// O endpoint valida Chave Geral + Fluxo IA + Follow-ups.
-// Assim o worker pode verificar a cada 10 minutos sem disparar nada enquanto estiver desativado.
-setInterval(()=>{runFollowups().catch(()=>{})},10*60*1000);
-
 async function gracefulShutdown(signal){
   console.log("[profile-worker] encerramento gracioso",signal);
   try{await closeBrowser()}catch{}
@@ -1464,7 +1429,6 @@ const server=http.createServer(async(req,res)=>{
 
 server.listen(PORT,"0.0.0.0",()=>{
   console.log("[profile-worker] listening",PORT);
-  setTimeout(()=>{runFollowups().catch(()=>{})},15000);
   try{cleanupPersistentStorage("startup")}catch(e){console.warn("[profile-worker-storage] startup cleanup falhou",String(e?.message||e))}
   if(hasLinked()){
     setTimeout(()=>{
