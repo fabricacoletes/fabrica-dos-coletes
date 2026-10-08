@@ -356,6 +356,28 @@ export async function ensureWhatsappAutomationSchema(){
      USING whatsapp_respostas_excluidas e
      WHERE r.codigo=e.codigo;
 
+    -- Restauração expressamente aprovada de /retirada: preservar o comando e
+    -- assegurar Manual + Ativo, sem habilitar respostas automáticas.
+    DELETE FROM whatsapp_respostas_excluidas WHERE codigo='RETIRADA';
+
+    UPDATE whatsapp_respostas_automaticas
+       SET texto='📍 **Local para retirada:**\n\n**Fábrica dos Coletes**\nEstrada da Paciência, 55 – Loja Térreo\nCajazeiras VIII – Salvador/BA\nCEP 41.338-700\n\n🗺️ **Localização no Google Maps:**\nhttps://maps.app.goo.gl/9SoeepsuZmkAYBzF7\n\n🕒 **Horários disponíveis para retirada:**\nSegunda a sexta-feira: **8h30 às 12h e 14h às 17h.**\n\n📅 A retirada é realizada mediante **agendamento prévio**.\n\n⚠️ Antes de se deslocar, aguarde nossa confirmação do dia e horário.',
+           automatico=false,
+           ativo=true,
+           atualizado_em=now()
+     WHERE lower(comando)='/retirada';
+
+    INSERT INTO whatsapp_respostas_automaticas
+      (codigo,comando,nome,gatilhos,texto,automatico,ativo)
+    SELECT
+      'RETIRADA','/retirada','Endereço e informações para retirada',
+      ARRAY[]::TEXT[],
+      '📍 **Local para retirada:**\n\n**Fábrica dos Coletes**\nEstrada da Paciência, 55 – Loja Térreo\nCajazeiras VIII – Salvador/BA\nCEP 41.338-700\n\n🗺️ **Localização no Google Maps:**\nhttps://maps.app.goo.gl/9SoeepsuZmkAYBzF7\n\n🕒 **Horários disponíveis para retirada:**\nSegunda a sexta-feira: **8h30 às 12h e 14h às 17h.**\n\n📅 A retirada é realizada mediante **agendamento prévio**.\n\n⚠️ Antes de se deslocar, aguarde nossa confirmação do dia e horário.',
+      false,true
+    WHERE NOT EXISTS (SELECT 1 FROM whatsapp_respostas_automaticas WHERE lower(comando)='/retirada')
+    ON CONFLICT (codigo) DO NOTHING;
+
+
     CREATE TABLE IF NOT EXISTS whatsapp_arquivos_classificados (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       conversa_id UUID REFERENCES whatsapp_threads(id) ON DELETE SET NULL,
