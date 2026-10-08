@@ -104,6 +104,14 @@ export async function executarFollowupsWhatsapp(){
   for(const t of threads.rows){
     const contexto=contextoDasEtiquetas(Array.isArray(t.etiquetas)?t.etiquetas:[]);
     if(!contexto)continue;
+    // Se houve uma tentativa cuja resposta da Meta é incerta, não continuar
+    // para o follow-up seguinte até a equipe conferir essa reserva.
+    const incerto=await db.query(`
+      SELECT 1 FROM whatsapp_followup_envios
+      WHERE thread_id=$1 AND base_message_id=$2 AND mensagem_id IS NULL
+      LIMIT 1
+    `,[t.id,t.base_message_id]);
+    if(incerto.rowCount)continue;
     const idadeHoras=(agora-new Date(t.base_criado_em).getTime())/3600000;
     const candidatos=ativos
       .filter(f=>f.contexto===contexto&&idadeHoras>=Number(f.horas))
