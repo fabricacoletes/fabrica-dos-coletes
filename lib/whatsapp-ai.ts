@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
 import { obterFluxoPublicadoParaIA } from "@/lib/whatsapp-flow-runtime";
 import { obterHorarioOficial } from "@/lib/whatsapp-auto-reply";
+import { verificarAutorizacaoGeracao } from "@/lib/whatsapp-ai-authorization";
 
 type AiResult={
   resposta:string;
@@ -249,6 +250,10 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
   const dadosNovos=parsed.dados_coletados&&typeof parsed.dados_coletados==="object"
     ?parsed.dados_coletados as Record<string,any>
     :{};
+  const autorizacaoGeracao=verificarAutorizacaoGeracao(historico,mensagemAtualAgrupada);
+  if(parsed.orcamento_confirmado===true&&!autorizacaoGeracao.permitido){
+    console.warn("[whatsapp-ai-orcamento-sem-confirmacao-contextual]",JSON.stringify({threadId,perguntada:autorizacaoGeracao.confirmacaoPerguntada,concordou:autorizacaoGeracao.concordanciaExplicita}));
+  }
   const alteracaoConfirmada=parsed.alteracao_confirmada===true;
   const camposAlterados=Array.isArray(parsed.campos_alterados)?parsed.campos_alterados.map(String):[];
   const pendentes:Record<string,any>={};
@@ -296,7 +301,7 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
       :(parsed.motivo_humano?String(parsed.motivo_humano):null),
     solicitou_orcamento:Boolean(parsed.solicitou_orcamento),
     solicitou_reposicao:Boolean(parsed.solicitou_reposicao),
-    orcamento_confirmado:Boolean(parsed.orcamento_confirmado),
+    orcamento_confirmado:Boolean(parsed.orcamento_confirmado)&&autorizacaoGeracao.permitido,
     alteracao_confirmada:alteracaoConfirmada,
     campos_alterados:camposAlterados,
     entendimento_confiavel:confiavel,
