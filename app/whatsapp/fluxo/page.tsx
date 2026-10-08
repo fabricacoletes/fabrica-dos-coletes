@@ -425,7 +425,7 @@ export default function WhatsappFlowPage(){
     finally{setRepairBusy(false);}
   }
 
-  async function testarIntegracaoSegura(tipo:"pdf"|"followups"|"integracao"){
+  async function testarIntegracaoSegura(tipo:"pdf"|"followups"|"integracao"|"concorrencia"){
     setIntegratedBusy(tipo);
     try{
       const r=await fetch("/api/whatsapp/fluxo/testes/"+tipo,{cache:"no-store"});
@@ -737,6 +737,7 @@ export default function WhatsappFlowPage(){
           <button className="button-secondary" onClick={analisarCorrecoes} disabled={repairBusy}>{repairBusy?"Analisando...":"Analisar 4 conectores"}</button>
           <button className="button-secondary" onClick={()=>testarIntegracaoSegura("pdf")} disabled={Boolean(integratedBusy)}>{integratedBusy==="pdf"?"Gerando PDF...":"1. Validar PDF fictício"}</button>
           <button className="button-secondary" onClick={()=>testarIntegracaoSegura("followups")} disabled={Boolean(integratedBusy)}>{integratedBusy==="followups"?"Testando...":"2. Validar 24h/72h"}</button>
+          <button className="button-secondary" onClick={()=>testarIntegracaoSegura("concorrencia")} disabled={Boolean(integratedBusy)}>{integratedBusy==="concorrencia"?"Testando conexões...":"4. Testar concorrência PostgreSQL"}</button>
           <button className="button-secondary" onClick={()=>testarIntegracaoSegura("integracao")} disabled={Boolean(integratedBusy)}>{integratedBusy==="integracao"?"Validando...":"3. Testar IA → ERP → PDF (isolado)"}</button>
           <button className="button-secondary" onClick={testarAutorizacao} disabled={authorizationRunning}>{authorizationRunning?"Testando...":"Testar segurança das confirmações"}</button>
           <button className="button-secondary" onClick={executarTesteSemantico} disabled={semanticRunning}>{semanticRunning?"Consultando OpenAI...":"Testar 30 diálogos com OpenAI real"}</button>
@@ -754,10 +755,10 @@ export default function WhatsappFlowPage(){
         <p><small>Nenhum nó, mensagem ou versão publicada será alterado. Cópia de segurança automática antes da gravação.</small></p>
         <button className="button-secondary" onClick={aplicarCorrecoes} disabled={!repairPreview.aplicavel||repairBusy}>Aplicar correções ao rascunho com backup</button>
       </section>:null}
-      {(["pdf","followups","integracao"] as const).map(tipo=>{
+      {(["pdf","followups","integracao","concorrencia"] as const).map(tipo=>{
         const d=integratedReports[tipo];
         if(!d)return null;
-        const titulo=tipo==="pdf"?"PDF do orçamento com dados fictícios":tipo==="followups"?"Follow-ups de 24h e 72h":"Integração segura com catálogo e PDF";
+        const titulo=tipo==="pdf"?"PDF do orçamento com dados fictícios":tipo==="followups"?"Follow-ups de 24h e 72h":tipo==="concorrencia"?"Concorrência real em duas sessões PostgreSQL":"Integração segura com catálogo e PDF";
         return <section key={tipo} className="flow-status" style={{marginBottom:12,background:"#f8fafc",color:"#172554",maxHeight:380,overflow:"auto"}}>
           <strong>{titulo}</strong>
           <p>{d.aprovados}/{d.total} cenários aprovados. Nenhuma mensagem enviada ou pedido gravado.</p>
