@@ -1,5 +1,6 @@
 import { executarFollowupsWhatsapp } from "@/lib/whatsapp-followups";
 
+const PRIMEIRA_EXECUCAO_MS=15*1000;
 const INTERVALO_MS=10*60*1000;
 
 declare global {
@@ -21,7 +22,7 @@ export function startWhatsappFollowupScheduler(){
   globalThis.__whatsappFollowupSchedulerStarted=true;
 
   console.info("[whatsapp-followups-scheduler] iniciado intervalo=10m");
-  const inicial=setTimeout(()=>{executar().catch(()=>{})},15000);
+  const inicial=setTimeout(()=>{executar().catch(()=>{})},PRIMEIRA_EXECUCAO_MS);
   const recorrente=setInterval(()=>{executar().catch(()=>{})},INTERVALO_MS);
 
   if(typeof (inicial as any).unref==="function")(inicial as any).unref();
