@@ -59,16 +59,35 @@ export async function GET(){
   const matching=matched?list.filter(e=>e.sourceHandle===matched||e.label===matched):[];
   const defaultConnections=list.filter(e=>!e.sourceHandle||e.sourceHandle==="__default");
   const selected=matching.length?matching:defaultConnections;
-  if(!selected.length)return {numero:index+1,mensagem,categoria,resultado:"INCONCLUSIVO",detalhe:"Sem correspondência exata e sem saída padrão. Requer interpretação semântica da IA."};
-  if(selected.some(e=>!byId.has(e.to)))return {numero:index+1,mensagem,categoria,resultado:"FALHA",detalhe:"A saída leva a bloco inexistente."};
-  return {numero:index+1,mensagem,categoria,resultado:"ESTRUTURAL",detalhe:"A mensagem possui "+selected.length+" saída(s) estruturalmente válida(s). A intenção da IA não foi executada.",destinos:selected.map(e=>byId.get(e.to)?.title||e.to)};
+  if(!selected.length)return {numero:index+1,mensagem,categoria,resultado:"INCONCLUSIVO",detalhe:"Sem correspondência com saída vinculada. A interpretação pela IA não foi executada."};
+  if(selected.some(e=>!byId.has(e.to)))return {numero:index+1,mensagem,categoria,resultado:"FALHA",detalhe:"Saída direcionada a um bloco inexistente."};
+  const destinos=selected.map(e=>byId.get(e.to)?.title||e.to);
+  if(!matched)return {numero:index+1,mensagem,categoria,resultado:"INCONCLUSIVO",detalhe:"O bloco tem saída padrão, mas a frase não correspondeu a um exemplo específico. Não é um teste de intenção aprovado.",destinos};
+  if(!matching.length)return {numero:index+1,mensagem,categoria,resultado:"INCONCLUSIVO",detalhe:"Mensagem reconhecida entre os exemplos, mas seu conector individual não está ligado. Há apenas saída padrão.",destinos};
+  if(selected.length>1)return {numero:index+1,mensagem,categoria,resultado:"MULTIPLO",detalhe:"Mensagem reconhecida, porém há "+selected.length+" destinos. Necessário definir se são etapas sequenciais, paralelas ou alternativas.",destinos};
+  return {numero:index+1,mensagem,categoria,resultado:"ESTRUTURAL",detalhe:"Mensagem e conexão individual verificadas. A compreensão semântica real da IA não foi testada.",destinos};
  });
  const count=(resultado:string)=>scenarios.filter(x=>x.resultado===resultado).length;
+ const multipleExits=nodes.flatMap(n=>{
+   const byHandle=new Map<string,E[]>();
+   for(const e of adjacency.get(n.id)||[]){
+     const h=String(e.sourceHandle||"__default");
+     byHandle.set(h,[...(byHandle.get(h)||[]),e]);
+   }
+   return [...byHandle].filter(([,arr])=>arr.length>1).map(([handle,arr])=>({
+     bloco:n.title||n.id,blocoId:n.id,saida:handle,destinos:arr.map(e=>byId.get(e.to)?.title||e.to),
+     observacao:"Múltiplos destinos: não executar automaticamente todos os caminhos sem regra definida."
+   }));
+ });
+ const orphanHandles=nodes.flatMap(n=>{
+   const handles=n.type==="customer"?(n.examples||[]):n.choices||[];
+   return [...new Set(handles.filter(Boolean))].filter(h=>!(adjacency.get(n.id)||[]).some(e=>e.sourceHandle===h||e.label===h)).map(h=>({bloco:n.title||n.id,blocoId:n.id,saida:h}));
+ });
  return Response.json({
   ok:true,kind:"simulacao_estrutural_somente_leitura",publishedUnchanged:true,
   from:"PostgreSQL — rascunho real",atualizado_em:rr.rows[0]?.atualizado_em,
-  summary:{total:scenarios.length,estruturais:count("ESTRUTURAL"),inconclusivos:count("INCONCLUSIVO"),falhas:count("FALHA"),bloqueados:count("BLOQUEADO"),blocos:nodes.length,conexoes:edges.length,alcancaveis:reachable.size,problemas:problems.length},
-  problemas:problems.slice(0,100),cenarios:scenarios,
+  summary:{total:scenarios.length,estruturais:count("ESTRUTURAL"),multiplos:count("MULTIPLO"),inconclusivos:count("INCONCLUSIVO"),falhas:count("FALHA"),bloqueados:count("BLOQUEADO"),blocos:nodes.length,conexoes:edges.length,alcancaveis:reachable.size,problemas:problems.length},
+  problemas:problems.slice(0,100),saidasMultiplas:multipleExits,saidasSemConexao:orphanHandles,cenarios:scenarios,
   aviso:"Estes cenários validam o grafo e a associação das mensagens, não invocam a OpenAI e não enviam WhatsApp. Múltiplos destinos precisam de interpretação para execução real."
  },{headers:{"Cache-Control":"no-store"}});
 }
