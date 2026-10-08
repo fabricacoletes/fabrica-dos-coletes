@@ -61,3 +61,43 @@ export async function GET(){
     warning:"Diagnóstico somente leitura. Nenhum arquivo, cache ou sessão foi apagado."
   },{headers:{"Cache-Control":"no-store"}});
 }
+
+export async function POST(request:Request){
+  const session=await getSession();
+  if(!session)return Response.json({ok:false,erro:"Não autorizado"},{status:401});
+  const data=await request.json().catch(()=>({}));
+  if(data.confirmacao!=="LIMPAR_TEMPORARIOS_ANTIGOS")
+    return Response.json({ok:false,erro:"Confirmação obrigatória."},{status:400});
+  const base=await fs.realpath(ROOT).catch(()=>null);
+  if(!base)return Response.json({ok:false,erro:"Volume indisponível"},{status:503});
+  let removed=0,bytes=0,examined=0;
+  const errors:string[]=[];
+  async function clean(dir:string,relative:string,depth:number){
+    if(depth>12||examined>=MAX_ENTRIES)return;
+    let items;
+    try{items=await fs.readdir(dir,{withFileTypes:true});}
+    catch{return;}
+    for(const item of items){
+      if(examined++>=MAX_ENTRIES)break;
+      if(item.isSymbolicLink())continue;
+      const rel=relative?relative+"/"+item.name:item.name;
+      const parts=rel.split("/");
+      if(parts.some(part=>PROTECTED.some(p=>part.toLowerCase().includes(p))))continue;
+      const full=path.join(dir,item.name);
+      if(item.isDirectory()){await clean(full,rel,depth+1);continue;}
+      if(!item.isFile()||!TEMP_EXT.test(item.name))continue;
+      try{
+        const canonical=await fs.realpath(full);
+        if(!canonical.startsWith(base+path.sep))continue;
+        const before=await fs.lstat(full);
+        if(!before.isFile()||Date.now()-before.mtimeMs<7*DAY)continue;
+        await fs.unlink(full);
+        removed++;bytes+=before.size;
+      }catch(err:any){errors.push(rel+": "+String(err?.code||err?.message||err));}
+    }
+  }
+  await clean(base,"",0);
+  return Response.json({ok:true,removed,freedBytes:bytes,examined,errors:errors.slice(0,20),
+    detail:"Somente arquivos .tmp/.temp/.part/.partial com mais de 7 dias fora das pastas protegidas. Sessões, mídia e documentos preservados."
+  },{headers:{"Cache-Control":"no-store"}});
+}
