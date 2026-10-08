@@ -109,6 +109,23 @@ export async function executarFollowupsWhatsapp(){
       `,[t.id,String(f.id),t.base_message_id]);
       if(ja.rowCount)continue;
 
+      // A busca inicial pode estar desatualizada: uma resposta pode chegar
+      // durante o cron. Nunca enviar após entrada do cliente.
+      const aindaElegivel=await db.query(`
+        SELECT 1 FROM whatsapp_threads t
+        WHERE t.id=$1
+          AND t.ativo=true
+          AND t.modo_atendimento='IA'
+          AND COALESCE(t.status_atendimento,'ABERTO') NOT IN ('AGUARDANDO_HUMANO','ENCERRADO')
+          AND NOT EXISTS (
+            SELECT 1 FROM whatsapp_thread_mensagens entrada
+            WHERE entrada.thread_id=t.id AND entrada.direcao='ENTRADA'
+              AND entrada.criado_em>(SELECT criado_em FROM whatsapp_thread_mensagens WHERE id=$2)
+          )
+        LIMIT 1
+      `,[t.id,t.base_message_id]);
+      if(!aindaElegivel.rowCount)break;
+
       try{
         const result=await enviarTextoWhatsapp(
           t.wa_id,
@@ -137,6 +154,9 @@ export async function executarFollowupsWhatsapp(){
           [String(f.texto).trim(),t.id]
         );
         enviados++;
+        // Nunca disparar 24h e 72h no mesmo ciclo. O próximo cron só envia
+        // o próximo lembrete se o cliente continuar sem responder.
+        break;
       }catch(error:any){
         console.warn("[whatsapp-followup]",String(error?.message??error));
       }
