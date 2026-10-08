@@ -601,7 +601,7 @@ export default function WhatsappFlowPage(){
       })||outs[0];
     }
     const matching=outs.filter(e=>e.sourceHandle===edge.sourceHandle);
-    if(matching.length>1)addSimMessage("system","Este conector tem "+matching.length+" destinos. O simulador seguirá o primeiro; os demais caminhos permanecem conectados no editor.");
+    if(matching.length>1){addSimMessage("system","Este conector tem "+matching.length+" destinos. O simulador não escolherá o primeiro automaticamente. Defina se os destinos são alternativos, sequenciais ou paralelos antes de validar a conversa.");return;}
     advanceSimulator(edge.to);
   }
 
@@ -619,7 +619,7 @@ export default function WhatsappFlowPage(){
       return;
     }
     const matching=outgoing(n.id).filter(e=>e.sourceHandle===edge.sourceHandle);
-    if(matching.length>1)addSimMessage("system","Esta opção possui "+matching.length+" destinos; o simulador seguirá o primeiro.");
+    if(matching.length>1){addSimMessage("system","Esta opção possui "+matching.length+" destinos. A escolha automática foi bloqueada para evitar um resultado enganoso. Configure a regra de execução.");return;}
     advanceSimulator(edge.to);
   }
 
