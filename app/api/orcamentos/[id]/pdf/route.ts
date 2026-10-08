@@ -71,7 +71,7 @@ export async function GET(
   const empresaEndereco=[emp.logradouro,emp.numero,emp.complemento,emp.bairro].filter(Boolean).join(", ");
   const empresaCidade=[emp.cidade,emp.uf].filter(Boolean).join("/");
   const clienteEndereco=[o.cliente_logradouro,o.cliente_numero,o.cliente_complemento,o.cliente_bairro].filter(Boolean).join(", ");
-  const previsao="7 dias úteis após aprovação do layout";
+  const previsao="8 dias úteis a partir do início da produção, após aprovação do layout e confirmação da entrada. Domingos e feriados não são dias úteis.";
   const dadosWhatsapp=(whatsapp as any).rows?.[0]?.dados_coletados??{};
   const equipeWhatsapp=String(
     dadosWhatsapp?.equipe_empresa??dadosWhatsapp?.equipe??dadosWhatsapp?.time??dadosWhatsapp?.empresa??""
@@ -136,7 +136,7 @@ export async function GET(
       <td class="num">${numero(i.subtotal)}</td>
     </tr>`).join("");
 
-  const pagamento="60% de entrada para início do pedido e 40% na entrega. Cartão de crédito em até 3x (Sem Juros).";
+  const pagamento="PIX: 60% de entrada para iniciar a produção e 40% restantes antes da entrega ou retirada. Cartão de crédito: até 3x sem juros. A produção só começa após a confirmação da entrada e o material só é liberado com o pedido integralmente quitado.";
 
   const temValor=(v:any)=>{
     if(v==null||v==="")return false;
@@ -311,7 +311,7 @@ export async function GET(
     <div class="company-right">
       ${emp.whatsapp?esc(formatPhone(emp.whatsapp))+"<br/>":""}
       ${emp.email?esc(emp.email)+"<br/>":""}
-      www.staffsport.com.br<br/>
+
       <div class="seller">Vendedor: ${esc(o.vendedor_nome||"-")}</div>
     </div>
   </div>
