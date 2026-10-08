@@ -51,6 +51,14 @@ export async function executarFollowupsWhatsapp(){
   const ativos=followups.filter(f=>f?.ativo!==false&&Number(f?.horas)>0&&String(f?.texto||"").trim());
   if(!ativos.length)return {ok:true,enviados:0};
 
+  // Uma execução por vez no banco, mesmo com vários containers/agendadores.
+  const mutex=await db.connect();
+  let lockObtido=false;
+  try{
+    const lock=await mutex.query("SELECT pg_try_advisory_lock(237019, 240072) AS obtido");
+    lockObtido=lock.rows[0]?.obtido===true;
+    if(!lockObtido)return {ok:true,ignorados:true,motivo:"EXECUCAO_CONCORRENTE",enviados:0};
+
   const threads=await db.query(`
     SELECT
       t.id,t.wa_id,t.modo_atendimento,t.status_atendimento,
@@ -102,6 +110,9 @@ export async function executarFollowupsWhatsapp(){
       .sort((a,b)=>Number(a.horas)-Number(b.horas));
 
     for(const f of candidatos){
+      // Antes de qualquer envio, reservar atomicamente a chave idempotente.
+      // Em falha/incerteza na API, a reserva fica retida: não reenviar
+      // automaticamente uma mensagem que pode ter sido aceita pelo WhatsApp.
       const ja=await db.query(`
         SELECT 1 FROM whatsapp_followup_envios
         WHERE thread_id=$1 AND followup_id=$2 AND base_message_id=$3
@@ -126,6 +137,19 @@ export async function executarFollowupsWhatsapp(){
       `,[t.id,t.base_message_id]);
       if(!aindaElegivel.rowCount)break;
 
+      // Revalidar Chave Geral e configurações imediatamente antes de reservar.
+      const portas=await db.query(`
+        SELECT 1 FROM whatsapp_configuracao
+        WHERE id=1 AND automacao_ativa=true AND fluxo_ia_ativo=true
+          AND followups_ativos=true LIMIT 1
+      `);
+      if(!portas.rowCount)break;
+      const reserva=await db.query(`
+        INSERT INTO whatsapp_followup_envios(thread_id,followup_id,base_message_id)
+        VALUES($1,$2,$3) ON CONFLICT DO NOTHING RETURNING id
+      `,[t.id,String(f.id),t.base_message_id]);
+      if(!reserva.rowCount)continue;
+      const reservaId=reserva.rows[0].id;
       try{
         const result=await enviarTextoWhatsapp(
           t.wa_id,
@@ -145,10 +169,10 @@ export async function executarFollowupsWhatsapp(){
           {...result,origem:"FOLLOWUP",followup_id:String(f.id),base_message_id:t.base_message_id}
         ]);
         await db.query(`
-          INSERT INTO whatsapp_followup_envios(thread_id,followup_id,base_message_id,mensagem_id)
-          VALUES($1,$2,$3,$4)
-          ON CONFLICT DO NOTHING
-        `,[t.id,String(f.id),t.base_message_id,msg.rows[0]?.id??null]);
+          UPDATE whatsapp_followup_envios
+          SET mensagem_id=$2,enviado_em=now()
+          WHERE id=$1
+        `,[reservaId,msg.rows[0]?.id??null]);
         await db.query(
           "UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now(),atualizado_em=now() WHERE id=$2",
           [String(f.texto).trim(),t.id]
@@ -158,10 +182,16 @@ export async function executarFollowupsWhatsapp(){
         // o próximo lembrete se o cliente continuar sem responder.
         break;
       }catch(error:any){
-        console.warn("[whatsapp-followup]",String(error?.message??error));
+        console.warn("[whatsapp-followup-reserva-retida-sem-reenvio]",JSON.stringify({reservaId,threadId:t.id,followupId:f.id,erro:String(error?.message??error)}));
+        // Falha de rede pode ocorrer depois de a Meta aceitar o envio.
+        // Não liberar a reserva automaticamente: exige conferência manual.
       }
     }
   }
 
   return {ok:true,enviados,analisadas:threads.rowCount||0};
+  }finally{
+    if(lockObtido)await mutex.query("SELECT pg_advisory_unlock(237019, 240072)").catch(()=>{});
+    mutex.release();
+  }
 }
