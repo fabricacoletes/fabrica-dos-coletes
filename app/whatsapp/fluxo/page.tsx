@@ -660,6 +660,15 @@ export default function WhatsappFlowPage(){
           <p><small>Este motor está apenas em testes. O atendimento real continua inalterado.</small></p>
           {(testReport.diagnosticoDecisao.cenarios||[]).filter((c:any)=>c.resultado!=="APROVADO").map((c:any)=><p key={c.numero}>⚠ {c.numero}. {c.mensagem} — esperado {c.esperado}; identificado {c.identificado}</p>)}
         </div>:null}
+        {testReport.conversasCompletas?<div style={{padding:10,border:"1px solid #cbd5e1",borderRadius:8,marginBottom:10}}>
+          <strong>30 diálogos de múltiplas mensagens (contexto simulado)</strong>
+          <p>{testReport.conversasCompletas.aprovados}/{testReport.conversasCompletas.total} roteiros aprovados · {testReport.conversasCompletas.turnos} mensagens avaliadas · {testReport.conversasCompletas.revisar} para revisar.</p>
+          <p><small>{testReport.conversasCompletas.limitacoes}</small></p>
+          {(testReport.conversasCompletas.casos||[]).map((c:any)=><details key={c.numero} style={{borderBottom:"1px solid #e2e8f0",padding:"5px 0"}}>
+            <summary>{c.resultado==="APROVADO"?"✓":"⚠"} {c.nome} — {c.resultado}</summary>
+            {(c.turnos||[]).map((t:any)=><p key={t.numero} style={{margin:"4px 0",paddingLeft:10}}>{t.numero}. {t.mensagem} → {t.identificado} · {t.acao} {t.passou?"✓":"⚠"}</p>)}
+          </details>)}
+        </div>:null}
         {(testReport.riscos||[]).length>0?<div style={{padding:10,background:"#fff7ed",border:"1px solid #fed7aa",borderRadius:8,marginBottom:10}}>
           <strong>Riscos que exigem validação antes da ativação</strong>
           <p><small>O diagnóstico não modifica conexões. Priorize os itens abaixo antes de publicar.</small></p>
