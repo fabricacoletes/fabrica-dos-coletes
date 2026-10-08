@@ -4,6 +4,7 @@ import {iniciarHomologacao} from "@/lib/homologacao-init";
 import {processarMensagemIA,openAiConfigured} from "@/lib/whatsapp-ai";
 import {garantirClienteWhatsapp,criarOuAtualizarOrcamentoWhatsapp} from "@/lib/whatsapp-customer-flow";
 import {renderizarOrcamentoPdf} from "@/lib/orcamento-pdf-renderer";
+import {verificarAutorizacaoGeracao} from "@/lib/whatsapp-ai-authorization";
 export const runtime="nodejs";export const dynamic="force-dynamic";export const maxDuration=300;
 export async function POST(){
  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado"},{status:401});
@@ -33,7 +34,7 @@ export async function POST(){
   await db.query("UPDATE whatsapp_threads SET dados_coletados=$2::jsonb,resumo_ia=$3 WHERE id=$1",[threadId,JSON.stringify(dados),primeira.resumo||""]);
   if(primeira.resposta)await db.query("INSERT INTO whatsapp_thread_mensagens(thread_id,meta_message_id,direcao,tipo,texto) VALUES($1,$2,'SAIDA','TEXT',$3)",[threadId,tag+"-R1",primeira.resposta]);
   const textoPrimeiraResposta=String(primeira.resposta||"");
-  const respostaDeConfirmacao=/posso\s+(?:gerar|emitir|preparar|finalizar)\s+(?:(?:o|seu|esse)\s+)?or[cç]amento/i.test(textoPrimeiraResposta)&&/\?/u.test(textoPrimeiraResposta);
+  const respostaDeConfirmacao=verificarAutorizacaoGeracao([{role:"assistant",content:textoPrimeiraResposta}],"Sim, pode gerar meu orçamento com esses dados.").permitido && textoPrimeiraResposta.includes("?");
   testes.push({nome:"IA fez pergunta explícita de confirmação",passou:respostaDeConfirmacao,detalhe:"respostaIA="+textoPrimeiraResposta.slice(0,400)});
   // Não fabrica autorização: apenas prossegue se o próprio modelo tiver pedido confirmação contextual.
   if(!respostaDeConfirmacao){
