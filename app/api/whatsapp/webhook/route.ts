@@ -1033,7 +1033,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     }
   }
 
-  if(mediaId && cliente?.id && metaWhatsappConfigured()){
+  if(automacaoAtiva && mediaId && cliente?.id && metaWhatsappConfigured()){
     let classificacao=classificarArquivoWhatsapp({
       nomeArquivo,
       legenda,
