@@ -10,6 +10,7 @@ import { entenderMidiaWhatsapp } from "@/lib/whatsapp-media-understanding";
 import { resolverProcessoParaMensagem, resolverSelecaoPedido } from "@/lib/whatsapp-process-resolver";
 import { registrarArquivoWhatsapp } from "@/lib/whatsapp-file-router";
 import { processarMensagemIA } from "@/lib/whatsapp-ai";
+import { aprenderGatilhoSeguro } from "@/lib/whatsapp-learning";
 import { atendimentoHumanoDisponivel } from "@/lib/whatsapp-hours";
 import { classificarArquivoWhatsapp } from "@/lib/whatsapp-automation";
 import { classificarImagemPagamentoWhatsapp } from "@/lib/whatsapp-payment-vision";
@@ -880,6 +881,13 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
         );
         return;
       }
+    }
+
+    // Aprender apenas padrões genéricos e confiáveis. Respeita a Chave Geral
+    // e nunca altera o rascunho/publicado do fluxo nem envia mensagens.
+    if(atendimentoIaAtivo && !atendimentoHumanoAtivo && message?.type==="text" && texto){
+      try{await aprenderGatilhoSeguro(texto);}
+      catch(error:any){console.warn("[whatsapp-learning]",String(error?.message||error));}
     }
 
     // A mensagem de boas-vindas faz parte do atendimento automático da IA.
