@@ -86,6 +86,8 @@ export default function WhatsappFlowPage(){
   const [catalogReport,setCatalogReport]=useState<any>(null);
   const [semanticReport,setSemanticReport]=useState<any>(null);
   const [semanticRunning,setSemanticRunning]=useState(false);
+  const [authorizationReport,setAuthorizationReport]=useState<any>(null);
+  const [authorizationRunning,setAuthorizationRunning]=useState(false);
   const [testingCatalog,setTestingCatalog]=useState(false);
   const [status,setStatus]=useState("");
   const [publishedAt,setPublishedAt]=useState<string|null>(null);
@@ -421,6 +423,18 @@ export default function WhatsappFlowPage(){
     finally{setRepairBusy(false);}
   }
 
+  async function testarAutorizacao(){
+    setAuthorizationRunning(true);setAuthorizationReport(null);
+    try{
+      const r=await fetch("/api/whatsapp/fluxo/testes/autorizacao",{cache:"no-store"});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(d.erro||"Falha ao testar autorização.");
+      setAuthorizationReport(d);
+      setStatus("Verificação de autorização concluída em memória, sem acionar a OpenAI.");
+    }catch(error:any){setStatus(String(error?.message||error));}
+    finally{setAuthorizationRunning(false);}
+  }
+
   async function executarTesteSemantico(){
     if(!window.confirm("Executar 30 roteiros em uma chamada REAL e paga à OpenAI? O teste é isolado: não envia WhatsApp, não cria pedidos e não publica o fluxo."))return;
     setSemanticRunning(true);setSemanticReport(null);
@@ -707,6 +721,7 @@ export default function WhatsappFlowPage(){
           <button className="button-secondary" onClick={executar30Testes} disabled={testing30}>{testing30?"Verificando...":"Executar 30 cenários"}</button>
           <button className="button-secondary" onClick={executarTesteCatalogo} disabled={testingCatalog}>{testingCatalog?"Validando...":"Testar catálogo real (sem gravação)"}</button>
           <button className="button-secondary" onClick={analisarCorrecoes} disabled={repairBusy}>{repairBusy?"Analisando...":"Analisar 4 conectores"}</button>
+          <button className="button-secondary" onClick={testarAutorizacao} disabled={authorizationRunning}>{authorizationRunning?"Testando...":"Testar segurança das confirmações"}</button>
           <button className="button-secondary" onClick={executarTesteSemantico} disabled={semanticRunning}>{semanticRunning?"Consultando OpenAI...":"Testar 30 diálogos com OpenAI real"}</button>
           <button className="button-secondary" onClick={salvar} disabled={saving}>{saving?"Salvando...":"Salvar rascunho"}</button>
           <button className="primary flow-publish" onClick={publicar}>Publicar</button>
@@ -721,6 +736,11 @@ export default function WhatsappFlowPage(){
         {(repairPreview.pendentes||[]).map((m:string,i:number)=><p key={i}>⚠ {m}</p>)}
         <p><small>Nenhum nó, mensagem ou versão publicada será alterado. Cópia de segurança automática antes da gravação.</small></p>
         <button className="button-secondary" onClick={aplicarCorrecoes} disabled={!repairPreview.aplicavel||repairBusy}>Aplicar correções ao rascunho com backup</button>
+      </section>:null}
+      {authorizationReport?<section className="flow-status" style={{marginBottom:12,background:"#f8fafc",color:"#172554"}}>
+        <strong>Autorização contextual — teste em memória</strong>
+        <p>{authorizationReport.aprovados}/{authorizationReport.total} verificações aprovadas. Sem chamadas à OpenAI ou escrita no banco.</p>
+        {(authorizationReport.casos||[]).map((c:any)=><p key={c.numero} style={{margin:"4px 0"}}>{c.aprovado?"✓":"⚠"} {c.nome} — {c.obtido?"PERMITIU":"BLOQUEOU"} (esperado {c.esperado?"PERMITIR":"BLOQUEAR"})</p>)}
       </section>:null}
       {semanticReport?<section className="flow-status" style={{marginBottom:12,background:"#f8fafc",color:"#172554",maxHeight:420,overflow:"auto"}}>
         <strong>OpenAI real — testes semânticos isolados</strong>
