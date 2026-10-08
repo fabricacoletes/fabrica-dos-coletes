@@ -79,6 +79,8 @@ export default function WhatsappFlowPage(){
   const [selected,setSelected]=useState<string|null>(null);
   const [connecting,setConnecting]=useState<{from:string;label?:string;sourceHandle?:string}|null>(null);
   const [saving,setSaving]=useState(false);
+  const [testing30,setTesting30]=useState(false);
+  const [testReport,setTestReport]=useState<any>(null);
   const [status,setStatus]=useState("");
   const [publishedAt,setPublishedAt]=useState<string|null>(null);
   const [zoom,setZoom]=useState(.75);
@@ -370,6 +372,18 @@ export default function WhatsappFlowPage(){
     });
   }
 
+  async function executar30Testes(){
+    setTesting30(true);setTestReport(null);
+    try{
+      const r=await fetch("/api/whatsapp/fluxo/testes",{cache:"no-store"});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(d.erro||"Falha ao testar o rascunho");
+      setTestReport(d);
+      setStatus("30 cenários estruturais verificados no rascunho salvo do banco. A IA real permanece desativada.");
+    }catch(error:any){setStatus(String(error?.message||error));}
+    finally{setTesting30(false);}
+  }
+
   async function salvar(){
     setSaving(true);setStatus("");
     const r=await fetch("/api/whatsapp/fluxo",{
@@ -628,12 +642,19 @@ export default function WhatsappFlowPage(){
           </button>
           <button className="button-secondary" onClick={()=>setModalFollowups(true)}>Editar Follow-ups</button>
           <button className="button-secondary" onClick={startSimulator}>▶ Testar fluxo</button>
+          <button className="button-secondary" onClick={executar30Testes} disabled={testing30}>{testing30?"Verificando...":"Executar 30 cenários"}</button>
           <button className="button-secondary" onClick={salvar} disabled={saving}>{saving?"Salvando...":"Salvar rascunho"}</button>
           <button className="primary flow-publish" onClick={publicar}>Publicar</button>
         </div>
       </div>
 
       {status?<div className="flow-status">{status}</div>:null}
+      {testReport?<section className="flow-status" style={{marginBottom:12,maxHeight:320,overflow:"auto",background:"#f8fafc",color:"#172554"}}>
+        <strong>Relatório de 30 cenários — rascunho salvo</strong>
+        <p>{testReport.summary?.estruturais||0} com caminho estrutural · {testReport.summary?.inconclusivos||0} inconclusivos · {testReport.summary?.falhas||0} falhas · {testReport.summary?.problemas||0} problemas de grafo.</p>
+        <p><small>Teste sem WhatsApp, OpenAI ou publicação. Não comprova interpretação semântica.</small></p>
+        <div style={{display:"grid",gap:4}}>{(testReport.cenarios||[]).map((t:any)=><div key={t.numero} style={{padding:"4px 8px",borderBottom:"1px solid #e2e8f0"}}><b>{t.numero}. {t.resultado}</b> — {t.mensagem} <small>({t.detalhe})</small></div>)}</div>
+      </section>:null}
       {flowValidation.totalNodes||flowValidation.totalEdges?<div className="flow-validation-alert">
         <strong>⚠ Fluxo com pendências</strong>
         <span>{flowValidation.totalNodes} bloco(s) e {flowValidation.totalEdges} conexão(ões) precisam de atenção. Eles estão destacados em vermelho. O sistema não altera nenhuma conexão automaticamente.</span>
