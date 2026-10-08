@@ -1,0 +1,58 @@
+"use client";
+import {useCallback,useEffect,useState} from "react";
+import AppShell from "@/components/ui/AppShell";
+type Entry={id:string;tipo:"COMANDO"|"FLUXO";frase:string;comando:string|null;ocorrencias:number;estado:string;motivo:string;confianca:number;atualizado_em:string};
+export default function AprendizadoPage(){
+ const [items,setItems]=useState<Entry[]>([]);
+ const [loading,setLoading]=useState(false);
+ const [status,setStatus]=useState("");
+ const [frase,setFrase]=useState("");
+ const [motivo,setMotivo]=useState("");
+ const load=useCallback(async()=>{
+  setLoading(true);
+  try{const r=await fetch("/api/whatsapp/aprendizado",{cache:"no-store"});const d=await r.json();if(!r.ok)throw Error(d.erro||"Falha ao consultar");setItems(d.aprendizados||[]);}
+  catch(e:any){setStatus(String(e.message||e));}finally{setLoading(false);}
+ },[]);
+ useEffect(()=>{load();},[load]);
+ async function action(acao:string,id?:string){
+  setStatus("");
+  try{
+   const r=await fetch("/api/whatsapp/aprendizado",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({acao,id,frase,motivo})});
+   const d=await r.json();if(!r.ok)throw Error(d.erro||"Falha ao salvar");
+   setStatus(acao==="SUGERIR_FLUXO"?"Sugestão registrada para aprovação.":"Decisão registrada. O fluxo visual não foi alterado.");
+   if(acao==="SUGERIR_FLUXO"){setFrase("");setMotivo("");}
+   await load();
+  }catch(e:any){setStatus(String(e.message||e));}
+ }
+ return <AppShell title="Aprendizado da IA"><main className="content standalone bs-page">
+  <div className="page-head bs-page-head"><div><h1>Aprendizado da IA</h1><p className="muted">Gatilhos de comandos são aprendidos com validação; mudanças no fluxo exigem aprovação humana.</p></div>
+  <button type="button" className="button-secondary" onClick={load} disabled={loading}>{loading?"Atualizando...":"Atualizar"}</button></div>
+  {status?<div className="bp-panel" role="status" style={{marginBottom:16}}>{status}</div>:null}
+  <div className="bp-panel" style={{marginBottom:16}}>
+   <h2>Segurança do aprendizado</h2>
+   <p>Um gatilho novo só é incorporado automaticamente a um comando ativo depois de três ocorrências válidas, com correspondência de alta confiança e sem conflito com outros comandos. A Chave Geral desligada impede novos aprendizados em conversas.</p>
+   <p>As sugestões de alteração de fluxo não criam nem excluem blocos: ao aprovar, você autoriza a preparação da edição, que deve ser revisada no Editor Visual antes de qualquer publicação.</p>
+   <a href="/whatsapp/fluxo" className="button-secondary" style={{display:"inline-block",textDecoration:"none"}}>Abrir Editor Visual</a>
+  </div>
+  <div className="bp-panel" style={{marginBottom:16}}>
+   <h2>Sugerir melhoria no fluxo</h2>
+   <label>Mensagem ou situação identificada<input value={frase} onChange={e=>setFrase(e.target.value)} placeholder="Ex.: Quero acompanhar a produção"/></label>
+   <label>Motivo da sugestão<input value={motivo} onChange={e=>setMotivo(e.target.value)} placeholder="Descreva o ajuste necessário"/></label>
+   <button type="button" className="primary" disabled={!frase.trim()||!motivo.trim()} onClick={()=>action("SUGERIR_FLUXO")}>Registrar para aprovação</button>
+  </div>
+  <div className="bp-panel"><h2>Histórico e aprovações</h2>
+   {!items.length?<p className="muted">Nenhum aprendizado registrado ainda. O sistema não altera seus comandos enquanto a automação estiver desligada.</p>:
+   <div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse"}}>
+   <thead><tr><th align="left">Tipo</th><th align="left">Mensagem</th><th align="left">Destino</th><th align="left">Ocorrências</th><th align="left">Estado</th><th align="left">Ações</th></tr></thead>
+   <tbody>{items.map(item=><tr key={item.id}>
+    <td style={{padding:8,borderBottom:"1px solid #e2e8f0"}}>{item.tipo}</td>
+    <td style={{padding:8,borderBottom:"1px solid #e2e8f0"}}>{item.frase}<div className="muted" style={{fontSize:12}}>{item.motivo}</div></td>
+    <td>{item.comando||"Editor Visual"}</td><td>{item.ocorrencias}</td><td>{item.estado}</td>
+    <td>{item.tipo==="FLUXO"&&item.estado==="PENDENTE_APROVACAO"?<div style={{display:"flex",gap:8}}>
+      <button className="primary" onClick={()=>action("APROVAR",item.id)}>Aprovar</button>
+      <button className="button-secondary" onClick={()=>action("DESCARTAR",item.id)}>Descartar</button>
+    </div>:<span className="muted">—</span>}</td>
+   </tr>)}</tbody></table></div>}
+  </div>
+ </main></AppShell>;
+}
