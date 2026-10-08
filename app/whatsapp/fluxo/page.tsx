@@ -674,6 +674,11 @@ export default function WhatsappFlowPage(){
           <p><small>O diagnóstico não modifica conexões. Priorize os itens abaixo antes de publicar.</small></p>
           {(testReport.riscos||[]).map((x:any,i:number)=><p key={i} style={{margin:"6px 0"}}><strong>{x.nivel}</strong> — {x.bloco}: {x.motivo}</p>)}
         </div>:null}
+        {(testReport.planoConectores||[]).length>0?<div style={{padding:10,border:"1px solid #cbd5e1",borderRadius:8,marginBottom:10}}>
+          <strong>Propostas de correção dos conectores — aguardando validação</strong>
+          <p><small>Nenhuma conexão, bloco ou rascunho foi modificado.</small></p>
+          {(testReport.planoConectores||[]).map((p:any,i:number)=><p key={i}><strong>{p.prioridade} — {p.bloco}:</strong> {p.proposta}</p>)}
+        </div>:null}
         {(testReport.saidasMultiplas||[]).length>0?<p><strong>Saídas com mais de um destino:</strong> {(testReport.saidasMultiplas||[]).map((x:any)=>x.bloco+" / "+x.saida+" → "+x.destinos.join(", ")).join(" | ")}</p>:null}
         {(testReport.saidasSemConexao||[]).length>0?<p><strong>Opções sem conexão:</strong> {(testReport.saidasSemConexao||[]).slice(0,20).map((x:any)=>x.bloco+" / "+x.saida).join(" | ")}</p>:null}
         <div style={{display:"grid",gap:4}}>{(testReport.cenarios||[]).map((t:any)=><div key={t.numero} style={{padding:"4px 8px",borderBottom:"1px solid #e2e8f0"}}><b>{t.numero}. {t.resultado}</b> — {t.mensagem} <small>({t.detalhe})</small></div>)}</div>
