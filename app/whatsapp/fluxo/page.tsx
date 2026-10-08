@@ -81,6 +81,8 @@ export default function WhatsappFlowPage(){
   const [saving,setSaving]=useState(false);
   const [testing30,setTesting30]=useState(false);
   const [testReport,setTestReport]=useState<any>(null);
+  const [catalogReport,setCatalogReport]=useState<any>(null);
+  const [testingCatalog,setTestingCatalog]=useState(false);
   const [status,setStatus]=useState("");
   const [publishedAt,setPublishedAt]=useState<string|null>(null);
   const [zoom,setZoom]=useState(.75);
@@ -384,6 +386,18 @@ export default function WhatsappFlowPage(){
     finally{setTesting30(false);}
   }
 
+  async function executarTesteCatalogo(){
+    setTestingCatalog(true);setCatalogReport(null);
+    try{
+      const r=await fetch("/api/whatsapp/fluxo/testes/catalogo",{cache:"no-store"});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(d.erro||"Falha ao validar catálogo");
+      setCatalogReport(d);
+      setStatus("Catálogo real avaliado em modo somente leitura, sem criar pedidos, clientes ou PDFs.");
+    }catch(error:any){setStatus(String(error?.message||error));}
+    finally{setTestingCatalog(false);}
+  }
+
   async function salvar(){
     setSaving(true);setStatus("");
     const r=await fetch("/api/whatsapp/fluxo",{
@@ -643,12 +657,19 @@ export default function WhatsappFlowPage(){
           <button className="button-secondary" onClick={()=>setModalFollowups(true)}>Editar Follow-ups</button>
           <button className="button-secondary" onClick={startSimulator}>▶ Testar fluxo</button>
           <button className="button-secondary" onClick={executar30Testes} disabled={testing30}>{testing30?"Verificando...":"Executar 30 cenários"}</button>
+          <button className="button-secondary" onClick={executarTesteCatalogo} disabled={testingCatalog}>{testingCatalog?"Validando...":"Testar catálogo real (sem gravação)"}</button>
           <button className="button-secondary" onClick={salvar} disabled={saving}>{saving?"Salvando...":"Salvar rascunho"}</button>
           <button className="primary flow-publish" onClick={publicar}>Publicar</button>
         </div>
       </div>
 
       {status?<div className="flow-status">{status}</div>:null}
+      {catalogReport?<section className="flow-status" style={{marginBottom:12,background:"#f8fafc",color:"#172554",maxHeight:360,overflow:"auto"}}>
+        <strong>Validação do catálogo real — somente leitura</strong>
+        <p>{catalogReport.aprovados}/{catalogReport.total} testes aprovados · {catalogReport.produtosAtivos||0} produtos ativos · {catalogReport.falhas||0} falhas.</p>
+        <p><small>{catalogReport.limitacao}</small></p>
+        {(catalogReport.casos||[]).map((c:any)=><p key={c.numero} style={{margin:"5px 0"}}>{c.resultado==="APROVADO"?"✓":"⚠"} {c.numero}. {c.nome} — {c.obtido}, esperado {c.esperado}{c.motivos?.length?" ("+c.motivos.join(", ")+")":""}</p>)}
+      </section>:null}
       {testReport?<section className="flow-status" style={{marginBottom:12,maxHeight:320,overflow:"auto",background:"#f8fafc",color:"#172554"}}>
         <strong>Relatório de 30 cenários — rascunho salvo</strong>
         <p>{testReport.summary?.estruturais||0} saídas exatas verificadas · {testReport.summary?.saidasMultiplasReais||0} conectores com vários destinos · {testReport.summary?.ambiguos||0} frases em vários blocos · {testReport.summary?.inconclusivos||0} inconclusivos · {testReport.summary?.semConexao||0} sem saída individual · {testReport.summary?.problemas||0} problemas de grafo.</p>
