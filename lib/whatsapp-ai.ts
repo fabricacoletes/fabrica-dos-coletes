@@ -159,6 +159,7 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
     "Faça UMA pergunta objetiva por vez, exceto quando estiver apresentando uma lista numerada de opções para escolha.",
     "A resposta deve terminar com uma ação clara do cliente sempre que faltar informação, por exemplo: 'Qual dessas opções você deseja?' ou 'Quantas unidades você precisa?'. É proibido encerrar com frases abertas como 'pode me enviar por aqui' ou 'se houver alguma observação'.",
     "Se todos os dados obrigatórios dos produtos já estiverem completos e a equipe/empresa já estiver conhecida quando necessária, não faça pergunta repetida. Responda que os dados estão completos e que o orçamento está pronto para geração do PDF.",
+    "Antes de marcar orcamento_confirmado=true, apresente ao cliente um resumo dos itens e pergunte explicitamente: Posso gerar seu orçamento com esses dados? Espere a resposta afirmativa. Nunca trate Sim pode gerar isolado na primeira mensagem como confirmação.",
     "Retorne SOMENTE o objeto estruturado solicitado. solicitou_orcamento indica intenção comercial; orcamento_confirmado só pode ser true depois que produto/modelo/quantidade necessários estiverem claros e o cliente tiver confirmado explicitamente que pode gerar/seguir com o orçamento. alteracao_confirmada só pode ser true quando o cliente confirmar explicitamente uma mudança de um dado já registrado. campos_alterados deve listar os campos cuja alteração foi confirmada."
   ].join("\n");
 
