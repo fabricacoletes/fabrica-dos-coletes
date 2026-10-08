@@ -1395,8 +1395,8 @@ async function runFollowups(){
   if(followupRunning)return;
   const url=String(process.env.FOLLOWUP_URL||"").trim();
   const token=String(process.env.FOLLOWUP_TOKEN||"").trim();
-  if(!url||!token){
-    console.warn("[followups] FOLLOWUP_URL/FOLLOWUP_TOKEN ausentes");
+  if(!url){
+    console.warn("[followups] FOLLOWUP_URL ausente");
     return;
   }
 
@@ -1404,9 +1404,14 @@ async function runFollowups(){
   try{
     const controller=new AbortController();
     const timeout=setTimeout(()=>controller.abort(),25000);
+    const headers=url.includes(".railway.internal")
+      ?{"x-internal-followup":"profile-worker"}
+      :token
+        ?{Authorization:"Bearer "+token}
+        :{};
     const response=await fetch(url,{
       method:"POST",
-      headers:{Authorization:"Bearer "+token},
+      headers,
       signal:controller.signal
     }).finally(()=>clearTimeout(timeout));
     const body=await response.text();
