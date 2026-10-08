@@ -13,17 +13,25 @@ export function corrigirQuatroConectores(original:DraftFix):ResultadoFix{
  const nodes=original.nodes||[],edges=original.edges||[];
  const byId=new Map(nodes.map(n=>[n.id,n]));
  const remover=new Set<string>(),diagnosticos:string[]=[],pendentes:string[]=[];
- // Início: apenas duplicatas EXATAS da mesma porta para o mesmo destino.
+ // Início é um nó sem decisões: se TODAS as ligações chegam ao mesmo
+ // bloco, as portas antigas com rótulos diferentes são redundantes.
+ // Jamais reduzir saídas que apontem para destinos diferentes.
  for(const n of nodes.filter(n=>n.type==="start"||normalizar(n.title||"")==="inicio")){
   const outgoing=edges.filter(e=>e.from===n.id);
-  const vistos=new Set<string>();
-  for(const e of outgoing){
-   const assinatura=handle(e)+"|"+e.to;
-   if(vistos.has(assinatura)){remover.add(e.id);diagnosticos.push("Início: conexão repetida "+e.id+" → "+e.to);}
-   else vistos.add(assinatura);
+  const destinos=[...new Set(outgoing.map(e=>e.to))];
+  if(destinos.length>1){
+   pendentes.push("Início possui destinos realmente distintos e precisa de condição explícita.");
+   continue;
   }
-  const destinos=[...new Set(outgoing.map(e=>handle(e)+"|"+e.to))];
-  if(destinos.length>1)pendentes.push("Início possui destinos distintos e precisa de condição explícita.");
+  if(outgoing.length>1){
+   const manter=outgoing.find(e=>handle(e)==="__default")||outgoing[0];
+   for(const e of outgoing){
+    if(e.id===manter.id)continue;
+    remover.add(e.id);
+    diagnosticos.push("Início: removida conexão redundante "+e.id+" → "+e.to);
+   }
+   diagnosticos.push("Início preserva uma única conexão para "+manter.to+".");
+  }
  }
  // Orçamento: se um bloco de coleta tiver simultaneamente ligação para leitura
  // e atalho direto para GERAR, só o atalho é removido. Preservar leitura.
