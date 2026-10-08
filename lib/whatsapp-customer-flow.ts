@@ -121,7 +121,14 @@ async function vincularItensAoCatalogo(
     }));
     return [];
   }
-  const resultado=avaliacao.itens.filter((x):x is Extract<typeof x,{ok:true}>=>x.ok) as Array<any>;
+  const resultado=avaliacao.itens.filter(x=>x.ok).map(x=>({
+    produto_id:String("produto_id" in x?x.produto_id:""),
+    descricao:String("descricao" in x?x.descricao:""),
+    quantidade:Number("quantidade" in x?x.quantidade:0),
+    valor_unitario:Number("valor_unitario" in x?x.valor_unitario:0),
+    desconto:0,
+    subtotal:Number("subtotal" in x?x.subtotal:0)
+  }));
 
   return resultado;
 }
