@@ -48,6 +48,11 @@ export default function AprendizadoPage(){
    {testes?<div style={{marginTop:12}}>
     <strong>{testes.aprovados}/{testes.total} cenários aprovados · {testes.falhas} falhas</strong>
     <p className="muted">{testes.aviso}</p>
+    <div style={{border:"1px solid #e2e8f0",borderRadius:8,padding:10,marginBottom:10}}>
+      <strong>Estado real dos comandos (somente leitura)</strong>
+      {(testes.statusComandos||[]).map((c:any)=><p key={c.comando} style={{margin:"5px 0"}}>{c.comando}: <strong>{c.estado==="ATIVO_AUTOMATICO"?"Ativo e automático":c.estado==="SOMENTE_MANUAL"?"Somente manual":c.estado==="INATIVO"?"Inativo":"Não encontrado"}</strong>{c.alerta?" — aprendizado não aplicará gatilhos automaticamente enquanto permanecer assim.":""}</p>)}
+      <p className="muted" style={{fontSize:12}}>As simulações abaixo usam cadastros fictícios em memória; não ligam comandos que estejam desativados no sistema.</p>
+    </div>
     <div style={{display:"grid",gap:5}}>{(testes.cenarios||[]).map((t:any)=><div key={t.numero} style={{borderBottom:"1px solid #ddd",padding:"5px 0"}}>
       <b>{t.aprovado?"✓":"⚠"} {t.numero}. {t.nome}</b> — {t.obtido}
       {!t.aprovado?<div>Esperado: {t.esperado}</div>:null}
