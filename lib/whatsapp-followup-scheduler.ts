@@ -8,8 +8,9 @@ declare global {
 
 async function executar(){
   const token=String(process.env.WHATSAPP_FOLLOWUP_TOKEN||"").trim();
-  if(!token){
-    console.warn("[whatsapp-followups-scheduler] token ausente; execução ignorada");
+  const segredoInterno=String(process.env.AUTH_SECRET||"").trim();
+  if(!segredoInterno){
+    console.warn("[whatsapp-followups-scheduler] AUTH_SECRET ausente; execução ignorada");
     return;
   }
 
@@ -22,8 +23,9 @@ async function executar(){
     const resposta=await fetch(url,{
       method:"POST",
       headers:{
-        Authorization:"Bearer "+token,
-        "x-internal-followup":"web-scheduler"
+        ...(token?{Authorization:"Bearer "+token}:{}),
+        "x-internal-followup":"web-scheduler",
+        "x-internal-followup-secret":segredoInterno
       },
       signal:controller.signal
     }).finally(()=>clearTimeout(timeout));
