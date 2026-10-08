@@ -886,7 +886,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     // Aprender apenas padrões genéricos e confiáveis. Respeita a Chave Geral
     // e nunca altera o rascunho/publicado do fluxo nem envia mensagens.
     if(atendimentoIaAtivo && !atendimentoHumanoAtivo && message?.type==="text" && texto){
-      try{await aprenderGatilhoSeguro(texto);}
+      try{await aprenderGatilhoSeguro(texto,thread.id);}
       catch(error:any){console.warn("[whatsapp-learning]",String(error?.message||error));}
     }
 
