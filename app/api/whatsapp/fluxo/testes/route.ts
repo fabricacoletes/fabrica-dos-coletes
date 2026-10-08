@@ -1,3 +1,4 @@
+import { testarConversasCompletas } from "@/lib/whatsapp-flow-conversation-tests";
 import { decidirFluxo } from "@/lib/whatsapp-flow-decision-dryrun";
 import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -122,6 +123,7 @@ export async function GET(){
   ok:true,kind:"simulacao_estrutural_somente_leitura",publishedUnchanged:true,
   from:"PostgreSQL — rascunho real",atualizado_em:rr.rows[0]?.atualizado_em,
   summary:{total:scenarios.length,saidasMultiplasReais:multipleExits.length,saidasSemConexaoReais:orphanHandles.length,estruturais:count("ESTRUTURAL"),multiplos:count("MULTIPLO"),ambiguos:count("AMBIGUO"),semConexao:count("SEM_CONEXAO"),inconclusivos:count("INCONCLUSIVO"),falhas:count("FALHA"),bloqueados:count("BLOQUEADO"),blocos:nodes.length,conexoes:edges.length,alcancaveis:reachable.size,problemas:problems.length},
+  conversasCompletas:testarConversasCompletas(),
   diagnosticoDecisao:{tipo:"dry_run_deterministico",total:secos.length,aprovados:secos.filter(t=>t.resultado==="APROVADO").length,revisar:secos.filter(t=>t.resultado==="REVISAR").length,testeBloqueioIncompleto,testePermissaoCompleta,cenarios:secos,observacao:"Não usa OpenAI, não envia mensagens, não faz ações no banco e não executa o fluxo publicado."},
   problemas:problems.slice(0,100),riscos,riscosAltos:riscos.filter(r=>r.nivel==="ALTO").length,saidasMultiplas:multipleExits,saidasSemConexao:orphanHandles,cenarios:scenarios,
   aviso:"Varredura de saídas exatas em todos os blocos alcançáveis, não de diálogos completos. Não invoca OpenAI, não envia WhatsApp, não publica o fluxo. Frases sinônimas e contexto devem ser avaliados em testes semânticos separados."
