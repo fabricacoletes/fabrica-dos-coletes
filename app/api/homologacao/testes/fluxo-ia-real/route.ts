@@ -35,7 +35,7 @@ export async function POST(){
     for(let i=0;i<c.mensagens.length;i++){
      const msg=c.mensagens[i];
      await db.query("INSERT INTO whatsapp_thread_mensagens(thread_id,meta_message_id,direcao,tipo,texto) VALUES($1,$2,'ENTRADA','TEXT',$3)",[threadId,tag+"-"+i,msg]);
-     const resultado=await processarMensagemIA(threadId,msg);
+     const resultado=await processarMensagemIA(String(threadId),msg);
      results.push(resultado);
      if(resultado?.resposta)await db.query("INSERT INTO whatsapp_thread_mensagens(thread_id,meta_message_id,direcao,tipo,texto) VALUES($1,$2,'SAIDA','TEXT',$3)",[threadId,tag+"-R-"+i,resultado.resposta]);
     }
