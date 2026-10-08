@@ -1404,11 +1404,9 @@ async function runFollowups(){
   try{
     const controller=new AbortController();
     const timeout=setTimeout(()=>controller.abort(),25000);
-    const headers=url.includes(".railway.internal")
-      ?{"x-internal-followup":"profile-worker"}
-      :token
-        ?{Authorization:"Bearer "+token}
-        :{};
+    const headers={};
+    if(url.includes(".railway.internal"))headers["x-internal-followup"]="profile-worker";
+    if(token)headers.Authorization="Bearer "+token;
     const response=await fetch(url,{
       method:"POST",
       headers,
