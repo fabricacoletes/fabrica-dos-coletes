@@ -15,7 +15,7 @@ const CASES=[
  ["Quero conhecer os produtos","catálogo"],["Me mostra as camisas","catálogo"],["Quero ver coletes","catálogo"],
  ["Quero ver shorts","catálogo"],["Quais abadás vocês fazem?","catálogo"],["Quero catálogo completo","catálogo"],
  ["Preciso de reposição","reposição"],["Quero repor duas camisas","reposição"],["Tenho um pedido anterior","reposição"],
- ["Quero falar com atendente","atendente"],["Quero uma pessoa","atendente"],["Qual o horário de atendimento?","atendente"],
+ ["Quero falar com atendente","atendente"],["Quero uma pessoa","atendente"],["Qual o horário de atendimento?","dúvida"],
  ["Gostei desse modelo","pós-catálogo"],["Quero ver outra categoria","pós-catálogo"],["Tenho uma dúvida","dúvida"],
  ["Face única ou dupla face?","dúvida"],["Sim pode gerar","confirmação"],["Quero alterar","alteração"],
  ["Qual a chave PIX?","pagamento"],["Segue comprovante","pagamento"]
