@@ -652,7 +652,14 @@ export default function WhatsappFlowPage(){
       {testReport?<section className="flow-status" style={{marginBottom:12,maxHeight:320,overflow:"auto",background:"#f8fafc",color:"#172554"}}>
         <strong>Relatório de 30 cenários — rascunho salvo</strong>
         <p>{testReport.summary?.estruturais||0} saídas exatas verificadas · {testReport.summary?.saidasMultiplasReais||0} conectores com vários destinos · {testReport.summary?.ambiguos||0} frases em vários blocos · {testReport.summary?.inconclusivos||0} inconclusivos · {testReport.summary?.semConexao||0} sem saída individual · {testReport.summary?.problemas||0} problemas de grafo.</p>
-        <p><small>Teste sem WhatsApp, OpenAI ou publicação. Não comprova interpretação semântica.</small></p>
+        <p><small>Teste sem WhatsApp, OpenAI ou publicação. Não comprova interpretação semântica da OpenAI.</small></p>
+        {testReport.diagnosticoDecisao?<div style={{padding:10,border:"1px solid #cbd5e1",borderRadius:8,marginBottom:10}}>
+          <strong>Teste de intenção e segurança (motor isolado)</strong>
+          <p>{testReport.diagnosticoDecisao.aprovados}/{testReport.diagnosticoDecisao.total} intenções esperadas · {testReport.diagnosticoDecisao.revisar} para revisar</p>
+          <p>Bloqueia orçamento incompleto: {testReport.diagnosticoDecisao.testeBloqueioIncompleto?"SIM":"FALHOU"} · Permite orçamento completo e confirmado: {testReport.diagnosticoDecisao.testePermissaoCompleta?"SIM":"FALHOU"}</p>
+          <p><small>Este motor está apenas em testes. O atendimento real continua inalterado.</small></p>
+          {(testReport.diagnosticoDecisao.cenarios||[]).filter((c:any)=>c.resultado!=="APROVADO").map((c:any)=><p key={c.numero}>⚠ {c.numero}. {c.mensagem} — esperado {c.esperado}; identificado {c.identificado}</p>)}
+        </div>:null}
         {(testReport.riscos||[]).length>0?<div style={{padding:10,background:"#fff7ed",border:"1px solid #fed7aa",borderRadius:8,marginBottom:10}}>
           <strong>Riscos que exigem validação antes da ativação</strong>
           <p><small>O diagnóstico não modifica conexões. Priorize os itens abaixo antes de publicar.</small></p>
