@@ -651,8 +651,10 @@ export default function WhatsappFlowPage(){
       {status?<div className="flow-status">{status}</div>:null}
       {testReport?<section className="flow-status" style={{marginBottom:12,maxHeight:320,overflow:"auto",background:"#f8fafc",color:"#172554"}}>
         <strong>Relatório de 30 cenários — rascunho salvo</strong>
-        <p>{testReport.summary?.estruturais||0} com caminho estrutural · {testReport.summary?.inconclusivos||0} inconclusivos · {testReport.summary?.falhas||0} falhas · {testReport.summary?.problemas||0} problemas de grafo.</p>
+        <p>{testReport.summary?.estruturais||0} saídas individuais confirmadas · {testReport.summary?.multiplos||0} múltiplos destinos · {testReport.summary?.inconclusivos||0} inconclusivos · {testReport.summary?.falhas||0} falhas · {testReport.summary?.problemas||0} problemas de grafo.</p>
         <p><small>Teste sem WhatsApp, OpenAI ou publicação. Não comprova interpretação semântica.</small></p>
+        {(testReport.saidasMultiplas||[]).length>0?<p><strong>Saídas com mais de um destino:</strong> {(testReport.saidasMultiplas||[]).map((x:any)=>x.bloco+" / "+x.saida+" → "+x.destinos.join(", ")).join(" | ")}</p>:null}
+        {(testReport.saidasSemConexao||[]).length>0?<p><strong>Opções sem conexão:</strong> {(testReport.saidasSemConexao||[]).slice(0,20).map((x:any)=>x.bloco+" / "+x.saida).join(" | ")}</p>:null}
         <div style={{display:"grid",gap:4}}>{(testReport.cenarios||[]).map((t:any)=><div key={t.numero} style={{padding:"4px 8px",borderBottom:"1px solid #e2e8f0"}}><b>{t.numero}. {t.resultado}</b> — {t.mensagem} <small>({t.detalhe})</small></div>)}</div>
       </section>:null}
       {flowValidation.totalNodes||flowValidation.totalEdges?<div className="flow-validation-alert">
