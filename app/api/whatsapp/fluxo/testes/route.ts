@@ -50,22 +50,29 @@ export async function GET(){
   for(const e of adjacency.get(id)||[])if(byId.has(e.to))queue.push(e.to);
  }
  for(const n of nodes)if(!reachable.has(n.id))problems.push("Bloco não alcançável: "+n.title+" ("+n.id+")");
- const customer=nodes.find(n=>n.type==="customer"&&reachable.has(n.id));
+ const candidates=nodes.filter(n=>reachable.has(n.id)&&(n.type==="customer"||n.type==="ai"||n.type==="condition"));
  const scenarios=CASES.map(([mensagem,categoria],index)=>{
-  if(!customer)return {numero:index+1,mensagem,categoria,resultado:"BLOQUEADO",detalhe:"Nenhum bloco de mensagem de cliente alcançável."};
-  const list=adjacency.get(customer.id)||[];
   const input=norm(mensagem);
-  const matched=(customer.examples||[]).find(ex=>norm(ex)===input)||(customer.examples||[]).find(ex=>norm(ex).length>3&&input.includes(norm(ex)));
-  const matching=matched?list.filter(e=>e.sourceHandle===matched||e.label===matched):[];
-  const defaultConnections=list.filter(e=>!e.sourceHandle||e.sourceHandle==="__default");
-  const selected=matching.length?matching:defaultConnections;
-  if(!selected.length)return {numero:index+1,mensagem,categoria,resultado:"INCONCLUSIVO",detalhe:"Sem correspondência com saída vinculada. A interpretação pela IA não foi executada."};
-  if(selected.some(e=>!byId.has(e.to)))return {numero:index+1,mensagem,categoria,resultado:"FALHA",detalhe:"Saída direcionada a um bloco inexistente."};
-  const destinos=selected.map(e=>byId.get(e.to)?.title||e.to);
-  if(!matched)return {numero:index+1,mensagem,categoria,resultado:"INCONCLUSIVO",detalhe:"O bloco tem saída padrão, mas a frase não correspondeu a um exemplo específico. Não é um teste de intenção aprovado.",destinos};
-  if(!matching.length)return {numero:index+1,mensagem,categoria,resultado:"INCONCLUSIVO",detalhe:"Mensagem reconhecida entre os exemplos, mas seu conector individual não está ligado. Há apenas saída padrão.",destinos};
-  if(selected.length>1)return {numero:index+1,mensagem,categoria,resultado:"MULTIPLO",detalhe:"Mensagem reconhecida, porém há "+selected.length+" destinos. Necessário definir se são etapas sequenciais, paralelas ou alternativas.",destinos};
-  return {numero:index+1,mensagem,categoria,resultado:"ESTRUTURAL",detalhe:"Mensagem e conexão individual verificadas. A compreensão semântica real da IA não foi testada.",destinos};
+  const found=candidates.flatMap(n=>{
+   const handles=n.type==="customer"?(n.examples||[]):(n.choices||[]);
+   return handles.filter(Boolean).filter(h=>norm(h)===input).flatMap(handle=>{
+    const selected=(adjacency.get(n.id)||[]).filter(e=>e.sourceHandle===handle||e.label===handle);
+    return [{node:n,handle,edges:selected}];
+   });
+  });
+  if(!found.length){
+   return {numero:index+1,mensagem,categoria,resultado:"INCONCLUSIVO",detalhe:"Nenhuma saída com essa frase exata foi localizada nos blocos alcançáveis. A IA real pode interpretar sinônimos, mas isso não foi testado.",destinos:[] as string[]};
+  }
+  const viable=found.filter(f=>f.edges.length);
+  if(!viable.length)return {numero:index+1,mensagem,categoria,resultado:"SEM_CONEXAO",detalhe:"Mensagem/opção existente, mas sem conexão individual.",blocos:found.map(f=>f.node.title||f.node.id),destinos:[] as string[]};
+  const all=viable.flatMap(f=>f.edges);
+  if(all.some(e=>!byId.has(e.to)))return {numero:index+1,mensagem,categoria,resultado:"FALHA",detalhe:"Há uma conexão apontando para bloco inexistente.",destinos:all.map(e=>byId.get(e.to)?.title||e.to)};
+  const destinos=[...new Set(all.map(e=>byId.get(e.to)?.title||e.to))];
+  if(viable.some(f=>f.edges.length>1))
+   return {numero:index+1,mensagem,categoria,resultado:"MULTIPLO",detalhe:"Uma opção individual tem mais de um destino, exigindo decisão sobre execução alternativa, paralela ou sequencial.",blocos:viable.map(f=>f.node.title||f.node.id),destinos};
+  if(viable.length>1)
+   return {numero:index+1,mensagem,categoria,resultado:"AMBIGUO",detalhe:"A mesma frase ocorre em vários blocos alcançáveis. O contexto atual é necessário para escolher qual aplicar.",blocos:viable.map(f=>f.node.title||f.node.id),destinos};
+  return {numero:index+1,mensagem,categoria,resultado:"ESTRUTURAL",detalhe:"Saída exata encontrada em bloco alcançável. Não comprova que a IA chegará a esse bloco no momento correto.",blocos:[viable[0].node.title||viable[0].node.id],destinos};
  });
  const count=(resultado:string)=>scenarios.filter(x=>x.resultado===resultado).length;
  const multipleExits=nodes.flatMap(n=>{
@@ -86,8 +93,8 @@ export async function GET(){
  return Response.json({
   ok:true,kind:"simulacao_estrutural_somente_leitura",publishedUnchanged:true,
   from:"PostgreSQL — rascunho real",atualizado_em:rr.rows[0]?.atualizado_em,
-  summary:{total:scenarios.length,estruturais:count("ESTRUTURAL"),multiplos:count("MULTIPLO"),inconclusivos:count("INCONCLUSIVO"),falhas:count("FALHA"),bloqueados:count("BLOQUEADO"),blocos:nodes.length,conexoes:edges.length,alcancaveis:reachable.size,problemas:problems.length},
+  summary:{total:scenarios.length,saidasMultiplasReais:multipleExits.length,saidasSemConexaoReais:orphanHandles.length,estruturais:count("ESTRUTURAL"),multiplos:count("MULTIPLO"),ambiguos:count("AMBIGUO"),semConexao:count("SEM_CONEXAO"),inconclusivos:count("INCONCLUSIVO"),falhas:count("FALHA"),bloqueados:count("BLOQUEADO"),blocos:nodes.length,conexoes:edges.length,alcancaveis:reachable.size,problemas:problems.length},
   problemas:problems.slice(0,100),saidasMultiplas:multipleExits,saidasSemConexao:orphanHandles,cenarios:scenarios,
-  aviso:"Estes cenários validam o grafo e a associação das mensagens, não invocam a OpenAI e não enviam WhatsApp. Múltiplos destinos precisam de interpretação para execução real."
+  aviso:"Varredura de saídas exatas em todos os blocos alcançáveis, não de diálogos completos. Não invoca OpenAI, não envia WhatsApp, não publica o fluxo. Frases sinônimas e contexto devem ser avaliados em testes semânticos separados."
  },{headers:{"Cache-Control":"no-store"}});
 }
