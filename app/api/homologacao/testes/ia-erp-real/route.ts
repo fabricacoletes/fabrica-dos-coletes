@@ -52,7 +52,7 @@ export async function POST(){
    }
   }
   testes.push({nome:"IA fez pergunta explícita de confirmação",passou:perguntaFinal,detalhe:"perguntas="+respostas.join(" | ").slice(0,850)});
-  testes.push({nome:"IA validou aceite contextual",passou:confirmou,detalhe:"confirmado="+Boolean(resultadoAtual.orcamento_confirmado)+"; intencao="+Boolean(resultadoAtual.solicitou_orcamento)+"; confiavel="+Boolean(resultadoAtual.entendimento_confiavel)+"; pendencias="+JSON.stringify(resultadoAtual.dados_coletados?.__controle?.alteracoes_pendentes||{}).slice(0,170)+"; resposta="+String(resultadoAtual.resposta||"").slice(0,200)});
+  testes.push({nome:"IA validou aceite contextual",passou:confirmou,detalhe:"confirmado="+Boolean(resultadoAtual.orcamento_confirmado)+"; intencao="+Boolean(resultadoAtual.solicitou_orcamento)+"; confiavel="+Boolean(resultadoAtual.entendimento_confiavel)+"; pendencias="+JSON.stringify((resultadoAtual.dados_coletados as any)?.__controle?.alteracoes_pendentes||{}).slice(0,170)+"; resposta="+String(resultadoAtual.resposta||"").slice(0,200)});
   if(!confirmou)return Response.json({ok:false,total:8,aprovados:testes.filter(x=>x.passou).length,testes,limite:"O diálogo não chegou a autorização final válida em até 4 interações. Nenhum orçamento criado."});
   const segunda=resultadoAtual;
   const gerado=await criarOuAtualizarOrcamentoWhatsapp({threadId,clienteId:clienteId!,solicitouOrcamento:segunda.solicitou_orcamento||primeira.solicitou_orcamento,dados:segunda.dados_coletados,resumo:segunda.resumo});
