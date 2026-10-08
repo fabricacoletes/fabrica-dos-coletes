@@ -653,6 +653,11 @@ export default function WhatsappFlowPage(){
         <strong>Relatório de 30 cenários — rascunho salvo</strong>
         <p>{testReport.summary?.estruturais||0} saídas exatas verificadas · {testReport.summary?.saidasMultiplasReais||0} conectores com vários destinos · {testReport.summary?.ambiguos||0} frases em vários blocos · {testReport.summary?.inconclusivos||0} inconclusivos · {testReport.summary?.semConexao||0} sem saída individual · {testReport.summary?.problemas||0} problemas de grafo.</p>
         <p><small>Teste sem WhatsApp, OpenAI ou publicação. Não comprova interpretação semântica.</small></p>
+        {(testReport.riscos||[]).length>0?<div style={{padding:10,background:"#fff7ed",border:"1px solid #fed7aa",borderRadius:8,marginBottom:10}}>
+          <strong>Riscos que exigem validação antes da ativação</strong>
+          <p><small>O diagnóstico não modifica conexões. Priorize os itens abaixo antes de publicar.</small></p>
+          {(testReport.riscos||[]).map((x:any,i:number)=><p key={i} style={{margin:"6px 0"}}><strong>{x.nivel}</strong> — {x.bloco}: {x.motivo}</p>)}
+        </div>:null}
         {(testReport.saidasMultiplas||[]).length>0?<p><strong>Saídas com mais de um destino:</strong> {(testReport.saidasMultiplas||[]).map((x:any)=>x.bloco+" / "+x.saida+" → "+x.destinos.join(", ")).join(" | ")}</p>:null}
         {(testReport.saidasSemConexao||[]).length>0?<p><strong>Opções sem conexão:</strong> {(testReport.saidasSemConexao||[]).slice(0,20).map((x:any)=>x.bloco+" / "+x.saida).join(" | ")}</p>:null}
         <div style={{display:"grid",gap:4}}>{(testReport.cenarios||[]).map((t:any)=><div key={t.numero} style={{padding:"4px 8px",borderBottom:"1px solid #e2e8f0"}}><b>{t.numero}. {t.resultado}</b> — {t.mensagem} <small>({t.detalhe})</small></div>)}</div>
