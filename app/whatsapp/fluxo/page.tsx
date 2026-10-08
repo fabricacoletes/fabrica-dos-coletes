@@ -161,9 +161,9 @@ export default function WhatsappFlowPage(){
       }
       incoming.set(e.to,(incoming.get(e.to)||0)+1);
       outgoing.set(e.from,(outgoing.get(e.from)||0)+1);
-      if(origem.choices?.length){
+      if(origem.choices?.length||origem.type==="customer"&&origem.examples?.some(Boolean)){
         const handle=String(e.sourceHandle||e.label||"");
-        if(handle!=="__default"&&!origem.choices.includes(handle)){
+        if(handle!=="__default"&&!(origem.choices||[]).includes(handle)&&!(origem.type==="customer"&&(origem.examples||[]).includes(handle))){
           edgeProblems.add(e.id);
           addNodeProblem(origem.id,"Existe uma conexão ligada a uma opção que não existe mais.");
         }
@@ -173,19 +173,11 @@ export default function WhatsappFlowPage(){
     for(const n of nodes){
       if(n.type!=="start"&&(incoming.get(n.id)||0)===0)addNodeProblem(n.id,"Bloco sem entrada.");
       if(n.type!=="finish"&&(outgoing.get(n.id)||0)===0)addNodeProblem(n.id,"Bloco sem saída.");
-      for(const choice of n.choices||[]){
+      for(const choice of [...(n.choices||[]),...(n.type==="customer"?(n.examples||[]).filter(Boolean):[])]){
         const ok=edges.some(e=>e.from===n.id&&(e.sourceHandle===choice||e.label===choice));
         if(!ok)addNodeProblem(n.id,'Opção sem conexão: "'+choice+'".');
       }
-      const seen=new Set<string>();
-      for(const e of edges.filter(e=>e.from===n.id)){
-        const key=String(e.sourceHandle||"__default");
-        if(seen.has(key)){
-          edgeProblems.add(e.id);
-          addNodeProblem(n.id,"Há mais de uma saída usando o mesmo conector.");
-        }
-        seen.add(key);
-      }
+      // Um mesmo conector pode levar a mais de um destino: não é conexão quebrada.
     }
 
     const starts=nodes.filter(n=>n.type==="start");
@@ -561,7 +553,11 @@ export default function WhatsappFlowPage(){
 
     let edge=outs[0];
 
-    if(n.type==="ai"&&n.choices?.length){
+    if(n.type==="customer"&&n.examples?.some(Boolean)){
+      const matched=n.examples.find(ex=>ex&&norm(ex)===nt)||n.examples.find(ex=>ex&&nt.includes(norm(ex)));
+      if(matched)edge=edgeForChoice(n.id,matched)||outs[0];
+      else {addSimMessage("system","Mensagem sem correspondência com os exemplos deste bloco. Revise os caminhos no editor.");return;}
+    }else if(n.type==="ai"&&n.choices?.length){
       const synonyms:Record<string,string[]>={
         "ver produtos":["ver produtos","produtos","catalogo","catálogo","quero ver"],
         "quero um orçamento":["orcamento","orçamento","cotacao","cotação","quanto fica","preco","preço"],
@@ -590,6 +586,8 @@ export default function WhatsappFlowPage(){
         return k&&nt.includes(k);
       })||outs[0];
     }
+    const matching=outs.filter(e=>e.sourceHandle===edge.sourceHandle);
+    if(matching.length>1)addSimMessage("system","Este conector tem "+matching.length+" destinos. O simulador seguirá o primeiro; os demais caminhos permanecem conectados no editor.");
     advanceSimulator(edge.to);
   }
 
@@ -606,6 +604,8 @@ export default function WhatsappFlowPage(){
       addSimMessage("system","A opção “"+choice+"” ainda não está conectada a outro bloco.");
       return;
     }
+    const matching=outgoing(n.id).filter(e=>e.sourceHandle===edge.sourceHandle);
+    if(matching.length>1)addSimMessage("system","Esta opção possui "+matching.length+" destinos; o simulador seguirá o primeiro.");
     advanceSimulator(edge.to);
   }
 
@@ -731,6 +731,10 @@ export default function WhatsappFlowPage(){
                   {flowValidation.nodeProblems[n.id]?.length?<div className="flow-node-problem">⚠ {flowValidation.nodeProblems[n.id][0]}</div>:null}
                   {n.text?<div className="flow-node-text">{n.text}</div>:null}
                   {n.examples?.length?<div className="flow-node-examples">{n.examples.filter(Boolean).slice(0,5).map((c,i)=><span key={i}>“{c}”</span>)}{n.examples.length>5?<small>+ {n.examples.length-5} mensagens</small>:null}</div>:null}
+                  {n.type==="customer"&&n.examples?.some(Boolean)?<div className="flow-node-choices">{[...new Set(n.examples.filter(Boolean))].map((msg,i)=><div className="flow-choice-row" key={n.id+"-message-"+i}>
+                    <input className="flow-choice-label" value={msg} readOnly tabIndex={-1} aria-label={msg}/>
+                    <button ref={el=>{sourceHandleRefs.current[n.id+"::"+msg]=el}} className={"flow-choice-port "+(connecting?.from===n.id&&connecting?.sourceHandle===msg?"active":"")} title={"Criar uma ou mais saídas para: "+msg} onClick={e=>{e.stopPropagation();setConnecting(connecting?.from===n.id&&connecting?.sourceHandle===msg?null:{from:n.id,label:msg,sourceHandle:msg})}}/>
+                  </div>)}</div>:null}
                   {n.choices?.length?<div className="flow-node-choices">{n.choices.map((c,i)=><div className="flow-choice-row" key={n.id+"-choice-"+i}>
                     <input
                       className="flow-choice-label"
@@ -750,7 +754,7 @@ export default function WhatsappFlowPage(){
                       }}
                     />
                   </div>)}</div>:null}
-                  {!n.choices?.length?<button
+                  {!n.choices?.length&&!(n.type==="customer"&&n.examples?.some(Boolean))?<button
                     ref={el=>{sourceHandleRefs.current[n.id+"::__default"]=el}}
                     className={"flow-port output "+(connecting?.from===n.id&&connecting?.sourceHandle==="__default"?"active":"")}
                     title="Criar conexão"
@@ -784,6 +788,7 @@ export default function WhatsappFlowPage(){
                   patchNode({examples:(selectedNode.examples||[]).filter((_,idx)=>idx!==i)});
                 }}>×</button>
               </div>)}
+              <small>Cada mensagem tem seu próprio conector de saída. Você pode ligar o mesmo conector a vários blocos.</small>
               {!selectedNode.examples?.length?<small>Adicione frases reais que o cliente pode escrever. A IA usará essas frases como exemplos de intenção.</small>:null}
               <div className="flow-preset-picker">
                 <span>Adicionar exemplo rápido:</span>
@@ -798,7 +803,7 @@ export default function WhatsappFlowPage(){
               </div>
             </div>:null}
 
-            {(selectedNode.type==="ai"||selectedNode.type==="condition"||selectedNode.type==="catalog")?<label>Botões / opções <small>Uma opção por linha</small><textarea rows={5} value={(selectedNode.choices||[]).join("\n")} onChange={e=>patchNode({choices:e.target.value.split("\n").map(x=>x.trim()).filter(Boolean)})}/></label>:null}
+            {(selectedNode.type==="ai"||selectedNode.type==="condition"||selectedNode.type==="catalog")?<label>Botões / opções <small>Uma opção por linha. Cada opção pode ter várias conexões de saída.</small><textarea rows={5} value={(selectedNode.choices||[]).join("\n")} onChange={e=>patchNode({choices:e.target.value.split("\n").map(x=>x.trim()).filter(Boolean)})}/></label>:null}
 
             <div className="flow-position"><span>X: {Math.round(selectedNode.x)}</span><span>Y: {Math.round(selectedNode.y)}</span></div>
             <button className="danger-link" onClick={()=>removeNode(selectedNode.id)}>Excluir bloco</button>
