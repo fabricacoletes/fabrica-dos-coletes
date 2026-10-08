@@ -1,10 +1,15 @@
 import { executarFollowupsWhatsapp } from "@/lib/whatsapp-followups";
 
 function autorizado(request:Request){
-  const host=String(request.headers.get("host")||"").toLowerCase();
-  const local=(host.startsWith("127.0.0.1:")||host.startsWith("localhost:")) &&
-    request.headers.get("x-internal-followup")==="web-scheduler";
-  if(local)return true;
+  const marcador=request.headers.get("x-internal-followup");
+  const segredoInterno=request.headers.get("x-internal-followup-secret");
+  const authSecret=process.env.AUTH_SECRET;
+
+  if(
+    marcador==="web-scheduler" &&
+    Boolean(authSecret) &&
+    segredoInterno===authSecret
+  )return true;
 
   const esperado=process.env.WHATSAPP_FOLLOWUP_TOKEN;
   if(!esperado)return false;
