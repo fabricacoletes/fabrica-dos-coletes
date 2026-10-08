@@ -437,6 +437,19 @@ export default function WhatsappFlowPage(){
     finally{setIntegratedBusy(null);}
   }
 
+  async function testarPontaAPontaHomologacao(){
+    if(!window.confirm("Executar teste com registros FICTÍCIOS somente no banco de homologação? O teste cria um cliente e um orçamento de teste e os exclui ao finalizar. Não envia WhatsApp."))return;
+    setIntegratedBusy("pontaaponta");
+    try{
+      const r=await fetch("/api/homologacao/teste-ponta-a-ponta",{method:"POST",cache:"no-store"});
+      const d=await r.json().catch(()=>({}));
+      setIntegratedReports(v=>({...v,pontaaponta:d}));
+      if(!r.ok)throw Error(d.erro||"Teste de homologação falhou.");
+      setStatus("Teste de cadastro → ERP → PDF concluído no banco isolado.");
+    }catch(e:any){setStatus("Homologação ponta a ponta: "+String(e?.message||e));}
+    finally{setIntegratedBusy(null);}
+  }
+  
   async function testarAutorizacao(){
     setAuthorizationRunning(true);setAuthorizationReport(null);
     try{
@@ -737,6 +750,7 @@ export default function WhatsappFlowPage(){
           <button className="button-secondary" onClick={analisarCorrecoes} disabled={repairBusy}>{repairBusy?"Analisando...":"Analisar 4 conectores"}</button>
           <button className="button-secondary" onClick={()=>testarIntegracaoSegura("pdf")} disabled={Boolean(integratedBusy)}>{integratedBusy==="pdf"?"Gerando PDF...":"1. Validar PDF fictício"}</button>
           <button className="button-secondary" onClick={()=>testarIntegracaoSegura("followups")} disabled={Boolean(integratedBusy)}>{integratedBusy==="followups"?"Testando...":"2. Validar 24h/72h"}</button>
+          <button className="button-secondary" onClick={testarPontaAPontaHomologacao} disabled={Boolean(integratedBusy)}>{integratedBusy==="pontaaponta"?"Executando teste isolado...":"5. Homologação cliente → ERP → PDF"}</button>
           <button className="button-secondary" onClick={()=>testarIntegracaoSegura("concorrencia")} disabled={Boolean(integratedBusy)}>{integratedBusy==="concorrencia"?"Testando conexões...":"4. Testar concorrência PostgreSQL"}</button>
           <button className="button-secondary" onClick={()=>testarIntegracaoSegura("integracao")} disabled={Boolean(integratedBusy)}>{integratedBusy==="integracao"?"Validando...":"3. Testar IA → ERP → PDF (isolado)"}</button>
           <button className="button-secondary" onClick={testarAutorizacao} disabled={authorizationRunning}>{authorizationRunning?"Testando...":"Testar segurança das confirmações"}</button>
@@ -755,14 +769,14 @@ export default function WhatsappFlowPage(){
         <p><small>Nenhum nó, mensagem ou versão publicada será alterado. Cópia de segurança automática antes da gravação.</small></p>
         <button className="button-secondary" onClick={aplicarCorrecoes} disabled={!repairPreview.aplicavel||repairBusy}>Aplicar correções ao rascunho com backup</button>
       </section>:null}
-      {(["pdf","followups","integracao","concorrencia"] as const).map(tipo=>{
+      {(["pdf","followups","integracao","concorrencia","pontaaponta"] as const).map(tipo=>{
         const d=integratedReports[tipo];
         if(!d)return null;
-        const titulo=tipo==="pdf"?"PDF do orçamento com dados fictícios":tipo==="followups"?"Follow-ups de 24h e 72h":tipo==="concorrencia"?"Concorrência real em duas sessões PostgreSQL":"Integração segura com catálogo e PDF";
+        const titulo=tipo==="pdf"?"PDF do orçamento com dados fictícios":tipo==="followups"?"Follow-ups de 24h e 72h":tipo==="concorrencia"?"Concorrência real em duas sessões PostgreSQL":tipo==="pontaaponta"?"Homologação real com registros fictícios":"Integração segura com catálogo e PDF";
         return <section key={tipo} className="flow-status" style={{marginBottom:12,background:"#f8fafc",color:"#172554",maxHeight:380,overflow:"auto"}}>
           <strong>{titulo}</strong>
           <p>{d.aprovados}/{d.total} cenários aprovados. Nenhuma mensagem enviada ou pedido gravado.</p>
-          {(d.testes||d.casos||[]).map((c:any,i:number)=><p key={i} style={{margin:"4px 0"}}>{(c.passou??c.aprovado)?"✓":"⚠"} {c.nome} {(c.esperado!==undefined&&tipo==="followups")?" — esperado "+(c.esperado||"nenhum")+", encontrado "+(c.obtido||"nenhum"):""}</p>)}
+          {(d.testes||d.casos||d.etapas||[]).map((c:any,i:number)=><p key={i} style={{margin:"4px 0"}}>{(c.passou??c.aprovado)?"✓":"⚠"} {c.nome} {(c.esperado!==undefined&&tipo==="followups")?" — esperado "+(c.esperado||"nenhum")+", encontrado "+(c.obtido||"nenhum"):""}</p>)}
           {tipo==="pdf"?<p><a href="/api/whatsapp/fluxo/testes/pdf?formato=png" target="_blank" rel="noreferrer">Abrir prévia PNG</a> · <a href="/api/whatsapp/fluxo/testes/pdf?formato=pdf" target="_blank" rel="noreferrer">Abrir PDF de teste</a></p>:null}
           <p><small>{d.aviso||d.observacao}</small></p>
         </section>;
