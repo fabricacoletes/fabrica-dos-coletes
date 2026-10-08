@@ -1,11 +1,13 @@
 import { db } from "@/lib/db";
 
 export function metaWhatsappConfigured(){
+  return false;
+  /* Homologação: credenciais e envios externos sempre bloqueados.
   return Boolean(
     process.env.META_ACCESS_TOKEN &&
     process.env.META_PHONE_NUMBER_ID &&
     process.env.META_GRAPH_VERSION
-  );
+  ); */
 }
 
 function normalizeRecipientForTest(waId:string){
@@ -24,6 +26,7 @@ export async function enviarTextoWhatsapp(
   phoneNumberIdOverride?:string|null,
   options?:{automatico?:boolean;origem?:string}
 ){
+  throw new Error("WHATSAPP_DESABILITADO_NA_HOMOLOGACAO");
   const automatico=options?.automatico!==false;
   if(automatico){
     const cfg=await db.query(
@@ -114,6 +117,7 @@ export async function enviarDocumentoWhatsapp(args:{
   phoneNumberIdOverride?:string|null;
   options?:{automatico?:boolean;origem?:string};
 }){
+  throw new Error("WHATSAPP_DESABILITADO_NA_HOMOLOGACAO");
   const automatico=args.options?.automatico===true;
   if(automatico){
     const cfg=await db.query(
@@ -203,6 +207,7 @@ export async function enviarMidiaWhatsapp(args:{
   phoneNumberIdOverride?:string|null;
   options?:{automatico?:boolean;origem?:string};
 }){
+  throw new Error("WHATSAPP_DESABILITADO_NA_HOMOLOGACAO");
   const automatico=args.options?.automatico!==false;
   if(automatico){
     const cfg=await db.query(
