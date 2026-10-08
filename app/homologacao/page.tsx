@@ -9,7 +9,8 @@ const suites=[
  {id:"openai-real",titulo:"5. OpenAI real — teste isolado",explicacao:"3 testes reais de compreensão via API OpenAI. Sem WhatsApp, sem gravação e sem produção. A API pode gerar cobrança."},
  {id:"ia-30",titulo:"6. OpenAI real — 30 cenários",explicacao:"30 mensagens fictícias independentes, classificadas pela OpenAI real. Não testa diálogo completo. Não envia WhatsApp; a API pode gerar cobrança."},
  {id:"ia-fluxo-real",titulo:"7. IA real — rotina de atendimento",explicacao:"8 conversas fictícias de uma mensagem com processarMensagemIA, catálogo e banco isolado; limpeza automática. Não envia WhatsApp. API com cobrança."},
- {id:"ia-multiturn",titulo:"8. IA real — diálogos multietapa",explicacao:"5 diálogos fictícios com 2 a 3 mensagens, estado preservado e rotina real da IA. Sem geração de orçamentos ou WhatsApp. API com cobrança."}
+ {id:"ia-multiturn",titulo:"8. IA real — diálogos multietapa",explicacao:"5 diálogos fictícios com 2 a 3 mensagens, estado preservado e rotina real da IA. Sem geração de orçamentos ou WhatsApp. API com cobrança."},
+ {id:"erp-integracao",titulo:"9. ERP — atualização e PDF",explicacao:"9 verificações determinísticas de autorização, prevenção de duplicidade, alteração de quantidade, recálculo e PDF no banco isolado. Sem Meta e sem chamadas OpenAI."}
 ];
 export default function HomologacaoPage(){
  const [resultados,setResultados]=useState<Record<string,Report>>({});
