@@ -21,7 +21,10 @@ async function executar(){
     const timeout=setTimeout(()=>controller.abort(),25000);
     const resposta=await fetch(url,{
       method:"POST",
-      headers:{Authorization:"Bearer "+token},
+      headers:{
+        Authorization:"Bearer "+token,
+        "x-internal-followup":"web-scheduler"
+      },
       signal:controller.signal
     }).finally(()=>clearTimeout(timeout));
 
