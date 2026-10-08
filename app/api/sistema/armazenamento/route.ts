@@ -20,6 +20,9 @@ export async function GET(){
   const subfolders=new Map<string,DirStat>();
   const candidates:FileCandidate[]=[];
   const errors:string[]=[];
+  const browserComponents=new Map<string,{path:string;bytes:number;files:number}>();
+  const whatsappMedia={images:{bytes:0,files:0},videos:{bytes:0,files:0},documents:{bytes:0,files:0},other:{bytes:0,files:0},older30Days:{bytes:0,files:0},older90Days:{bytes:0,files:0}};
+  const CACHE_CANDIDATES=new Set(["component_crx_cache","WasmTtsEngine","OnDeviceHeadSuggestModel","BrowserMetrics-spare.pma"]);
   let examined=0,totalBytes=0,totalFiles=0;
   async function walk(dir:string,relative:string,depth:number){
     if(depth>16||examined>=MAX_ENTRIES)return;
@@ -47,6 +50,18 @@ export async function GET(){
           const st=await fs.stat(full);
           item.bytes+=st.size;item.files++;totalBytes+=st.size;totalFiles++;
           if(subitem){subitem.bytes+=st.size;subitem.files++;}
+          if(group===".waweb_profile" && parts.length>1 && CACHE_CANDIDATES.has(parts[1])){
+            const key=parts.slice(0,2).join("/");
+            const item=browserComponents.get(key)||{path:key,bytes:0,files:0};
+            item.bytes+=st.size;item.files++;browserComponents.set(key,item);
+          }
+          if(group==="whatsapp"){
+            const name=entry.name.toLowerCase();
+            const media=/\.(png|jpg|jpeg|webp|gif)$/i.test(name)?"images":/\.(mp4|mov|webm)$/i.test(name)?"videos":/\.(pdf|docx?|xlsx?|txt)$/i.test(name)?"documents":"other";
+            whatsappMedia[media].bytes+=st.size;whatsappMedia[media].files++;
+            if(Date.now()-st.mtimeMs>30*DAY){whatsappMedia.older30Days.bytes+=st.size;whatsappMedia.older30Days.files++;}
+            if(Date.now()-st.mtimeMs>90*DAY){whatsappMedia.older90Days.bytes+=st.size;whatsappMedia.older90Days.files++;}
+          }
           const protectedPath=rel.split("/").some(part=>PROTECTED.some(v=>part.toLowerCase().includes(v)));
           if(!protectedPath&&TEMP_EXT.test(entry.name)&&Date.now()-st.mtimeMs>=7*DAY)
             candidates.push({path:rel,bytes:st.size,ageDays:Math.floor((Date.now()-st.mtimeMs)/DAY)});
@@ -63,6 +78,10 @@ export async function GET(){
     capacityBytes,totalBytes,totalFiles,
     folders:[...folders.values()].sort((a,b)=>b.bytes-a.bytes),
     subfolders:[...subfolders.values()].sort((a,b)=>b.bytes-a.bytes).slice(0,100),
+    browserComponents:[...browserComponents.values()].sort((a,b)=>b.bytes-a.bytes),
+    browserComponentsPotentialBytes:[...browserComponents.values()].reduce((sum,item)=>sum+item.bytes,0),
+    browserComponentsCanBeDeletedNow:false,
+    whatsappMedia,
     cleanupCandidates:candidates.sort((a,b)=>b.bytes-a.bytes).slice(0,100),
     cleanupCandidateBytes:candidates.reduce((x,y)=>x+y.bytes,0),
     errors:errors.slice(0,25),
