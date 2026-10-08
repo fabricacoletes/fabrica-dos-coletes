@@ -311,7 +311,7 @@ export async function GET(
     <div class="company-right">
       ${emp.whatsapp?esc(formatPhone(emp.whatsapp))+"<br/>":""}
       ${emp.email?esc(emp.email)+"<br/>":""}
-
+      <a href="https://www.fabricadoscoletes.com.br/" style="color:inherit;text-decoration:none">www.fabricadoscoletes.com.br</a><br/>
       <div class="seller">Vendedor: ${esc(o.vendedor_nome||"-")}</div>
     </div>
   </div>
