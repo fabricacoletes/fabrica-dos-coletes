@@ -172,6 +172,24 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
   const itens=normalizarItens(args.dados?.itens_orcamento);
   const reposicao=Boolean(args.solicitouReposicao);
 
+  // Trava de segurança do ERP (independente da classificação da IA):
+  // uma confirmação não pode gerar orçamento vazio, com quantidade inválida
+  // ou com alterações de dados críticos ainda pendentes de validação.
+  const dadosRecebidos=Array.isArray(args.dados?.itens_orcamento)?args.dados.itens_orcamento:[];
+  const alteracoesPendentes=args.dados?.__controle?.alteracoes_pendentes;
+  const haPendencias=Boolean(alteracoesPendentes&&typeof alteracoesPendentes==="object"&&Object.keys(alteracoesPendentes).length);
+  const itensInvalidos=dadosRecebidos.some((item:any)=>
+    !item||!String(item.descricao??item.produto??item.nome??item.codigo??item.produto_id??"").trim()||
+    !Number.isFinite(Number(item.quantidade))||Number(item.quantidade)<=0
+  );
+  if(!nomeCliente||dadosRecebidos.length===0||itensInvalidos||itens.length!==dadosRecebidos.length||haPendencias){
+    console.warn("[whatsapp-orcamento-bloqueado]",JSON.stringify({
+      threadId:args.threadId,semNome:!nomeCliente,semItens:dadosRecebidos.length===0,
+      itensInvalidos:itensInvalidos||itens.length!==dadosRecebidos.length,haPendencias
+    }));
+    return null;
+  }
+
   let pedidoAnterior:any=null;
   if(reposicao){
     const anterior=await db.query(`
