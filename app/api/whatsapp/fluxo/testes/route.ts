@@ -115,6 +115,17 @@ export async function GET(){
     :"Saída com destinos múltiplos sem semântica de execução definida.";
    return {nivel:level,bloco:item.bloco,blocoId:item.blocoId,saida:item.saida,motivo,destinos:item.destinos,alterado:false};
  });
+ const planoConectores=riscos.map(r=>{
+  const origem=norm(r.bloco);
+  const proposta=origem.includes("dados do orcamento")
+   ?"Executar primeiro a conferência dos itens. Liberar GERAR ORÇAMENTO apenas com campos obrigatórios e confirmação explícita."
+   :origem==="inicio"
+   ?"Escolher exatamente um caminho pela intenção/contexto; entradas paralelas precisam ter saídas condicionais identificáveis."
+   :origem.includes("24h")||origem.includes("apos 24")
+   ?"Agendar 72h somente se ainda não houver resposta; chegada de mensagem cancela follow-up e retoma atendimento pelo estado salvo."
+   :"Definir uma condição exclusiva para cada destino; não disparar ambos simultaneamente.";
+  return {bloco:r.bloco,saida:r.saida,prioridade:r.nivel,proposta,estado:"PENDENTE_VALIDACAO",conexoesAlteradas:false};
+ });
  const orphanHandles=nodes.flatMap(n=>{
    const handles=n.type==="customer"?(n.examples||[]):n.choices||[];
    return [...new Set(handles.filter(Boolean))].filter(h=>!(adjacency.get(n.id)||[]).some(e=>e.sourceHandle===h||e.label===h)).map(h=>({bloco:n.title||n.id,blocoId:n.id,saida:h}));
@@ -125,7 +136,7 @@ export async function GET(){
   summary:{total:scenarios.length,saidasMultiplasReais:multipleExits.length,saidasSemConexaoReais:orphanHandles.length,estruturais:count("ESTRUTURAL"),multiplos:count("MULTIPLO"),ambiguos:count("AMBIGUO"),semConexao:count("SEM_CONEXAO"),inconclusivos:count("INCONCLUSIVO"),falhas:count("FALHA"),bloqueados:count("BLOQUEADO"),blocos:nodes.length,conexoes:edges.length,alcancaveis:reachable.size,problemas:problems.length},
   conversasCompletas:testarConversasCompletas(),
   diagnosticoDecisao:{tipo:"dry_run_deterministico",total:secos.length,aprovados:secos.filter(t=>t.resultado==="APROVADO").length,revisar:secos.filter(t=>t.resultado==="REVISAR").length,testeBloqueioIncompleto,testePermissaoCompleta,cenarios:secos,observacao:"Não usa OpenAI, não envia mensagens, não faz ações no banco e não executa o fluxo publicado."},
-  problemas:problems.slice(0,100),riscos,riscosAltos:riscos.filter(r=>r.nivel==="ALTO").length,saidasMultiplas:multipleExits,saidasSemConexao:orphanHandles,cenarios:scenarios,
+  planoConectores,problemas:problems.slice(0,100),riscos,riscosAltos:riscos.filter(r=>r.nivel==="ALTO").length,saidasMultiplas:multipleExits,saidasSemConexao:orphanHandles,cenarios:scenarios,
   aviso:"Varredura de saídas exatas em todos os blocos alcançáveis, não de diálogos completos. Não invoca OpenAI, não envia WhatsApp, não publica o fluxo. Frases sinônimas e contexto devem ser avaliados em testes semânticos separados."
  },{headers:{"Cache-Control":"no-store"}});
 }
