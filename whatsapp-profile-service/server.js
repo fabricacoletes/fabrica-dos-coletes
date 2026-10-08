@@ -1393,12 +1393,8 @@ setInterval(()=>{
 let followupRunning=false;
 async function runFollowups(){
   if(followupRunning)return;
-  const url=String(process.env.FOLLOWUP_URL||"").trim();
+  const url="http://web.railway.internal:8080/api/whatsapp/followups/run";
   const token=String(process.env.FOLLOWUP_TOKEN||process.env.WORKER_ACCESS_TOKEN||"").trim();
-  if(!url){
-    console.warn("[followups] FOLLOWUP_URL ausente");
-    return;
-  }
 
   followupRunning=true;
   try{
