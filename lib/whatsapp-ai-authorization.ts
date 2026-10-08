@@ -4,8 +4,11 @@ export type MensagemContexto={role:string;content:string};
 function texto(v:unknown){return String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();}
 function mensagemDeConfirmacao(v:string){
  const t=texto(v);
- return /(posso|podemos|pode|confirma|autoriza|aprova|confirmar)/.test(t)
-   && /(orcamento|gerar|finalizar|seguir|dados|itens)/.test(t);
+ // Confirmar produto ou quantidade nao equivale a autorizar geracao.
+ return /\\?/.test(t)
+   && /\\b(posso|podemos|pode|autoriza|autorizar|aprova|aprovar)\\b/.test(t)
+   && /\\b(gerar|emitir|finalizar|criar|enviar)\\b/.test(t)
+   && /\\b(orcamento|pdf)\\b/.test(t);
 }
 function clienteAutorizou(v:string){
  const t=texto(v);
