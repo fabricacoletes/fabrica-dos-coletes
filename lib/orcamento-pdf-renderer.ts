@@ -31,7 +31,7 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
   const empresaEndereco=[emp.logradouro,emp.numero,emp.complemento,emp.bairro].filter(Boolean).join(", ");
   const empresaCidade=[emp.cidade,emp.uf].filter(Boolean).join("/");
   const clienteEndereco=[o.cliente_logradouro,o.cliente_numero,o.cliente_complemento,o.cliente_bairro].filter(Boolean).join(", ");
-  const previsao="8 dias úteis a partir do início da produção, após aprovação do layout e confirmação da entrada. Domingos e feriados não são dias úteis.";
+  const previsao="8 dias úteis a partir do início da produção, após aprovação do layout e confirmação da entrada.";
   const dadosWhatsapp=(whatsapp as any).rows?.[0]?.dados_coletados??{};
   const equipeWhatsapp=String(
     dadosWhatsapp?.equipe_empresa??dadosWhatsapp?.equipe??dadosWhatsapp?.time??dadosWhatsapp?.empresa??""
