@@ -122,11 +122,12 @@ export async function PATCH(
   const temEquipe=Object.prototype.hasOwnProperty.call(body,"equipe_empresa");
   const temStatus=Object.prototype.hasOwnProperty.call(body,"status");
   const temValorTotal=Object.prototype.hasOwnProperty.call(body,"valor_total");
+   const temEntrada=Object.prototype.hasOwnProperty.call(body,"valor_entrada_acordado");
   const temObservacoes=Object.prototype.hasOwnProperty.call(body,"observacoes");
   const temDataPrevista=Object.prototype.hasOwnProperty.call(body,"data_prevista_entrega");
   const temCliente=body?.cliente&&typeof body.cliente==="object";
   const temItens=Array.isArray(body?.itens);
-  if(!temVendedor&&!temEquipe&&!temStatus&&!temValorTotal&&!temObservacoes&&!temDataPrevista&&!temCliente&&!temItens){
+  if(!temVendedor&&!temEquipe&&!temStatus&&!temValorTotal&&!temEntrada&&!temObservacoes&&!temDataPrevista&&!temCliente&&!temItens){
     return Response.json({ok:false,erro:"Nenhuma alteração informada."},{status:400});
   }
 
@@ -134,6 +135,8 @@ export async function PATCH(
   const equipe=temEquipe?nomeOuNull(body.equipe_empresa):undefined;
   const status=temStatus?String(body.status||"").toUpperCase():undefined;
   const valorTotal=temValorTotal?Number(body.valor_total):undefined;
+   const entrada=temEntrada?(body.valor_entrada_acordado==null||body.valor_entrada_acordado===""?null:Number(body.valor_entrada_acordado)):undefined;
+   if(temEntrada&&entrada!==null&&(!Number.isFinite(entrada)||Number(entrada)<=0))return Response.json({ok:false,erro:"Entrada acordada inválida."},{status:400});
   const dataPrevista=temDataPrevista?(String(body.data_prevista_entrega||"").trim()||null):undefined;
   if(temDataPrevista&&dataPrevista&&!/^\d{4}-\d{2}-\d{2}$/.test(dataPrevista)){
     return Response.json({ok:false,erro:"Previsão de entrega inválida."},{status:400});
@@ -169,6 +172,8 @@ export async function PATCH(
     const novoValorTotal=temValorTotal?Number(valorTotal):Number(atual.rows[0].valor_total??0);
     const novasObservacoes=temObservacoes?(String(body.observacoes||"").trim()||null):atual.rows[0].observacoes;
     const novaDataPrevista=temDataPrevista?dataPrevista:atual.rows[0].data_prevista_entrega;
+     if(temEntrada&&entrada!==null&&Number(entrada)>novoValorTotal)throw new Error("Entrada acordada não pode superar o valor total.");
+     if(temEntrada)await client.query("UPDATE processos SET valor_entrada_acordado=$1 WHERE id=$2",[entrada,id]);
 
     if(temCliente&&atual.rows[0].cliente_id){
       const clienteBody=body.cliente||{};
