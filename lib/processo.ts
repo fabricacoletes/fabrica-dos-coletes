@@ -21,6 +21,7 @@ export function validarAvancoStatus(args: {
   valorTotal: number;
   valorPago: number;
   reposicao: boolean;
+  valorEntradaAcordado?: number | null;
   liberacaoFinanceiraManual?: boolean;
 }) {
   const {
@@ -30,6 +31,7 @@ export function validarAvancoStatus(args: {
     valorTotal,
     valorPago,
     reposicao,
+    valorEntradaAcordado,
     liberacaoFinanceiraManual = false,
   } = args;
 
@@ -39,6 +41,7 @@ export function validarAvancoStatus(args: {
       valorTotal,
       valorPago,
       reposicao,
+      valorEntradaAcordado,
     });
 
     const excecaoPermitida =
@@ -53,7 +56,7 @@ export function validarAvancoStatus(args: {
       }
 
       if (formaPagamento === "PIX" && valorPago > 0) {
-        throw new Error("PIX abaixo de 60%. É necessária liberação financeira manual para avançar.");
+        throw new Error("Entrada acordada ainda não atingida. Registre ou revise o acordo de pagamento antes de avançar.");
       }
 
       throw new Error("Pagamento insuficiente para liberar a produção.");
