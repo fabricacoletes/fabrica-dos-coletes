@@ -22,7 +22,6 @@ export function validarAvancoStatus(args: {
   valorPago: number;
   reposicao: boolean;
   valorEntradaAcordado?: number | null;
-  liberacaoFinanceiraManual?: boolean;
 }) {
   const {
     statusAtual,
@@ -32,7 +31,6 @@ export function validarAvancoStatus(args: {
     valorPago,
     reposicao,
     valorEntradaAcordado,
-    liberacaoFinanceiraManual = false,
   } = args;
 
   if (entrouEmProducao(statusAtual, novoStatus)) {
@@ -44,13 +42,8 @@ export function validarAvancoStatus(args: {
       valorEntradaAcordado,
     });
 
-    const excecaoPermitida =
-      formaPagamento === "PIX" &&
-      !reposicao &&
-      liberacaoFinanceiraManual &&
-      valorPago > 0;
 
-    if (!liberado && !excecaoPermitida) {
+    if (!liberado) {
       if (reposicao) {
         throw new Error("Reposição exige pagamento integral antes de entrar em produção.");
       }
