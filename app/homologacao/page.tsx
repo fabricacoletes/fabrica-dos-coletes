@@ -21,7 +21,8 @@ const suites=[
  {id:"operacao-integrada",titulo:"17. Operação — conversa fictícia",explicacao:"8 verificações de recebimento, ordenação, duplicatas e isolamento no banco. Não executa atendimento completo real."},
  {id:"auditoria-final",titulo:"18. Auditoria — barreiras operacionais",explicacao:"6 verificações de banco, bloqueio de webhook, Chave Geral e ambiente. Não certifica prontidão de produção."},
  {id:"atendimento-ia",titulo:"21. Atendimento IA — execução isolada",explicacao:"7 verificações com OpenAI real, resposta sem aceite, bloqueio de envio e limpeza dos dados fictícios. A API pode gerar cobrança; sem Meta."},
- {id:"erp-operacional",titulo:"22. ERP — regras financeiras e autorização",explicacao:"10 verificações reais de autorização, entrada Pix de 60%, cartão, reposição, quitação e estruturas do banco. Não movimenta estoque ou registra pagamentos."}
+ {id:"erp-operacional",titulo:"22. ERP — regras financeiras e autorização",explicacao:"10 verificações reais de autorização, entrada Pix de 60%, cartão, reposição, quitação e estruturas do banco. Não movimenta estoque ou registra pagamentos."},
+ {id:"auditoria-operacional",titulo:"23. Auditoria operacional — preparação controlada",explicacao:"9 verificações das barreiras de segurança e relatório de pendências reais. Aprovação não autoriza ativar automações."}
 ];
 export default function HomologacaoPage(){
  const [resultados,setResultados]=useState<Record<string,Report>>({});
