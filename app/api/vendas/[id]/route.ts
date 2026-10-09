@@ -4,6 +4,7 @@ import { nomeOuNull } from "@/lib/commercial-name";
 import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
 import { iniciarProducaoProcesso } from "@/lib/production-start";
 import { calcularStatusFinanceiro } from "@/lib/financeiro";
+import { validarAvancoStatus, entrouEmProducao } from "@/lib/processo";
 
 const STATUS_VENDA=["LAYOUT_APROVACAO","PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE","CANCELADA"];
 
@@ -158,7 +159,7 @@ export async function PATCH(
   try{
     await client.query("BEGIN");
     const atual=await client.query(
-      "SELECT vendedor_id,equipe_empresa,status,numero,cliente_id,valor_total,observacoes,data_prevista_entrega FROM processos WHERE id=$1 AND fase='VENDA' AND ativo=true FOR UPDATE",
+      "SELECT vendedor_id,equipe_empresa,status,numero,cliente_id,valor_total,valor_pago,forma_pagamento,reposicao,valor_entrada_acordado,observacoes,data_prevista_entrega FROM processos WHERE id=$1 AND fase='VENDA' AND ativo=true FOR UPDATE",
       [id]
     );
     if(!atual.rowCount){
@@ -173,6 +174,19 @@ export async function PATCH(
     const novasObservacoes=temObservacoes?(String(body.observacoes||"").trim()||null):atual.rows[0].observacoes;
     const novaDataPrevista=temDataPrevista?dataPrevista:atual.rows[0].data_prevista_entrega;
      if(temEntrada&&entrada!==null&&Number(entrada)>novoValorTotal)throw new Error("Entrada acordada não pode superar o valor total.");
+     const mudandoStatus=novoStatus!==atual.rows[0].status;
+     const entradaEfetiva=temEntrada?entrada:(atual.rows[0].valor_entrada_acordado==null?null:Number(atual.rows[0].valor_entrada_acordado));
+     if(mudandoStatus){
+       validarAvancoStatus({
+         statusAtual:atual.rows[0].status,
+         novoStatus:String(novoStatus),
+         formaPagamento:atual.rows[0].forma_pagamento,
+         valorTotal:novoValorTotal,
+         valorPago:Number(atual.rows[0].valor_pago??0),
+         reposicao:Boolean(atual.rows[0].reposicao),
+         valorEntradaAcordado:entradaEfetiva
+       });
+     }
      if(temEntrada)await client.query("UPDATE processos SET valor_entrada_acordado=$1 WHERE id=$2",[entrada,id]);
 
     if(temCliente&&atual.rows[0].cliente_id){
@@ -225,7 +239,7 @@ export async function PATCH(
       }
     }
 
-    if(novoStatus==="PRENSA"&&atual.rows[0].status!=="PRENSA"){
+    if(mudandoStatus&&entrouEmProducao(atual.rows[0].status,String(novoStatus))){
       await client.query(`
         UPDATE processos
            SET vendedor_id=$1,equipe_empresa=$2,valor_total=$3,observacoes=$4,data_prevista_entrega=$5,atualizado_em=now()
