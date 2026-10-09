@@ -23,7 +23,8 @@ const suites=[
  {id:"atendimento-ia",titulo:"21. Atendimento IA — execução isolada",explicacao:"7 verificações com OpenAI real, resposta sem aceite, bloqueio de envio e limpeza dos dados fictícios. A API pode gerar cobrança; sem Meta."},
  {id:"erp-operacional",titulo:"22. ERP — regras financeiras e autorização",explicacao:"10 verificações reais de autorização, entrada Pix de 60%, cartão, reposição, quitação e estruturas do banco. Não movimenta estoque ou registra pagamentos."},
  {id:"auditoria-operacional",titulo:"23. Auditoria operacional — preparação controlada",explicacao:"9 verificações das barreiras de segurança e relatório de pendências reais. Aprovação não autoriza ativar automações."},
- {id:"entrada-acordada",titulo:"24. Entrada acordada — gravação e regras",explicacao:"10 verificações de persistência, renegociação, bloqueio da produção e quitação no PostgreSQL isolado. Não testa a interface HTTP."}
+ {id:"entrada-acordada",titulo:"24. Entrada acordada — gravação e regras",explicacao:"10 verificações de persistência, renegociação, bloqueio da produção e quitação no PostgreSQL isolado. Não testa a interface HTTP."},
+ {id:"transicao-producao",titulo:"25. Transição para produção — regras financeiras",explicacao:"10 verificações das regras reais de mudança de status, entrada negociada e quitação. Não movimenta estoque."}
 ];
 export default function HomologacaoPage(){
  const [resultados,setResultados]=useState<Record<string,Report>>({});
