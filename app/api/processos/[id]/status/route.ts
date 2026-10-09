@@ -43,7 +43,7 @@ export async function POST(
 
     const processoResult = await client.query(
       `SELECT id, numero, status, valor_total, valor_pago, forma_pagamento,
-              reposicao, estoque_baixado_em, liberacao_financeira_manual
+              reposicao, valor_entrada_acordado, estoque_baixado_em, liberacao_financeira_manual
          FROM processos
         WHERE id=$1
         FOR UPDATE`,
@@ -63,6 +63,7 @@ export async function POST(
       valorTotal: Number(processo.valor_total ?? 0),
       valorPago: Number(processo.valor_pago ?? 0),
       reposicao: Boolean(processo.reposicao),
+      valorEntradaAcordado:processo.valor_entrada_acordado==null?null:Number(processo.valor_entrada_acordado),
       liberacaoFinanceiraManual: liberarFinanceiroManual || Boolean(processo.liberacao_financeira_manual),
     });
 
@@ -71,7 +72,7 @@ export async function POST(
     const entradaPadrao =
       processo.forma_pagamento === "PIX" &&
       !processo.reposicao &&
-      Number(processo.valor_pago ?? 0) + 0.005 >= Number(processo.valor_total ?? 0) * 0.6;
+      Number(processo.valor_pago ?? 0) + 0.005 >= Number(processo.valor_entrada_acordado ?? 0);
 
     const precisaRegistrarExcecao =
       cruzandoParaProducao &&
@@ -101,7 +102,7 @@ export async function POST(
          VALUES ($1,'LIBERACAO_FINANCEIRA',$2,$3,$4)`,
         [
           id,
-          "Produção liberada manualmente com PIX abaixo de 60%",
+          "Liberação financeira manual solicitada abaixo da entrada acordada",
           session.userId,
           {
             valor_total: Number(processo.valor_total ?? 0),
