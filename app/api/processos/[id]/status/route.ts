@@ -1,6 +1,5 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
-import { movimentarEstoque } from "@/lib/estoque";
 import { entrouEmProducao, validarAvancoStatus } from "@/lib/processo";
 import { notificarMaterialEmLoja } from "@/lib/material-em-loja-notification";
 import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
@@ -64,7 +63,7 @@ export async function POST(
       valorPago: Number(processo.valor_pago ?? 0),
       reposicao: Boolean(processo.reposicao),
       valorEntradaAcordado:processo.valor_entrada_acordado==null?null:Number(processo.valor_entrada_acordado),
-      liberacaoFinanceiraManual: liberarFinanceiroManual || Boolean(processo.liberacao_financeira_manual),
+      liberacaoFinanceiraManual: false,
     });
 
     const cruzandoParaProducao = entrouEmProducao(processo.status, novoStatus);
@@ -113,40 +112,16 @@ export async function POST(
       );
     }
 
-    if (cruzandoParaProducao && !processo.estoque_baixado_em) {
-      const itens = await client.query(
-        `SELECT produto_id, SUM(quantidade)::numeric AS quantidade
-           FROM processo_itens
-          WHERE processo_id=$1
-            AND produto_id IS NOT NULL
-          GROUP BY produto_id`,
-        [id]
-      );
-
-      for (const item of itens.rows) {
-        await movimentarEstoque(client, {
-          produtoId: item.produto_id,
-          tipo: "SAIDA_AUTOMATICA",
-          quantidade: Number(item.quantidade),
-          usuarioId: session.userId,
-          observacao: `Saída automática ao liberar processo #${processo.numero} para produção`,
-        });
-      }
-
-      await client.query(
-        "UPDATE processos SET estoque_baixado_em=now() WHERE id=$1",
-        [id]
-      );
+    // Produção valida o acordo financeiro e faz uma única baixa de estoque.
+    // Executar antes da mudança de status evita contornar a validação.
+    if(cruzandoParaProducao){
+      await iniciarProducaoProcesso(client,id,session.userId);
     }
 
     await client.query(
       "UPDATE processos SET status=$1, atualizado_em=now() WHERE id=$2",
       [novoStatus, id]
     );
-
-    if(cruzandoParaProducao){
-      await iniciarProducaoProcesso(client,id,session.userId);
-    }
 
     await client.query(
       `INSERT INTO processo_historico
