@@ -508,7 +508,10 @@ export default function VendasPage(){
             <label>Valor total do pedido
               <input type="number" min="0" step="0.01" value={editForm.valor_total} onChange={e=>setEditForm({...editForm,valor_total:e.target.value})}/>
             </label>
-            <label>Previsão de entrega
+            <label>Entrada acordada (R$)
+               <input type="number" min="0.01" step="0.01" placeholder="Valor combinado com o cliente" value={editForm.valor_entrada_acordado??""} onChange={e=>setEditForm({...editForm,valor_entrada_acordado:e.target.value})}/>
+             </label>
+             <label>Previsão de entrega
               <input type="date" value={editForm.data_prevista_entrega||""} onChange={e=>setEditForm({...editForm,data_prevista_entrega:e.target.value})}/>
             </label>
           </div>
