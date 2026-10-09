@@ -261,11 +261,24 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
   const pendentes:Record<string,any>={};
   const camposCriticos=new Set(["nome_cliente","nome","equipe_empresa","equipe","time","produto","modelo","quantidade","itens_orcamento"]);
 
+  const itensEquivalentes=(antes:any,depois:any)=>{
+    if(!Array.isArray(antes)||!Array.isArray(depois)||antes.length!==depois.length)return false;
+    const normalizar=(v:any)=>String(v??"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-zA-Z0-9]/g,"").toLowerCase();
+    return antes.every((anterior:any,i:number)=>{
+      const novo=depois[i];
+      if(!anterior||!novo||Number(anterior.quantidade)!==Number(novo.quantidade))return false;
+      if(anterior.produto_id&&novo.produto_id&&String(anterior.produto_id)!==String(novo.produto_id))return false;
+      if(anterior.codigo&&novo.codigo&&normalizar(anterior.codigo)!==normalizar(novo.codigo))return false;
+      const descA=normalizar(anterior.descricao??anterior.nome??anterior.produto);
+      const descB=normalizar(novo.descricao??novo.nome??novo.produto);
+      return Boolean(descA&&descB&&descA===descB);
+    });
+  };
   const dadosBase:{[key:string]:any}={...dadosAnteriores};
   for(const [chave,valorNovo] of Object.entries(dadosNovos)){
     if(chave==="__controle")continue;
     const valorAntigo=dadosAnteriores[chave];
-    const mudou=valorAntigo!==undefined&&JSON.stringify(valorAntigo)!==JSON.stringify(valorNovo);
+    const mudou=valorAntigo!==undefined&&(chave==="itens_orcamento" ? !itensEquivalentes(valorAntigo,valorNovo) : JSON.stringify(valorAntigo)!==JSON.stringify(valorNovo));
     if(mudou&&camposCriticos.has(chave)&&!alteracaoConfirmada&&!camposAlterados.includes(chave)){
       pendentes[chave]={anterior:valorAntigo,novo:valorNovo};
       continue;
@@ -285,7 +298,7 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
       ...controleAnterior,
       falhas_entendimento:falhas,
       ultima_duvida:motivoDuvida,
-      alteracoes_pendentes:Object.keys(pendentes).length?pendentes:(controleAnterior.alteracoes_pendentes??{}),
+      alteracoes_pendentes:Object.keys(pendentes).length?pendentes:Object.fromEntries(Object.entries(controleAnterior.alteracoes_pendentes??{}).filter(([campo,registro]:[string,any])=>campo!=="itens_orcamento"||!itensEquivalentes(registro?.anterior,dadosBase.itens_orcamento))),
       atualizado_em:new Date().toISOString()
     }
   };
