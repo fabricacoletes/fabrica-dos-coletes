@@ -13,7 +13,7 @@ function mensagemDeConfirmacao(v:string){
 function clienteAutorizou(v:string){
  const t=texto(v);
  return /\b(sim|pode gerar|pode fazer|pode seguir|confirmo|confirmado|autorizo|aprovado|esta correto|tudo certo)\b/.test(t)
-   && !/\b(nao|não|ainda nao|espera|aguarda|mudar|alterar|errado)\b/.test(t);
+   && !/\b(nao|ainda nao|espera|espere|aguarda|aguarde|mudar|mude|alterar|altere|trocar|troque|troca|corrigir|corrija|corrige|ajustar|ajuste|modificar|modifique|errado|incorreto|depois|mais tarde|mas|porem|exceto)\b/.test(t);
 }
 export function verificarAutorizacaoGeracao(historico:MensagemContexto[],mensagemAtual:string){
  const anteriores=[...historico];
