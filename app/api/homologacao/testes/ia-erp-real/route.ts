@@ -38,11 +38,13 @@ export async function POST(){
   let perguntaFinal=false;
   let confirmou=false;
   const respostas:string[]=[respostaAtual];
+  const etapasDiagnostico:string[]=[];
   for(let etapa=0;etapa<4;etapa++){
    perguntaFinal=verificarAutorizacaoGeracao([{role:"assistant",content:respostaAtual}],"Sim, pode gerar meu orçamento com esses dados.").confirmacaoPerguntada;
    const respostaCliente=perguntaFinal?"Sim, pode gerar meu orçamento com esses dados.":"Sim, o produto e a quantidade estão corretos. Pode apresentar o resumo para gerar o orçamento.";
    await db.query("INSERT INTO whatsapp_thread_mensagens(thread_id,meta_message_id,direcao,tipo,texto) VALUES($1,$2,'ENTRADA','TEXT',$3)",[threadId,tag+"-E"+etapa,respostaCliente]);
    resultadoAtual=await processarMensagemIA(threadId,respostaCliente) || resultadoAtual;
+   etapasDiagnostico.push("etapa "+(etapa+1)+": autorizacao="+perguntaFinal+", modeloConfirmou="+Boolean(resultadoAtual.orcamento_confirmado)+", pendencias="+Object.keys((resultadoAtual.dados_coletados as any)?.__controle?.alteracoes_pendentes||{}).join(","));
    if(perguntaFinal && resultadoAtual.orcamento_confirmado===true){confirmou=true;break;}
    if(resultadoAtual.resposta){
     respostaAtual=String(resultadoAtual.resposta);
@@ -52,7 +54,7 @@ export async function POST(){
    }
   }
   testes.push({nome:"IA fez pergunta explícita de confirmação",passou:perguntaFinal,detalhe:"perguntas="+respostas.join(" | ").slice(0,850)});
-  testes.push({nome:"IA validou aceite contextual",passou:confirmou,detalhe:"confirmado="+Boolean(resultadoAtual.orcamento_confirmado)+"; intencao="+Boolean(resultadoAtual.solicitou_orcamento)+"; confiavel="+Boolean(resultadoAtual.entendimento_confiavel)+"; pendencias="+JSON.stringify((resultadoAtual.dados_coletados as any)?.__controle?.alteracoes_pendentes||{}).slice(0,170)+"; resposta="+String(resultadoAtual.resposta||"").slice(0,200)});
+  testes.push({nome:"IA validou aceite contextual",passou:confirmou,detalhe:"confirmado="+Boolean(resultadoAtual.orcamento_confirmado)+"; intencao="+Boolean(resultadoAtual.solicitou_orcamento)+"; confiavel="+Boolean(resultadoAtual.entendimento_confiavel)+"; pendencias="+JSON.stringify((resultadoAtual.dados_coletados as any)?.__controle?.alteracoes_pendentes||{}).slice(0,170)+"; etapas="+etapasDiagnostico.join(" | ")+"; resposta="+String(resultadoAtual.resposta||"").slice(0,200)});
   if(!confirmou)return Response.json({ok:false,total:8,aprovados:testes.filter(x=>x.passou).length,testes,limite:"O diálogo não chegou a autorização final válida em até 4 interações. Nenhum orçamento criado."});
   const segunda=resultadoAtual;
   const gerado=await criarOuAtualizarOrcamentoWhatsapp({threadId,clienteId:clienteId!,solicitouOrcamento:segunda.solicitou_orcamento||primeira.solicitou_orcamento,dados:segunda.dados_coletados,resumo:segunda.resumo});
