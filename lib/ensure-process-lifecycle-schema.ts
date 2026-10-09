@@ -7,6 +7,7 @@ export async function ensureProcessLifecycleSchema(){
 
   await db.query(`
     ALTER TABLE processos ADD COLUMN IF NOT EXISTS valor_pago NUMERIC(12,2) NOT NULL DEFAULT 0;
+    ALTER TABLE processos ADD COLUMN IF NOT EXISTS percentual_entrada_acordado NUMERIC(5,2) NOT NULL DEFAULT 60;
     ALTER TABLE processos ADD COLUMN IF NOT EXISTS status_financeiro TEXT NOT NULL DEFAULT 'PENDENTE';
     ALTER TABLE processos ADD COLUMN IF NOT EXISTS forma_pagamento TEXT;
     ALTER TABLE processos ADD COLUMN IF NOT EXISTS parcelas_cartao INTEGER;
