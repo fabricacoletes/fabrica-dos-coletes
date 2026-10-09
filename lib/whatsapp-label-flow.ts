@@ -70,17 +70,18 @@ export async function garantirEtiquetasComerciaisWhatsapp(){
   }
 }
 
-export async function definirEtiquetaEtapaWhatsapp(threadId:string,nomeEtiqueta:string){
-  await garantirEtiquetasComerciaisWhatsapp();
+export async function definirEtiquetaEtapaWhatsapp(threadId:string,nomeEtiqueta:string,client?:{query:(sql:string,params?:any[])=>Promise<any>}){
+  if(!client)await garantirEtiquetasComerciaisWhatsapp();
+  const executor=client??db;
   if(!ETAPAS.includes(nomeEtiqueta))return;
 
-  const etiqueta=await db.query(
+  const etiqueta=await executor.query(
     "SELECT id FROM whatsapp_etiquetas WHERE nome=$1 AND ativo=true LIMIT 1",
     [nomeEtiqueta]
   );
   if(!etiqueta.rowCount)return;
 
-  await db.query(`
+  await executor.query(`
     DELETE FROM whatsapp_thread_etiquetas wte
     USING whatsapp_etiquetas e
     WHERE wte.etiqueta_id=e.id
@@ -88,7 +89,7 @@ export async function definirEtiquetaEtapaWhatsapp(threadId:string,nomeEtiqueta:
       AND e.nome = ANY($2::text[])
   `,[threadId,ETAPAS]);
 
-  await db.query(`
+  await executor.query(`
     INSERT INTO whatsapp_thread_etiquetas(thread_id,etiqueta_id)
     VALUES($1,$2)
     ON CONFLICT DO NOTHING
