@@ -1,48 +1,8 @@
 import { db } from "@/lib/db";
-import { calcularDataPrevistaEntrega } from "@/lib/prazo";
+import { getSession } from "@/lib/auth";
 
 export async function GET(request: Request) {
-  const automaticos=await db.query(`
-    SELECT
-      e.id,
-      p.id AS processo_id,
-      p.data_aprovacao_layout,
-      p.data_inicio_producao,
-      p.prazo_dias_uteis
-    FROM eventos_calendario e
-    JOIN processos p ON p.id=e.processo_id
-    WHERE e.ativo=true
-      AND e.origem='ENTREGA_AUTOMATICA'
-      AND p.ativo=true
-      AND p.fase='VENDA'
-  `);
-
-  for(const item of automaticos.rows){
-    const base=item.data_aprovacao_layout||item.data_inicio_producao;
-    if(!base)continue;
-    const data=calcularDataPrevistaEntrega(new Date(base),8);
-    if(!data)continue;
-    const dataInicio=data+"T12:00:00-03:00";
-    await db.query(`
-      UPDATE eventos_calendario
-         SET data_inicio=$1::timestamptz,
-             atualizado_em=now()
-       WHERE id=$2
-         AND data_inicio IS DISTINCT FROM $1::timestamptz
-    `,[dataInicio,item.id]);
-    await db.query(`
-      UPDATE processos
-         SET data_prevista_entrega=$1::date,
-             prazo_dias_uteis=8,
-             atualizado_em=now()
-       WHERE id=$2
-         AND (
-           data_prevista_entrega IS DISTINCT FROM $1::date
-           OR prazo_dias_uteis IS DISTINCT FROM 8
-         )
-    `,[data,item.processo_id]);
-  }
-
+  if (!await getSession()) return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   const url = new URL(request.url);
   const inicio = url.searchParams.get("inicio");
   const fim = url.searchParams.get("fim");
@@ -99,6 +59,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!await getSession()) return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   const body = await request.json().catch(() => null);
 
   if (!body?.titulo?.trim() || !body?.data_inicio) {
