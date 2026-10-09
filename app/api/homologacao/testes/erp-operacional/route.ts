@@ -16,10 +16,10 @@ export async function POST(){
   const msg=[{role:"assistant",content:"Resumo: 20 camisas. Posso gerar o orçamento com esses dados?"}];
   testes.push({nome:"Aceite explícito e contextual permite orçamento",passou:verificarAutorizacaoGeracao(msg,"Sim, pode gerar o orçamento.").permitido===true});
   testes.push({nome:"Aceite isolado não permite orçamento",passou:verificarAutorizacaoGeracao([],"Sim, pode gerar o orçamento.").permitido===false});
-  testes.push({nome:"Pagamento Pix de 59% não libera produção",passou:!podeEntrarProducao({formaPagamento:"PIX",valorTotal:1000,valorPago:590,reposicao:false})});
-  testes.push({nome:"Pagamento Pix de 60% libera produção",passou:podeEntrarProducao({formaPagamento:"PIX",valorTotal:1000,valorPago:600,reposicao:false})});
-  testes.push({nome:"Entrada negociada 50/50 libera produção com 50%",passou:podeEntrarProducao({formaPagamento:"PIX",valorTotal:1000,valorPago:500,reposicao:false,percentualEntradaAcordado:50})});
-  testes.push({nome:"Sem negociação, Pix de 50% não libera",passou:!podeEntrarProducao({formaPagamento:"PIX",valorTotal:1000,valorPago:500,reposicao:false})});
+  testes.push({nome:"Entrada de R$ 590 não libera quando combinado R$ 600",passou:!podeEntrarProducao({formaPagamento:"PIX",valorTotal:1000,valorPago:590,reposicao:false,valorEntradaAcordado:600})});
+  testes.push({nome:"Entrada acordada de R$ 600 libera com R$ 600 pago",passou:podeEntrarProducao({formaPagamento:"PIX",valorTotal:1000,valorPago:600,reposicao:false,valorEntradaAcordado:600})});
+  testes.push({nome:"Entrada acordada de R$ 500 libera produção",passou:podeEntrarProducao({formaPagamento:"PIX",valorTotal:1000,valorPago:500,reposicao:false,valorEntradaAcordado:500})});
+  testes.push({nome:"Sem entrada acordada registrada não libera",passou:!podeEntrarProducao({formaPagamento:"PIX",valorTotal:1000,valorPago:500,reposicao:false})});
   testes.push({nome:"Cartão parcial não libera produção",passou:!podeEntrarProducao({formaPagamento:"CARTAO",valorTotal:1000,valorPago:600,reposicao:false})});
   testes.push({nome:"Reposição exige quitação para produção",passou:!podeEntrarProducao({formaPagamento:"PIX",valorTotal:1000,valorPago:600,reposicao:true})});
   testes.push({nome:"Pagamento parcial mantém saldo pendente",passou:calcularStatusFinanceiro(1000,600)==="PARCIAL"&&!podeEntregar(1000,600)});
