@@ -38,8 +38,9 @@ const suites=[
 export default function HomologacaoPage(){
  const [resultados,setResultados]=useState<Record<string,Report>>({});
  const [executando,setExecutando]=useState<string|null>(null);
+ const [confirmado,setConfirmado]=useState(false);
  async function executar(id:string){
-  if(!window.confirm("Executar teste somente no BANCO ISOLADO com dados fictícios? Não há envio Meta nem contato com produção."))return;
+  if(!confirmado||executando)return;
   setExecutando(id);
   try{
    const path=id==="ponta-a-ponta"?"/api/homologacao/teste-ponta-a-ponta":"/api/homologacao/testes/"+id;
@@ -53,9 +54,10 @@ export default function HomologacaoPage(){
   <a href="/">← Voltar ao painel</a>
   <h1>Baterias de homologação</h1>
   <p>Banco próprio; nenhum cliente da produção; WhatsApp bloqueado. Os testes de banco usam transações revertidas ou limpeza de registros fictícios.</p>
+  <label style={{display:"block",padding:16,background:"#fef3c7",borderRadius:8}}><input type="checkbox" checked={confirmado} onChange={e=>setConfirmado(e.target.checked)} disabled={Boolean(executando)}/> Confirmo a execução dos testes com dados fictícios em homologação. Os testes de OpenAI podem gerar cobrança na API.</label>
   {suites.map(s=><section key={s.id} style={{margin:"18px 0",padding:20,border:"1px solid #ddd",borderRadius:12}}>
    <h2>{s.titulo}</h2><p>{s.explicacao}</p>
-   <button disabled={Boolean(executando)} onClick={()=>executar(s.id)} style={{background:"#14532d",color:"#fff",padding:"11px 18px",border:0,borderRadius:8,fontWeight:700,cursor:"pointer"}}>
+   <button disabled={!confirmado||Boolean(executando)} onClick={()=>executar(s.id)} style={{background:"#14532d",color:"#fff",padding:"11px 18px",border:0,borderRadius:8,fontWeight:700,cursor:"pointer"}}>
     {executando===s.id?"Executando...":"Executar esta bateria"}
    </button>
    {resultados[s.id]&&<div style={{marginTop:16}}>
@@ -68,4 +70,3 @@ export default function HomologacaoPage(){
   </section>)}
  </main>;
 }
-
