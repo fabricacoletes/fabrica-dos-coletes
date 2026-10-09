@@ -38,18 +38,8 @@ export async function registrarArquivoWhatsapp(args:{
     let pagamentoId=args.pagamentoId??null;
     let anexadoAutomaticamente=false;
 
-    if(classificacao.tipo==="PAGAMENTO" && !pagamentoId){
-      const candidato=await client.query(`
-        SELECT id
-        FROM pagamentos
-        WHERE processo_id=$1
-          AND comprovante_path IS NULL
-        ORDER BY criado_em DESC
-        LIMIT 1
-      `,[args.processoId]);
-
-      pagamentoId=candidato.rows[0]?.id??null;
-    }
+    // Não vincular automaticamente comprovante não conferido ao último pagamento.
+    // Somente um pagamento explicitamente indicado pode receber esse anexo.
 
     if(classificacao.tipo==="PAGAMENTO" && pagamentoId){
       const updated=await client.query(`
