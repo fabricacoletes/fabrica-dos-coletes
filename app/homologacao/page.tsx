@@ -14,7 +14,8 @@ const suites=[
  {id:"ia-erp-real",titulo:"10. OpenAI real → ERP → PDF",explicacao:"Integra IA real, contexto, dados retornados pelo modelo, autorização e criação de orçamento no banco isolado. Bloqueia se faltar confirmação. Sem WhatsApp."},
  {id:"pipeline-whatsapp",titulo:"11. Pipeline WhatsApp — segurança e eventos",explicacao:"11 verificações de entrada simulada, deduplicação, ordenação, autorização e rollback. Não chama a Meta, workers nem a IA real."},
  {id:"estabilidade",titulo:"12. Estabilidade — rajadas e janela de 10 segundos",explicacao:"10 verificações com timestamps fictícios, mensagens rápidas, idempotência e rollback. Não chama HTTP externo nem reinicia workers."},
- {id:"recuperacao",titulo:"13. Recuperação — falha e retentativa",explicacao:"9 verificações de Chave Geral, reconciliador real bloqueado, erro SQL simulado, recuperação, idempotência e rollback. Não reinicia serviços."}
+ {id:"recuperacao",titulo:"13. Recuperação — falha e retentativa",explicacao:"9 verificações de Chave Geral, reconciliador real bloqueado, erro SQL simulado, recuperação, idempotência e rollback. Não reinicia serviços."},
+ {id:"webhook-http",titulo:"14. Webhook HTTP — bloqueio em homologação",explicacao:"6 verificações chamando o handler real localmente: bloqueio 403, assinaturas falsas, payload inválido e ausência de gravações. Sem Meta."}
 ];
 export default function HomologacaoPage(){
  const [resultados,setResultados]=useState<Record<string,Report>>({});
