@@ -5,6 +5,7 @@ import {classificarArquivoWhatsapp} from "@/lib/whatsapp-automation";
 import {calcularStatusFinanceiro,podeEntrarProducao} from "@/lib/financeiro";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
+// Execucao somente em ambiente isolado e com autorizacao.
 export async function POST(){
  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado"},{status:401});
  if(process.env.HOMOLOGACAO_ISOLADA!=="SIM"||process.env.RAILWAY_PROJECT_ID!=="0576e009-73a6-4963-8890-5be4b3d86885")return Response.json({ok:false,erro:"Ambiente isolado obrigatório"},{status:403});
