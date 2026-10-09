@@ -18,7 +18,7 @@ export async function iniciarProducaoProcesso(
   await ensureProcessLifecycleSchema();
   const r=await client.query(`
     SELECT
-      p.id,p.numero,p.status,p.valor_total,p.valor_pago,p.forma_pagamento,p.reposicao,p.percentual_entrada_acordado,
+      p.id,p.numero,p.status,p.valor_total,p.valor_pago,p.forma_pagamento,p.reposicao,p.valor_entrada_acordado,
       p.estoque_baixado_em,p.data_inicio_producao,p.data_prevista_entrega,
       p.prazo_dias_uteis,p.cliente_id,p.equipe_empresa,c.nome AS cliente_nome
     FROM processos p
@@ -37,7 +37,7 @@ export async function iniciarProducaoProcesso(
       valorTotal:Number(p.valor_total??0),
       valorPago:Number(p.valor_pago??0),
       reposicao:Boolean(p.reposicao),
-      percentualEntradaAcordado:Number(p.percentual_entrada_acordado??60)
+      valorEntradaAcordado:p.valor_entrada_acordado==null?null:Number(p.valor_entrada_acordado)
     });
     if(!liberado){
       if(Number(p.valor_total??0)<=0){
