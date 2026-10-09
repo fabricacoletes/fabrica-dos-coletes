@@ -15,7 +15,7 @@ export async function POST(){
   testes.push({nome:"Chaves gerais permanecem desligadas",passou:off});
   if(!off)throw Error("Automação ligada — teste bloqueado");
   const recon=await reconciliarWhatsappOperacao({force:true,maxMidias:1});
-  testes.push({nome:"Reconciliação real interrompida pela Chave Geral",passou:recon?.ignorado==="chave_geral_desativada"&&recon?.threads===0&&recon?.midiasRevisadas===0});
+  testes.push({nome:"Reconciliação real interrompida pela Chave Geral",passou:recon?.ignorado==="chave_geral_desativada"&&("threads" in recon ? recon.threads===0 : false)&&("midiasRevisadas" in recon ? recon.midiasRevisadas===0 : false)});
   client=await db.connect();await client.query("BEGIN");aberta=true;
   const tag="RECOVERY-"+crypto.randomUUID();
   const t=(await client.query("INSERT INTO whatsapp_threads(wa_id,nome,modo_atendimento,ativo) VALUES($1,'CLIENTE FICTICIO RECOVERY','IA',true) RETURNING id",[tag])).rows[0];
