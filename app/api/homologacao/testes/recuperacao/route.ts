@@ -41,7 +41,7 @@ export async function POST(){
   await client.query("ROLLBACK");aberta=false;
   const missing=(await db.query("SELECT count(*)::int n FROM whatsapp_threads WHERE id=$1",[t.id])).rows[0].n;
   testes.push({nome:"Rollback limpa conversa e mensagens fictícias",passou:missing===0});
-  return Response.json({ok:testes.length===9&&testes.every(x=>x.passou),total:9,aprovados:testes.filter(x=>x.passou).length,testes,limite:"Verifica guarda real do reconciliador com Chave Geral desligada; simula erro SQL, savepoint, retentativa e recuperação no PostgreSQL isolado. Não reinicia serviços nem executa Meta, HTTP webhook, IA ou worker real."},{headers:{"Cache-Control":"no-store"}});
- }catch(e:any){return Response.json({ok:false,total:9,aprovados:testes.filter(x=>x.passou).length,testes,erro:String(e?.message||e).slice(0,350)},{status:500});}
+  return Response.json({ok:testes.length===10&&testes.every(x=>x.passou),total:10,aprovados:testes.filter(x=>x.passou).length,testes,limite:"Verifica guarda real do reconciliador com Chave Geral desligada; simula erro SQL, savepoint, retentativa e recuperação no PostgreSQL isolado. Não reinicia serviços nem executa Meta, HTTP webhook, IA ou worker real."},{headers:{"Cache-Control":"no-store"}});
+ }catch(e:any){return Response.json({ok:false,total:10,aprovados:testes.filter(x=>x.passou).length,testes,erro:String(e?.message||e).slice(0,350)},{status:500});}
  finally{if(aberta&&client)await client.query("ROLLBACK").catch(()=>{});if(client)client.release();}
 }
