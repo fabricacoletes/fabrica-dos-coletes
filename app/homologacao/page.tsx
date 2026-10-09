@@ -19,7 +19,8 @@ const suites=[
  {id:"workers",titulo:"15. Workers — retomada simulada",explicacao:"7 verificações de proteção do reconciliador, consulta de pendências, reentrega e rollback. Não reinicia serviços reais."},
  {id:"meta-conexao",titulo:"16. Meta — proteção do endpoint",explicacao:"6 verificações locais de isolamento do webhook. Não comprova conectividade, QR ou sessão Meta real."},
  {id:"operacao-integrada",titulo:"17. Operação — conversa fictícia",explicacao:"8 verificações de recebimento, ordenação, duplicatas e isolamento no banco. Não executa atendimento completo real."},
- {id:"auditoria-final",titulo:"18. Auditoria — barreiras operacionais",explicacao:"6 verificações de banco, bloqueio de webhook, Chave Geral e ambiente. Não certifica prontidão de produção."}
+ {id:"auditoria-final",titulo:"18. Auditoria — barreiras operacionais",explicacao:"6 verificações de banco, bloqueio de webhook, Chave Geral e ambiente. Não certifica prontidão de produção."},
+ {id:"atendimento-ia",titulo:"21. Atendimento IA — execução isolada",explicacao:"7 verificações com OpenAI real, resposta sem aceite, bloqueio de envio e limpeza dos dados fictícios. A API pode gerar cobrança; sem Meta."}
 ];
 export default function HomologacaoPage(){
  const [resultados,setResultados]=useState<Record<string,Report>>({});
