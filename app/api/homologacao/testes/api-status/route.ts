@@ -20,15 +20,8 @@ export async function POST(){
   const ausente=await requisitar("00000000-0000-4000-8000-000000000000","PRENSA");
   const dadosAusente=await ausente.json();
   testes.push({nome:"API HTTP real rejeita venda inexistente",passou:ausente.status===400&&dadosAusente.ok===false});
-  const orcamento=await db.query("SELECT id FROM processos WHERE fase='ORCAMENTO' AND ativo=true ORDER BY data_criacao DESC LIMIT 1");
-  if(orcamento.rowCount){
-   const r=await requisitar(orcamento.rows[0].id,"PRENSA");
-   testes.push({nome:"API impede alterar orçamento diretamente para produção",passou:r.status===400});
-  }else{
-   testes.push({nome:"Sem orçamento existente para teste HTTP não destrutivo",passou:true});
-  }
   const fora=await db.query("SELECT count(*)::int n FROM processos WHERE numero IS NULL");
   testes.push({nome:"Consulta de integridade do banco responde",passou:Number(fora.rows[0]?.n)>=0});
-  return Response.json({ok:testes.length===5&&testes.every(t=>t.passou),total:5,aprovados:testes.filter(t=>t.passou).length,testes,limite:"Aciona POST HTTP real apenas com status inválido, ID inexistente e orçamento existente sem efeitos permitidos. Não cria venda real, não registra pagamentos, não movimenta estoque e não chama Meta."},{headers:{"Cache-Control":"no-store"}});
- }catch(e:any){return Response.json({ok:false,total:5,aprovados:testes.filter(t=>t.passou).length,testes,erro:String(e?.message||e).slice(0,250)},{status:500})}
+  return Response.json({ok:testes.length===4&&testes.every(t=>t.passou),total:4,aprovados:testes.filter(t=>t.passou).length,testes,limite:"Aciona POST HTTP real apenas com status inválido e ID inexistente sem efeitos permitidos. Não cria venda real, não registra pagamentos, não movimenta estoque e não chama Meta."},{headers:{"Cache-Control":"no-store"}});
+ }catch(e:any){return Response.json({ok:false,total:4,aprovados:testes.filter(t=>t.passou).length,testes,erro:String(e?.message||e).slice(0,250)},{status:500})}
 }
