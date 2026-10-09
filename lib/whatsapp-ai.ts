@@ -269,6 +269,9 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
       if(!anterior||!novo||Number(anterior.quantidade)!==Number(novo.quantidade))return false;
       if(anterior.produto_id&&novo.produto_id&&String(anterior.produto_id)!==String(novo.produto_id))return false;
       if(anterior.codigo&&novo.codigo&&normalizar(anterior.codigo)!==normalizar(novo.codigo))return false;
+      // Identidade confirmada do catalogo prevalece sobre variacoes descritivas.
+      if(anterior.produto_id&&novo.produto_id)return String(anterior.produto_id)===String(novo.produto_id);
+      if(anterior.codigo&&novo.codigo)return normalizar(anterior.codigo)===normalizar(novo.codigo);
       const descA=normalizar(anterior.descricao??anterior.nome??anterior.produto);
       const descB=normalizar(novo.descricao??novo.nome??novo.produto);
       return Boolean(descA&&descB&&descA===descB);
