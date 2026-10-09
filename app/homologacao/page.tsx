@@ -32,7 +32,8 @@ const suites=[
  {id:"api-pagamento",titulo:"30. Pagamentos — rejeições via API real",explicacao:"6 verificações de rejeições por POST real, com parâmetros inválidos e venda inexistente. Não registra pagamentos válidos."},
  {id:"comprovantes-etiquetas",titulo:"31. Comprovantes — classificação e segurança financeira",explicacao:"8 verificações da classificação de anexos e da separação entre comprovante, pagamento confirmado e entrada negociada. Não altera etiquetas."},
  {id:"troca-etiquetas",titulo:"32. Etiquetas — transição real isolada",explicacao:"6 verificações da função real de etiquetas usando tabelas temporárias e rollback. Sem exigir 60%, sem Meta e sem pagamentos."},
- {id:"comprovante-fluxo",titulo:"33. Comprovante e etiqueta — fluxo isolado",explicacao:"8 verificações integrando classificador, troca real de etiqueta e validação financeira, em transação revertida. Sem Meta ou confirmação bancária."}
+ {id:"comprovante-fluxo",titulo:"33. Comprovante e etiqueta — fluxo isolado",explicacao:"8 verificações integrando classificador, troca real de etiqueta e validação financeira, em transação revertida. Sem Meta ou confirmação bancária."},
+ {id:"comprovante-visao",titulo:"34. Comprovantes — visão real isolada",explicacao:"18 verificações com cinco imagens fictícias analisadas pela OpenAI real: 30%, 40%, 50%, agendamento e orçamento. Não grava pagamentos nem converte orçamentos. API com cobrança."}
 ];
 export default function HomologacaoPage(){
  const [resultados,setResultados]=useState<Record<string,Report>>({});
@@ -67,3 +68,4 @@ export default function HomologacaoPage(){
   </section>)}
  </main>;
 }
+
