@@ -150,7 +150,7 @@ export async function aprovarLayoutEIniciarProducao(
   `,[usuarioId??null,processoId]);
 
   return iniciarProducaoProcesso(client,processoId,usuarioId,{
-    ignorarFinanceiro:true,
+    ignorarFinanceiro:false,
     prazoDiasOverride:8,
     origem:"APROVACAO_LAYOUT"
   });
