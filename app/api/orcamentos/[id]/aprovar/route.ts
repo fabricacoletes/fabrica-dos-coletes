@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { calcularStatusFinanceiro } from "@/lib/financeiro";
 
 export async function POST(
   request: Request,
@@ -35,6 +36,9 @@ export async function POST(
     if (!atual.rowCount) throw new Error("Orçamento não encontrado.");
     if (atual.rows[0].fase !== "ORCAMENTO") throw new Error("Este orçamento já foi convertido.");
 
+    const valorTotal=Number(atual.rows[0].valor_total??0);
+    const recebimentos=await client.query("SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",[id]);
+    const totalRecebido=Number(recebimentos.rows[0]?.total??0);
     const fechamento = new Date();
 
     await client.query(
@@ -55,8 +59,8 @@ export async function POST(
         formaPagamento,
         formaPagamento === "CARTAO" ? parcelas : null,
         reposicao,
-        0,
-        "PENDENTE",
+        totalRecebido,
+        calcularStatusFinanceiro(valorTotal,totalRecebido),
         id,
       ]
     );
