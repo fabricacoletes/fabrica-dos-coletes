@@ -18,6 +18,8 @@ export async function POST(){
   testes.push({nome:"Aceite isolado não permite orçamento",passou:verificarAutorizacaoGeracao([],"Sim, pode gerar o orçamento.").permitido===false});
   testes.push({nome:"Pagamento Pix de 59% não libera produção",passou:!podeEntrarProducao({formaPagamento:"PIX",valorTotal:1000,valorPago:590,reposicao:false})});
   testes.push({nome:"Pagamento Pix de 60% libera produção",passou:podeEntrarProducao({formaPagamento:"PIX",valorTotal:1000,valorPago:600,reposicao:false})});
+  testes.push({nome:"Entrada negociada 50/50 libera produção com 50%",passou:podeEntrarProducao({formaPagamento:"PIX",valorTotal:1000,valorPago:500,reposicao:false,percentualEntradaAcordado:50})});
+  testes.push({nome:"Sem negociação, Pix de 50% não libera",passou:!podeEntrarProducao({formaPagamento:"PIX",valorTotal:1000,valorPago:500,reposicao:false})});
   testes.push({nome:"Cartão parcial não libera produção",passou:!podeEntrarProducao({formaPagamento:"CARTAO",valorTotal:1000,valorPago:600,reposicao:false})});
   testes.push({nome:"Reposição exige quitação para produção",passou:!podeEntrarProducao({formaPagamento:"PIX",valorTotal:1000,valorPago:600,reposicao:true})});
   testes.push({nome:"Pagamento parcial mantém saldo pendente",passou:calcularStatusFinanceiro(1000,600)==="PARCIAL"&&!podeEntregar(1000,600)});
@@ -27,6 +29,6 @@ export async function POST(){
   const tabelasBase=["processos","processo_itens"];
   const faltantes=["pagamentos","eventos_calendario"].filter(nome=>!encontradas.has(nome));
   testes.push({nome:"Estruturas básicas de processos e itens presentes",passou:tabelasBase.every(nome=>encontradas.has(nome))});
-  return Response.json({ok:testes.length===10&&testes.every(t=>t.passou),total:10,aprovados:testes.filter(t=>t.passou).length,testes,estruturasAusentesNoBancoIsolado:faltantes,limite:"O banco isolado inicializa processos e processo_itens, mas não provisiona pagamentos e eventos_calendario. A ausência dessas tabelas não representa aprovação do financeiro/calendário completos. Executa regras reais determinísticas de autorização e financeiro e verifica somente estruturas básicas do banco isolado. Não efetua venda, pagamento, movimentação de estoque, produção ou geração de PDF. Essas operações exigem testes de integração específicos."},{headers:{"Cache-Control":"no-store"}});
- }catch(e:any){return Response.json({ok:false,total:10,aprovados:testes.filter(t=>t.passou).length,testes,erro:String(e?.message||e).slice(0,300)},{status:500});}
+  return Response.json({ok:testes.length===12&&testes.every(t=>t.passou),total:12,aprovados:testes.filter(t=>t.passou).length,testes,estruturasAusentesNoBancoIsolado:faltantes,limite:"O banco isolado inicializa processos e processo_itens, mas não provisiona pagamentos e eventos_calendario. A ausência dessas tabelas não representa aprovação do financeiro/calendário completos. Executa regras reais determinísticas de autorização e financeiro e verifica somente estruturas básicas do banco isolado. Não efetua venda, pagamento, movimentação de estoque, produção ou geração de PDF. Essas operações exigem testes de integração específicos."},{headers:{"Cache-Control":"no-store"}});
+ }catch(e:any){return Response.json({ok:false,total:12,aprovados:testes.filter(t=>t.passou).length,testes,erro:String(e?.message||e).slice(0,300)},{status:500});}
 }
