@@ -13,9 +13,9 @@ export function podeEntrarProducao(args: {
   valorTotal: number;
   valorPago: number;
   reposicao: boolean;
-  percentualEntradaAcordado?: number | null;
+  valorEntradaAcordado?: number | null;
 }) {
-  const { formaPagamento, valorTotal, valorPago, reposicao, percentualEntradaAcordado } = args;
+  const { formaPagamento, valorTotal, valorPago, reposicao, valorEntradaAcordado } = args;
 
   if (valorTotal <= 0) return false;
 
@@ -28,9 +28,8 @@ export function podeEntrarProducao(args: {
   }
 
   if (formaPagamento === "PIX") {
-    const percentual=percentualEntradaAcordado??60;
-    if(!Number.isFinite(percentual)||percentual<=0||percentual>100)return false;
-    return valorPago + 0.005 >= valorTotal * percentual / 100;
+    if(valorEntradaAcordado==null || !Number.isFinite(valorEntradaAcordado) || valorEntradaAcordado<=0 || valorEntradaAcordado>valorTotal)return false;
+    return valorPago + 0.005 >= valorEntradaAcordado;
   }
 
   return false;
