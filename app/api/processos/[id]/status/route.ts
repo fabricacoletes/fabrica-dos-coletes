@@ -28,8 +28,6 @@ export async function POST(
   const { id } = await context.params;
   const body = await request.json().catch(() => null);
   const novoStatus = String(body?.status ?? "").toUpperCase();
-  const liberarFinanceiroManual = Boolean(body?.liberacao_financeira_manual);
-  const motivoLiberacao = String(body?.liberacao_financeira_motivo ?? "").trim();
 
   if (!STATUS_VALIDOS.has(novoStatus)) {
     return Response.json({ ok:false, erro:"Status inválido." }, { status:400 });
@@ -63,54 +61,9 @@ export async function POST(
       valorPago: Number(processo.valor_pago ?? 0),
       reposicao: Boolean(processo.reposicao),
       valorEntradaAcordado:processo.valor_entrada_acordado==null?null:Number(processo.valor_entrada_acordado),
-      liberacaoFinanceiraManual: false,
     });
 
     const cruzandoParaProducao = entrouEmProducao(processo.status, novoStatus);
-
-    const entradaPadrao =
-      processo.forma_pagamento === "PIX" &&
-      !processo.reposicao &&
-      Number(processo.valor_pago ?? 0) + 0.005 >= Number(processo.valor_entrada_acordado ?? 0);
-
-    const precisaRegistrarExcecao =
-      cruzandoParaProducao &&
-      processo.forma_pagamento === "PIX" &&
-      !processo.reposicao &&
-      !entradaPadrao &&
-      liberarFinanceiroManual;
-
-    if (precisaRegistrarExcecao) {
-      if (!motivoLiberacao) {
-        throw new Error("Informe o motivo da liberação financeira manual.");
-      }
-
-      await client.query(
-        `UPDATE processos
-            SET liberacao_financeira_manual=true,
-                liberacao_financeira_motivo=$1,
-                liberacao_financeira_por=$2,
-                liberacao_financeira_em=now()
-          WHERE id=$3`,
-        [motivoLiberacao, session.userId, id]
-      );
-
-      await client.query(
-        `INSERT INTO processo_historico
-          (processo_id, tipo_evento, descricao, usuario_id, dados_novos)
-         VALUES ($1,'LIBERACAO_FINANCEIRA',$2,$3,$4)`,
-        [
-          id,
-          "Liberação financeira manual solicitada abaixo da entrada acordada",
-          session.userId,
-          {
-            valor_total: Number(processo.valor_total ?? 0),
-            valor_pago: Number(processo.valor_pago ?? 0),
-            motivo: motivoLiberacao,
-          },
-        ]
-      );
-    }
 
     // Produção valida o acordo financeiro e faz uma única baixa de estoque.
     // Executar antes da mudança de status evita contornar a validação.
