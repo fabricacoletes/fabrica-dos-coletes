@@ -11,7 +11,8 @@ const suites=[
  {id:"ia-fluxo-real",titulo:"7. IA real — rotina de atendimento",explicacao:"8 conversas fictícias de uma mensagem com processarMensagemIA, catálogo e banco isolado; limpeza automática. Não envia WhatsApp. API com cobrança."},
  {id:"ia-multiturn",titulo:"8. IA real — diálogos multietapa",explicacao:"5 diálogos fictícios com 2 a 3 mensagens, estado preservado e rotina real da IA. Sem geração de orçamentos ou WhatsApp. API com cobrança."},
  {id:"erp-integracao",titulo:"9. ERP — atualização e PDF",explicacao:"9 verificações determinísticas de autorização, prevenção de duplicidade, alteração de quantidade, recálculo e PDF no banco isolado. Sem Meta e sem chamadas OpenAI."},
- {id:"ia-erp-real",titulo:"10. OpenAI real → ERP → PDF",explicacao:"Integra IA real, contexto, dados retornados pelo modelo, autorização e criação de orçamento no banco isolado. Bloqueia se faltar confirmação. Sem WhatsApp."}
+ {id:"ia-erp-real",titulo:"10. OpenAI real → ERP → PDF",explicacao:"Integra IA real, contexto, dados retornados pelo modelo, autorização e criação de orçamento no banco isolado. Bloqueia se faltar confirmação. Sem WhatsApp."},
+ {id:"pipeline-whatsapp",titulo:"11. Pipeline WhatsApp — segurança e eventos",explicacao:"11 verificações de entrada simulada, deduplicação, ordenação, autorização e rollback. Não chama a Meta, workers nem a IA real."}
 ];
 export default function HomologacaoPage(){
  const [resultados,setResultados]=useState<Record<string,Report>>({});
