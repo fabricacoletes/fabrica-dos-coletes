@@ -29,7 +29,8 @@ const suites=[
  {id:"api-status",titulo:"27. API HTTP — rejeição de operações inválidas",explicacao:"4 verificações com a rota HTTP real de status, autenticação e consulta isolada. Não altera vendas ou estoque."},
  {id:"api-edicao-venda",titulo:"28. API de vendas — validação de edição",explicacao:"8 verificações com PATCH real para rejeitar valores inválidos e operações sobre pedidos inexistentes. Não executa pagamentos nem produção."},
  {id:"ciclo-financeiro",titulo:"29. Ciclo financeiro e produção — transação isolada",explicacao:"9 verificações de pagamento fictício, entrada negociada, início real da produção e quitação, com tabelas temporárias e rollback."},
- {id:"api-pagamento",titulo:"30. Pagamentos — rejeições via API real",explicacao:"6 verificações de rejeições por POST real, com parâmetros inválidos e venda inexistente. Não registra pagamentos válidos."}
+ {id:"api-pagamento",titulo:"30. Pagamentos — rejeições via API real",explicacao:"6 verificações de rejeições por POST real, com parâmetros inválidos e venda inexistente. Não registra pagamentos válidos."},
+ {id:"comprovantes-etiquetas",titulo:"31. Comprovantes — classificação e segurança financeira",explicacao:"8 verificações da classificação de anexos e da separação entre comprovante, pagamento confirmado e entrada negociada. Não altera etiquetas."}
 ];
 export default function HomologacaoPage(){
  const [resultados,setResultados]=useState<Record<string,Report>>({});
