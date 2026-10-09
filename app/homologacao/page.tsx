@@ -25,7 +25,8 @@ const suites=[
  {id:"auditoria-operacional",titulo:"23. Auditoria operacional — preparação controlada",explicacao:"9 verificações das barreiras de segurança e relatório de pendências reais. Aprovação não autoriza ativar automações."},
  {id:"entrada-acordada",titulo:"24. Entrada acordada — gravação e regras",explicacao:"10 verificações de persistência, renegociação, bloqueio da produção e quitação no PostgreSQL isolado. Não testa a interface HTTP."},
  {id:"transicao-producao",titulo:"25. Transição para produção — regras financeiras",explicacao:"10 verificações das regras reais de mudança de status, entrada negociada e quitação. Não movimenta estoque."},
- {id:"integracao-producao",titulo:"26. Produção integrada — banco isolado",explicacao:"10 verificações da rotina real de produção, com estoque e calendário temporários, controle de duplicação e rollback."}
+ {id:"integracao-producao",titulo:"26. Produção integrada — banco isolado",explicacao:"10 verificações da rotina real de produção, com estoque e calendário temporários, controle de duplicação e rollback."},
+ {id:"api-status",titulo:"27. API HTTP — rejeição de operações inválidas",explicacao:"4 verificações com a rota HTTP real de status, autenticação e consulta isolada. Não altera vendas ou estoque."}
 ];
 export default function HomologacaoPage(){
  const [resultados,setResultados]=useState<Record<string,Report>>({});
