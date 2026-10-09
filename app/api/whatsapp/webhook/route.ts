@@ -1151,9 +1151,8 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
 }
 
 export async function POST(request:Request){
-  await ensureWhatsappInboxSchema();
-  reconciliarWhatsappOperacao({maxMidias:30}).catch(error=>console.error("[whatsapp-reconcile-trigger]",String(error?.message??error)));
-
+  // Na homologação, o endpoint Meta real não deve aceitar eventos externos.
+  if(process.env.HOMOLOGACAO_ISOLADA==="SIM")return new Response("Webhook externo bloqueado na homologação",{status:403});
   const raw=await request.text();
   const appSecret=process.env.META_APP_SECRET;
   const signature=request.headers.get("x-hub-signature-256");
@@ -1165,6 +1164,9 @@ export async function POST(request:Request){
     const b=Buffer.from(expected);
     if(a.length!==b.length||!timingSafeEqual(a,b))return new Response("Unauthorized",{status:401});
   }
+
+  await ensureWhatsappInboxSchema();
+  reconciliarWhatsappOperacao({maxMidias:30}).catch(error=>console.error("[whatsapp-reconcile-trigger]",String(error?.message??error)));
 
   const requestUrl=new URL(request.url);
   const forwardedHost=request.headers.get("x-forwarded-host")||request.headers.get("host");
