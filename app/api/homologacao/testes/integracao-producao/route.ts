@@ -8,7 +8,7 @@ export const runtime="nodejs";export const dynamic="force-dynamic";
 export async function POST(){
  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado"},{status:401});
  if(process.env.HOMOLOGACAO_ISOLADA!=="SIM"||process.env.RAILWAY_PROJECT_ID!=="0576e009-73a6-4963-8890-5be4b3d86885")return Response.json({ok:false,erro:"Ambiente não isolado"},{status:403});
- const testes:{nome:string;passou:boolean}[]=[];let client:any=null,tx=false,processoId:string|null=null;
+ const testes:{nome:string;passou:boolean}[]=[];let client:any=null,tx=false,processoId:string="";
  try{
   await iniciarHomologacao();await ensureProcessLifecycleSchema();
   const chaves=(await db.query("SELECT automacao_ativa,fluxo_ia_ativo,followups_ativos FROM whatsapp_configuracao WHERE id=1")).rows[0];
