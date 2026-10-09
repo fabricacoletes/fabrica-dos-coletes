@@ -42,7 +42,7 @@ export async function POST(
       `SELECT id, numero, status, valor_total, valor_pago, forma_pagamento,
               reposicao, valor_entrada_acordado, estoque_baixado_em, liberacao_financeira_manual
          FROM processos
-        WHERE id=$1
+        WHERE id=$1 AND fase='VENDA' AND ativo=true
         FOR UPDATE`,
       [id]
     );
@@ -93,7 +93,7 @@ export async function POST(
     await client.query("COMMIT");
 
     let avisoRetirada:any=null;
-    if(processo.status!=="MATERIAL_EM_LOJA"&&novoStatus==="MATERIAL_EM_LOJA"){
+    if(process.env.HOMOLOGACAO_ISOLADA!=="SIM"&&processo.status!=="MATERIAL_EM_LOJA"&&novoStatus==="MATERIAL_EM_LOJA"){
       avisoRetirada=await notificarMaterialEmLoja(id,session.userId,session.nome).catch((error:any)=>({
         ok:false,
         error:error?.message??"Falha ao enviar aviso de retirada"
