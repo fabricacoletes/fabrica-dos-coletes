@@ -1,0 +1,15 @@
+name: Homologacao security tests
+on:
+  push:
+    branches: [homologacao-isolada]
+  workflow_dispatch:
+jobs:
+  authorization:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate real contextual authorization helper
+        run: node --experimental-strip-types --test tests/authorization-regression.test.mjs
