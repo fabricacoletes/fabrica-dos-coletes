@@ -83,6 +83,7 @@ export async function POST(
   const parcelasInformadas = Number(form.get("parcelas") ?? 1);
   const observacao = String(form.get("observacao") ?? "").trim() || null;
   const arquivo = form.get("comprovante");
+  // Nunca permitir gravação de pagamento sobre orçamento ou venda inativa.
 
   if (!["PIX","CARTAO"].includes(forma)) {
     return Response.json({ ok:false, erro:"Forma de pagamento inválida." }, { status:400 });
@@ -124,7 +125,7 @@ export async function POST(
     const processoResult = await client.query(
       `SELECT id, valor_total, valor_pago, forma_pagamento, reposicao
          FROM processos
-        WHERE id=$1
+        WHERE id=$1 AND fase='VENDA' AND ativo=true
         FOR UPDATE`,
       [id]
     );
