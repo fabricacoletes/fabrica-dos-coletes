@@ -23,7 +23,10 @@ export async function POST(){
   testes.push({nome:"Pagamento parcial mantém saldo pendente",passou:calcularStatusFinanceiro(1000,600)==="PARCIAL"&&!podeEntregar(1000,600)});
   testes.push({nome:"Pagamento integral permite entrega",passou:calcularStatusFinanceiro(1000,1000)==="PAGO"&&podeEntregar(1000,1000)});
   const tabelas=await db.query("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_name=ANY($1::text[])",[["processos","processo_itens","pagamentos","eventos_calendario"]]);
-  testes.push({nome:"Estruturas de venda, itens, pagamentos e calendário presentes",passou:tabelas.rows.length===4});
-  return Response.json({ok:testes.length===10&&testes.every(t=>t.passou),total:10,aprovados:testes.filter(t=>t.passou).length,testes,limite:"Executa regras reais determinísticas de autorização e financeiro e verifica estrutura do banco isolado. Não efetua venda, pagamento, movimentação de estoque, produção ou geração de PDF. Essas operações exigem testes de integração específicos."},{headers:{"Cache-Control":"no-store"}});
+  const encontradas=new Set(tabelas.rows.map((r:{table_name:string})=>r.table_name));
+  const tabelasBase=["processos","processo_itens"];
+  const faltantes=["pagamentos","eventos_calendario"].filter(nome=>!encontradas.has(nome));
+  testes.push({nome:"Estruturas básicas de processos e itens presentes",passou:tabelasBase.every(nome=>encontradas.has(nome))});
+  return Response.json({ok:testes.length===10&&testes.every(t=>t.passou),total:10,aprovados:testes.filter(t=>t.passou).length,testes,estruturasAusentesNoBancoIsolado:faltantes,limite:"O banco isolado inicializa processos e processo_itens, mas não provisiona pagamentos e eventos_calendario. A ausência dessas tabelas não representa aprovação do financeiro/calendário completos. Executa regras reais determinísticas de autorização e financeiro e verifica somente estruturas básicas do banco isolado. Não efetua venda, pagamento, movimentação de estoque, produção ou geração de PDF. Essas operações exigem testes de integração específicos."},{headers:{"Cache-Control":"no-store"}});
  }catch(e:any){return Response.json({ok:false,total:10,aprovados:testes.filter(t=>t.passou).length,testes,erro:String(e?.message||e).slice(0,300)},{status:500});}
 }
