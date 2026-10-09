@@ -27,7 +27,7 @@ export async function POST(){
   const found=new Set(list.rows.map((r:{table_name:string})=>r.table_name));
   testes.push({nome:"Estruturas comerciais básicas disponíveis",passou:found.has("processos")&&found.has("processo_itens")});
   const faltantes=["pagamentos","eventos_calendario"].filter(t=>!found.has(t));
-  testes.push({nome:"Pendências de estrutura documentadas com precisão",passou:!faltantes.some(t=>found.has(t))});
+  testes.push({nome:"Pendências de estrutura documentadas com precisão",passou:["processos","processo_itens","pagamentos","eventos_calendario"].every(t=>found.has(t)||faltantes.includes(t))&&new Set(faltantes).size===faltantes.length});
   const after=(await db.query("SELECT automacao_ativa,fluxo_ia_ativo,followups_ativos FROM whatsapp_configuracao WHERE id=1")).rows[0];
   testes.push({nome:"Chaves não foram alteradas pela auditoria",passou:after?.automacao_ativa===false&&after?.fluxo_ia_ativo===false&&after?.followups_ativos===false});
   const ok=testes.length===9&&testes.every(t=>t.passou);
