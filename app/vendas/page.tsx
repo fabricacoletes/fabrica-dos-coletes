@@ -85,7 +85,7 @@ export default function VendasPage(){
       v.forma_pagamento==="PIX" &&
       !v.reposicao &&
       Number(v.valor_pago||0)>0 &&
-      Number(v.valor_pago||0)+0.005<Number(v.valor_entrada_acordado||0)
+      (v.valor_entrada_acordado==null || Number(v.valor_pago||0)+0.005<Number(v.valor_entrada_acordado))
     ){
       const confirmar=confirm("A entrada acordada ainda não foi atingida. Deseja solicitar liberação manual para produção?");
       if(!confirmar){await carregar();return}
