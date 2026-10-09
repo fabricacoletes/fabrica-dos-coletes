@@ -1,0 +1,29 @@
+import {getSession} from "@/lib/auth";
+import {db} from "@/lib/db";
+import {iniciarHomologacao} from "@/lib/homologacao-init";
+import {calcularStatusFinanceiro,podeEntrarProducao,podeEntregar} from "@/lib/financeiro";
+import {verificarAutorizacaoGeracao} from "@/lib/whatsapp-ai-authorization";
+export const runtime="nodejs";export const dynamic="force-dynamic";
+export async function POST(){
+ if(!await getSession())return Response.json({ok:false,erro:"Não autorizado"},{status:401});
+ if(process.env.HOMOLOGACAO_ISOLADA!=="SIM"||process.env.RAILWAY_PROJECT_ID!=="0576e009-73a6-4963-8890-5be4b3d86885")return Response.json({ok:false,erro:"Ambiente isolado obrigatório"},{status:403});
+ const testes:{nome:string;passou:boolean}[]=[];
+ try{
+  await iniciarHomologacao();
+  const cfg=(await db.query("SELECT automacao_ativa,fluxo_ia_ativo,followups_ativos FROM whatsapp_configuracao WHERE id=1")).rows[0];
+  const off=cfg?.automacao_ativa===false&&cfg?.fluxo_ia_ativo===false&&cfg?.followups_ativos===false;
+  testes.push({nome:"Chaves de atendimento desligadas",passou:off});if(!off)throw Error("Chave ligada — teste bloqueado");
+  const msg=[{role:"assistant",content:"Resumo: 20 camisas. Posso gerar o orçamento com esses dados?"}];
+  testes.push({nome:"Aceite explícito e contextual permite orçamento",passou:verificarAutorizacaoGeracao(msg,"Sim, pode gerar o orçamento.").permitido===true});
+  testes.push({nome:"Aceite isolado não permite orçamento",passou:verificarAutorizacaoGeracao([],"Sim, pode gerar o orçamento.").permitido===false});
+  testes.push({nome:"Pagamento Pix de 59% não libera produção",passou:!podeEntrarProducao({formaPagamento:"PIX",valorTotal:1000,valorPago:590,reposicao:false})});
+  testes.push({nome:"Pagamento Pix de 60% libera produção",passou:podeEntrarProducao({formaPagamento:"PIX",valorTotal:1000,valorPago:600,reposicao:false})});
+  testes.push({nome:"Cartão parcial não libera produção",passou:!podeEntrarProducao({formaPagamento:"CARTAO",valorTotal:1000,valorPago:600,reposicao:false})});
+  testes.push({nome:"Reposição exige quitação para produção",passou:!podeEntrarProducao({formaPagamento:"PIX",valorTotal:1000,valorPago:600,reposicao:true})});
+  testes.push({nome:"Pagamento parcial mantém saldo pendente",passou:calcularStatusFinanceiro(1000,600)==="PARCIAL"&&!podeEntregar(1000,600)});
+  testes.push({nome:"Pagamento integral permite entrega",passou:calcularStatusFinanceiro(1000,1000)==="PAGO"&&podeEntregar(1000,1000)});
+  const tabelas=await db.query("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_name=ANY($1::text[])",[["processos","processo_itens","pagamentos","eventos_calendario"]]);
+  testes.push({nome:"Estruturas de venda, itens, pagamentos e calendário presentes",passou:tabelas.rows.length===4});
+  return Response.json({ok:testes.length===10&&testes.every(t=>t.passou),total:10,aprovados:testes.filter(t=>t.passou).length,testes,limite:"Executa regras reais determinísticas de autorização e financeiro e verifica estrutura do banco isolado. Não efetua venda, pagamento, movimentação de estoque, produção ou geração de PDF. Essas operações exigem testes de integração específicos."},{headers:{"Cache-Control":"no-store"}});
+ }catch(e:any){return Response.json({ok:false,total:10,aprovados:testes.filter(t=>t.passou).length,testes,erro:String(e?.message||e).slice(0,300)},{status:500});}
+}
