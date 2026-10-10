@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
 
@@ -42,6 +42,7 @@ export default function VendasPage(){
   const [arquivoForm,setArquivoForm]=useState<any>({arquivo:null,categoria:"OUTRO",observacao:""});
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
+  const paymentProofRef=useRef<HTMLInputElement>(null);
   const [form,setForm]=useState<any>({forma:"PIX",valor:"",parcelas:"1",observacao:"",comprovante:null});
   const [editForm,setEditForm]=useState<any>({
     equipe_empresa:"",vendedor_id:"",status:"LAYOUT_APROVACAO",valor_total:"0",observacoes:"",data_prevista_entrega:"",
@@ -302,6 +303,7 @@ export default function VendasPage(){
       }:atual);
     }
     setForm((f:any)=>({...f,valor:String(dd.processo?.saldo??""),comprovante:null,observacao:""}));
+    if(paymentProofRef.current)paymentProofRef.current.value="";
     setSalvando(false);
     await carregar();
   }
@@ -437,7 +439,7 @@ export default function VendasPage(){
       {!filtradas.length&&<tr><td colSpan={12} className="empty">Nenhuma venda encontrada.</td></tr>}
     </tbody></table></div>
 
-    {modal==="editar"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
+    {modal==="editar"&&selecionada&&<div className="modal-backdrop" style={{zIndex:200}} onMouseDown={()=>setModal(null)}>
       <div className="modal large" onMouseDown={e=>e.stopPropagation()} style={{maxWidth:1180,maxHeight:"94vh",overflow:"auto"}}>
         <div className="modal-head">
           <div>
@@ -654,7 +656,7 @@ export default function VendasPage(){
             <div className="form-grid">
               <label>Forma<select value={form.forma} onChange={e=>setForm({...form,forma:e.target.value})}><option value="PIX">PIX</option><option value="CARTAO">Cartão</option></select></label>
               {form.forma==="PIX"?<label>Valor recebido<input required type="number" step="0.01" min="0.01" value={form.valor} onChange={e=>setForm({...form,valor:e.target.value})}/></label>:<label>Parcelas<select value={form.parcelas} onChange={e=>setForm({...form,parcelas:e.target.value})}><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option></select></label>}
-              <label>Comprovante (opcional)<input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e=>setForm({...form,comprovante:e.target.files?.[0]??null})}/></label>
+              <label>Comprovante (opcional)<input ref={paymentProofRef} type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e=>setForm({...form,comprovante:e.target.files?.[0]??null})}/></label>
             </div>
             <h3>Observação</h3>
             <textarea rows={2} value={form.observacao} onChange={e=>setForm({...form,observacao:e.target.value})}/>
