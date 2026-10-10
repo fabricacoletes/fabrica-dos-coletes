@@ -1,3 +1,4 @@
+import {falharLeituraFixture} from "@/lib/homologacao-modal-fault";
 import {aguardarFixtureModal} from "@/lib/homologacao-modal-delay";
 export const runtime = "nodejs";
 
@@ -44,6 +45,7 @@ export async function GET(
   }
 
   await aguardarFixtureModal(id,session.userId);
+  if(await falharLeituraFixture(id,session.userId,"PAGAMENTO"))return Response.json({ok:false,erro:"Falha de leitura fictícia UI53; recarregue sem repetir a gravação."},{status:503});
   const row = processo.rows[0];
   const total = Number(row.valor_total ?? 0);
   const pago = pagamentos.rows.reduce((s:number,p:any)=>s+Number(p.valor||0),0);
