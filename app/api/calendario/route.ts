@@ -80,7 +80,7 @@ export async function POST(request: Request) {
       body.descricao || null,
       body.cliente_id || null,
       body.processo_id || null,
-      body.origem || "MANUAL",
+      "MANUAL", // Eventos criados por usuários não podem simular entregas automáticas.
       Boolean(body.concluido),
     ]
   );
