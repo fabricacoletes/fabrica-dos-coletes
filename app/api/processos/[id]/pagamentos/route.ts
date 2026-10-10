@@ -1,11 +1,10 @@
 export const runtime = "nodejs";
 
-import { randomUUID } from "crypto";
-import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { calcularStatusFinanceiro } from "@/lib/financeiro";
+import {validateAttachment,persistAttachment} from "@/lib/process-attachment";
 
 const UPLOAD_DIR = process.env.UPLOAD_DIR || "/data/uploads";
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -15,6 +14,8 @@ export async function GET(
   _request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  const session = await getSession();
+  if (!session) return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   const { id } = await context.params;
 
   const [processo, pagamentos] = await Promise.all([
@@ -76,7 +77,9 @@ export async function POST(
   if (!session) return Response.json({ ok:false, erro:"Não autorizado." }, { status:401 });
 
   const { id } = await context.params;
-  const form = await request.formData();
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return Response.json({ok:false,erro:"Identificador de processo inválido."},{status:400});
+  let form:FormData;
+  try{form=await request.formData();}catch{return Response.json({ok:false,erro:"Formulário de pagamento inválido."},{status:400});}
 
   const forma = String(form.get("forma") ?? "").toUpperCase();
   const valorInformado = Number(form.get("valor") ?? 0);
@@ -105,16 +108,9 @@ export async function POST(
       return Response.json({ ok:false, erro:"Comprovante deve ser PDF, JPG ou PNG." }, { status:400 });
     }
 
-    const ext = path.extname(arquivo.name).toLowerCase() || ".bin";
-    const dir = path.join(UPLOAD_DIR, "comprovantes", id);
-    await mkdir(dir, { recursive:true });
-    const nomeSalvo = randomUUID() + ext;
-    const destino = path.join(dir, nomeSalvo);
-    const bytes = Buffer.from(await arquivo.arrayBuffer());
-    await writeFile(destino, bytes);
-
-    comprovanteNome = arquivo.name;
-    comprovantePath = destino;
+    const erro=validateAttachment(arquivo,"OUTRO");
+    if(erro)return Response.json({ok:false,erro},{status:400});
+    comprovanteNome=arquivo.name;
   }
 
   const client = await db.connect();
@@ -125,7 +121,7 @@ export async function POST(
     const processoResult = await client.query(
       `SELECT id, valor_total, valor_pago, forma_pagamento, reposicao
          FROM processos
-        WHERE id=$1 AND fase='VENDA' AND ativo=true
+        WHERE id=$1 AND fase='VENDA' AND ativo=true AND status<>'CANCELADA'
         FOR UPDATE`,
       [id]
     );
@@ -162,6 +158,8 @@ export async function POST(
       throw new Error("Este pedido já está quitado.");
     }
 
+    const registrar=async(destino:string|null)=>{
+    comprovantePath=destino;
     await client.query(
       `INSERT INTO pagamentos
         (processo_id, forma, valor, parcelas, comprovante_nome, comprovante_path, observacao, registrado_por)
@@ -184,6 +182,11 @@ export async function POST(
     );
 
     await client.query("COMMIT");
+    return {novoPago,status};
+    };
+    const {novoPago,status}=arquivo instanceof File&&arquivo.size>0
+      ?await persistAttachment(path.join(UPLOAD_DIR,"comprovantes",id),arquivo,registrar)
+      :await registrar(null);
 
     return Response.json({
       ok:true,
@@ -198,3 +201,4 @@ export async function POST(
     client.release();
   }
 }
+
