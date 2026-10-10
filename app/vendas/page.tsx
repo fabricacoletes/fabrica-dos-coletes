@@ -137,6 +137,7 @@ export default function VendasPage(){
     setEstadoDetalhe("carregando");
     setDetalheVenda(null);
     setPagamentos([]);
+    setArquivoForm({arquivo:null,categoria:"OUTRO",observacao:""});
     setSelecionada(v);
     setErro("");
     setAbaVenda("pedido");
