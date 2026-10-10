@@ -33,6 +33,10 @@ export function validarAvancoStatus(args: {
     valorEntradaAcordado,
   } = args;
 
+  if (novoStatus === "ENTREGUE" && !podeEntregar(valorTotal, valorPago)) {
+    throw new Error("O pedido precisa estar totalmente quitado antes da entrega.");
+  }
+
   if (entrouEmProducao(statusAtual, novoStatus)) {
     const liberado = podeEntrarProducao({
       formaPagamento,
@@ -56,7 +60,4 @@ export function validarAvancoStatus(args: {
     }
   }
 
-  if (novoStatus === "ENTREGUE" && !podeEntregar(valorTotal, valorPago)) {
-    throw new Error("O pedido precisa estar totalmente quitado antes da entrega.");
-  }
 }
