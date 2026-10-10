@@ -45,6 +45,7 @@ export default function VendasPage(){
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
   const paymentProofRef=useRef<HTMLInputElement>(null);
+  const paymentRequestRef=useRef<string|null>(null);
   const [form,setForm]=useState<any>({forma:"PIX",valor:"",parcelas:"1",observacao:"",comprovante:null});
   const [editForm,setEditForm]=useState<any>({
     equipe_empresa:"",vendedor_id:"",status:"LAYOUT_APROVACAO",valor_total:"0",observacoes:"",data_prevista_entrega:"",
@@ -134,6 +135,7 @@ export default function VendasPage(){
 
   async function abrirEdicao(v:Venda){
     const requestId=++detalheRequestRef.current;
+    paymentRequestRef.current=null;
     setEstadoDetalhe("carregando");
     setDetalheVenda(null);
     setPagamentos([]);
@@ -315,13 +317,16 @@ export default function VendasPage(){
     setSalvando(true);setErro("");
     try{
       const fd=new FormData();
+      paymentRequestRef.current??=crypto.randomUUID();
+      fd.set("solicitacao_id",paymentRequestRef.current);
       fd.set("forma",form.forma);fd.set("valor",form.valor);fd.set("parcelas",form.parcelas);fd.set("observacao",form.observacao);
       if(form.comprovante)fd.set("comprovante",form.comprovante);
       const r=await fetch("/api/processos/"+vendaId+"/pagamentos",{method:"POST",body:fd});
       const d=await r.json().catch(()=>({}));
       if(requestId!==detalheRequestRef.current)return;
       if(r.status>=500)throw new Error("Não foi possível confirmar o resultado da gravação. Recarregue o pedido antes de repetir a operação.");
-      if(!r.ok){setErro(d.erro??"Não foi possível registrar o pagamento.");return;}
+      if(!r.ok){paymentRequestRef.current=null;setErro(d.erro??"Não foi possível registrar o pagamento.");return;}
+      paymentRequestRef.current=null;
       setEstadoDetalhe("carregando");
       const detail=await fetch("/api/processos/"+vendaId+"/pagamentos",{cache:"no-store"});
       const dd=await detail.json().catch(()=>({}));

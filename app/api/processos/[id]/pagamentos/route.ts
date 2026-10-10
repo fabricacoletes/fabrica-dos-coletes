@@ -1,3 +1,4 @@
+import {ensurePaymentIdempotencySchema,paymentRequestHash} from "@/lib/payment-idempotency";
 import {falharRespostaFixture} from "@/lib/homologacao-response-fault";
 import {falharLeituraFixture} from "@/lib/homologacao-modal-fault";
 import {aguardarFixtureModal} from "@/lib/homologacao-modal-delay";
@@ -91,6 +92,8 @@ export async function POST(
   const parcelasInformadas = Number(form.get("parcelas") ?? 1);
   const observacao = String(form.get("observacao") ?? "").trim() || null;
   const arquivo = form.get("comprovante");
+  const solicitacaoId=String(form.get("solicitacao_id")??"").trim()||null;
+  if(solicitacaoId&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(solicitacaoId))return Response.json({ok:false,erro:"Identificador de solicitação inválido."},{status:400});
   // Nunca permitir gravação de pagamento sobre orçamento ou venda inativa.
 
   if (!["PIX","CARTAO"].includes(forma)) {
@@ -118,6 +121,8 @@ export async function POST(
     comprovanteNome=arquivo.name;
   }
 
+  await ensurePaymentIdempotencySchema();
+  const solicitacaoHash=solicitacaoId?await paymentRequestHash(forma,valorInformado,parcelasInformadas,observacao,arquivo):null;
   const client = await db.connect();
 
   try {
@@ -139,6 +144,19 @@ export async function POST(
     const total = Number(processo.valor_total ?? 0);
     const pagoAtual = Number(processo.valor_pago ?? 0);
     const saldo = Math.max(0, total - pagoAtual);
+    // The process row lock serializes retries before any file write or payment insert.
+    if(solicitacaoId){
+      const prior=(await client.query("SELECT id,solicitacao_hash,registrado_por FROM pagamentos WHERE processo_id=$1 AND solicitacao_id=$2",[id,solicitacaoId])).rows[0];
+      if(prior){
+        if(prior.registrado_por!==session.userId||prior.solicitacao_hash!==solicitacaoHash){
+          await client.query("ROLLBACK");
+          return Response.json({ok:false,erro:"Esta solicitação já foi usada com outros dados. Recarregue o pedido antes de continuar."},{status:409});
+        }
+        await client.query("COMMIT");
+        return Response.json({ok:true,ja_registrado:true,pagamento_id:prior.id,valor_pago:pagoAtual,saldo,status_financeiro:calcularStatusFinanceiro(total,pagoAtual)});
+      }
+    }
+
 
     if (total <= 0) {
       throw new Error("O pedido precisa ter valor total antes de registrar pagamento.");
@@ -167,9 +185,9 @@ export async function POST(
     comprovantePath=destino;
     await client.query(
       `INSERT INTO pagamentos
-        (processo_id, forma, valor, parcelas, comprovante_nome, comprovante_path, observacao, registrado_por)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-      [id, forma, valor, parcelas, comprovanteNome, comprovantePath, observacao, session.userId]
+        (processo_id, forma, valor, parcelas, comprovante_nome, comprovante_path, observacao, registrado_por, solicitacao_id, solicitacao_hash)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+      [id, forma, valor, parcelas, comprovanteNome, comprovantePath, observacao, session.userId,solicitacaoId,solicitacaoHash]
     );
 
     const novoPago = Math.min(total, pagoAtual + valor);
