@@ -13,6 +13,13 @@ async function proximoCodigo() {
 }
 
 export async function GET(request: Request) {
+  // A homologação usa somente o catálogo fictício, sem migrar catálogo operacional.
+  if(process.env.HOMOLOGACAO_ISOLADA==="SIM"){
+    if(process.env.RAILWAY_PROJECT_ID!=="0576e009-73a6-4963-8890-5be4b3d86885"||process.env.RAILWAY_ENVIRONMENT_ID!=="f7b83f65-2649-4cec-b65e-c22f9979fb47"||process.env.RAILWAY_SERVICE_ID!=="36d533d8-792e-40ad-87f0-d8e4810624e6")return Response.json({ok:false,erro:"Ambiente isolado obrigatório"},{status:403});
+    const produtos=await db.query("SELECT id,codigo,nome,preco,tamanho,unidade,ativo FROM produtos WHERE codigo LIKE 'TEST-%' AND ativo=true ORDER BY codigo");
+    return Response.json({produtos:produtos.rows});
+  }
+
   await migrarCatalogoProdutos20261005();
   await ensureProdutoAutomacoesSchema();
   const url = new URL(request.url);
