@@ -319,6 +319,7 @@ export default function VendasPage(){
       const r=await fetch("/api/processos/"+vendaId+"/pagamentos",{method:"POST",body:fd});
       const d=await r.json().catch(()=>({}));
       if(requestId!==detalheRequestRef.current)return;
+      if(r.status>=500)throw new Error("Não foi possível confirmar o resultado da gravação. Recarregue o pedido antes de repetir a operação.");
       if(!r.ok){setErro(d.erro??"Não foi possível registrar o pagamento.");return;}
       setEstadoDetalhe("carregando");
       const detail=await fetch("/api/processos/"+vendaId+"/pagamentos",{cache:"no-store"});
@@ -347,6 +348,7 @@ export default function VendasPage(){
       const r=await fetch("/api/processos/"+vendaId+"/aprovar-layout",{method:"POST"});
       const d=await r.json().catch(()=>({}));
       if(requestId!==detalheRequestRef.current)return;
+      if(r.status>=500)throw new Error("Não foi possível confirmar o resultado da gravação. Recarregue o pedido antes de repetir a operação.");
       if(!r.ok){setErro(d.erro??"Não foi possível aprovar o layout.");return;}
       setSelecionada(v=>v?.id===vendaId?{...v,data_aprovacao_layout:d.data_aprovacao_layout}:v);
       await carregar();
@@ -366,6 +368,7 @@ export default function VendasPage(){
       const r=await fetch("/api/processos/"+vendaId+"/arquivos",{method:"POST",body:fd});
       const d=await r.json().catch(()=>({}));
       if(requestId!==detalheRequestRef.current)return;
+      if(r.status>=500)throw new Error("Não foi possível confirmar o resultado da gravação. Recarregue o pedido antes de repetir a operação.");
       if(!r.ok){setErro(d.erro??"Não foi possível anexar o arquivo.");return;}
       setEstadoDetalhe("carregando");
       const detail=await fetch("/api/vendas/"+vendaId,{cache:"no-store"});

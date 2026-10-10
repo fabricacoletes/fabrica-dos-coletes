@@ -1,3 +1,4 @@
+import {falharRespostaFixture} from "@/lib/homologacao-response-fault";
 import {falharLeituraFixture} from "@/lib/homologacao-modal-fault";
 import {aguardarFixtureModal} from "@/lib/homologacao-modal-delay";
 export const runtime = "nodejs";
@@ -192,6 +193,7 @@ export async function POST(
       ?await persistAttachment(path.join(UPLOAD_DIR,"comprovantes",id),arquivo,registrar)
       :await registrar(null);
 
+    if(await falharRespostaFixture(id,session.userId,"PAGAMENTO").catch(()=>false))return Response.json({ok:false,erro:"Resposta POST fictícia UI54 incerta; recarregue sem repetir a operação."},{status:503});
     return Response.json({
       ok:true,
       valor_pago: novoPago,

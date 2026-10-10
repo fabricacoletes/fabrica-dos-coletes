@@ -1,3 +1,4 @@
+import {falharRespostaFixture} from "@/lib/homologacao-response-fault";
 import {aguardarFixtureModal} from "@/lib/homologacao-modal-delay";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
@@ -66,6 +67,7 @@ export async function POST(
 
     await client.query("COMMIT");
 
+    if(await falharRespostaFixture(id,session.userId,"APROVACAO").catch(()=>false))return Response.json({ok:false,erro:"Resposta POST fictícia UI54 incerta; recarregue sem repetir a operação."},{status:503});
     await aguardarFixtureModal(id,session.userId);
     return Response.json({
       ok:true,

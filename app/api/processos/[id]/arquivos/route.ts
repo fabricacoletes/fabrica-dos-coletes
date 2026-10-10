@@ -1,3 +1,4 @@
+import {falharRespostaFixture} from "@/lib/homologacao-response-fault";
 export const runtime="nodejs";
 
 import path from "path";
@@ -70,6 +71,7 @@ export async function POST(
     VALUES ($1,$2,$3,$4,$5,$6,$7)
     RETURNING id,nome_arquivo,mime_type,categoria,observacao,criado_em
    `,[id,arquivo.name,arquivo.type,destino,categoria,observacao,session.userId]));
+    if(await falharRespostaFixture(id,session.userId,"ANEXO").catch(()=>false))return Response.json({ok:false,erro:"Resposta POST fictícia UI54 incerta; recarregue sem repetir a operação."},{status:503});
    return Response.json({ok:true,arquivo:r.rows[0]},{status:201});
   }catch(error){
    console.error("Falha ao anexar arquivo",error);
