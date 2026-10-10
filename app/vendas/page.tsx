@@ -243,17 +243,27 @@ export default function VendasPage(){
   async function salvarEdicao(e:FormEvent){
     e.preventDefault();
     if(!selecionada||estadoDetalhe!=="pronto"||detalheVenda?.venda?.id!==selecionada.id||salvando)return;
+    const requestId=detalheRequestRef.current;
+    const vendaId=selecionada.id;
     setSalvando(true);setErro("");
-    const r=await fetch("/api/vendas/"+selecionada.id,{
+    try{
+    const r=await fetch("/api/vendas/"+vendaId,{
       method:"PATCH",
       headers:{"Content-Type":"application/json"},
       body:JSON.stringify(editForm)
     });
     const d=await r.json().catch(()=>({}));
-    if(!r.ok){setErro(d.erro??"Não foi possível editar a venda.");setSalvando(false);return}
-    setSalvando(false);
-    const detalhe=await fetch("/api/vendas/"+selecionada.id,{cache:"no-store"});
+    if(requestId!==detalheRequestRef.current)return;
+    if(!r.ok){setErro(d.erro??"Não foi possível editar a venda.");return}
+    setEstadoDetalhe("carregando");
+    const detalhe=await fetch("/api/vendas/"+vendaId,{cache:"no-store"});
     const atualizado=await detalhe.json().catch(()=>({}));
+    if(requestId!==detalheRequestRef.current)return;
+    if(!detalhe.ok||atualizado.venda?.id!==vendaId||!Array.isArray(atualizado.itens)){
+      setEstadoDetalhe("erro");
+      setErro("Alterações salvas, mas não foi possível atualizar os detalhes. Recarregue o pedido antes de continuar.");
+      return;
+    }
     if(detalhe.ok){
       setDetalheVenda(atualizado);
       setPagamentos(atualizado.pagamentos??[]);
@@ -286,7 +296,14 @@ export default function VendasPage(){
         });
       }
     }
+    setEstadoDetalhe("pronto");
     await carregar();
+    }catch{
+      if(requestId===detalheRequestRef.current){
+        setEstadoDetalhe("erro");
+        setErro("Não foi possível confirmar o estado do pedido. Recarregue os dados antes de tentar novamente.");
+      }
+    }finally{setSalvando(false);}
   }
 
   async function registrarPagamento(e:FormEvent){
