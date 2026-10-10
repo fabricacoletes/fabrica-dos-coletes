@@ -250,6 +250,7 @@ export default function VendasPage(){
           vendedor_id:atualizado.venda.vendedor_id||"",
           status:atualizado.venda.status||"LAYOUT_APROVACAO",
           valor_total:String(atualizado.venda.valor_total??0),
+          valor_entrada_acordado:atualizado.venda.valor_entrada_acordado==null?"":String(atualizado.venda.valor_entrada_acordado),
           observacoes:atualizado.venda.observacoes||"",
           data_prevista_entrega:atualizado.venda.data_prevista_entrega?String(atualizado.venda.data_prevista_entrega).slice(0,10):"",
           cliente:{
@@ -660,3 +661,4 @@ export default function VendasPage(){
 
   </main></AppShell>
 }
+
