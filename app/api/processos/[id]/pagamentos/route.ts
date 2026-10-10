@@ -104,6 +104,13 @@ export async function POST(
     return Response.json({ ok:false, erro:"Cartão de crédito permite de 1 a 3 parcelas." }, { status:400 });
   }
 
+  if (forma === "PIX") {
+    const centavos = Math.round(valorInformado * 100);
+    if (!Number.isFinite(valorInformado) || valorInformado <= 0 || !Number.isSafeInteger(centavos) || Math.abs(valorInformado * 100 - centavos) > 0.0000001) {
+      return Response.json({ok:false,erro:"Informe um valor PIX positivo com no máximo duas casas decimais."},{status:400});
+    }
+  }
+
   let comprovanteNome: string | null = null;
   let comprovantePath: string | null = null;
 
