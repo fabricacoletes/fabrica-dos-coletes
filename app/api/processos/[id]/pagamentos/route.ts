@@ -1,3 +1,4 @@
+import {aguardarFixtureModal} from "@/lib/homologacao-modal-delay";
 export const runtime = "nodejs";
 
 import path from "path";
@@ -42,6 +43,7 @@ export async function GET(
     return Response.json({ ok:false, erro:"Processo não encontrado." }, { status:404 });
   }
 
+  await aguardarFixtureModal(id,session.userId);
   const row = processo.rows[0];
   const total = Number(row.valor_total ?? 0);
   const pago = pagamentos.rows.reduce((s:number,p:any)=>s+Number(p.valor||0),0);

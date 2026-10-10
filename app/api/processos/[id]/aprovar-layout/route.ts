@@ -1,3 +1,4 @@
+import {aguardarFixtureModal} from "@/lib/homologacao-modal-delay";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
@@ -65,6 +66,7 @@ export async function POST(
 
     await client.query("COMMIT");
 
+    await aguardarFixtureModal(id,session.userId);
     return Response.json({
       ok:true,
       data_aprovacao_layout:agora
