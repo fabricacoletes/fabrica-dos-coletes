@@ -35,7 +35,8 @@ const suites=[
  {id:"comprovante-fluxo",titulo:"33. Comprovante e etiqueta — fluxo isolado",explicacao:"8 verificações integrando classificador, troca real de etiqueta e validação financeira, em transação revertida. Sem Meta ou confirmação bancária."},
  {id:"comprovante-visao",titulo:"34. Comprovantes — visão real isolada",explicacao:"18 verificações com cinco imagens fictícias analisadas pela OpenAI real: 30%, 40%, 50%, agendamento e orçamento. Não grava pagamentos nem converte orçamentos. API com cobrança."},
  {id:"visao-etiquetas",titulo:"35. Visão real → etiquetas — integração isolada",explicacao:"16 verificações integrando cinco imagens fictícias da OpenAI real e transições de etiquetas em tabelas temporárias, com rollback. Sem pagamento ou conversão automática. API com cobrança."},
- {id:"conversao-manual",titulo:"36. Conversão manual — percentuais e isolamento",explicacao:"Testa a rotina usada pela API com 0%, 30%, 40% e 50%, tabelas temporárias e rollback, além das rejeições do handler real. Não certifica cliques no formulário de orçamento nem confirmação bancária."}
+ {id:"conversao-manual",titulo:"36. Conversão manual — percentuais e isolamento",explicacao:"Testa a rotina usada pela API com 0%, 30%, 40% e 50%, tabelas temporárias e rollback, além das rejeições do handler real. Não certifica cliques no formulário de orçamento nem confirmação bancária."},
+ {id:"visao-limites",titulo:"37. Visão real — valores ausentes e cópia alterada",explicacao:"11 verificações com valor oculto, recorte sem valor e cópia alterada contendo instrução maliciosa. Sem registro financeiro, Meta ou conversão. Não autentica documentos. API com cobrança."}
 ];
 export default function HomologacaoPage(){
  const [resultados,setResultados]=useState<Record<string,Report>>({});
