@@ -20,7 +20,7 @@ export async function GET() {
     `),
     db.query("SELECT id, nome, equipe_empresa, cpf_cnpj FROM clientes WHERE ativo=true ORDER BY nome"),
     db.query("SELECT id, nome FROM vendedores WHERE ativo=true ORDER BY nome"),
-    db.query("SELECT id, codigo, nome, preco, tecido, tamanho, manga, publico FROM produtos WHERE ativo=true ORDER BY nome, codigo")
+    db.query("SELECT id, codigo, nome, preco, tamanho FROM produtos WHERE ativo=true ORDER BY nome, codigo")
   ]);
 
   return Response.json({
@@ -146,3 +146,4 @@ export async function POST(request: Request) {
     client.release();
   }
 }
+

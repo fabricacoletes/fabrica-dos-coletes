@@ -37,17 +37,19 @@ const suites=[
  {id:"visao-etiquetas",titulo:"35. Visão real → etiquetas — integração isolada",explicacao:"16 verificações integrando cinco imagens fictícias da OpenAI real e transições de etiquetas em tabelas temporárias, com rollback. Sem pagamento ou conversão automática. API com cobrança."},
  {id:"conversao-manual",titulo:"36. Conversão manual — percentuais e isolamento",explicacao:"Testa a rotina usada pela API com 0%, 30%, 40% e 50%, tabelas temporárias e rollback, além das rejeições do handler real. Não certifica cliques no formulário de orçamento nem confirmação bancária."},
  {id:"visao-limites",titulo:"37. Visão real — valores ausentes e cópia alterada",explicacao:"11 verificações com valor oculto, recorte sem valor e cópia alterada contendo instrução maliciosa. Sem registro financeiro, Meta ou conversão. Não autentica documentos. API com cobrança."}
+,
+ {id:"conversao-interface",titulo:"38. Conversão manual pela interface",explicacao:"Prepare orçamento fictício, aprove TESTE UI38 em Orçamentos e volte para verificar e limpar. O relatório confere oito condições no banco isolado, sem pagamentos ou mensagens."}
 ];
 export default function HomologacaoPage(){
  const [resultados,setResultados]=useState<Record<string,Report>>({});
  const [executando,setExecutando]=useState<string|null>(null);
  const [confirmado,setConfirmado]=useState(false);
- async function executar(id:string){
+ async function executar(id:string,acao?:string){
   if(!confirmado||executando)return;
   setExecutando(id);
   try{
    const path=id==="ponta-a-ponta"?"/api/homologacao/teste-ponta-a-ponta":"/api/homologacao/testes/"+id;
-   const r=await fetch(path,{method:"POST",cache:"no-store"});
+   const r=await fetch(path,{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:acao?JSON.stringify({acao}):undefined});
    const d=await r.json().catch(()=>({ok:false,erro:"Resposta inválida"}));
    setResultados(v=>({...v,[id]:{...d,httpStatus:r.status}}));
   }catch(e:any){setResultados(v=>({...v,[id]:{ok:false,erro:String(e?.message||e)}}));}
@@ -60,9 +62,10 @@ export default function HomologacaoPage(){
   <label style={{display:"block",padding:16,background:"#fef3c7",borderRadius:8}}><input type="checkbox" checked={confirmado} onChange={e=>setConfirmado(e.target.checked)} disabled={Boolean(executando)}/> Confirmo a execução dos testes com dados fictícios em homologação. Os testes de OpenAI podem gerar cobrança na API.</label>
   {suites.map(s=><section key={s.id} style={{margin:"18px 0",padding:20,border:"1px solid #ddd",borderRadius:12}}>
    <h2>{s.titulo}</h2><p>{s.explicacao}</p>
-   <button disabled={!confirmado||Boolean(executando)} onClick={()=>executar(s.id)} style={{background:"#14532d",color:"#fff",padding:"11px 18px",border:0,borderRadius:8,fontWeight:700,cursor:"pointer"}}>
-    {executando===s.id?"Executando...":"Executar esta bateria"}
+   <button disabled={!confirmado||Boolean(executando)} onClick={()=>executar(s.id,s.id==="conversao-interface"?"verificar":undefined)} style={{background:"#14532d",color:"#fff",padding:"11px 18px",border:0,borderRadius:8,fontWeight:700,cursor:"pointer"}}>
+    {executando===s.id?"Executando...":s.id==="conversao-interface"?"Verificar conversão e limpar fixture":"Executar esta bateria"}
    </button>
+   {s.id==="conversao-interface"&&<><button disabled={!confirmado||Boolean(executando)} onClick={()=>executar(s.id,"preparar")}>Preparar orçamento fictício UI38</button><p><a href="/orcamentos">Abrir Orçamentos para aprovar TESTE UI38</a></p></>}
    {resultados[s.id]&&<div style={{marginTop:16}}>
     <h3>{resultados[s.id].ok?"Relatório da execução":"Erro da execução"} — {resultados[s.id].aprovados??0}/{resultados[s.id].total??(resultados[s.id].etapas?.length||0)}</h3>
     {resultados[s.id].erro&&<p style={{color:"#b91c1c"}}>{resultados[s.id].erro}</p>}
