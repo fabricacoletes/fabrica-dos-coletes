@@ -20,10 +20,10 @@ export async function POST(){
    const oldHist=(await client.query("SELECT * FROM processo_historico WHERE processo_id=ANY($1::uuid[])",[oldIds])).rows;
    const oldExtras=Number((await client.query("SELECT (SELECT count(*) FROM pagamentos WHERE processo_id=ANY($1::uuid[]))+(SELECT count(*) FROM eventos_calendario WHERE processo_id=ANY($1::uuid[]))+(SELECT count(*) FROM processo_anexos WHERE processo_id=ANY($1::uuid[]))+(SELECT count(*) FROM processo_itens WHERE processo_id=ANY($1::uuid[])) n",[oldIds])).rows[0].n);
    const customer=(await client.query("SELECT nome FROM clientes WHERE id=$1",[oldClient])).rows[0];
-   if(previous.length!==4||customer?.nome!=="CLIENTE FICTICIO API43"||previous.some(x=>x.cliente_id!==oldClient||Number(x.valor_pago)!==0||x.data_inicio_producao!==null||x.data_prevista_entrega!==null)||oldExtras!==0||oldHist.some(x=>x.tipo_evento!=="APROVACAO_LAYOUT"||x.usuario_id!==session.userId))throw Error("Fixtures anteriores com dados inesperados; preservadas");
+   if(previous.length!==4||!/^cliente ficticio api(?:43)?$/i.test(customer?.nome||"")||previous.some(x=>x.cliente_id!==oldClient||Number(x.valor_pago)!==0||x.data_inicio_producao!==null||x.data_prevista_entrega!==null)||oldExtras!==0||oldHist.some(x=>x.tipo_evento!=="APROVACAO_LAYOUT"||x.usuario_id!==session.userId))throw Error("Fixtures anteriores com dados inesperados; preservadas");
    await client.query("DELETE FROM processo_historico WHERE processo_id=ANY($1::uuid[])",[oldIds]);
    await client.query("DELETE FROM processos WHERE id=ANY($1::uuid[]) AND origem=$2 AND vendedor_id=$3",[oldIds,tag,session.userId]);
-   await client.query("DELETE FROM clientes WHERE id=$1 AND nome='CLIENTE FICTICIO API43' AND NOT EXISTS(SELECT 1 FROM processos WHERE cliente_id=$1)",[oldClient]);
+   await client.query("DELETE FROM clientes WHERE id=$1 AND lower(nome) IN ('cliente ficticio api43','cliente ficticio api') AND NOT EXISTS(SELECT 1 FROM processos WHERE cliente_id=$1)",[oldClient]);
   }
   const c=(await client.query("INSERT INTO clientes(nome,equipe_empresa,ativo) VALUES('CLIENTE FICTICIO API43','TESTE API43',true) RETURNING id")).rows[0];
   const specs=[{fase:"ORCAMENTO",status:"EM_NEGOCIACAO",ativo:true},{fase:"VENDA",status:"CANCELADA",ativo:true},{fase:"VENDA",status:"LAYOUT_APROVACAO",ativo:false},{fase:"VENDA",status:"LAYOUT_APROVACAO",ativo:true}];
@@ -49,7 +49,7 @@ export async function POST(){
   if(!testes.every(x=>x.passou)){await client.query("ROLLBACK");tx=false;return Response.json({ok:false,total:12,aprovados:testes.filter(x=>x.passou).length,testes,limite:"Fixtures fictícias preservadas para investigação; nenhum envio ou pagamento."});}
   await client.query("DELETE FROM processo_historico WHERE processo_id=ANY($1::uuid[])",[ids]);
   await client.query("DELETE FROM processos WHERE id=ANY($1::uuid[]) AND origem=$2 AND vendedor_id=$3",[ids,tag,session.userId]);
-  await client.query("DELETE FROM clientes WHERE id=$1 AND nome='CLIENTE FICTICIO API43' AND NOT EXISTS(SELECT 1 FROM processos WHERE cliente_id=$1)",[c.id]);
+  await client.query("DELETE FROM clientes WHERE id=$1 AND lower(nome) IN ('cliente ficticio api43','cliente ficticio api') AND NOT EXISTS(SELECT 1 FROM processos WHERE cliente_id=$1)",[c.id]);
   add("Quatro processos e cliente fictícios removidos",Number((await client.query("SELECT (SELECT count(*) FROM processos WHERE id=ANY($1::uuid[]))+(SELECT count(*) FROM clientes WHERE id=$2)+(SELECT count(*) FROM processo_historico WHERE processo_id=ANY($1::uuid[])) n",[ids,c.id])).rows[0].n)===0);
   await client.query("COMMIT");tx=false;return Response.json({ok:testes.every(x=>x.passou),total:12,aprovados:testes.filter(x=>x.passou).length,testes,limite:"Chama o handler real de aprovação de layout com sessão e quatro processos fictícios próprios, e confere rejeições, idempotência e limpeza. Não é teste de cliques; não registra pagamentos, inicia produção ou envia mensagens."});
  }catch(e){if(tx)await client.query("ROLLBACK");return Response.json({ok:false,erro:String(e).slice(0,300)},{status:500});}
