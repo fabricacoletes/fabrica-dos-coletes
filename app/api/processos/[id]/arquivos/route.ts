@@ -40,6 +40,8 @@ export async function GET(
   _request:Request,
   context:{params:Promise<{id:string}>}
 ){
+  const session=await getSession();
+  if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await ensureTable();
   const {id}=await context.params;
   const r=await db.query(`
@@ -103,3 +105,4 @@ export async function POST(
 
   return Response.json({ok:true,arquivo:r.rows[0]},{status:201});
 }
+

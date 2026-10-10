@@ -20,7 +20,7 @@ export async function POST(
     const result=await client.query(
       `SELECT id,numero,fase,status,data_aprovacao_layout
          FROM processos
-        WHERE id=$1
+        WHERE id=$1 AND ativo=true
         FOR UPDATE`,
       [id]
     );
@@ -76,3 +76,4 @@ export async function POST(
     client.release();
   }
 }
+

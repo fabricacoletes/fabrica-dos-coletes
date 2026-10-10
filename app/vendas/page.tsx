@@ -306,6 +306,20 @@ export default function VendasPage(){
     await carregar();
   }
 
+  async function aprovarLayout(){
+    if(!selecionada||salvando)return;
+    if(!window.confirm("Confirmar a aprovação manual do layout deste pedido? A aprovação não registra pagamento nem inicia produção."))return;
+    setSalvando(true);setErro("");
+    try{
+      const r=await fetch("/api/processos/"+selecionada.id+"/aprovar-layout",{method:"POST"});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(d.erro??"Não foi possível aprovar o layout.");
+      setSelecionada(v=>v?{...v,data_aprovacao_layout:d.data_aprovacao_layout}:v);
+      await carregar();
+    }catch(e:any){setErro(e?.message??"Não foi possível aprovar o layout.");}
+    finally{setSalvando(false);}
+  }
+
   async function anexarArquivo(e:FormEvent){
     e.preventDefault();
     if(!selecionada||!arquivoForm.arquivo)return;
@@ -568,6 +582,13 @@ export default function VendasPage(){
         </form>:null}
 
         {abaVenda==="arquivos"?<div>
+          <div style={{marginBottom:18}}>
+            <h3>Aprovação do layout</h3>
+            {selecionada.data_aprovacao_layout?<p>Layout aprovado em {new Date(selecionada.data_aprovacao_layout).toLocaleString("pt-BR")}.</p>:<>
+              <p>A aprovação é manual. O prazo começa quando o pedido entra em produção após a confirmação da entrada negociada.</p>
+              <button className="primary" type="button" disabled={salvando||selecionada.status==="CANCELADA"} onClick={aprovarLayout}>{salvando?"Salvando...":"Aprovar layout"}</button>
+            </>}
+          </div>
           <div style={{display:"flex",gap:10,flexWrap:"wrap",marginBottom:18}}>
             <a className="button-secondary" href={"/api/orcamentos/"+selecionada.id+"/pdf"} target="_blank">Abrir PDF do orçamento/pedido</a>
           </div>

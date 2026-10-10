@@ -30,6 +30,8 @@ export async function GET(
   _request:Request,
   context:{params:Promise<{id:string}>}
 ){
+  const session=await getSession();
+  if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await Promise.all([ensureProcessLifecycleSchema(),ensureProcessoAnexos()]);
   const {id}=await context.params;
 
@@ -308,3 +310,4 @@ export async function PATCH(
     client.release();
   }
 }
+
