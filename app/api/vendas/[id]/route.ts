@@ -1,3 +1,4 @@
+import {falharRespostaEdicaoFixture} from "@/lib/homologacao-edit-fault";
 import {falharLeituraFixture} from "@/lib/homologacao-modal-fault";
 import {aguardarFixtureModal} from "@/lib/homologacao-modal-delay";
 import { validarSaldoRegistrado } from "@/lib/payment-balance";
@@ -311,6 +312,7 @@ export async function PATCH(
     );
 
     await client.query("COMMIT");
+    if(await falharRespostaEdicaoFixture(id,session.userId,"EDICAO").catch(()=>false))return Response.json({ok:false,erro:"Resposta PATCH fictícia UI55 incerta; recarregue sem repetir a edição."},{status:503});
     return Response.json({ok:true});
   }catch(error:any){
     await client.query("ROLLBACK");

@@ -255,6 +255,7 @@ export default function VendasPage(){
     });
     const d=await r.json().catch(()=>({}));
     if(requestId!==detalheRequestRef.current)return;
+    if(r.status>=500)throw new Error("Resposta de edição incerta; recarregue antes de continuar.");
     if(!r.ok){setErro(d.erro??"Não foi possível editar a venda.");return}
     setEstadoDetalhe("carregando");
     const detalhe=await fetch("/api/vendas/"+vendaId,{cache:"no-store"});
