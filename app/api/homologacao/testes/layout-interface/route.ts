@@ -8,7 +8,7 @@ const expectedHash="66c5148250add5262bab1985630ac5b7afa2c0107606309976d80d94059e
 export async function POST(request:Request){
  const session=await getSession();if(!session)return Response.json({ok:false,erro:"Não autorizado"},{status:401});
  if(process.env.HOMOLOGACAO_ISOLADA!=="SIM"||process.env.RAILWAY_PROJECT_ID!=="0576e009-73a6-4963-8890-5be4b3d86885"||process.env.RAILWAY_ENVIRONMENT_ID!=="f7b83f65-2649-4cec-b65e-c22f9979fb47"||process.env.RAILWAY_SERVICE_ID!=="36d533d8-792e-40ad-87f0-d8e4810624e6")return Response.json({ok:false,erro:"Ambiente isolado obrigatório"},{status:403});
- const {acao}=await request.json().catch(()=>({}));if(!["preparar","anexo","verificar"].includes(acao))return Response.json({ok:false,erro:"Ação inválida"},{status:400});
+ const {acao}=await request.json().catch(()=>({}));if(!["preparar","anexo","verificar","limpar-ausente"].includes(acao))return Response.json({ok:false,erro:"Ação inválida"},{status:400});
  const tag="HOMOLOG_UI42:"+session.userId;const client=await db.connect();let tx=false;
  try{
   await client.query("BEGIN");tx=true;await client.query("SELECT pg_advisory_xact_lock(hashtext($1))",[tag]);
@@ -37,6 +37,17 @@ export async function POST(request:Request){
   const file=anexo?path.resolve(anexo.arquivo_path):"";
   const own=metadata&&path.dirname(file)===dir&&/^[0-9a-f-]{36}\.png$/i.test(path.basename(file));
   if(!own)throw Error("Anexo ausente ou inesperado; fixture preservada");
+  if(acao==="limpar-ausente"){
+   // Recuperação exclusiva da fixture perdida no primeiro redeploy sem volume.
+   let missing=false;try{await access(file)}catch(e:any){if(e.code!=="ENOENT")throw e;missing=true;}
+   if(!missing||pagos!==0||eventos!==0||Number(row.valor_pago)!==0||row.status!=="LAYOUT_APROVACAO"||row.data_inicio_producao!==null||row.data_prevista_entrega!==null||!h.some(x=>x.tipo_evento==="HOMOLOG_CHECK_ANEXO"&&x.dados_novos?.hash===expectedHash&&x.dados_novos?.anexoId===anexo.id)||h.some(x=>!['HOMOLOG_UI42','HOMOLOG_CHECK_ANEXO','APROVACAO_LAYOUT'].includes(x.tipo_evento)))throw Error("Limpeza de arquivo ausente não autorizada para esta fixture");
+   await client.query("DELETE FROM processo_anexos WHERE id=$1 AND processo_id=$2",[anexo.id,row.id]);
+   await client.query("DELETE FROM processo_historico WHERE processo_id=$1",[row.id]);
+   await client.query("DELETE FROM processo_itens WHERE processo_id=$1",[row.id]);
+   await client.query("DELETE FROM processos WHERE id=$1 AND origem=$2 AND vendedor_id=$3",[row.id,tag,session.userId]);
+   await client.query("DELETE FROM clientes WHERE id=$1 AND lower(nome) LIKE 'cliente ficticio ui%' AND NOT EXISTS(SELECT 1 FROM processos WHERE cliente_id=$1)",[row.cliente_id]);
+   await client.query("COMMIT");tx=false;return Response.json({ok:true,limite:"Fixture com arquivo comprovadamente ausente removida, sem contar aprovação da etapa. Prepare novamente e repita upload, checkpoint e aprovação com o volume persistente."});
+  }
   const digest=createHash("sha256").update(await readFile(file)).digest("hex");
   if(acao==="anexo"){
    add("Upload preserva nome, categoria, observação e operador",metadata);
