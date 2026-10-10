@@ -14,11 +14,21 @@ export async function POST(){
   const flags=async()=>{const f=(await client.query("SELECT automacao_ativa,fluxo_ia_ativo,followups_ativos FROM whatsapp_configuracao WHERE id=1")).rows[0];return f?.automacao_ativa===false&&f?.fluxo_ia_ativo===false&&f?.followups_ativos===false};
   if(!await flags())throw Error("Automações devem permanecer desligadas");add("Três automações permanecem desligadas",true);
   await client.query("BEGIN");tx=true;
-  if((await client.query("SELECT id FROM processos WHERE origem=$1",[tag])).rowCount)throw Error("Fixtures anteriores preservadas; investigar antes de repetir");
+  const previous=(await client.query("SELECT * FROM processos WHERE origem=$1 AND vendedor_id=$2 ORDER BY numero FOR UPDATE",[tag,session.userId])).rows;
+  if(previous.length){
+   const oldIds=previous.map(x=>x.id);const oldClient=previous[0].cliente_id;
+   const oldHist=(await client.query("SELECT * FROM processo_historico WHERE processo_id=ANY($1::uuid[])",[oldIds])).rows;
+   const oldExtras=Number((await client.query("SELECT (SELECT count(*) FROM pagamentos WHERE processo_id=ANY($1::uuid[]))+(SELECT count(*) FROM eventos_calendario WHERE processo_id=ANY($1::uuid[]))+(SELECT count(*) FROM processo_anexos WHERE processo_id=ANY($1::uuid[]))+(SELECT count(*) FROM processo_itens WHERE processo_id=ANY($1::uuid[])) n",[oldIds])).rows[0].n);
+   const customer=(await client.query("SELECT nome FROM clientes WHERE id=$1",[oldClient])).rows[0];
+   if(previous.length!==4||customer?.nome!=="CLIENTE FICTICIO API43"||previous.some(x=>x.cliente_id!==oldClient||Number(x.valor_pago)!==0||x.data_inicio_producao!==null||x.data_prevista_entrega!==null)||oldExtras!==0||oldHist.some(x=>x.tipo_evento!=="APROVACAO_LAYOUT"||x.usuario_id!==session.userId))throw Error("Fixtures anteriores com dados inesperados; preservadas");
+   await client.query("DELETE FROM processo_historico WHERE processo_id=ANY($1::uuid[])",[oldIds]);
+   await client.query("DELETE FROM processos WHERE id=ANY($1::uuid[]) AND origem=$2 AND vendedor_id=$3",[oldIds,tag,session.userId]);
+   await client.query("DELETE FROM clientes WHERE id=$1 AND nome='CLIENTE FICTICIO API43' AND NOT EXISTS(SELECT 1 FROM processos WHERE cliente_id=$1)",[oldClient]);
+  }
   const c=(await client.query("INSERT INTO clientes(nome,equipe_empresa,ativo) VALUES('CLIENTE FICTICIO API43','TESTE API43',true) RETURNING id")).rows[0];
   const specs=[{fase:"ORCAMENTO",status:"EM_NEGOCIACAO",ativo:true},{fase:"VENDA",status:"CANCELADA",ativo:true},{fase:"VENDA",status:"LAYOUT_APROVACAO",ativo:false},{fase:"VENDA",status:"LAYOUT_APROVACAO",ativo:true}];
   const ids:string[]=[];
-  for(const s of specs){const p=(await client.query("INSERT INTO processos(cliente_id,vendedor_id,equipe_empresa,origem,observacoes,fase,status,valor_total,valor_pago,valor_entrada_acordado,forma_pagamento,ativo) VALUES($1,$2,'TESTE API43',$3,$3,$4,$5,1200,0,360,'PIX',$6) RETURNING id",[c.id,session.userId,tag,s.fase,s.status,s.ativo])).rows[0];ids.push(p.id);}
+  for(const s of specs){const p=(await client.query("INSERT INTO processos(cliente_id,vendedor_id,equipe_empresa,origem,observacoes,fase,status,valor_total,valor_pago,status_financeiro,valor_entrada_acordado,forma_pagamento,ativo) VALUES($1,$2,'TESTE API43',$3,$3,$4,$5,1200,0,'PENDENTE',360,'PIX',$6) RETURNING id",[c.id,session.userId,tag,s.fase,s.status,s.ativo])).rows[0];ids.push(p.id);}
   await client.query("COMMIT");tx=false;
   const call=async(id:string)=>{const r=await aprovarLayout(new Request("http://homologacao.test/layout",{method:"POST"}),{params:Promise.resolve({id})});return {status:r.status,data:await r.json()};};
   const orc=await call(ids[0]);add("Handler real rejeita aprovação em orçamento",orc.status===400&&orc.data.ok===false&&String(orc.data.erro).includes("Somente vendas"));
