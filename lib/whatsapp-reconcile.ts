@@ -72,6 +72,7 @@ export async function reconciliarWhatsappOperacao(opts?:{force?:boolean;maxMidia
          SET modo_atendimento='IA',atualizado_em=now()
        WHERE t.ativo=true
          AND t.modo_atendimento='HUMANO'
+         AND COALESCE(t.ia_pausada_manual,false)=false
          AND COALESCE(t.aguardando_humano,false)=false
          AND EXISTS (
            SELECT 1 FROM whatsapp_thread_mensagens m
@@ -217,3 +218,4 @@ export async function reconciliarWhatsappOperacao(opts?:{force?:boolean;maxMidia
     return {ok:true,...resumo};
   }finally{running=false}
 }
+

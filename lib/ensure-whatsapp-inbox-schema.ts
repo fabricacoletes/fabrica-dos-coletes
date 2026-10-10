@@ -125,6 +125,11 @@ export async function ensureWhatsappInboxSchema(){
     ALTER TABLE whatsapp_thread_mensagens ADD COLUMN IF NOT EXISTS excluido_em TIMESTAMPTZ;
     ALTER TABLE whatsapp_thread_mensagens ADD COLUMN IF NOT EXISTS excluido_por UUID;
 
+    ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS ia_pausada_manual boolean NOT NULL DEFAULT false;
+    ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS ia_controle_versao integer NOT NULL DEFAULT 0;
+    ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS ia_resposta_retomada text;
+    ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS ia_historico_analisado integer;
+
     CREATE INDEX IF NOT EXISTS idx_whatsapp_mensagens_thread
       ON whatsapp_thread_mensagens(thread_id,criado_em);
 
@@ -140,3 +145,4 @@ export async function ensureWhatsappInboxSchema(){
 
   ready=true;
 }
+

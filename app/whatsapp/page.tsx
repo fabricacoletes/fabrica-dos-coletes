@@ -912,18 +912,16 @@ export default function WhatsappPage(){
     alert("Evento criado na agenda.");
   }
 
+  const [alterandoIa,setAlterandoIa]=useState(false);
   async function modo(modo_atendimento:string){
-    if(!selecionada)return;
-    await fetch("/api/whatsapp/conversas/"+selecionada.id,{
-      method:"PUT",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({
-        modo_atendimento,
-        status_atendimento:"ABERTO",
-        aguardando_humano:false,
-        motivo_humano:null
-      })
-    });
-    await abrir(selecionada.id);
+    if(!selecionada||alterandoIa)return;
+    const id=selecionada.id;setAlterandoIa(true);
+    try{
+      const r=await fetch("/api/whatsapp/conversas/"+id+"/ia",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ativo:modo_atendimento==="IA"})});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok)alert(d.erro||"Não foi possível alterar o fluxo de IA.");
+      await abrir(id);
+    }catch{alert("Não foi possível confirmar a alteração. Recarregue a conversa antes de continuar.");}finally{setAlterandoIa(false);}
   }
 
   return <AppShell title="Painel de Controle">
@@ -1031,9 +1029,9 @@ export default function WhatsappPage(){
                   title="Marcar esta conversa como não lida"
                 >Não lida</button>
                 <div className="wa-mode">
-                <button className={selecionada.modo_atendimento==="IA"?"active":""} onClick={()=>modo("IA")}>IA</button>
-                {selecionada.modo_atendimento==="AGUARDANDO"?<span className="wa-waiting">Aguardando</span>:null}
-                <button className={selecionada.modo_atendimento==="HUMANO"?"active":""} onClick={()=>modo("HUMANO")}>HU</button>
+                  <button type="button" disabled={alterandoIa} aria-pressed={selecionada.modo_atendimento==="IA"&&!selecionada.ia_pausada_manual} onClick={()=>modo(selecionada.modo_atendimento==="IA"&&!selecionada.ia_pausada_manual?"HUMANO":"IA")}>
+                    {alterandoIa?"Analisando conversa…":selecionada.modo_atendimento==="IA"&&!selecionada.ia_pausada_manual?"Desligar fluxo de IA":"Ligar fluxo de IA"}
+                  </button>
                 </div>
               </div>
             </header>
@@ -1162,6 +1160,7 @@ export default function WhatsappPage(){
             </div>:null}
 
             <div className="wa-context-block">
+              {selecionada.ia_resposta_retomada&&<div><strong>Próxima resposta preparada pela IA</strong><p>{selecionada.ia_resposta_retomada}</p><small>{selecionada.ia_historico_analisado} mensagens analisadas. Envios automáticos dependem da Chave Geral e do Fluxo IA globais.</small></div>}
               <h3>Resumo da IA</h3>
               <p>{selecionada.resumo_ia||"A IA ainda não gerou um resumo desta conversa."}</p>
             </div>
@@ -1956,3 +1955,4 @@ export default function WhatsappPage(){
     </main>
   </AppShell>
 }
+

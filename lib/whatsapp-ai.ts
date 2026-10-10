@@ -40,7 +40,7 @@ export function openAiConfigured(){
   return Boolean(process.env.OPENAI_API_KEY&&process.env.OPENAI_MODEL);
 }
 
-export async function processarMensagemIA(threadId:string,textoRecebido:string):Promise<AiResult|null>{
+export async function processarMensagemIA(threadId:string,textoRecebido:string,opcoes?:{retomada?:boolean}):Promise<AiResult|null>{
   if(!openAiConfigured())return null;
   await ensureWhatsappInboxSchema();
 
@@ -56,12 +56,12 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
       WHERE t.id=$1
     `,[threadId]),
     db.query(`
-      SELECT direcao,texto,criado_em
+      SELECT direcao,COALESCE(texto,'['||tipo||COALESCE(': '||nome_arquivo,'')||']') AS texto,criado_em
       FROM whatsapp_thread_mensagens
-      WHERE thread_id=$1 AND texto IS NOT NULL
-      ORDER BY criado_em DESC
-      LIMIT 20
-    `,[threadId]),
+      WHERE thread_id=$1 AND excluido_em IS NULL
+      ORDER BY criado_em DESC,id DESC
+      LIMIT $2
+    `,[threadId,opcoes?.retomada?null:20]),
     db.query(`
       SELECT
         p.id,p.codigo,p.nome,p.preco,
@@ -86,7 +86,9 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
     obterFluxoPublicadoParaIA().catch(()=>({disponivel:false,nome:null,publicado_em:null,nodes:[],edges:[],problemas:["Falha ao carregar fluxo publicado."]}))
   ]);
 
-  if(!thread.rowCount||thread.rows[0].modo_atendimento!=="IA")return null;
+  if(!thread.rowCount||(!opcoes?.retomada&&thread.rows[0].modo_atendimento!=="IA"))return null;
+  if(opcoes?.retomada&&(!fluxoPublicado.disponivel||fluxoPublicado.problemas.length))throw Error("Revise e publique um fluxograma sem conexões quebradas antes de retomar.");
+  if(opcoes?.retomada&&JSON.stringify(messages.rows).length>500000)throw Error("Histórico excede a análise segura nesta versão; mantenha atendimento humano.");
 
   const ctx=thread.rows[0];
   const horarioOficial=await obterHorarioOficial().catch(()=>null);
@@ -326,3 +328,4 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
     motivo_duvida:motivoDuvida
   };
 }
+

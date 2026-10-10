@@ -987,6 +987,8 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
       }
 
       if(ai){
+        const controleAtual=(await db.query("SELECT modo_atendimento,ia_pausada_manual,ia_controle_versao FROM whatsapp_threads WHERE id=$1",[thread.id])).rows[0];
+        if(!controleAtual||controleAtual.ia_pausada_manual||controleAtual.modo_atendimento!=="IA"||controleAtual.ia_controle_versao!==thread.ia_controle_versao)return;
         await db.query(`
           UPDATE whatsapp_threads
              SET resumo_ia=$1,
@@ -1203,3 +1205,4 @@ export async function POST(request:Request){
 
   return Response.json({ok:true});
 }
+
