@@ -1,23 +1,11 @@
 export const runtime="nodejs";
 
-import { randomUUID } from "crypto";
-import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import {validateAttachment,persistAttachment} from "@/lib/process-attachment";
 
 const UPLOAD_DIR=process.env.UPLOAD_DIR||"/data/uploads";
-const MAX_FILE_SIZE=20*1024*1024;
-const TIPOS=new Set([
-  "application/pdf",
-  "image/jpeg",
-  "image/png",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  "application/vnd.ms-excel",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-]);
-
 async function ensureTable(){
   await db.query(`
     CREATE TABLE IF NOT EXISTS processo_anexos (
@@ -62,47 +50,29 @@ export async function POST(
   const session=await getSession();
   if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
 
-  await ensureTable();
   const {id}=await context.params;
-  const form=await request.formData();
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return Response.json({ok:false,erro:"Identificador de processo inválido."},{status:400});
+  let form:FormData;
+  try{form=await request.formData();}catch{return Response.json({ok:false,erro:"Formulário de arquivo inválido."},{status:400});}
   const arquivo=form.get("arquivo");
   const categoria=String(form.get("categoria")||"OUTRO").trim().toUpperCase();
   const observacao=String(form.get("observacao")||"").trim()||null;
-
-  if(!(arquivo instanceof File)||arquivo.size<=0){
-    return Response.json({ok:false,erro:"Selecione um arquivo."},{status:400});
-  }
-  if(arquivo.size>MAX_FILE_SIZE){
-    return Response.json({ok:false,erro:"O arquivo deve ter no máximo 20 MB."},{status:400});
-  }
-  if(arquivo.type&&!TIPOS.has(arquivo.type)){
-    return Response.json({ok:false,erro:"Formato de arquivo não permitido."},{status:400});
-  }
-
-  const existe=await db.query("SELECT id FROM processos WHERE id=$1 AND ativo=true LIMIT 1",[id]);
-  if(!existe.rowCount)return Response.json({ok:false,erro:"Processo não encontrado."},{status:404});
-
-  const ext=path.extname(arquivo.name).toLowerCase()||".bin";
-  const dir=path.join(UPLOAD_DIR,"processos",id);
-  await mkdir(dir,{recursive:true});
-  const destino=path.join(dir,randomUUID()+ext);
-  await writeFile(destino,Buffer.from(await arquivo.arrayBuffer()));
-
-  const r=await db.query(`
+  if(!(arquivo instanceof File))return Response.json({ok:false,erro:"Selecione um arquivo."},{status:400});
+  const erro=validateAttachment(arquivo,categoria);
+  if(erro)return Response.json({ok:false,erro},{status:400});
+  try{
+   await ensureTable();
+   const existe=await db.query("SELECT id FROM processos WHERE id=$1 AND ativo=true LIMIT 1",[id]);
+   if(!existe.rowCount)return Response.json({ok:false,erro:"Processo não encontrado."},{status:404});
+   const r=await persistAttachment(path.join(UPLOAD_DIR,"processos",id),arquivo,async destino=>db.query(`
     INSERT INTO processo_anexos
-      (processo_id,nome_arquivo,mime_type,arquivo_path,categoria,observacao,enviado_por)
+     (processo_id,nome_arquivo,mime_type,arquivo_path,categoria,observacao,enviado_por)
     VALUES ($1,$2,$3,$4,$5,$6,$7)
     RETURNING id,nome_arquivo,mime_type,categoria,observacao,criado_em
-  `,[
-    id,
-    arquivo.name,
-    arquivo.type||null,
-    destino,
-    categoria,
-    observacao,
-    session.userId
-  ]);
-
-  return Response.json({ok:true,arquivo:r.rows[0]},{status:201});
+   `,[id,arquivo.name,arquivo.type,destino,categoria,observacao,session.userId]));
+   return Response.json({ok:true,arquivo:r.rows[0]},{status:201});
+  }catch(error){
+   console.error("Falha ao anexar arquivo",error);
+   return Response.json({ok:false,erro:"Não foi possível anexar o arquivo. Tente novamente."},{status:500});
+  }
 }
-
