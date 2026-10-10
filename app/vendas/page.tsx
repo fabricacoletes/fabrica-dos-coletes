@@ -389,7 +389,7 @@ export default function VendasPage(){
         <td data-label="Equipe/Empresa"><strong>{v.equipe_empresa||"-"}</strong></td>
         <td data-label="Nº"><strong>#{v.numero}</strong>{atraso(v)?<div><span className="badge danger">Atrasado</span></div>:null}</td>
         <td data-label="Cliente"><strong>{v.cliente_nome||"-"}</strong></td>
-        <td data-label="Entrega">{v.data_prevista_entrega?new Date(String(v.data_prevista_entrega).slice(0,10)+"T12:00:00").toLocaleDateString("pt-BR"):v.data_aprovacao_layout?"Calculando":"Aguardando layout"}</td>
+        <td data-label="Entrega">{v.data_prevista_entrega?new Date(String(v.data_prevista_entrega).slice(0,10)+"T12:00:00").toLocaleDateString("pt-BR"):v.data_aprovacao_layout?"Aguardando produção":"Aguardando layout"}</td>
         <td data-label="Vendedor">
           <select
             value={v.vendedor_id||""}
