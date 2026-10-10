@@ -82,6 +82,9 @@ export async function GET(
     return Response.json({ok:false,erro:"Venda não encontrada."},{status:404});
   }
 
+  // Bounded delay for the authenticated disposable UI49 fixture only.
+  // Makes the loading-state regression reproducible without touching real orders.
+  if(process.env.HOMOLOGACAO_ISOLADA==="SIM"&&process.env.RAILWAY_PROJECT_ID==="0576e009-73a6-4963-8890-5be4b3d86885"&&process.env.RAILWAY_ENVIRONMENT_ID==="f7b83f65-2649-4cec-b65e-c22f9979fb47"&&process.env.RAILWAY_SERVICE_ID==="36d533d8-792e-40ad-87f0-d8e4810624e6"&&processo.rows[0].origem==="HOMOLOG_UI49:"+session.userId&&processo.rows[0].vendedor_id===session.userId)await new Promise(resolve=>setTimeout(resolve,2500));
   const venda={...processo.rows[0]};
   const totalPago=pagamentos.rows.reduce((s:number,p:any)=>s+Number(p.valor||0),0);
   const valorTotal=Number(venda.valor_total??0);
@@ -310,4 +313,5 @@ export async function PATCH(
     client.release();
   }
 }
+
 

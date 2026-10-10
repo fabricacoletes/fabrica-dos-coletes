@@ -39,6 +39,8 @@ export default function VendasPage(){
   const [modal,setModal]=useState<"editar"|null>(null);
   const [abaVenda,setAbaVenda]=useState<"cliente"|"pedido"|"arquivos"|"pagamentos">("pedido");
   const [detalheVenda,setDetalheVenda]=useState<any>(null);
+  const [estadoDetalhe,setEstadoDetalhe]=useState<"carregando"|"pronto"|"erro">("carregando");
+  const detalheRequestRef=useRef(0);
   const [arquivoForm,setArquivoForm]=useState<any>({arquivo:null,categoria:"OUTRO",observacao:""});
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
@@ -128,7 +130,13 @@ export default function VendasPage(){
     await carregar();
   }
 
+  function fecharPedido(){detalheRequestRef.current++;setModal(null);}
+
   async function abrirEdicao(v:Venda){
+    const requestId=++detalheRequestRef.current;
+    setEstadoDetalhe("carregando");
+    setDetalheVenda(null);
+    setPagamentos([]);
     setSelecionada(v);
     setErro("");
     setAbaVenda("pedido");
@@ -144,12 +152,11 @@ export default function VendasPage(){
     });
     setModal("editar");
 
+    try{
     const r=await fetch("/api/vendas/"+v.id,{cache:"no-store"});
     const d=await r.json().catch(()=>({}));
-    if(!r.ok){
-      setErro(d.erro??"Não foi possível carregar os dados completos do pedido.");
-      return;
-    }
+    if(requestId!==detalheRequestRef.current)return;
+    if(!r.ok||d.venda?.id!==v.id||!Array.isArray(d.itens))throw new Error(d.erro??"Não foi possível carregar os dados completos do pedido.");
     setDetalheVenda(d);
     setPagamentos(d.pagamentos??[]);
     if(d.venda){
@@ -183,6 +190,12 @@ export default function VendasPage(){
     const total=Number(d.venda?.valor_total??v.valor_total??0);
     const pago=Number(d.venda?.valor_pago??v.valor_pago??0);
     setForm({forma:"PIX",valor:String(Math.max(0,total-pago)||""),parcelas:"1",observacao:"",comprovante:null});
+    setEstadoDetalhe("pronto");
+    }catch(e:any){
+      if(requestId!==detalheRequestRef.current)return;
+      setErro(e?.message??"Não foi possível carregar os dados completos do pedido.");
+      setEstadoDetalhe("erro");
+    }
   }
 
   useEffect(()=>{
@@ -229,7 +242,7 @@ export default function VendasPage(){
 
   async function salvarEdicao(e:FormEvent){
     e.preventDefault();
-    if(!selecionada)return;
+    if(!selecionada||estadoDetalhe!=="pronto"||detalheVenda?.venda?.id!==selecionada.id||salvando)return;
     setSalvando(true);setErro("");
     const r=await fetch("/api/vendas/"+selecionada.id,{
       method:"PATCH",
@@ -278,7 +291,7 @@ export default function VendasPage(){
 
   async function registrarPagamento(e:FormEvent){
     e.preventDefault();
-    if(!selecionada)return;
+    if(!selecionada||estadoDetalhe!=="pronto"||detalheVenda?.venda?.id!==selecionada.id||salvando)return;
     setSalvando(true);setErro("");
 
     const fd=new FormData();
@@ -309,7 +322,7 @@ export default function VendasPage(){
   }
 
   async function aprovarLayout(){
-    if(!selecionada||salvando)return;
+    if(!selecionada||estadoDetalhe!=="pronto"||detalheVenda?.venda?.id!==selecionada.id||salvando)return;
     if(!window.confirm("Confirmar a aprovação manual do layout deste pedido? A aprovação não registra pagamento nem inicia produção."))return;
     setSalvando(true);setErro("");
     try{
@@ -324,7 +337,7 @@ export default function VendasPage(){
 
   async function anexarArquivo(e:FormEvent){
     e.preventDefault();
-    if(!selecionada||!arquivoForm.arquivo)return;
+    if(!selecionada||estadoDetalhe!=="pronto"||detalheVenda?.venda?.id!==selecionada.id||!arquivoForm.arquivo||salvando)return;
     setSalvando(true);setErro("");
     const fd=new FormData();
     fd.set("arquivo",arquivoForm.arquivo);
@@ -439,16 +452,19 @@ export default function VendasPage(){
       {!filtradas.length&&<tr><td colSpan={12} className="empty">Nenhuma venda encontrada.</td></tr>}
     </tbody></table></div>
 
-    {modal==="editar"&&selecionada&&<div className="modal-backdrop" style={{zIndex:200}} onMouseDown={()=>setModal(null)}>
+    {modal==="editar"&&selecionada&&<div className="modal-backdrop" style={{zIndex:200}} onMouseDown={()=>fecharPedido()}>
       <div className="modal large" onMouseDown={e=>e.stopPropagation()} style={{maxWidth:1180,maxHeight:"94vh",overflow:"auto"}}>
         <div className="modal-head">
           <div>
             <h2>Pedido #{selecionada.numero}</h2>
             <p className="muted" style={{margin:0}}>{selecionada.cliente_nome||"Cliente"} · {selecionada.equipe_empresa||"Sem equipe"}</p>
           </div>
-          <button onClick={()=>setModal(null)}>✕</button>
+          <button onClick={()=>fecharPedido()}>✕</button>
         </div>
 
+        {estadoDetalhe==="carregando"?<p role="status">Carregando dados completos do pedido...</p>:null}
+        {estadoDetalhe==="erro"?<div role="alert"><p className="login-error">{erro}</p><button type="button" onClick={()=>abrirEdicao(selecionada)}>Tentar novamente</button></div>:null}
+        {estadoDetalhe==="pronto"&&detalheVenda?.venda?.id===selecionada.id?<>
         <div style={{display:"flex",gap:24,borderBottom:"1px solid #e5e7eb",marginBottom:18,padding:"0 4px"}}>
           {[
             ["cliente","Cliente"],
@@ -578,7 +594,7 @@ export default function VendasPage(){
 
           {erro&&<div className="login-error">{erro}</div>}
           <div className="modal-footer">
-            <button type="button" onClick={()=>setModal(null)}>Cancelar</button>
+            <button type="button" onClick={()=>fecharPedido()}>Cancelar</button>
             <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Salvar alterações"}</button>
           </div>
         </form>:null}
@@ -679,6 +695,7 @@ export default function VendasPage(){
             {!pagamentos.length?<tr><td colSpan={6} className="empty">Nenhum pagamento registrado.</td></tr>:null}
           </tbody></table></div>
         </div>:null}
+        </>:null}
       </div>
     </div>}
 
