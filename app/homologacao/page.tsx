@@ -40,6 +40,7 @@ const suites=[
 ,
  {id:"conversao-interface",titulo:"38. Conversão manual pela interface",explicacao:"Prepare orçamento fictício, aprove TESTE UI38 em Orçamentos e volte para verificar e limpar. O relatório confere oito condições no banco isolado, sem pagamentos ou mensagens."}
 , {id:"edicao-interface",titulo:"39. Edição de venda pela interface",explicacao:"Prepare venda TESTE UI39, edite quantidade, total, entrada e observação em Vendas. Salve duas vezes e reabra. Onze verificações e limpeza sem pagamentos ou produção."}
+, {id:"bloqueios-interface",titulo:"40. Produção e entrega — bloqueios pela interface",explicacao:"Prepare TESTE UI40 sem pagamentos. Em Vendas, tente salvar Prensa e Entregue e confira as rejeições. Sete verificações de persistência e limpeza; nenhuma produção real."}
 ];
 export default function HomologacaoPage(){
  const [resultados,setResultados]=useState<Record<string,Report>>({});
@@ -63,11 +64,12 @@ export default function HomologacaoPage(){
   <label style={{display:"block",padding:16,background:"#fef3c7",borderRadius:8}}><input type="checkbox" checked={confirmado} onChange={e=>setConfirmado(e.target.checked)} disabled={Boolean(executando)}/> Confirmo a execução dos testes com dados fictícios em homologação. Os testes de OpenAI podem gerar cobrança na API.</label>
   {suites.map(s=><section key={s.id} style={{margin:"18px 0",padding:20,border:"1px solid #ddd",borderRadius:12}}>
    <h2>{s.titulo}</h2><p>{s.explicacao}</p>
-   <button disabled={!confirmado||Boolean(executando)} onClick={()=>executar(s.id,["conversao-interface","edicao-interface"].includes(s.id)?"verificar":undefined)} style={{background:"#14532d",color:"#fff",padding:"11px 18px",border:0,borderRadius:8,fontWeight:700,cursor:"pointer"}}>
-    {executando===s.id?"Executando...":["conversao-interface","edicao-interface"].includes(s.id)?"Verificar e limpar fixture":"Executar esta bateria"}
+   <button disabled={!confirmado||Boolean(executando)} onClick={()=>executar(s.id,["conversao-interface","edicao-interface","bloqueios-interface"].includes(s.id)?"verificar":undefined)} style={{background:"#14532d",color:"#fff",padding:"11px 18px",border:0,borderRadius:8,fontWeight:700,cursor:"pointer"}}>
+    {executando===s.id?"Executando...":["conversao-interface","edicao-interface","bloqueios-interface"].includes(s.id)?"Verificar e limpar fixture":"Executar esta bateria"}
    </button>
    {s.id==="conversao-interface"&&<><button disabled={!confirmado||Boolean(executando)} onClick={()=>executar(s.id,"preparar")}>Preparar orçamento fictício UI38</button><p><a href="/orcamentos">Abrir Orçamentos para aprovar TESTE UI38</a></p></>}
    {s.id==="edicao-interface"&&<><button disabled={!confirmado||Boolean(executando)} onClick={()=>executar(s.id,"preparar")}>Preparar venda fictícia UI39</button><p><a href="/vendas">Abrir Vendas para editar TESTE UI39</a></p></>}
+   {s.id==="bloqueios-interface"&&<><button disabled={!confirmado||Boolean(executando)} onClick={()=>executar(s.id,"preparar")}>Preparar venda fictícia UI40</button><p><a href="/vendas">Abrir Vendas para testar bloqueios UI40</a></p></>}
    {resultados[s.id]&&<div style={{marginTop:16}}>
     <h3>{resultados[s.id].ok?"Relatório da execução":"Erro da execução"} — {resultados[s.id].aprovados??0}/{resultados[s.id].total??(resultados[s.id].etapas?.length||0)}</h3>
     {resultados[s.id].erro&&<p style={{color:"#b91c1c"}}>{resultados[s.id].erro}</p>}
