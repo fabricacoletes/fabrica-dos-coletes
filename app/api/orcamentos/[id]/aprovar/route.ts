@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
-import { calcularStatusFinanceiro } from "@/lib/financeiro";
+import { converterOrcamento } from "@/lib/orcamento-conversao";
 
 export async function POST(
   request: Request,
@@ -28,58 +28,12 @@ export async function POST(
   try {
     await client.query("BEGIN");
 
-    const atual = await client.query(
-      "SELECT fase, numero, valor_total, prazo_dias_uteis FROM processos WHERE id=$1 FOR UPDATE",
-      [id]
-    );
+    const resultado = await converterOrcamento(client,id,session.userId,formaPagamento,parcelas,reposicao);
 
-    if (!atual.rowCount) throw new Error("Orçamento não encontrado.");
-    if (atual.rows[0].fase !== "ORCAMENTO") throw new Error("Este orçamento já foi convertido.");
-
-    const valorTotal=Number(atual.rows[0].valor_total??0);
-    const recebimentos=await client.query("SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",[id]);
-    const totalRecebido=Number(recebimentos.rows[0]?.total??0);
-    const fechamento = new Date();
-
-    await client.query(
-      `UPDATE processos
-          SET fase='VENDA',
-              status='LAYOUT_APROVACAO',
-              data_fechamento=$1,
-              data_prevista_entrega=NULL,
-              forma_pagamento=$2,
-              parcelas_cartao=$3,
-              reposicao=$4,
-              valor_pago=$5,
-              status_financeiro=$6,
-              atualizado_em=now()
-        WHERE id=$7`,
-      [
-        fechamento,
-        formaPagamento,
-        formaPagamento === "CARTAO" ? parcelas : null,
-        reposicao,
-        totalRecebido,
-        calcularStatusFinanceiro(valorTotal,totalRecebido),
-        id,
-      ]
-    );
-
-    await client.query(
-      `INSERT INTO processo_historico
-        (processo_id, tipo_evento, descricao, usuario_id, dados_anteriores, dados_novos)
-       VALUES ($1,'CONVERSAO','Orçamento aprovado e convertido em venda',$2,$3,$4)`,
-      [
-        id,
-        session.userId,
-        { fase:"ORCAMENTO" },
-        { fase:"VENDA", status:"LAYOUT_APROVACAO", forma_pagamento:formaPagamento, reposicao },
-      ]
-    );
 
     await client.query("COMMIT");
 
-    return Response.json({ ok:true, numero:atual.rows[0].numero });
+    return Response.json(resultado);
   } catch (error:any) {
     await client.query("ROLLBACK");
     return Response.json({ ok:false, erro:error?.message ?? "Não foi possível aprovar." }, { status:400 });
@@ -87,3 +41,4 @@ export async function POST(
     client.release();
   }
 }
+

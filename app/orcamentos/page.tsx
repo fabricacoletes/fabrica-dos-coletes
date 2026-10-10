@@ -447,7 +447,7 @@ export default function OrcamentosPage(){
             {aprovacao.forma_pagamento==="CARTAO"&&<label>Parcelas<select value={aprovacao.parcelas_cartao} onChange={e=>setAprovacao({...aprovacao,parcelas_cartao:e.target.value})}><option value="1">1x sem juros</option><option value="2">2x sem juros</option><option value="3">3x sem juros</option></select></label>}
             <label><span>Reposição</span><div className="checks"><label><input type="checkbox" checked={aprovacao.reposicao} onChange={e=>setAprovacao({...aprovacao,reposicao:e.target.checked})}/> Este pedido é reposição</label></div></label>
           </div>
-          <p className="muted">PIX permanece em Layout aprovação até atingir a entrada mínima de 60%. Se houver algum pagamento, um usuário pode liberar manualmente com justificativa registrada. Reposição exige pagamento integral para liberar produção.</p>
+          <p className="muted">A conversão manual pode ser feita independentemente do percentual recebido. No PIX, a produção exige a confirmação da entrada negociada e registrada na venda; 60% é apenas a sugestão comercial. Cartão e reposição exigem quitação para liberar produção. A entrega exige pagamento integral. Imagens de comprovantes não confirmam recebimento bancário.</p>
           {erro&&<div className="login-error">{erro}</div>}
           <div className="modal-footer"><button type="button" onClick={()=>setModal(null)}>Cancelar</button><button className="primary" type="submit" disabled={salvando}>{salvando?"Convertendo...":"Aprovar e converter"}</button></div>
         </form>
@@ -455,3 +455,4 @@ export default function OrcamentosPage(){
     </div>}
   </main></AppShell>
 }
+
