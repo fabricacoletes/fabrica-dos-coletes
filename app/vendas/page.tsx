@@ -309,69 +309,74 @@ export default function VendasPage(){
   async function registrarPagamento(e:FormEvent){
     e.preventDefault();
     if(!selecionada||estadoDetalhe!=="pronto"||detalheVenda?.venda?.id!==selecionada.id||salvando)return;
+    const requestId=detalheRequestRef.current,vendaId=selecionada.id;
     setSalvando(true);setErro("");
-
-    const fd=new FormData();
-    fd.set("forma",form.forma);
-    fd.set("valor",form.valor);
-    fd.set("parcelas",form.parcelas);
-    fd.set("observacao",form.observacao);
-    if(form.comprovante)fd.set("comprovante",form.comprovante);
-
-    const r=await fetch("/api/processos/"+selecionada.id+"/pagamentos",{method:"POST",body:fd});
-    const d=await r.json().catch(()=>({}));
-    if(!r.ok){setErro(d.erro??"Não foi possível registrar o pagamento.");setSalvando(false);return}
-
-    const detail=await fetch("/api/processos/"+selecionada.id+"/pagamentos",{cache:"no-store"});
-    const dd=await detail.json();
-    setPagamentos(dd.pagamentos??[]);
-    if(dd.processo){
-      setSelecionada((atual)=>atual?{
-        ...atual,
-        valor_pago:dd.processo.valor_pago ?? atual.valor_pago,
-        status_financeiro:dd.processo.status_financeiro ?? atual.status_financeiro,
-      }:atual);
-    }
-    setForm((f:any)=>({...f,valor:String(dd.processo?.saldo??""),comprovante:null,observacao:""}));
-    if(paymentProofRef.current)paymentProofRef.current.value="";
-    setSalvando(false);
-    await carregar();
+    try{
+      const fd=new FormData();
+      fd.set("forma",form.forma);fd.set("valor",form.valor);fd.set("parcelas",form.parcelas);fd.set("observacao",form.observacao);
+      if(form.comprovante)fd.set("comprovante",form.comprovante);
+      const r=await fetch("/api/processos/"+vendaId+"/pagamentos",{method:"POST",body:fd});
+      const d=await r.json().catch(()=>({}));
+      if(requestId!==detalheRequestRef.current)return;
+      if(!r.ok){setErro(d.erro??"Não foi possível registrar o pagamento.");return;}
+      setEstadoDetalhe("carregando");
+      const detail=await fetch("/api/processos/"+vendaId+"/pagamentos",{cache:"no-store"});
+      const dd=await detail.json().catch(()=>({}));
+      if(requestId!==detalheRequestRef.current)return;
+      if(!detail.ok||dd.processo?.id!==vendaId||!Array.isArray(dd.pagamentos))throw new Error("Pagamento registrado, mas os dados atualizados não puderam ser conferidos. Recarregue antes de continuar.");
+      setPagamentos(dd.pagamentos);
+      setSelecionada(atual=>atual?.id===vendaId?{...atual,valor_pago:dd.processo.valor_pago,status_financeiro:dd.processo.status_financeiro}:atual);
+      setForm((f:any)=>({...f,valor:String(dd.processo.saldo??""),comprovante:null,observacao:""}));
+      if(paymentProofRef.current)paymentProofRef.current.value="";
+      setEstadoDetalhe("pronto");
+      await carregar();
+    }catch(e:any){
+      if(requestId===detalheRequestRef.current){
+        setEstadoDetalhe("erro");setErro(e?.message??"Não foi possível confirmar o pagamento. Recarregue o pedido antes de tentar novamente.");
+      }
+    }finally{setSalvando(false);}
   }
 
   async function aprovarLayout(){
     if(!selecionada||estadoDetalhe!=="pronto"||detalheVenda?.venda?.id!==selecionada.id||salvando)return;
     if(!window.confirm("Confirmar a aprovação manual do layout deste pedido? A aprovação não registra pagamento nem inicia produção."))return;
+    const requestId=detalheRequestRef.current,vendaId=selecionada.id;
     setSalvando(true);setErro("");
     try{
-      const r=await fetch("/api/processos/"+selecionada.id+"/aprovar-layout",{method:"POST"});
+      const r=await fetch("/api/processos/"+vendaId+"/aprovar-layout",{method:"POST"});
       const d=await r.json().catch(()=>({}));
-      if(!r.ok)throw new Error(d.erro??"Não foi possível aprovar o layout.");
-      setSelecionada(v=>v?{...v,data_aprovacao_layout:d.data_aprovacao_layout}:v);
+      if(requestId!==detalheRequestRef.current)return;
+      if(!r.ok){setErro(d.erro??"Não foi possível aprovar o layout.");return;}
+      setSelecionada(v=>v?.id===vendaId?{...v,data_aprovacao_layout:d.data_aprovacao_layout}:v);
       await carregar();
-    }catch(e:any){setErro(e?.message??"Não foi possível aprovar o layout.");}
-    finally{setSalvando(false);}
+    }catch(e:any){
+      if(requestId===detalheRequestRef.current){setEstadoDetalhe("erro");setErro("Não foi possível confirmar a aprovação. Recarregue os dados antes de tentar novamente.");}
+    }finally{setSalvando(false);}
   }
 
   async function anexarArquivo(e:FormEvent){
     e.preventDefault();
     if(!selecionada||estadoDetalhe!=="pronto"||detalheVenda?.venda?.id!==selecionada.id||!arquivoForm.arquivo||salvando)return;
+    const requestId=detalheRequestRef.current,vendaId=selecionada.id;
     setSalvando(true);setErro("");
-    const fd=new FormData();
-    fd.set("arquivo",arquivoForm.arquivo);
-    fd.set("categoria",arquivoForm.categoria);
-    fd.set("observacao",arquivoForm.observacao);
-    const r=await fetch("/api/processos/"+selecionada.id+"/arquivos",{method:"POST",body:fd});
-    const d=await r.json().catch(()=>({}));
-    if(!r.ok){
-      setErro(d.erro??"Não foi possível anexar o arquivo.");
-      setSalvando(false);
-      return;
-    }
-    const detail=await fetch("/api/vendas/"+selecionada.id,{cache:"no-store"});
-    const dd=await detail.json().catch(()=>({}));
-    if(detail.ok)setDetalheVenda(dd);
-    setArquivoForm({arquivo:null,categoria:"OUTRO",observacao:""});
-    setSalvando(false);
+    try{
+      const fd=new FormData();
+      fd.set("arquivo",arquivoForm.arquivo);fd.set("categoria",arquivoForm.categoria);fd.set("observacao",arquivoForm.observacao);
+      const r=await fetch("/api/processos/"+vendaId+"/arquivos",{method:"POST",body:fd});
+      const d=await r.json().catch(()=>({}));
+      if(requestId!==detalheRequestRef.current)return;
+      if(!r.ok){setErro(d.erro??"Não foi possível anexar o arquivo.");return;}
+      setEstadoDetalhe("carregando");
+      const detail=await fetch("/api/vendas/"+vendaId,{cache:"no-store"});
+      const dd=await detail.json().catch(()=>({}));
+      if(requestId!==detalheRequestRef.current)return;
+      if(!detail.ok||dd.venda?.id!==vendaId||!Array.isArray(dd.itens))throw new Error("Arquivo anexado, mas os dados atualizados não puderam ser conferidos. Recarregue antes de continuar.");
+      setDetalheVenda(dd);
+      setArquivoForm({arquivo:null,categoria:"OUTRO",observacao:""});
+      setEstadoDetalhe("pronto");
+    }catch(e:any){
+      if(requestId===detalheRequestRef.current){setEstadoDetalhe("erro");setErro(e?.message??"Não foi possível confirmar o anexo. Recarregue o pedido antes de tentar novamente.");}
+    }finally{setSalvando(false);}
   }
 
   function badgeFinanceiro(status:string|null){
