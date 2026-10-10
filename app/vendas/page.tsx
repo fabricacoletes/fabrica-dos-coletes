@@ -69,7 +69,7 @@ export default function VendasPage(){
     return vendas.filter(v=>{
       if(filtroStatus==="ATRASADOS"){
         if(!v.data_prevista_entrega||v.status==="ENTREGUE")return false;
-        if(new Date(v.data_prevista_entrega+"T12:00:00").getTime()>=new Date().setHours(0,0,0,0))return false;
+        if(new Date(String(v.data_prevista_entrega).slice(0,10)+"T12:00:00").getTime()>=new Date().setHours(0,0,0,0))return false;
       }else if(filtroStatus && v.status!==filtroStatus)return false;
       if(!q)return true;
       return [v.numero,v.cliente_nome,v.equipe_empresa,v.vendedor_nome,statusLabel[v.status||""],v.status_financeiro]
@@ -335,7 +335,7 @@ export default function VendasPage(){
 
   function atraso(v:Venda){
     if(!v.data_prevista_entrega||v.status==="ENTREGUE")return false;
-    return new Date(v.data_prevista_entrega+"T12:00:00").getTime()<new Date().setHours(0,0,0,0);
+    return new Date(String(v.data_prevista_entrega).slice(0,10)+"T12:00:00").getTime()<new Date().setHours(0,0,0,0);
   }
 
   return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
@@ -375,7 +375,7 @@ export default function VendasPage(){
         <td data-label="Equipe/Empresa"><strong>{v.equipe_empresa||"-"}</strong></td>
         <td data-label="Nº"><strong>#{v.numero}</strong>{atraso(v)?<div><span className="badge danger">Atrasado</span></div>:null}</td>
         <td data-label="Cliente"><strong>{v.cliente_nome||"-"}</strong></td>
-        <td data-label="Entrega">{v.data_prevista_entrega?new Date(v.data_prevista_entrega+"T12:00:00").toLocaleDateString("pt-BR"):v.data_aprovacao_layout?"Calculando":"Aguardando layout"}</td>
+        <td data-label="Entrega">{v.data_prevista_entrega?new Date(String(v.data_prevista_entrega).slice(0,10)+"T12:00:00").toLocaleDateString("pt-BR"):v.data_aprovacao_layout?"Calculando":"Aguardando layout"}</td>
         <td data-label="Vendedor">
           <select
             value={v.vendedor_id||""}
