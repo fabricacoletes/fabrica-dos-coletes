@@ -40,7 +40,7 @@ export async function POST(request:Request){
   await client.query("DELETE FROM processo_historico WHERE processo_id=$1",[row.id]);
   await client.query("DELETE FROM processo_itens WHERE processo_id=$1",[row.id]);
   await client.query("DELETE FROM processos WHERE id=$1 AND origem=$2",[row.id,tag]);
-  await client.query("DELETE FROM clientes WHERE id=$1 AND nome='CLIENTE FICTICIO UI38' AND NOT EXISTS(SELECT 1 FROM processos WHERE cliente_id=$1)",[row.cliente_id]);
+  await client.query("DELETE FROM clientes WHERE id=$1 AND lower(nome) LIKE 'cliente ficticio ui%' AND NOT EXISTS(SELECT 1 FROM processos WHERE cliente_id=$1)",[row.cliente_id]);
   add("Fixture, itens e cliente fictício removidos",Number((await client.query("SELECT (SELECT count(*) FROM processos WHERE id=$1)+(SELECT count(*) FROM clientes WHERE id=$2) n",[row.id,row.cliente_id])).rows[0].n)===0);
   await client.query("COMMIT");tx=false;
   return Response.json({ok:testes.length===8&&testes.every(x=>x.passou),total:8,aprovados:testes.filter(x=>x.passou).length,testes,limite:"Confere estado e histórico após aprovação pelo formulário real. Limpa exclusivamente a fixture do usuário no ambiente isolado. Não registra pagamentos, envia mensagens ou movimenta produção."});
