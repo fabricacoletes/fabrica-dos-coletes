@@ -10,6 +10,9 @@ export async function POST(request:Request){
   await client.query("BEGIN");tx=true;await client.query("SELECT pg_advisory_xact_lock(hashtext($1))",[tag]);
   const flags=(await client.query("SELECT automacao_ativa,fluxo_ia_ativo,followups_ativos FROM whatsapp_configuracao WHERE id=1")).rows[0];
   const off=flags?.automacao_ativa===false&&flags?.fluxo_ia_ativo===false&&flags?.followups_ativos===false;if(!off)throw Error("Automações devem permanecer desligadas");
+  // Estruturas ausentes no bootstrap de homologação; somente DDL, sem pagamentos.
+  await client.query(`CREATE TABLE IF NOT EXISTS processo_historico(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),processo_id uuid NOT NULL REFERENCES processos(id) ON DELETE CASCADE,tipo_evento text NOT NULL,descricao text,usuario_id uuid REFERENCES vendedores(id),dados_anteriores jsonb,dados_novos jsonb,criado_em timestamptz NOT NULL DEFAULT now());
+  CREATE TABLE IF NOT EXISTS pagamentos(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),processo_id uuid NOT NULL REFERENCES processos(id),forma text NOT NULL,valor numeric(12,2) NOT NULL,parcelas integer,comprovante_nome text,comprovante_path text,observacao text,registrado_por uuid REFERENCES vendedores(id),criado_em timestamptz NOT NULL DEFAULT now());`);
   let p=(await client.query("SELECT * FROM processos WHERE origem=$1 AND vendedor_id=$2 FOR UPDATE",[tag,session.userId])).rows;
   if(p.length>1)throw Error("Mais de uma fixture encontrada");
   if(acao==="preparar"){
