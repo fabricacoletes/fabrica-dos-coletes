@@ -106,7 +106,7 @@ export async function POST(
 
   if (forma === "PIX") {
     const centavos = Math.round(valorInformado * 100);
-    if (!Number.isFinite(valorInformado) || valorInformado <= 0 || !Number.isSafeInteger(centavos) || Math.abs(valorInformado * 100 - centavos) > 0.0000001) {
+    if (!Number.isFinite(valorInformado) || valorInformado <= 0 || !Number.isSafeInteger(centavos) || centavos < 1 || Math.abs(valorInformado * 100 - centavos) > 0.0000001) {
       return Response.json({ok:false,erro:"Informe um valor PIX positivo com no máximo duas casas decimais."},{status:400});
     }
   }
