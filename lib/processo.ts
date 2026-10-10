@@ -33,6 +33,10 @@ export function validarAvancoStatus(args: {
     valorEntradaAcordado,
   } = args;
 
+  if(statusAtual==="CANCELADA"&&novoStatus!=="CANCELADA"&&novoStatus!=="LAYOUT_APROVACAO"){
+    throw new Error("Pedido cancelado não pode avançar. Reative manualmente em Layout Aprovação antes de continuar.");
+  }
+
   if (novoStatus === "ENTREGUE" && !podeEntregar(valorTotal, valorPago)) {
     throw new Error("O pedido precisa estar totalmente quitado antes da entrega.");
   }
@@ -61,3 +65,4 @@ export function validarAvancoStatus(args: {
   }
 
 }
+

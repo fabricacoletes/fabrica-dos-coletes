@@ -1,3 +1,4 @@
+import { validarSaldoRegistrado } from "@/lib/payment-balance";
 import { calcularDataPrevistaEntrega } from "@/lib/prazo";
 import { podeEntrarProducao } from "@/lib/financeiro";
 import {ensureProcessLifecycleSchema} from "@/lib/ensure-process-lifecycle-schema";
@@ -29,10 +30,12 @@ export async function iniciarProducaoProcesso(
   if(!r.rowCount)throw new Error("Venda não encontrada.");
 
   const p=r.rows[0];
+  if(p.status==="CANCELADA")throw new Error("Pedido cancelado não pode iniciar produção.");
+  await validarSaldoRegistrado(client,p);
   const jaEmProducao=STATUS_PRODUCAO.has(String(p.status||"").toUpperCase());
 
   if(!jaEmProducao){
-    const liberado=options?.ignorarFinanceiro===true || podeEntrarProducao({
+    const liberado=podeEntrarProducao({
       formaPagamento:p.forma_pagamento,
       valorTotal:Number(p.valor_total??0),
       valorPago:Number(p.valor_pago??0),
@@ -149,7 +152,7 @@ export async function aprovarLayoutEIniciarProducao(
        SET data_aprovacao_layout=COALESCE(data_aprovacao_layout,now()),
            layout_aprovado_por=COALESCE(layout_aprovado_por,$1),
            atualizado_em=now()
-     WHERE id=$2 AND ativo=true AND fase='VENDA'
+     WHERE id=$2 AND ativo=true AND fase='VENDA' AND status<>'CANCELADA'
   `,[usuarioId??null,processoId]);
 
   return iniciarProducaoProcesso(client,processoId,usuarioId,{
@@ -158,3 +161,4 @@ export async function aprovarLayoutEIniciarProducao(
     origem:"APROVACAO_LAYOUT"
   });
 }
+

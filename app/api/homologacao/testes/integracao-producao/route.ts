@@ -18,6 +18,7 @@ export async function POST(){
   client=await db.connect();await client.query("BEGIN");tx=true;
   // Apenas esta conexão usa as tabelas temporárias; nenhuma tabela de produção é alterada.
   await client.query(`
+   CREATE TEMP TABLE pagamentos(processo_id uuid,forma text,valor numeric(12,2));
    CREATE TEMP TABLE estoque(produto_id uuid PRIMARY KEY,quantidade_atual numeric NOT NULL,atualizado_em timestamptz);
    CREATE TEMP TABLE movimentacoes_estoque(id uuid DEFAULT gen_random_uuid(),produto_id uuid,tipo text,quantidade numeric,fornecedor_id uuid,valor numeric,usuario_id uuid,observacao text);
    CREATE TEMP TABLE eventos_calendario(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),titulo text,tipo text,data_inicio timestamptz,data_fim timestamptz,descricao text,cliente_id uuid,processo_id uuid,origem text,concluido boolean,ativo boolean,criado_em timestamptz DEFAULT now(),atualizado_em timestamptz DEFAULT now());
@@ -31,12 +32,14 @@ export async function POST(){
   processoId=processo.id;
   await client.query("INSERT INTO processo_itens(processo_id,produto_id,descricao,quantidade,valor_unitario,subtotal) VALUES($1,$2,'CAMISA TESTE',2,60,120)",[processoId,produto.id]);
   await client.query("INSERT INTO estoque(produto_id,quantidade_atual) VALUES($1,10)",[produto.id]);
+  await client.query("INSERT INTO pagamentos(processo_id,forma,valor) VALUES($1,'PIX',499)",[processoId]);
   let bloqueado=false;
   try{await iniciarProducaoProcesso(client,processoId)}catch(e:any){bloqueado=/Pagamento insuficiente/.test(String(e.message))}
   testes.push({nome:"Rotina real bloqueia produção com entrada insuficiente",passou:bloqueado});
   const anterior=(await client.query("SELECT status,data_inicio_producao FROM processos WHERE id=$1",[processoId])).rows[0];
   const movAnterior=(await client.query("SELECT count(*)::int n FROM movimentacoes_estoque")).rows[0].n;
   testes.push({nome:"Falha financeira não muda status nem movimenta estoque",passou:anterior.status==="LAYOUT_APROVACAO"&&!anterior.data_inicio_producao&&movAnterior===0});
+  await client.query("INSERT INTO pagamentos(processo_id,forma,valor) VALUES($1,'PIX',1)",[processoId]);
   await client.query("UPDATE processos SET valor_pago=500 WHERE id=$1",[processoId]);
   validarAvancoStatus({statusAtual:"LAYOUT_APROVACAO",novoStatus:"PRENSA",formaPagamento:"PIX",valorTotal:1000,valorPago:500,reposicao:false,valorEntradaAcordado:500});
   const inicio=await iniciarProducaoProcesso(client,processoId);
@@ -57,3 +60,4 @@ export async function POST(){
  }catch(e:any){return Response.json({ok:false,total:10,aprovados:testes.filter(t=>t.passou).length,testes,erro:String(e?.message||e).slice(0,300)},{status:500})}
  finally{if(client){if(tx)await client.query("ROLLBACK").catch(()=>{});client.release()}}
 }
+

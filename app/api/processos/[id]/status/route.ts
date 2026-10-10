@@ -1,3 +1,4 @@
+import { validarSaldoRegistrado } from "@/lib/payment-balance";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { entrouEmProducao, validarAvancoStatus } from "@/lib/processo";
@@ -52,6 +53,7 @@ export async function POST(
     }
 
     const processo = processoResult.rows[0];
+    if(["PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"].includes(novoStatus))await validarSaldoRegistrado(client,processo);
 
     validarAvancoStatus({
       statusAtual: processo.status,
@@ -115,3 +117,4 @@ export async function POST(
     client.release();
   }
 }
+

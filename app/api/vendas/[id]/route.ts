@@ -1,3 +1,4 @@
+import { validarSaldoRegistrado } from "@/lib/payment-balance";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { nomeOuNull } from "@/lib/commercial-name";
@@ -164,7 +165,7 @@ export async function PATCH(
   try{
     await client.query("BEGIN");
     const atual=await client.query(
-      "SELECT vendedor_id,equipe_empresa,status,numero,cliente_id,valor_total,valor_pago,forma_pagamento,reposicao,valor_entrada_acordado,observacoes,data_prevista_entrega FROM processos WHERE id=$1 AND fase='VENDA' AND ativo=true FOR UPDATE",
+      "SELECT id,vendedor_id,equipe_empresa,status,numero,cliente_id,valor_total,valor_pago,forma_pagamento,reposicao,valor_entrada_acordado,observacoes,data_prevista_entrega FROM processos WHERE id=$1 AND fase='VENDA' AND ativo=true FOR UPDATE",
       [id]
     );
     if(!atual.rowCount){
@@ -182,6 +183,7 @@ export async function PATCH(
      const mudandoStatus=novoStatus!==atual.rows[0].status;
      const entradaEfetiva=temEntrada?entrada:(atual.rows[0].valor_entrada_acordado==null?null:Number(atual.rows[0].valor_entrada_acordado));
      if(mudandoStatus){
+       if(["PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"].includes(String(novoStatus)))await validarSaldoRegistrado(client,atual.rows[0]);
        validarAvancoStatus({
          statusAtual:atual.rows[0].status,
          novoStatus:String(novoStatus),
