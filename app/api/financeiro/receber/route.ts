@@ -56,7 +56,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
+  const session=await getSession();
+  if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await ensureFinanceSchema();
-  return createManualAccount("receber",await request.json().catch(()=>null));
+  return createManualAccount("receber",await request.json().catch(()=>null),session.userId);
 }
