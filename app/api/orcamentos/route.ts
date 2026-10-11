@@ -4,6 +4,7 @@ import { nomeOuNull } from "@/lib/commercial-name";
 import { ensureCommercialNamesNormalized } from "@/lib/ensure-commercial-names";
 
 export async function GET() {
+  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await ensureCommercialNamesNormalized();
   const [orcamentos, clientes, vendedores, produtos] = await Promise.all([
     db.query(`

@@ -1,6 +1,8 @@
+import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 
 export async function GET() {
+  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   const [estoque, movimentacoes, fornecedores] = await Promise.all([
     db.query(`
       SELECT

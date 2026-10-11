@@ -1,8 +1,10 @@
+import { getSession } from "@/lib/auth";
 import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
 import { db } from "@/lib/db";
 import { ensureCommercialNamesNormalized } from "@/lib/ensure-commercial-names";
 
 export async function GET() {
+  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await Promise.all([ensureProcessLifecycleSchema(),ensureCommercialNamesNormalized()]);
   const result = await db.query(`
     SELECT

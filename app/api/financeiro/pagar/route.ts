@@ -1,7 +1,9 @@
+import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { ensureFinanceSchema } from "@/lib/ensure-finance-schema";
 
 export async function GET() {
+  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await ensureFinanceSchema();
 
   const [contas, fornecedores] = await Promise.all([
@@ -30,6 +32,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await ensureFinanceSchema();
 
   const body = await request.json().catch(() => null);

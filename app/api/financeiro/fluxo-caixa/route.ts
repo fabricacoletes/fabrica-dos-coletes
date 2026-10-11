@@ -1,7 +1,9 @@
+import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { ensureFinanceSchema } from "@/lib/ensure-finance-schema";
 
 export async function GET(request: Request) {
+  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await ensureFinanceSchema();
 
   const url = new URL(request.url);
