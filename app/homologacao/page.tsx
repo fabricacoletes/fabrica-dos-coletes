@@ -2,6 +2,7 @@
 import {useState} from "react";
 type Report={ok?:boolean;erro?:string;total?:number;aprovados?:number;testes?:Array<{nome:string;passou:boolean}>;etapas?:Array<{nome:string;passou:boolean}>;limite?:string;openAiConfigurada?:boolean;openAiExecutada?:boolean;[key:string]:any};
 const suites=[
+ {id:"fornecedores-vinculos",titulo:"68. Fornecedores — vínculos de estoque e contas a pagar",explicacao:"17 verificações com fixtures próprias e exclusão HTTP real. Sem saldo de estoque ou pagamento; limpeza restrita aos dados fictícios criados."},
  {id:"fornecedores-crud",titulo:"67. Fornecedores — CRUD fictício e vínculo XML",explicacao:"18 verificações HTTP reais com fornecedor fictício próprio: cadastro, leitura, edição, inativação, IDs inválidos/inexistentes, bloqueio por metadado XML fictício e limpeza. Sem documento fiscal real, pagamento ou estoque."},
  {id:"operacao-autenticacao",titulo:"66. Operação — sessão ativa nos handlers",explicacao:"47 verificações HTTP locais de Estoque, Fluxo de Caixa, Contas a Pagar/Receber, Produção, Vendas e Orçamentos. Rejeita sessões ausentes/inválidas e usuário inexistente; confere leituras autenticadas. Sem ações financeiras ou alterações operacionais."},
  {id:"cadastros-autenticacao",titulo:"65. Cadastros — sessão válida nos handlers",explicacao:"43 verificações HTTP locais de Produtos, Fornecedores e Vendedores: bloqueios de autenticação e leitura/validações com operador válido. Sem criar, editar ou excluir registros ou credenciais."},
@@ -112,4 +113,5 @@ export default function HomologacaoPage(){
   </section>)}
  </main>;
 }
+
 
