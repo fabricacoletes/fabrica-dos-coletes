@@ -130,6 +130,11 @@ export async function PATCH(
   const body = await request.json().catch(() => null);
   if(!body)return Response.json({ok:false,erro:"Dados inválidos."},{status:400});
 
+  const statusAnterior=body.status_anterior;
+  if(statusAnterior!==undefined&&(typeof statusAnterior!=="string"||!STATUS_VENDA.includes(statusAnterior.toUpperCase()))){
+    return Response.json({ok:false,erro:"Status anterior inválido."},{status:400});
+  }
+
   const temVendedor=Object.prototype.hasOwnProperty.call(body,"vendedor_id");
   const temEquipe=Object.prototype.hasOwnProperty.call(body,"equipe_empresa");
   const temStatus=Object.prototype.hasOwnProperty.call(body,"status");
@@ -176,6 +181,11 @@ export async function PATCH(
     if(!atual.rowCount){
       await client.query("ROLLBACK");
       return Response.json({ok:false,erro:"Venda não encontrada."},{status:404});
+    }
+
+    if(statusAnterior!==undefined&&atual.rows[0].status!==statusAnterior.toUpperCase()){
+      await client.query("ROLLBACK");
+      return Response.json({ok:false,erro:"O status foi alterado por outro atendimento. Recarregue os dados do pedido antes de salvar."},{status:409});
     }
 
     const novoVendedor=temVendedor?vendedorId:atual.rows[0].vendedor_id;

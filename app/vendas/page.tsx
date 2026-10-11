@@ -283,10 +283,11 @@ export default function VendasPage(){
     const r=await fetch("/api/vendas/"+vendaId,{
       method:"PATCH",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify(editForm)
+      body:JSON.stringify({...editForm,status_anterior:detalheVenda.venda.status||"LAYOUT_APROVACAO"})
     });
     const d=await r.json().catch(()=>({}));
     if(requestId!==detalheRequestRef.current)return;
+    if(r.status===409){setEstadoDetalhe("erro");setErro("O status foi alterado por outro atendimento. Recarregue os dados do pedido antes de salvar.");return;}
     if(r.status>=500)throw new Error("Resposta de edição incerta; recarregue antes de continuar.");
     if(!r.ok){setErro(d.erro??"Não foi possível editar a venda.");return}
     setEstadoDetalhe("carregando");
