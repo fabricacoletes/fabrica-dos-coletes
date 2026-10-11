@@ -16,7 +16,7 @@ export async function POST(){
   const port=Number(process.env.PORT||8080);if(!Number.isInteger(port)||port<1||port>65535)throw Error("Porta inválida.");
   const call=async(kind:string,method:string,id?:string,body?:unknown)=>{const r=await fetch("http://127.0.0.1:"+port+"/api/financeiro/"+kind+(id?"/"+id:""),{method,headers:{"Content-Type":"application/json",Cookie:"fdc_session="+auth},...(body===undefined?{}:{body:JSON.stringify(body)}),redirect:"error",cache:"no-store",signal:AbortSignal.timeout(10000)});return {status:r.status,body:await r.json().catch(()=>({}))};};
   const input=(valor:unknown)=>({descricao:tag,valor,observacoes:tag,cliente_nome_manual:"TESTE CONTAS UI76",vencimento:null});
-  const invalidos=[0.001,0.005,0.009,0.015,-1,0,null,true,{},"NaN","Infinity",1e15];
+  const invalidos=[0.001,0.005,0.009,0.015,-1,0,null,true,{},"NaN","Infinity",1e10];
   add("Automações desligadas no início",await flags());
   for(const kind of ["pagar","receber"]){
    const table=kind==="pagar"?"contas_pagar":"contas_receber",ledger=kind==="pagar"?"pagamentos_contas_pagar":"recebimentos_manuais",fk=kind==="pagar"?"conta_pagar_id":"conta_receber_id";
