@@ -30,7 +30,8 @@ export async function POST(request:Request){
    add("Histórico completo de 27 mensagens analisado",t.ia_historico_analisado===27);
    add("Nome informado antes das últimas vinte mensagens preservado",JSON.stringify(t.dados_coletados).toLowerCase().includes("joana"));
    add("Próxima resposta preparada sem mensagem externa",Boolean(t.ia_resposta_retomada)&&Number((await c.query("SELECT count(*) n FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND direcao='SAIDA'",[t.id])).rows[0].n)===0);
-   const ok=testes.every(x=>x.passou);if(ok)await c.query("UPDATE whatsapp_threads SET dados_coletados=jsonb_set(COALESCE(dados_coletados,'{}'::jsonb),'{_homolog_ui60}', 'true'::jsonb) WHERE id=$1",[t.id]);await c.query("COMMIT");return Response.json({ok,total:4,aprovados:testes.filter(x=>x.passou).length,testes,limite:"Checkpoint intermediário. Agora desligue o fluxo desta conversa e recarregue antes de verificar/limpar."});
+   add("Retomada não repete saudação nem dados já conhecidos",Boolean(t.ia_resposta_retomada)&&!/(^ol[áa]|qual (?:é )?seu nome|quantas|quantidades.*corret|modelo.*corret)/i.test(t.ia_resposta_retomada));
+   const ok=testes.every(x=>x.passou);if(ok)await c.query("UPDATE whatsapp_threads SET dados_coletados=jsonb_set(COALESCE(dados_coletados,'{}'::jsonb),'{_homolog_ui60}', 'true'::jsonb) WHERE id=$1",[t.id]);await c.query("COMMIT");return Response.json({ok,total:5,aprovados:testes.filter(x=>x.passou).length,testes,limite:"Checkpoint intermediário. Agora desligue o fluxo desta conversa e recarregue antes de verificar/limpar."});
   }
   add("Três automações globais desligadas",off);
   add("Retomada real validada no checkpoint",t.dados_coletados?._homolog_ui60===true);

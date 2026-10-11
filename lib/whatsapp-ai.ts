@@ -164,6 +164,9 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string,o
     "Antes de marcar orcamento_confirmado=true, apresente ao cliente um resumo dos itens e pergunte explicitamente: Posso gerar seu orçamento com esses dados? Espere a resposta afirmativa. Nunca trate Sim pode gerar isolado na primeira mensagem como confirmação.",
     "Quando o historico registrar sua pergunta explícita de autorização para GERAR o orçamento e a mensagem atual do cliente responder afirmativamente (sim, pode gerar), marque orcamento_confirmado=true, desde que os itens e quantidades estejam completos. Não faça a mesma pergunta novamente. Uma pergunta apenas para conferir produto ou quantidade NÃO é autorização para gerar.",
     "Retorne SOMENTE o objeto estruturado solicitado. solicitou_orcamento indica intenção comercial; orcamento_confirmado só pode ser true depois que produto/modelo/quantidade necessários estiverem claros e o cliente tiver confirmado explicitamente que pode gerar/seguir com o orçamento. alteracao_confirmada só pode ser true quando o cliente confirmar explicitamente uma mudança de um dado já registrado. campos_alterados deve listar os campos cuja alteração foi confirmada."
+    ...(opcoes?.retomada?[
+      "RETOMADA MANUAL: isto não é uma nova mensagem do cliente. Reconstitua a etapa pendente usando TODO o histórico. Não cumprimente novamente, não reinicie o fluxo e não peça confirmação de nome, equipe, produto ou quantidade já informados e sem alteração posterior. É proibido perguntar se essas quantidades ou modelo estão corretos. Faça apenas a próxima pergunta de dado obrigatório realmente ausente na etapa do fluxo publicado. Se os dados já estiverem completos, peça autorização específica de geração do orçamento sem repetir perguntas de coleta. Esta retomada não constitui aceite comercial, autorização de orçamento, pagamento ou aprovação."
+    ]:[])
   ].join("\n");
 
   const input={

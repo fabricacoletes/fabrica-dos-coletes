@@ -2,6 +2,7 @@
 import {useState} from "react";
 type Report={ok?:boolean;erro?:string;total?:number;aprovados?:number;testes?:Array<{nome:string;passou:boolean}>;etapas?:Array<{nome:string;passou:boolean}>;limite?:string;openAiConfigurada?:boolean;openAiExecutada?:boolean;[key:string]:any};
 const suites=[
+ {id:"controle-ia-seguranca",titulo:"61. IA por conversa — falhas e concorrência",explicacao:"Nove verificações da rotina real com intérprete fictício: falha, pausa durante análise, histórico alterado, encaminhamento humano e limpeza própria. Não chama OpenAI ou Meta."},
  {id:"ia",titulo:"1. IA — segurança contextual",explicacao:"11 testes com autorização real, validação de catálogo fictício e bloqueios. Não chama OpenAI."},
  {id:"webhook",titulo:"2. Webhook — mensagens simuladas",explicacao:"11 testes com SQL real de deduplicação, mensagens fora de ordem e rollback; não chama webhook externo."},
  {id:"followups",titulo:"3. Follow-ups integrados",explicacao:"16 testes com relógio simulado, reserva idempotente, resposta do cliente e rollback; sem cron nem Meta."},
