@@ -1,3 +1,4 @@
+import {validarRazaoManual} from "@/lib/manual-payment-balance";
 import {falharRespostaFinanceiroUI71} from "@/lib/homologacao-financeiro-ui";
 import {ensureManualPaymentIdempotencySchema,manualPaymentHash} from "@/lib/manual-payment-idempotency";
 import { db } from "@/lib/db";
@@ -43,6 +44,7 @@ export async function POST(
 
     if (!atual.rowCount) throw new Error("Conta a pagar não encontrada.");
 
+    await validarRazaoManual(client,"pagar",{id,valor:atual.rows[0].valor,valor_pago:atual.rows[0].valor_pago});
     if(chave){
       const anterior=(await client.query("SELECT solicitacao_hash,solicitacao_resposta FROM pagamentos_contas_pagar WHERE conta_pagar_id=$1 AND solicitacao_id=$2",[id,chave])).rows[0];
       if(anterior){

@@ -1,3 +1,4 @@
+import {validarRazaoManual} from "@/lib/manual-payment-balance";
 import {falharRespostaFinanceiroUI71} from "@/lib/homologacao-financeiro-ui";
 import {ensureManualPaymentIdempotencySchema,manualPaymentHash} from "@/lib/manual-payment-idempotency";
 import { db } from "@/lib/db";
@@ -41,6 +42,7 @@ export async function POST(
 
     if (!atual.rowCount) throw new Error("Conta a receber não encontrada.");
 
+    await validarRazaoManual(client,"receber",{id,valor:atual.rows[0].valor,valor_pago:atual.rows[0].valor_pago});
     if(chave){
       const anterior=(await client.query("SELECT solicitacao_hash,solicitacao_resposta FROM recebimentos_manuais WHERE conta_receber_id=$1 AND solicitacao_id=$2",[id,chave])).rows[0];
       if(anterior){
