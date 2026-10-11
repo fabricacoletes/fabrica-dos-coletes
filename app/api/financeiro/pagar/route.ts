@@ -4,7 +4,8 @@ import { db } from "@/lib/db";
 import { ensureFinanceSchema } from "@/lib/ensure-finance-schema";
 
 export async function GET() {
-  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
+  const session=await getSession();
+  if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await ensureFinanceSchema();
 
   const [contas, fornecedores] = await Promise.all([
@@ -27,6 +28,7 @@ export async function GET() {
   ]);
 
   return Response.json({
+    usuarioId:session.userId,
     contas:contas.rows,
     fornecedores:fornecedores.rows,
   });

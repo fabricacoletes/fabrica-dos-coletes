@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import {readManualPaymentDraft,saveManualPaymentDraft,clearManualPaymentDraft} from "@/lib/manual-payment-recovery";
 import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
 
@@ -25,6 +26,9 @@ export default function ContasPagarPage(){
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
   const pagamentoEmCurso=useRef(false);
+  const [usuarioId,setUsuarioId]=useState("");
+  const [erroLista,setErroLista]=useState("");
+  const [recuperacaoDisponivel,setRecuperacaoDisponivel]=useState(false);
   const tentativasPendentes=useRef(new Map<string,{valor:string;observacao:string;solicitacao_id:string}>());
   const [pagamentoIncerto,setPagamentoIncerto]=useState(false);
   const montada=useRef(true);
@@ -34,10 +38,21 @@ export default function ContasPagarPage(){
   async function carregar(){
     const r=await fetch("/api/financeiro/pagar",{cache:"no-store"});
     const d=await r.json();
+    if(!r.ok||typeof d.usuarioId!=="string")throw Error(d.erro??"Não foi possível carregar as contas.");
+    const pendentes=new Map<string,{valor:string;observacao:string;solicitacao_id:string}>();
+    try{
+      for(const c of d.contas??[]){
+        
+        const draft=readManualPaymentDraft(sessionStorage,d.usuarioId,"pagar",c.id);
+        if(draft)pendentes.set(c.id,draft);
+      }
+      tentativasPendentes.current=pendentes;setRecuperacaoDisponivel(true);setErroLista("");
+    }catch{setRecuperacaoDisponivel(false);setErroLista("Não foi possível recuperar as confirmações pendentes. Confira a conta antes de enviar outro lançamento.");}
+    setUsuarioId(d.usuarioId);
     setContas(d.contas??[]);
     setFornecedores(d.fornecedores??[]);
   }
-  useEffect(()=>{carregar()},[]);
+  useEffect(()=>{carregar().catch(()=>{setRecuperacaoDisponivel(false);setErroLista("Não foi possível carregar as contas. Recarregue a página para tentar novamente.")})},[]);
 
   const filtradas=useMemo(()=>{
     const q=busca.trim().toLowerCase();
@@ -76,6 +91,7 @@ export default function ContasPagarPage(){
 
   function abrirPagamento(c:Conta){
     if(pagamentoEmCurso.current)return;
+    if(!recuperacaoDisponivel){setErroLista("Recuperação indisponível. Recarregue a página antes de registrar um lançamento.");return;}
     const pendente=tentativasPendentes.current.get(c.id);
     setSelecionada(c);setPagamentoIncerto(!!pendente);
     setErro(pendente?"Há uma confirmação pendente nesta conta. Repita a confirmação com os mesmos dados para conferir o lançamento.":"");
@@ -107,15 +123,19 @@ export default function ContasPagarPage(){
     e.preventDefault();if(!selecionada||salvando||pagamentoEmCurso.current)return;
     pagamentoEmCurso.current=true;
     const contaId=selecionada.id;
-    tentativasPendentes.current.set(contaId,{...pagamento});
     setSalvando(true);setErro("");
     try{
+      try{saveManualPaymentDraft(sessionStorage,usuarioId,"pagar",contaId,{...pagamento})}
+      catch{setErro("Não foi possível preservar a confirmação. Nenhum novo envio foi feito; confira a conta e recarregue a página.");return;}
+      tentativasPendentes.current.set(contaId,{...pagamento});
       const r=await fetch("/api/financeiro/pagar/"+selecionada.id+"/pagamento",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(pagamento)});
       const d=await r.json().catch(()=>({}));
+      if(!r.ok||d.ok!==true){if(!montada.current)return;setPagamentoIncerto(true);setErro(d.erro??"Resposta incerta. Confira os dados e repita a confirmação neste modal.");return;}
+      clearManualPaymentDraft(sessionStorage,usuarioId,"pagar",contaId);
+      tentativasPendentes.current.delete(contaId);
       if(!montada.current)return;
-      if(!r.ok||d.ok!==true){setPagamentoIncerto(true);setErro(d.erro??"Resposta incerta. Confira os dados e repita a confirmação neste modal.");return;}
-      tentativasPendentes.current.delete(contaId);setPagamentoIncerto(false);
-      setModal(null);await carregar();
+      setPagamentoIncerto(false);setModal(null);
+      try{await carregar()}catch{setErroLista("Lançamento confirmado. Não foi possível atualizar a lista; recarregue a página.");}
     }catch{if(montada.current){setPagamentoIncerto(true);setErro("Resposta incerta. Mantenha os dados e repita a confirmação neste modal para conferir o lançamento.");}}
     finally{pagamentoEmCurso.current=false;if(montada.current)setSalvando(false);}
   }
@@ -145,6 +165,7 @@ export default function ContasPagarPage(){
       <button className="primary" onClick={nova}>+ Nova Conta</button>
     </div>
 
+    {erroLista&&<p role="alert" className="error">{erroLista}</p>}
     <div className="summary-strip">
       <div><span>Total</span><strong>{totais.total.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
       <div><span>Pago</span><strong>{totais.pago.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
@@ -172,7 +193,7 @@ export default function ContasPagarPage(){
         <td>{statusBadge(c)}</td>
         <td className="actions">
           <ActionsMenu items={[
-            ...(Number(c.saldo||0)>0?[{label:"Registrar Pagamento",icon:"payment" as const,onClick:()=>abrirPagamento(c)}]:[]),
+            ...(Number(c.saldo||0)>0||tentativasPendentes.current.has(c.id)?[{label:tentativasPendentes.current.has(c.id)?"Retomar confirmação":"Registrar Pagamento",icon:"payment" as const,onClick:()=>abrirPagamento(c)}]:[]),
             {label:"Editar",icon:"edit",tone:"primary",onClick:()=>editar(c)},
             {label:"Excluir",icon:"delete",tone:"danger",confirmTitle:"Excluir conta",confirmMessage:'Deseja realmente excluir a conta "'+c.descricao+'"?',onClick:()=>excluir(c)}
           ]}/>
