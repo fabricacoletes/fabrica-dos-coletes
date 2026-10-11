@@ -1,3 +1,4 @@
+import {ensureManualPaymentIdempotencySchema,manualPaymentHash} from "@/lib/manual-payment-idempotency";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureFinanceSchema } from "@/lib/ensure-finance-schema";
@@ -21,6 +22,11 @@ export async function POST(
     return Response.json({ ok:false, erro:"Informe um valor válido." }, { status:400 });
   }
 
+  const chave=body?.solicitacao_id;
+  if(chave!==undefined && (typeof chave!=="string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(chave)))return Response.json({ok:false,erro:"Chave de solicitação inválida."},{status:400});
+  const observacao=body?.observacao==null||body.observacao===""?null:String(body.observacao);
+  const hash=manualPaymentHash(valor,observacao);
+  await ensureManualPaymentIdempotencySchema();
   const client = await db.connect();
 
   try {
@@ -36,6 +42,14 @@ export async function POST(
 
     if (!atual.rowCount) throw new Error("Conta a pagar não encontrada.");
 
+    if(chave){
+      const anterior=(await client.query("SELECT solicitacao_hash,solicitacao_resposta FROM pagamentos_contas_pagar WHERE conta_pagar_id=$1 AND solicitacao_id=$2",[id,chave])).rows[0];
+      if(anterior){
+        if(anterior.solicitacao_hash!==hash){await client.query("ROLLBACK");return Response.json({ok:false,erro:"A chave já foi usada com dados diferentes."},{status:409});}
+        if(!anterior.solicitacao_resposta)throw new Error("Solicitação sem resposta registrada; confira o lançamento.");
+        await client.query("COMMIT");return Response.json({...anterior.solicitacao_resposta,repetido:true});
+      }
+    }
     const total = Number(atual.rows[0].valor);
     const pago = Number(atual.rows[0].valor_pago);
     const saldo = Math.max(0, total - pago);
@@ -49,9 +63,9 @@ export async function POST(
 
     await client.query(
       `INSERT INTO pagamentos_contas_pagar
-        (conta_pagar_id, valor, observacao, registrado_por)
-       VALUES ($1,$2,$3,$4)`,
-      [id, valor, body.observacao || null, session.userId]
+        (conta_pagar_id, valor, observacao, registrado_por, solicitacao_id, solicitacao_hash, solicitacao_resposta)
+       VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+      [id, valor, observacao, session.userId, chave||null, chave?hash:null, chave?JSON.stringify({ok:true,valor_pago:novoPago,saldo:Math.max(0,total-novoPago),status}):null]
     );
 
     await client.query(

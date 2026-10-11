@@ -68,7 +68,7 @@ export default function ContasPagarPage(){
 
   function abrirPagamento(c:Conta){
     setSelecionada(c);setErro("");
-    setPagamento({valor:String(Number(c.saldo||0)),observacao:""});
+    setPagamento({valor:String(Number(c.saldo||0)),observacao:"",solicitacao_id:crypto.randomUUID()});
     setModal("pagamento");
   }
 
@@ -218,3 +218,4 @@ export default function ContasPagarPage(){
     </div>}
   </main></AppShell>
 }
+

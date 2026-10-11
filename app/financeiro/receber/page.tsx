@@ -51,7 +51,7 @@ export default function ContasReceberPage(){
   function abrirPagamento(c:Conta){
     if(c.origem!=="MANUAL")return;
     setSelecionada(c);setErro("");
-    setPagamento({valor:String(Number(c.saldo||0)),observacao:""});
+    setPagamento({valor:String(Number(c.saldo||0)),observacao:"",solicitacao_id:crypto.randomUUID()});
     setModal("pagamento");
   }
 
@@ -158,3 +158,4 @@ export default function ContasReceberPage(){
     </div>}
   </main></AppShell>
 }
+

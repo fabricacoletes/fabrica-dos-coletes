@@ -2,6 +2,7 @@
 import {useState} from "react";
 type Report={ok?:boolean;erro?:string;total?:number;aprovados?:number;testes?:Array<{nome:string;passou:boolean}>;etapas?:Array<{nome:string;passou:boolean}>;limite?:string;openAiConfigurada?:boolean;openAiExecutada?:boolean;[key:string]:any};
 const suites=[
+ {id:"financeiro-idempotencia",titulo:"70. Financeiro manual — repetição e concorrência com chave",explicacao:"24 verificações HTTP reais em contas fictícias próprias. Mesma chave não duplica lançamentos; dados divergentes geram conflito e nova chave permite quitação. Limpeza própria; sem banco externo ou mensagens."},
  {id:"financeiro-centavos",titulo:"69. Financeiro manual — validação de centavos",explicacao:"40 verificações HTTP reais de pagamentos e recebimentos em contas fictícias próprias. Rejeições, quitação de 1,00 e limpeza; sem banco externo ou mensagens."},
  {id:"fornecedores-vinculos",titulo:"68. Fornecedores — vínculos de estoque e contas a pagar",explicacao:"17 verificações com fixtures próprias e exclusão HTTP real. Sem saldo de estoque ou pagamento; limpeza restrita aos dados fictícios criados."},
  {id:"fornecedores-crud",titulo:"67. Fornecedores — CRUD fictício e vínculo XML",explicacao:"18 verificações HTTP reais com fornecedor fictício próprio: cadastro, leitura, edição, inativação, IDs inválidos/inexistentes, bloqueio por metadado XML fictício e limpeza. Sem documento fiscal real, pagamento ou estoque."},
