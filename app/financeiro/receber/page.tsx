@@ -24,6 +24,8 @@ export default function ContasReceberPage(){
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
   const pagamentoEmCurso=useRef(false);
+  const tentativasPendentes=useRef(new Map<string,{valor:string;observacao:string;solicitacao_id:string}>());
+  const [pagamentoIncerto,setPagamentoIncerto]=useState(false);
   const montada=useRef(true);
   useEffect(()=>{montada.current=true;return()=>{montada.current=false}},[]);
   function fecharModal(){if(!pagamentoEmCurso.current)setModal(null)}
@@ -55,8 +57,10 @@ export default function ContasReceberPage(){
   function abrirPagamento(c:Conta){
     if(pagamentoEmCurso.current)return;
     if(c.origem!=="MANUAL")return;
-    setSelecionada(c);setErro("");
-    setPagamento({valor:String(Number(c.saldo||0)),observacao:"",solicitacao_id:crypto.randomUUID()});
+    const pendente=tentativasPendentes.current.get(c.id);
+    setSelecionada(c);setPagamentoIncerto(!!pendente);
+    setErro(pendente?"Há uma confirmação pendente nesta conta. Repita a confirmação com os mesmos dados para conferir o lançamento.":"");
+    setPagamento(pendente?{...pendente}:{valor:String(Number(c.saldo||0)),observacao:"",solicitacao_id:crypto.randomUUID()});
     setModal("pagamento");
   }
 
@@ -71,14 +75,17 @@ export default function ContasReceberPage(){
   async function receber(e:FormEvent){
     e.preventDefault();if(!selecionada||salvando||pagamentoEmCurso.current)return;
     pagamentoEmCurso.current=true;
+    const contaId=selecionada.id;
+    tentativasPendentes.current.set(contaId,{...pagamento});
     setSalvando(true);setErro("");
     try{
       const r=await fetch("/api/financeiro/receber/"+selecionada.id+"/pagamento",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(pagamento)});
       const d=await r.json().catch(()=>({}));
       if(!montada.current)return;
-      if(!r.ok||d.ok!==true){setErro(d.erro??"Resposta incerta. Confira os dados e repita a confirmação neste modal.");return;}
+      if(!r.ok||d.ok!==true){setPagamentoIncerto(true);setErro(d.erro??"Resposta incerta. Confira os dados e repita a confirmação neste modal.");return;}
+      tentativasPendentes.current.delete(contaId);setPagamentoIncerto(false);
       setModal(null);await carregar();
-    }catch{if(montada.current)setErro("Resposta incerta. Mantenha os dados e repita a confirmação neste modal para conferir o lançamento.");}
+    }catch{if(montada.current){setPagamentoIncerto(true);setErro("Resposta incerta. Mantenha os dados e repita a confirmação neste modal para conferir o lançamento.");}}
     finally{pagamentoEmCurso.current=false;if(montada.current)setSalvando(false);}
   }
 
@@ -158,8 +165,8 @@ export default function ContasReceberPage(){
         <div className="modal-head"><h2>Registrar Recebimento</h2><button disabled={salvando} onClick={fecharModal}>✕</button></div>
         <form onSubmit={receber}>
           <p><strong>{selecionada.cliente_nome}</strong> · saldo {Number(selecionada.saldo||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p>
-          <label>Valor recebido *<input disabled={salvando} required type="number" min="0.01" step="0.01" value={pagamento.valor} onChange={e=>setPagamento({...pagamento,valor:e.target.value})}/></label>
-          <h3>Observação</h3><textarea disabled={salvando} rows={3} value={pagamento.observacao} onChange={e=>setPagamento({...pagamento,observacao:e.target.value})}/>
+          <label>Valor recebido *<input disabled={salvando||pagamentoIncerto} required type="number" min="0.01" step="0.01" value={pagamento.valor} onChange={e=>setPagamento({...pagamento,valor:e.target.value})}/></label>
+          <h3>Observação</h3><textarea disabled={salvando||pagamentoIncerto} rows={3} value={pagamento.observacao} onChange={e=>setPagamento({...pagamento,observacao:e.target.value})}/>
           {salvando&&<p role="status">Aguarde a confirmação do lançamento antes de fechar ou alterar os dados.</p>}
           {erro&&<div className="login-error">{erro}</div>}
           <div className="modal-footer"><button type="button" disabled={salvando} onClick={fecharModal}>Cancelar</button><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Confirmar"}</button></div>
