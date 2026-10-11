@@ -10,10 +10,19 @@ export async function POST(request:Request){
  if(!financeiroUI71Isolado())return Response.json({ok:false,erro:"Ambiente isolado obrigatório."},{status:403});
  const off=async()=>Boolean((await db.query("SELECT id FROM whatsapp_configuracao WHERE id=1 AND automacao_ativa=false AND fluxo_ia_ativo=false AND followups_ativos=false")).rowCount);
  if(!await off())return Response.json({ok:false,erro:"Automações devem permanecer desligadas."},{status:409});
- const action=(await request.json().catch(()=>null))?.acao;if(!["preparar","verificar"].includes(action))return Response.json({ok:false,erro:"Ação inválida."},{status:400});
+ const action=(await request.json().catch(()=>null))?.acao;if(!["preparar","verificar","limpar"].includes(action))return Response.json({ok:false,erro:"Ação inválida."},{status:400});
  await ensureFinanceSchema();await ensureManualAccountIdempotencySchema();await ensureCadastroUI84();const c=await db.connect();
  try{
   await c.query("BEGIN");await c.query("SELECT pg_advisory_xact_lock(hashtext($1))",["UI84:"+session.userId]);
+  if(action==="limpar"){
+   for(const kind of ["pagar","receber"]){const table=kind==="pagar"?"contas_pagar":"contas_receber",ledger=kind==="pagar"?"pagamentos_contas_pagar":"recebimentos_manuais",fk=kind==="pagar"?"conta_pagar_id":"conta_receber_id",tag=cadastroUI84Tag(session.userId,kind);
+    const rows=(await c.query("SELECT id,valor_pago FROM "+table+" WHERE descricao=$1 AND observacoes=$1 FOR UPDATE",[tag])).rows;
+    for(const row of rows)if(Number(row.valor_pago)!==0||(await c.query("SELECT id FROM "+ledger+" WHERE "+fk+"=$1",[row.id])).rowCount){await c.query("ROLLBACK");return Response.json({ok:false,erro:"Fixture possui lançamento; limpeza bloqueada."},{status:409})}
+    await c.query("DELETE FROM contas_manuais_solicitacoes s WHERE usuario_id=$1 AND tipo=$2 AND conta_id IN(SELECT id FROM "+table+" WHERE descricao=$3 AND observacoes=$3)",[session.userId,kind,tag]);
+    await c.query("DELETE FROM "+table+" WHERE descricao=$1 AND observacoes=$1 AND COALESCE(valor_pago,0)=0",[tag]);await c.query("DELETE FROM homolog_contas_cadastro_ui84 WHERE usuario_id=$1 AND tipo=$2",[session.userId,kind]);
+   }
+   await c.query("COMMIT");return Response.json({ok:true,limite:"Limpeza de fixtures UI84 próprias sem pagamentos. Não aprova a bateria."});
+  }
   if(action==="preparar"){
    if((await c.query("SELECT usuario_id FROM homolog_contas_cadastro_ui84 WHERE usuario_id=$1",[session.userId])).rowCount){await c.query("ROLLBACK");return Response.json({ok:false,erro:"Fixture já preparada. Conclua os cadastros e verifique antes de repetir."},{status:409})}
    for(const kind of ["pagar","receber"])await c.query("INSERT INTO homolog_contas_cadastro_ui84(usuario_id,tipo) VALUES($1,$2)",[session.userId,kind]);

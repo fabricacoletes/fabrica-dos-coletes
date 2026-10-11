@@ -191,7 +191,7 @@ export default function ContasReceberPage(){
             {!form.cliente_id?<label>Nome do cliente<input required value={form.cliente_nome_manual} onChange={e=>setForm({...form,cliente_nome_manual:e.target.value})}/></label>:null}
             <label className="span2">Descrição *<input required value={form.descricao} onChange={e=>setForm({...form,descricao:e.target.value})}/></label>
             <label>Valor *<input required type="number" min="0.01" step="0.01" value={form.valor} onChange={e=>setForm({...form,valor:e.target.value})}/></label>
-            <label>Vencimento<input type="date" value={form.vencimento} onChange={e=>setForm({...form,vencimento:e.target.value})}/></label>
+            <label>Vencimento<input type="date" value={form.vencimento} onInput={e=>setForm({...form,vencimento:e.currentTarget.value})} onChange={e=>setForm({...form,vencimento:e.target.value})}/></label>
           </div>
           <h3>Observações</h3><textarea rows={3} value={form.observacoes} onChange={e=>setForm({...form,observacoes:e.target.value})}/>
           </fieldset>
