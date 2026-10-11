@@ -440,15 +440,17 @@ export async function ensureWhatsappAutomationSchema(){
     END IF;
     END $legacy$;
 
+    DO $files$ BEGIN
+    IF to_regclass('public.processo_arquivos') IS NOT NULL THEN
     ALTER TABLE processo_arquivos ADD COLUMN IF NOT EXISTS categoria TEXT;
     ALTER TABLE processo_arquivos ADD COLUMN IF NOT EXISTS origem TEXT DEFAULT 'MANUAL';
-    DO $legacy$ BEGIN
     IF to_regclass('public.mensagens') IS NOT NULL THEN
     ALTER TABLE processo_arquivos ADD COLUMN IF NOT EXISTS mensagem_id UUID REFERENCES mensagens(id) ON DELETE SET NULL;
     ELSE
     ALTER TABLE processo_arquivos ADD COLUMN IF NOT EXISTS mensagem_id UUID;
     END IF;
-    END $legacy$;
+    END IF;
+    END $files$;
   `);
 
   ready=true;
