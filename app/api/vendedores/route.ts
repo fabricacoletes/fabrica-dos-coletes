@@ -1,3 +1,4 @@
+import { ensureHomologacaoCadastrosSchema } from "@/lib/ensure-homologacao-cadastros-schema";
 import { getSession } from "@/lib/auth";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
@@ -5,6 +6,7 @@ import { formatPhone } from "@/lib/phone";
 
 export async function GET() {
   if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
+  await ensureHomologacaoCadastrosSchema();
   const reviewerUser=String(process.env.META_REVIEWER_USER??"").trim().toLowerCase();
   const result = reviewerUser
     ? await db.query(
@@ -19,6 +21,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
+  await ensureHomologacaoCadastrosSchema();
   const body = await request.json().catch(() => null);
   const nome = String(body?.nome ?? "").trim();
   const usuario = String(body?.usuario ?? "").trim().toLowerCase();

@@ -1,15 +1,18 @@
+import { ensureHomologacaoCadastrosSchema } from "@/lib/ensure-homologacao-cadastros-schema";
 import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatPhone } from "@/lib/phone";
 
 export async function GET() {
   if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
+  await ensureHomologacaoCadastrosSchema();
   const result = await db.query(`SELECT * FROM fornecedores ORDER BY criado_em DESC`);
   return Response.json({ fornecedores: result.rows });
 }
 
 export async function POST(request: Request) {
   if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
+  await ensureHomologacaoCadastrosSchema();
   const body = await request.json().catch(() => null);
   if (!body?.nome_razao_social?.trim()) {
     return Response.json({ ok: false, erro: "Nome / razão social é obrigatório." }, { status: 400 });

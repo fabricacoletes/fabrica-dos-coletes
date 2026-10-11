@@ -1,3 +1,4 @@
+import {ensureHomologacaoCadastrosSchema} from "@/lib/ensure-homologacao-cadastros-schema";
 import {getSession} from "@/lib/auth";
 import {db} from "@/lib/db";
 import {SignJWT} from "jose";
@@ -9,6 +10,7 @@ export async function POST(){
  if(process.env.HOMOLOGACAO_ISOLADA!=="SIM"||process.env.RAILWAY_PROJECT_ID!=="0576e009-73a6-4963-8890-5be4b3d86885"||process.env.RAILWAY_ENVIRONMENT_ID!=="f7b83f65-2649-4cec-b65e-c22f9979fb47"||process.env.RAILWAY_SERVICE_ID!=="36d533d8-792e-40ad-87f0-d8e4810624e6")return Response.json({ok:false,erro:"Ambiente isolado obrigatório."},{status:403});
  const f=(await db.query("SELECT automacao_ativa,fluxo_ia_ativo,followups_ativos FROM whatsapp_configuracao WHERE id=1")).rows[0];
  if(f?.automacao_ativa!==false||f?.fluxo_ia_ativo!==false||f?.followups_ativos!==false)return Response.json({ok:false,erro:"Automações devem permanecer desligadas."},{status:409});
+ await ensureHomologacaoCadastrosSchema();
  const testes:{nome:string;passou:boolean}[]=[{nome:"Chave Geral, IA e follow-ups desligados",passou:true}];
  const id=randomUUID();
  if((await db.query("SELECT id FROM produtos WHERE id=$1 UNION ALL SELECT id FROM fornecedores WHERE id=$1 UNION ALL SELECT id FROM vendedores WHERE id=$1",[id])).rowCount)throw Error("Identificador fictício já existente.");
