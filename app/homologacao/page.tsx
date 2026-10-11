@@ -2,6 +2,7 @@
 import {useState} from "react";
 type Report={ok?:boolean;erro?:string;total?:number;aprovados?:number;testes?:Array<{nome:string;passou:boolean}>;etapas?:Array<{nome:string;passou:boolean}>;limite?:string;openAiConfigurada?:boolean;openAiExecutada?:boolean;[key:string]:any};
 const suites=[
+ {id:"producao-status-concorrencia",titulo:"93. Produção — conflito de status",explicacao:"POSTs reais concorrentes com status anterior, rejeição de tela desatualizada, histórico único da disputa e atualização após nova leitura. Fixtures próprias sem pagamentos ou início de produção; limpeza exclusiva."},
  {id:"producao-status-interface",titulo:"92. Produção — recuperar status com resposta incerta",explicacao:"Prepare TESTE UI92; retorne Costura fictícia para Layout Aprovação uma vez. Após 503 pós-commit, confira bloqueios e recupere por Atualizar sem repetir POST. Dez verificações e limpeza; sem produção ou pagamentos."},
  {id:"producao-leitura-interface",titulo:"91. Produção — recuperação após falha de leitura",explicacao:"Prepare TESTE UI91. Confira 503 e erro sem lista/KPIs; clique Atualizar, confirme recuperação sem alterar status. Nove verificações e limpeza própria; sem pagamentos ou produção."},
  {id:"producao-datas-interface",titulo:"90. Produção — datas e atrasados",explicacao:"Prepare oito pedidos fictícios de leitura. Confira Somente atrasados e filtro Layout Aprovação na tela Produção; depois execute 25 verificações de data comercial, HTTP, KPIs, exclusões e limpeza. Sem pagamentos ou início de produção."},

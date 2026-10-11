@@ -35,6 +35,9 @@ export async function POST(
     return Response.json({ ok:false, erro:"Status inválido." }, { status:400 });
   }
 
+  const anterior=body?.status_anterior;
+  if(anterior!==undefined&&(typeof anterior!=="string"||!STATUS_VALIDOS.has(anterior.toUpperCase())))return Response.json({ok:false,erro:"Status anterior inválido."},{status:400});
+
   const client = await db.connect();
 
   try {
@@ -54,6 +57,9 @@ export async function POST(
     }
 
     const processo = processoResult.rows[0];
+    if(anterior!==undefined&&processo.status!==anterior.toUpperCase()){
+      await client.query("ROLLBACK");return Response.json({ok:false,erro:"O status foi alterado por outro atendimento. Atualize a lista antes de salvar."},{status:409});
+    }
     if(["PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"].includes(novoStatus))await validarSaldoRegistrado(client,processo);
 
     validarAvancoStatus({

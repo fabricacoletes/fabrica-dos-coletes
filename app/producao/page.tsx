@@ -19,8 +19,8 @@ export default function ProducaoPage(){
   if(enviando.current||carregando||incerto||!draft[p.id]||draft[p.id]===p.status)return;
   enviando.current=true;setSalvando(p.id);setErro('');
   try{
-   const r=await fetch('/api/processos/'+p.id+'/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:draft[p.id]})});const d=await r.json().catch(()=>({}));if(!montada.current)return;
-   if(!r.ok||d.ok!==true){if(r.status===400){setErro(d.erro||'Alteração rejeitada.');setDraft(x=>({...x,[p.id]:p.status}))}else{setIncerto(true);setErro('Resposta incerta. Atualize a lista antes de alterar novamente.')}return;}
+   const r=await fetch('/api/processos/'+p.id+'/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:draft[p.id],status_anterior:p.status})});const d=await r.json().catch(()=>({}));if(!montada.current)return;
+   if(!r.ok||d.ok!==true){if(r.status===400){setErro(d.erro||'Alteração rejeitada.');setDraft(x=>({...x,[p.id]:p.status}))}else{setIncerto(true);setErro(r.status===409?'O status foi alterado por outro atendimento. Atualize a lista antes de salvar.':'Resposta incerta. Atualize a lista antes de alterar novamente.')}return;}
    setVersao(x=>x+1);
   }catch{if(montada.current){setIncerto(true);setErro('Resposta incerta. Atualize a lista antes de alterar novamente.')}}
   finally{enviando.current=false;if(montada.current)setSalvando(null)}
