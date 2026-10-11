@@ -31,6 +31,7 @@ export async function mapearConversasParadasPorFluxoAntigo(){
     LEFT JOIN clientes c ON c.id=t.cliente_id
     WHERE t.ativo=true
       AND t.modo_atendimento='IA'
+      AND COALESCE(t.ia_pausada_manual,false)=false
       AND COALESCE(t.aguardando_humano,false)=false
       AND p.fase='ORCAMENTO'
       AND u.direcao='SAIDA'
@@ -110,15 +111,17 @@ export async function recuperarConversasParadasPorFluxoAntigo(){
       `,[x.thread_id,x.ultima_mensagem_id,x.processo_id]);
 
       try{
-        await db.query(`
+        const controle=await db.query(`
           UPDATE whatsapp_threads
              SET modo_atendimento='IA',
                  aguardando_humano=false,
                  motivo_humano=NULL,
                  status_atendimento='ABERTO',
                  atualizado_em=now()
-           WHERE id=$1
+           WHERE id=$1 AND COALESCE(ia_pausada_manual,false)=false
+           RETURNING ia_controle_versao
         `,[x.thread_id]);
+        if(!controle.rowCount)throw new Error("Conversa pausada manualmente.");
 
         const instrucao=[
           "RETOMADA AUTOMÁTICA DE ORÇAMENTO INTERROMPIDO PELO FLUXO ANTIGO.",
@@ -133,6 +136,8 @@ export async function recuperarConversasParadasPorFluxoAntigo(){
         const ai=await processarMensagemIA(x.thread_id,instrucao);
         if(!ai?.resposta)throw new Error("IA não gerou mensagem de retomada.");
 
+        const atual=await db.query("SELECT modo_atendimento,ia_pausada_manual,ia_controle_versao FROM whatsapp_threads WHERE id=$1 AND ativo=true",[x.thread_id]);
+        if(!atual.rowCount || atual.rows[0].ia_pausada_manual || atual.rows[0].modo_atendimento!=="IA" || atual.rows[0].ia_controle_versao!==controle.rows[0].ia_controle_versao || !(await whatsappAutomaticMessagingEnabled()))throw new Error("Retomada cancelada pelo controle de IA.");
         if(!metaWhatsappConfigured())throw new Error("Meta WhatsApp não configurada.");
 
         const result=await enviarTextoWhatsapp(x.wa_id,ai.resposta,x.phone_number_id);
@@ -226,3 +231,4 @@ export async function auditarProcessoWhatsapp3000(){
   console.info("[whatsapp-audit-3000]",JSON.stringify(r.rows[0]??null));
   return r.rows[0]??null;
 }
+
