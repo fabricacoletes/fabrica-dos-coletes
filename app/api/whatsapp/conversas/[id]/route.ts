@@ -106,10 +106,13 @@ export async function GET(request:Request,context:{params:Promise<{id:string}>})
 export async function PUT(request:Request,context:{params:Promise<{id:string}>}){
   const session=await getSession();
   if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
+  const body=await request.json().catch(()=>({}));
+  if(body&&Object.prototype.hasOwnProperty.call(body,"modo_atendimento")){
+    return Response.json({ok:false,erro:"Use o controle de IA da conversa para pausar ou retomar com leitura do histórico."},{status:409});
+  }
   await Promise.all([ensureWhatsappInboxSchema(),ensureProcessLifecycleSchema()]);
 
   const {id}=await context.params;
-  const body=await request.json().catch(()=>({}));
 
   const client=await db.connect();
   try{

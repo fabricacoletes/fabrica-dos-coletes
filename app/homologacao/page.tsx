@@ -2,6 +2,7 @@
 import {useState} from "react";
 type Report={ok?:boolean;erro?:string;total?:number;aprovados?:number;testes?:Array<{nome:string;passou:boolean}>;etapas?:Array<{nome:string;passou:boolean}>;limite?:string;openAiConfigurada?:boolean;openAiExecutada?:boolean;[key:string]:any};
 const suites=[
+ {id:"controle-ia-rota-legada",titulo:"63. Controle IA — bloqueio da rota antiga",explicacao:"Seis verificações do handler real: a edição antiga não pode alterar modo e contornar a pausa/retomada contextual. Sem gravações, OpenAI ou mensagens externas."},
  {id:"controle-ia-troca-interface",titulo:"62. IA por conversa — resposta atrasada ao trocar atendimento",explicacao:"Prepare A e B. Desligue IA em A e imediatamente abra B durante atraso fictício de cinco segundos. B deve continuar selecionada após a resposta. Sete verificações e limpeza; sem OpenAI ou mensagens externas."},
  {id:"controle-ia-seguranca",titulo:"61. IA por conversa — falhas e concorrência",explicacao:"Nove verificações da rotina real com intérprete fictício: falha, pausa durante análise, histórico alterado, encaminhamento humano e limpeza própria. Não chama OpenAI ou Meta."},
  {id:"ia",titulo:"1. IA — segurança contextual",explicacao:"11 testes com autorização real, validação de catálogo fictício e bloqueios. Não chama OpenAI."},
