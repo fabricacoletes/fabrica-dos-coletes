@@ -20,10 +20,11 @@ export async function POST(request:Request){
    if(!p.length){
     const produto=(await client.query("SELECT id FROM produtos WHERE codigo='TEST-9001'")).rows[0];if(!produto)throw Error("Produto fictício ausente");
     const c=(await client.query("INSERT INTO clientes(nome,equipe_empresa,ativo) VALUES('CLIENTE FICTICIO UI40','TESTE UI40',true) RETURNING id")).rows[0];
-    const novo=(await client.query("INSERT INTO processos(cliente_id,vendedor_id,equipe_empresa,origem,observacoes,fase,status,valor_total,valor_pago,valor_entrada_acordado,ativo) VALUES($1,$2,'TESTE UI40',$3,$3,'VENDA','LAYOUT_APROVACAO',1200,0,400,true) RETURNING *",[c.id,session.userId,tag])).rows[0];p=[novo];
+    const novo=(await client.query("INSERT INTO processos(cliente_id,vendedor_id,equipe_empresa,origem,observacoes,fase,status,valor_total,valor_pago,status_financeiro,valor_entrada_acordado,ativo) VALUES($1,$2,'TESTE UI40',$3,$3,'VENDA','LAYOUT_APROVACAO',1200,0,'PENDENTE',400,true) RETURNING *",[c.id,session.userId,tag])).rows[0];p=[novo];
     await client.query("INSERT INTO processo_itens(processo_id,produto_id,descricao,quantidade,valor_unitario,subtotal) VALUES($1,$2,'CAMISA FICTICIA UI40',20,60,1200)",[novo.id,produto.id]);
     await client.query("INSERT INTO processo_historico(processo_id,tipo_evento,descricao,usuario_id,dados_novos) VALUES($1,'HOMOLOG_UI40','Fixture fictícia para teste de interface',$2,$3)",[novo.id,session.userId,{numeroOriginal:novo.numero}]);
    }
+   if(p[0].status_financeiro!=="PENDENTE"||Number(p[0].valor_pago)!==0)throw Error("Fixture deve iniciar sem pagamento e com status PENDENTE.");
    await client.query("COMMIT");tx=false;return Response.json({ok:true,preparado:true,id:p[0].id,numero:p[0].numero,limite:"Venda fictícia sem pagamentos. Abra TESTE UI40 em Vendas; tente salvar Prensa e depois Entregue. Confira as duas rejeições na tela. Reabra: Layout Aprovação e pagamento zero devem permanecer; volte para verificar e limpar."});
   }
   if(!p.length)throw Error("Prepare primeiro o orçamento fictício");const row=p[0];
