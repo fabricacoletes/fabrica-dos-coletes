@@ -429,15 +429,26 @@ export async function ensureWhatsappAutomationSchema(){
       ADD CONSTRAINT whatsapp_arquivos_classificados_thread_message_id_fkey
       FOREIGN KEY (mensagem_id) REFERENCES whatsapp_thread_mensagens(id) ON DELETE SET NULL;
 
+    DO $legacy$ BEGIN
+    IF to_regclass('public.conversas') IS NOT NULL THEN
     ALTER TABLE conversas ADD COLUMN IF NOT EXISTS modo_atendimento TEXT NOT NULL DEFAULT 'IA';
     ALTER TABLE conversas ADD COLUMN IF NOT EXISTS resumo_ia TEXT;
     ALTER TABLE conversas ADD COLUMN IF NOT EXISTS dados_coletados JSONB NOT NULL DEFAULT '{}'::jsonb;
     ALTER TABLE conversas ADD COLUMN IF NOT EXISTS aguardando_humano BOOLEAN NOT NULL DEFAULT false;
     ALTER TABLE conversas ADD COLUMN IF NOT EXISTS atualizado_ia_em TIMESTAMPTZ;
 
+    END IF;
+    END $legacy$;
+
     ALTER TABLE processo_arquivos ADD COLUMN IF NOT EXISTS categoria TEXT;
     ALTER TABLE processo_arquivos ADD COLUMN IF NOT EXISTS origem TEXT DEFAULT 'MANUAL';
+    DO $legacy$ BEGIN
+    IF to_regclass('public.mensagens') IS NOT NULL THEN
     ALTER TABLE processo_arquivos ADD COLUMN IF NOT EXISTS mensagem_id UUID REFERENCES mensagens(id) ON DELETE SET NULL;
+    ELSE
+    ALTER TABLE processo_arquivos ADD COLUMN IF NOT EXISTS mensagem_id UUID;
+    END IF;
+    END $legacy$;
   `);
 
   ready=true;
