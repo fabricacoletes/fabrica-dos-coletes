@@ -1,3 +1,4 @@
+import {falharStatusProducaoUI92} from "@/lib/homologacao-producao-status";
 import { validarSaldoRegistrado } from "@/lib/payment-balance";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
@@ -94,6 +95,7 @@ export async function POST(
 
     await client.query("COMMIT");
 
+    if(await falharStatusProducaoUI92(session.userId,id,novoStatus))return Response.json({ok:false,erro:"Resposta do status fictício temporariamente indisponível."},{status:503});
     let avisoRetirada:any=null;
     if(process.env.HOMOLOGACAO_ISOLADA!=="SIM"&&processo.status!=="MATERIAL_EM_LOJA"&&novoStatus==="MATERIAL_EM_LOJA"){
       avisoRetirada=await notificarMaterialEmLoja(id,session.userId,session.nome).catch((error:any)=>({

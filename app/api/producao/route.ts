@@ -1,3 +1,4 @@
+import {confirmarLeituraStatusUI92} from "@/lib/homologacao-producao-status";
 import {falharLeituraProducaoUI91} from "@/lib/homologacao-producao-leitura";
 import { getSession } from "@/lib/auth";
 import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
@@ -70,6 +71,7 @@ export async function GET(request: Request) {
   `);
 
   if(await falharLeituraProducaoUI91(session.userId))return Response.json({ok:false,erro:"Leitura fictícia temporariamente indisponível."},{status:503});
+  await confirmarLeituraStatusUI92(session.userId);
   return Response.json({
     producao: result.rows,
     contadores: contadores.rows[0],
