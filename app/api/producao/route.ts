@@ -1,10 +1,12 @@
+import {falharLeituraProducaoUI91} from "@/lib/homologacao-producao-leitura";
 import { getSession } from "@/lib/auth";
 import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
 import {productionTodaySql} from "@/lib/production-date";
 import { db } from "@/lib/db";
 
 export async function GET(request: Request) {
-  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
+  const session=await getSession();
+  if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await ensureProcessLifecycleSchema();
   const url = new URL(request.url);
   const status = url.searchParams.get("status");
@@ -67,6 +69,7 @@ export async function GET(request: Request) {
     WHERE fase='VENDA' AND ativo=true AND status <> 'CANCELADA'
   `);
 
+  if(await falharLeituraProducaoUI91(session.userId))return Response.json({ok:false,erro:"Leitura fictícia temporariamente indisponível."},{status:503});
   return Response.json({
     producao: result.rows,
     contadores: contadores.rows[0],
