@@ -25,6 +25,9 @@ export default function ContasReceberPage(){
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
   const pagamentoEmCurso=useRef(false);
+  const cadastroEmCurso=useRef(false);
+  const cadastroPendente=useRef<any>(null);
+  const [cadastroIncerto,setCadastroIncerto]=useState(false);
   const [usuarioId,setUsuarioId]=useState("");
   const [erroLista,setErroLista]=useState("");
   const [recuperacaoDisponivel,setRecuperacaoDisponivel]=useState(false);
@@ -32,7 +35,7 @@ export default function ContasReceberPage(){
   const [pagamentoIncerto,setPagamentoIncerto]=useState(false);
   const montada=useRef(true);
   useEffect(()=>{montada.current=true;return()=>{montada.current=false}},[]);
-  function fecharModal(){if(!pagamentoEmCurso.current)setModal(null)}
+  function fecharModal(){if(!pagamentoEmCurso.current&&!cadastroEmCurso.current)setModal(null)}
 
   async function carregar(){
     const r=await fetch("/api/financeiro/receber",{cache:"no-store"});
@@ -68,9 +71,9 @@ export default function ContasReceberPage(){
     return {total,pago,saldo};
   },[contas]);
 
-  function abrirNova(){if(pagamentoEmCurso.current)return;setErro("");setForm(vazio);setModal("nova")}
+  function abrirNova(){if(pagamentoEmCurso.current||cadastroEmCurso.current)return;setErro(cadastroPendente.current?"Há um cadastro pendente. Repita com os mesmos dados para conferir a criação.":"");setCadastroIncerto(!!cadastroPendente.current);setForm(cadastroPendente.current?{...cadastroPendente.current}:vazio);setModal("nova")}
   function abrirPagamento(c:Conta){
-    if(pagamentoEmCurso.current)return;
+    if(pagamentoEmCurso.current||cadastroEmCurso.current)return;
     if(c.origem!=="MANUAL")return;
     if(!recuperacaoDisponivel){setErroLista("Recuperação indisponível. Recarregue a página antes de registrar um lançamento.");return;}
     const pendente=tentativasPendentes.current.get(c.id);
@@ -81,11 +84,27 @@ export default function ContasReceberPage(){
   }
 
   async function criar(e:FormEvent){
-    e.preventDefault();setSalvando(true);setErro("");
-    const r=await fetch("/api/financeiro/receber",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(form)});
-    const d=await r.json().catch(()=>({}));
-    if(!r.ok){setErro(d.erro??"Não foi possível salvar.");setSalvando(false);return}
-    setModal(null);setSalvando(false);await carregar();
+    e.preventDefault();if(salvando||cadastroEmCurso.current||pagamentoEmCurso.current)return;
+    const editando=false;
+    const payload=editando?{...form}:cadastroPendente.current??{...form,solicitacao_id:crypto.randomUUID()};
+    if(!editando)cadastroPendente.current=payload;
+    cadastroEmCurso.current=true;setSalvando(true);setErro("");
+    const url="/api/financeiro/receber";
+    try{
+      const r=await fetch(url,{method:editando?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok||d.ok!==true){
+        if(!montada.current)return;
+        if(!editando&&r.status===400){cadastroPendente.current=null;setCadastroIncerto(false);setErro(d.erro??"Confira os dados da conta.");}
+        else{if(!editando)setCadastroIncerto(true);setErro(!editando?"Resposta incerta. Repita a confirmação com os mesmos dados para conferir o cadastro.":d.erro??"Não foi possível alterar a conta.");}
+        return;
+      }
+      if(!editando)cadastroPendente.current=null;
+      if(!montada.current)return;
+      setCadastroIncerto(false);setModal(null);
+      try{await carregar()}catch{setErroLista("Conta confirmada. Não foi possível atualizar a lista; recarregue a página.");}
+    }catch{if(montada.current){if(!editando)setCadastroIncerto(true);setErro(editando?"Resposta incerta. Confira a conta antes de repetir a edição.":"Resposta incerta. Repita a confirmação com os mesmos dados para conferir o cadastro.");}}
+    finally{cadastroEmCurso.current=false;if(montada.current)setSalvando(false);}
   }
 
   async function receber(e:FormEvent){
@@ -160,9 +179,9 @@ export default function ContasReceberPage(){
 
     {modal==="nova"&&<div className="modal-backdrop" onMouseDown={fecharModal}>
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2>Nova conta a receber</h2><button onClick={fecharModal}>✕</button></div>
+        <div className="modal-head"><h2>Nova conta a receber</h2><button disabled={salvando} onClick={fecharModal}>✕</button></div>
         <form onSubmit={criar}>
-          <div className="form-grid">
+          <fieldset disabled={salvando||cadastroIncerto} style={{border:0,padding:0,margin:0,minWidth:0}}><div className="form-grid">
             <label className="span2">Cliente cadastrado
               <select value={form.cliente_id} onChange={e=>setForm({...form,cliente_id:e.target.value,cliente_nome_manual:""})}>
                 <option value="">Outro / não cadastrado</option>
@@ -175,8 +194,9 @@ export default function ContasReceberPage(){
             <label>Vencimento<input type="date" value={form.vencimento} onChange={e=>setForm({...form,vencimento:e.target.value})}/></label>
           </div>
           <h3>Observações</h3><textarea rows={3} value={form.observacoes} onChange={e=>setForm({...form,observacoes:e.target.value})}/>
+          </fieldset>
           {erro&&<div className="login-error">{erro}</div>}
-          <div className="modal-footer"><button type="button" onClick={fecharModal}>Cancelar</button><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Salvar"}</button></div>
+          <div className="modal-footer"><button type="button" disabled={salvando} onClick={fecharModal}>Cancelar</button><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":cadastroIncerto?"Repetir confirmação":"Salvar"}</button></div>
         </form>
       </div>
     </div>}

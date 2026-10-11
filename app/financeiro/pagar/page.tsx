@@ -26,6 +26,9 @@ export default function ContasPagarPage(){
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
   const pagamentoEmCurso=useRef(false);
+  const cadastroEmCurso=useRef(false);
+  const cadastroPendente=useRef<any>(null);
+  const [cadastroIncerto,setCadastroIncerto]=useState(false);
   const [usuarioId,setUsuarioId]=useState("");
   const [erroLista,setErroLista]=useState("");
   const [recuperacaoDisponivel,setRecuperacaoDisponivel]=useState(false);
@@ -33,7 +36,7 @@ export default function ContasPagarPage(){
   const [pagamentoIncerto,setPagamentoIncerto]=useState(false);
   const montada=useRef(true);
   useEffect(()=>{montada.current=true;return()=>{montada.current=false}},[]);
-  function fecharModal(){if(!pagamentoEmCurso.current)setModal(null)}
+  function fecharModal(){if(!pagamentoEmCurso.current&&!cadastroEmCurso.current)setModal(null)}
 
   async function carregar(){
     const r=await fetch("/api/financeiro/pagar",{cache:"no-store"});
@@ -72,13 +75,13 @@ export default function ContasPagarPage(){
   },[contas]);
 
   function nova(){
-    if(pagamentoEmCurso.current)return;
-    setSelecionada(null);setErro("");setForm(vazio);setModal("nova");
+    if(pagamentoEmCurso.current||cadastroEmCurso.current)return;
+    setSelecionada(null);setErro(cadastroPendente.current?"Há um cadastro pendente. Repita com os mesmos dados para conferir a criação.":"");setCadastroIncerto(!!cadastroPendente.current);setForm(cadastroPendente.current?{...cadastroPendente.current}:vazio);setModal("nova");
   }
 
   function editar(c:Conta){
-    if(pagamentoEmCurso.current)return;
-    setSelecionada(c);setErro("");
+    if(pagamentoEmCurso.current||cadastroEmCurso.current)return;
+    setSelecionada(c);setErro("");setCadastroIncerto(false);
     setForm({
       fornecedor_id:c.fornecedor_id??"",
       descricao:c.descricao??"",
@@ -90,7 +93,7 @@ export default function ContasPagarPage(){
   }
 
   function abrirPagamento(c:Conta){
-    if(pagamentoEmCurso.current)return;
+    if(pagamentoEmCurso.current||cadastroEmCurso.current)return;
     if(!recuperacaoDisponivel){setErroLista("Recuperação indisponível. Recarregue a página antes de registrar um lançamento.");return;}
     const pendente=tentativasPendentes.current.get(c.id);
     setSelecionada(c);setPagamentoIncerto(!!pendente);
@@ -100,23 +103,27 @@ export default function ContasPagarPage(){
   }
 
   async function salvar(e:FormEvent){
-    e.preventDefault();setSalvando(true);setErro("");
-
-    const url=modal==="editar"&&selecionada?"/api/financeiro/pagar/"+selecionada.id:"/api/financeiro/pagar";
-    const r=await fetch(url,{
-      method:modal==="editar"?"PUT":"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify(form)
-    });
-    const d=await r.json().catch(()=>({}));
-
-    if(!r.ok){
-      setErro(d.erro??"Não foi possível salvar.");
-      setSalvando(false);
-      return;
-    }
-
-    setModal(null);setSalvando(false);await carregar();
+    e.preventDefault();if(salvando||cadastroEmCurso.current||pagamentoEmCurso.current)return;
+    const editando=modal==="editar"&&!!selecionada;
+    const payload=editando?{...form}:cadastroPendente.current??{...form,solicitacao_id:crypto.randomUUID()};
+    if(!editando)cadastroPendente.current=payload;
+    cadastroEmCurso.current=true;setSalvando(true);setErro("");
+    const url=editando?"/api/financeiro/pagar/"+selecionada!.id:"/api/financeiro/pagar";
+    try{
+      const r=await fetch(url,{method:editando?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok||d.ok!==true){
+        if(!montada.current)return;
+        if(!editando&&r.status===400){cadastroPendente.current=null;setCadastroIncerto(false);setErro(d.erro??"Confira os dados da conta.");}
+        else{if(!editando)setCadastroIncerto(true);setErro(!editando?"Resposta incerta. Repita a confirmação com os mesmos dados para conferir o cadastro.":d.erro??"Não foi possível alterar a conta.");}
+        return;
+      }
+      if(!editando)cadastroPendente.current=null;
+      if(!montada.current)return;
+      setCadastroIncerto(false);setModal(null);
+      try{await carregar()}catch{setErroLista("Conta confirmada. Não foi possível atualizar a lista; recarregue a página.");}
+    }catch{if(montada.current){if(!editando)setCadastroIncerto(true);setErro(editando?"Resposta incerta. Confira a conta antes de repetir a edição.":"Resposta incerta. Repita a confirmação com os mesmos dados para conferir o cadastro.");}}
+    finally{cadastroEmCurso.current=false;if(montada.current)setSalvando(false);}
   }
 
   async function pagar(e:FormEvent){
@@ -204,9 +211,9 @@ export default function ContasPagarPage(){
 
     {(modal==="nova"||modal==="editar")&&<div className="modal-backdrop" onMouseDown={fecharModal}>
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2>{modal==="nova"?"Nova conta a pagar":"Editar conta"}</h2><button onClick={fecharModal}>✕</button></div>
+        <div className="modal-head"><h2>{modal==="nova"?"Nova conta a pagar":"Editar conta"}</h2><button disabled={salvando} onClick={fecharModal}>✕</button></div>
         <form onSubmit={salvar}>
-          <div className="form-grid">
+          <fieldset disabled={salvando||cadastroIncerto} style={{border:0,padding:0,margin:0,minWidth:0}}><div className="form-grid">
             <label className="span2">Fornecedor
               <select value={form.fornecedor_id} onChange={e=>setForm({...form,fornecedor_id:e.target.value})}>
                 <option value="">Sem fornecedor</option>
@@ -219,10 +226,11 @@ export default function ContasPagarPage(){
           </div>
           <h3>Observações</h3>
           <textarea rows={3} value={form.observacoes} onChange={e=>setForm({...form,observacoes:e.target.value})}/>
+          </fieldset>
           {erro&&<div className="login-error">{erro}</div>}
           <div className="modal-footer">
-            <button type="button" onClick={fecharModal}>Cancelar</button>
-            <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Salvar"}</button>
+            <button type="button" disabled={salvando} onClick={fecharModal}>Cancelar</button>
+            <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":cadastroIncerto?"Repetir confirmação":"Salvar"}</button>
           </div>
         </form>
       </div>
