@@ -417,10 +417,12 @@ export default function WhatsappPage(){
     setConversas(d.conversas??[]);
   }
 
+  const aberturaAtualRef=useRef<{id:string|null;versao:number}>({id:null,versao:0});
   async function abrir(id:string){
+    const versao=++aberturaAtualRef.current.versao;aberturaAtualRef.current.id=id;
     const r=await fetch("/api/whatsapp/conversas/"+id+"?markRead=1",{cache:"no-store"});
     const d=await r.json();
-    if(!r.ok)return;
+    if(!r.ok||aberturaAtualRef.current.versao!==versao)return;
     setSelecionada(d.conversa);
     setMensagens(d.mensagens??[]);
     await carregarConversas();
@@ -919,8 +921,10 @@ export default function WhatsappPage(){
     try{
       const r=await fetch("/api/whatsapp/conversas/"+id+"/ia",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ativo:modo_atendimento==="IA"})});
       const d=await r.json().catch(()=>({}));
-      if(!r.ok)alert(d.erro||"Não foi possível alterar o fluxo de IA.");
-      await abrir(id);
+      if(aberturaAtualRef.current.id===id){
+        if(!r.ok)alert(d.erro||"Não foi possível alterar o fluxo de IA.");
+        await abrir(id);
+      }
     }catch{alert("Não foi possível confirmar a alteração. Recarregue a conversa antes de continuar.");}finally{setAlterandoIa(false);}
   }
 
