@@ -1,9 +1,11 @@
+import {ensureHomologacaoCadastrosSchema} from "@/lib/ensure-homologacao-cadastros-schema";
 import { db } from "@/lib/db";
 
 let ready = false;
 
 export async function ensureFinanceSchema() {
   if (ready) return;
+  await ensureHomologacaoCadastrosSchema();
 
   await db.query(`
     CREATE TABLE IF NOT EXISTS pagamentos (

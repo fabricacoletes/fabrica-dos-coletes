@@ -20,7 +20,25 @@ export async function ensureHomologacaoCadastrosSchema(){
    ALTER TABLE vendedores ADD COLUMN IF NOT EXISTS email TEXT;
    ALTER TABLE vendedores ADD COLUMN IF NOT EXISTS foto_url TEXT;
    ALTER TABLE vendedores ADD COLUMN IF NOT EXISTS criado_em TIMESTAMPTZ NOT NULL DEFAULT now();
-   ALTER TABLE vendedores ADD COLUMN IF NOT EXISTS atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now();`);
+   ALTER TABLE vendedores ADD COLUMN IF NOT EXISTS atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now();
+   CREATE TABLE IF NOT EXISTS public.contas_pagar (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    fornecedor_id UUID REFERENCES public.fornecedores(id) ON DELETE SET NULL,
+    descricao TEXT NOT NULL,valor NUMERIC(12,2) NOT NULL DEFAULT 0,
+    vencimento DATE,status TEXT NOT NULL DEFAULT 'PENDENTE',
+    valor_pago NUMERIC(12,2) NOT NULL DEFAULT 0,observacoes TEXT,
+    criado_em TIMESTAMPTZ NOT NULL DEFAULT now(),atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+   );
+   CREATE TABLE IF NOT EXISTS public.contas_receber (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    processo_id UUID REFERENCES public.processos(id) ON DELETE SET NULL,
+    cliente_id UUID REFERENCES public.clientes(id) ON DELETE SET NULL,
+    descricao TEXT NOT NULL,valor NUMERIC(12,2) NOT NULL DEFAULT 0,
+    vencimento DATE,status TEXT NOT NULL DEFAULT 'PENDENTE',
+    origem TEXT NOT NULL DEFAULT 'MANUAL',valor_pago NUMERIC(12,2) NOT NULL DEFAULT 0,
+    observacoes TEXT,cliente_nome_manual TEXT,
+    criado_em TIMESTAMPTZ NOT NULL DEFAULT now(),atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+   );`);
    await client.query("COMMIT");
   }catch(e){await client.query("ROLLBACK");throw e;}
   finally{client.release();}
