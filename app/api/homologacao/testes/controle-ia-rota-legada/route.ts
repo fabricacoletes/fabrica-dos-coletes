@@ -9,7 +9,7 @@ export async function POST(){
  const f=(await db.query("SELECT automacao_ativa,fluxo_ia_ativo,followups_ativos FROM whatsapp_configuracao WHERE id=1")).rows[0];
  const off=f?.automacao_ativa===false&&f?.fluxo_ia_ativo===false&&f?.followups_ativos===false;
  if(!off)return Response.json({ok:false,erro:"Automações devem permanecer desligadas."},{status:409});
- const testes=[{nome:"Chave Geral, IA e follow-ups desligados",passou:off}];
+ const testes:{nome:string;passou:boolean}[]=[{nome:"Chave Geral, IA e follow-ups desligados",passou:off}];
  const id=randomUUID();if((await db.query("SELECT id FROM whatsapp_threads WHERE id=$1",[id])).rowCount)throw Error("Identificador fictício já existente.");
  for(const valor of ["IA","HUMANO","INVALIDO",null,false]){
   const r=await PUT(new Request("http://localhost/api/whatsapp/conversas/"+id,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({modo_atendimento:valor})}),{params:Promise.resolve({id})});
