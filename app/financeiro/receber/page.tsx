@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
 
@@ -23,6 +23,10 @@ export default function ContasReceberPage(){
   const [pagamento,setPagamento]=useState<any>({valor:"",observacao:""});
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
+  const pagamentoEmCurso=useRef(false);
+  const montada=useRef(true);
+  useEffect(()=>{montada.current=true;return()=>{montada.current=false}},[]);
+  function fecharModal(){if(!pagamentoEmCurso.current)setModal(null)}
 
   async function carregar(){
     const r=await fetch("/api/financeiro/receber",{cache:"no-store"});
@@ -47,8 +51,9 @@ export default function ContasReceberPage(){
     return {total,pago,saldo};
   },[contas]);
 
-  function abrirNova(){setErro("");setForm(vazio);setModal("nova")}
+  function abrirNova(){if(pagamentoEmCurso.current)return;setErro("");setForm(vazio);setModal("nova")}
   function abrirPagamento(c:Conta){
+    if(pagamentoEmCurso.current)return;
     if(c.origem!=="MANUAL")return;
     setSelecionada(c);setErro("");
     setPagamento({valor:String(Number(c.saldo||0)),observacao:"",solicitacao_id:crypto.randomUUID()});
@@ -64,15 +69,17 @@ export default function ContasReceberPage(){
   }
 
   async function receber(e:FormEvent){
-    e.preventDefault();if(!selecionada||salvando)return;
+    e.preventDefault();if(!selecionada||salvando||pagamentoEmCurso.current)return;
+    pagamentoEmCurso.current=true;
     setSalvando(true);setErro("");
     try{
       const r=await fetch("/api/financeiro/receber/"+selecionada.id+"/pagamento",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(pagamento)});
       const d=await r.json().catch(()=>({}));
+      if(!montada.current)return;
       if(!r.ok||d.ok!==true){setErro(d.erro??"Resposta incerta. Confira os dados e repita a confirmação neste modal.");return;}
       setModal(null);await carregar();
-    }catch{setErro("Resposta incerta. Mantenha os dados e repita a confirmação neste modal para conferir o lançamento.");}
-    finally{setSalvando(false);}
+    }catch{if(montada.current)setErro("Resposta incerta. Mantenha os dados e repita a confirmação neste modal para conferir o lançamento.");}
+    finally{pagamentoEmCurso.current=false;if(montada.current)setSalvando(false);}
   }
 
   function statusBadge(c:Conta){
@@ -123,9 +130,9 @@ export default function ContasReceberPage(){
       {!filtradas.length&&<tr><td colSpan={9} className="empty">Nenhuma conta encontrada.</td></tr>}
     </tbody></table></div>
 
-    {modal==="nova"&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
+    {modal==="nova"&&<div className="modal-backdrop" onMouseDown={fecharModal}>
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2>Nova conta a receber</h2><button onClick={()=>setModal(null)}>✕</button></div>
+        <div className="modal-head"><h2>Nova conta a receber</h2><button onClick={fecharModal}>✕</button></div>
         <form onSubmit={criar}>
           <div className="form-grid">
             <label className="span2">Cliente cadastrado
@@ -141,20 +148,21 @@ export default function ContasReceberPage(){
           </div>
           <h3>Observações</h3><textarea rows={3} value={form.observacoes} onChange={e=>setForm({...form,observacoes:e.target.value})}/>
           {erro&&<div className="login-error">{erro}</div>}
-          <div className="modal-footer"><button type="button" onClick={()=>setModal(null)}>Cancelar</button><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Salvar"}</button></div>
+          <div className="modal-footer"><button type="button" onClick={fecharModal}>Cancelar</button><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Salvar"}</button></div>
         </form>
       </div>
     </div>}
 
-    {modal==="pagamento"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
+    {modal==="pagamento"&&selecionada&&<div className="modal-backdrop" onMouseDown={fecharModal}>
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2>Registrar Recebimento</h2><button onClick={()=>setModal(null)}>✕</button></div>
+        <div className="modal-head"><h2>Registrar Recebimento</h2><button disabled={salvando} onClick={fecharModal}>✕</button></div>
         <form onSubmit={receber}>
           <p><strong>{selecionada.cliente_nome}</strong> · saldo {Number(selecionada.saldo||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p>
-          <label>Valor recebido *<input required type="number" min="0.01" step="0.01" value={pagamento.valor} onChange={e=>setPagamento({...pagamento,valor:e.target.value})}/></label>
-          <h3>Observação</h3><textarea rows={3} value={pagamento.observacao} onChange={e=>setPagamento({...pagamento,observacao:e.target.value})}/>
+          <label>Valor recebido *<input disabled={salvando} required type="number" min="0.01" step="0.01" value={pagamento.valor} onChange={e=>setPagamento({...pagamento,valor:e.target.value})}/></label>
+          <h3>Observação</h3><textarea disabled={salvando} rows={3} value={pagamento.observacao} onChange={e=>setPagamento({...pagamento,observacao:e.target.value})}/>
+          {salvando&&<p role="status">Aguarde a confirmação do lançamento antes de fechar ou alterar os dados.</p>}
           {erro&&<div className="login-error">{erro}</div>}
-          <div className="modal-footer"><button type="button" onClick={()=>setModal(null)}>Cancelar</button><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Confirmar"}</button></div>
+          <div className="modal-footer"><button type="button" disabled={salvando} onClick={fecharModal}>Cancelar</button><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Confirmar"}</button></div>
         </form>
       </div>
     </div>}

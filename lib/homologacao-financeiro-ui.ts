@@ -17,5 +17,8 @@ export async function falharRespostaFinanceiroUI71(tipo:"pagar"|"receber",id:str
  const payment=(await db.query("SELECT id FROM "+ledger+" WHERE "+fk+"=$1 AND solicitacao_id=$2 AND valor=0.30 AND observacao=$3 AND registrado_por=$4",[id,chave,"HOMOLOG_UI71_"+tipo+"_ENTRADA",userId])).rowCount;
  if(!payment)return false;
  if(repetido){await db.query("UPDATE homolog_financeiro_ui71 SET retentativa_chave=$4 WHERE usuario_id=$1 AND tipo=$2 AND conta_id=$3 AND falha_chave=$4",[userId,tipo,id,chave]);return false;}
- return (await db.query("UPDATE homolog_financeiro_ui71 SET falha_chave=$4 WHERE usuario_id=$1 AND tipo=$2 AND conta_id=$3 AND falha_chave IS NULL",[userId,tipo,id,chave])).rowCount===1;
+ const falhar=(await db.query("UPDATE homolog_financeiro_ui71 SET falha_chave=$4 WHERE usuario_id=$1 AND tipo=$2 AND conta_id=$3 AND falha_chave IS NULL",[userId,tipo,id,chave])).rowCount===1;
+ // Atraso exclusivo da primeira resposta incerta da fixture própria, depois do commit.
+ if(falhar)await new Promise(resolve=>setTimeout(resolve,10000));
+ return falhar;
 }
