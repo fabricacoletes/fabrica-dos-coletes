@@ -13,7 +13,7 @@ export async function GET() {
       SELECT
         cp.id, cp.descricao, cp.valor, COALESCE(cp.valor_pago,0) AS valor_pago,
         GREATEST(cp.valor - COALESCE(cp.valor_pago,0),0) AS saldo,
-        cp.vencimento, cp.status, cp.observacoes, cp.criado_em,
+        to_char(cp.vencimento,'YYYY-MM-DD') AS vencimento, cp.status, cp.observacoes, cp.criado_em,
         f.id AS fornecedor_id, f.nome_razao_social AS fornecedor_nome
       FROM contas_pagar cp
       LEFT JOIN fornecedores f ON f.id=cp.fornecedor_id

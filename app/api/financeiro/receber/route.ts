@@ -18,7 +18,7 @@ export async function GET() {
         p.valor_total AS valor,
         p.valor_pago,
         GREATEST(p.valor_total - COALESCE(p.valor_pago,0),0) AS saldo,
-        p.data_prevista_entrega AS vencimento,
+        to_char(p.data_prevista_entrega,'YYYY-MM-DD') AS vencimento,
         p.status_financeiro AS status,
         p.data_fechamento AS criado_em,
         p.observacoes
@@ -35,7 +35,7 @@ export async function GET() {
         cr.valor,
         COALESCE(cr.valor_pago,0) AS valor_pago,
         GREATEST(cr.valor - COALESCE(cr.valor_pago,0),0) AS saldo,
-        cr.vencimento,
+        to_char(cr.vencimento,'YYYY-MM-DD') AS vencimento,
         cr.status,
         cr.criado_em,
         cr.observacoes

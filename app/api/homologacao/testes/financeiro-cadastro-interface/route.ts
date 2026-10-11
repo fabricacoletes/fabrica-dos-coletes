@@ -1,4 +1,5 @@
 import {getSession} from "@/lib/auth";
+import {cookies} from "next/headers";
 import {db} from "@/lib/db";
 import {ensureFinanceSchema} from "@/lib/ensure-finance-schema";
 import {ensureManualAccountIdempotencySchema} from "@/lib/manual-account-idempotency";
@@ -28,6 +29,8 @@ export async function POST(request:Request){
    for(const kind of ["pagar","receber"])await c.query("INSERT INTO homolog_contas_cadastro_ui84(usuario_id,tipo) VALUES($1,$2)",[session.userId,kind]);
    await c.query("COMMIT");return Response.json({ok:true,instrucoes:"Em Pagar e Receber abra Nova Conta. Descrição e observações devem ser o marcador do tipo abaixo; valor 1,00 e vencimento 2028-02-29. Receber usa cliente manual TESTE UI84. Salve, confira bloqueios durante o atraso, observe resposta incerta, feche/reabra Nova Conta e repita sem alterar os dados. Volte para verificar e limpar.",pagar:cadastroUI84Tag(session.userId,"pagar"),receber:cadastroUI84Tag(session.userId,"receber")});
   }
+  const auth=(await cookies()).get("fdc_session")?.value;if(!auth)throw Error("Sessão indisponível.");
+  const port=Number(process.env.PORT||8080);if(!Number.isInteger(port)||port<1||port>65535)throw Error("Porta inválida.");
   const testes:{nome:string;passou:boolean}[]=[];const add=(nome:string,passou:boolean)=>testes.push({nome,passou});add("Automações desligadas antes da conferência",await off());
   for(const kind of ["pagar","receber"] as const){
    const table=kind==="pagar"?"contas_pagar":"contas_receber",ledger=kind==="pagar"?"pagamentos_contas_pagar":"recebimentos_manuais",fk=kind==="pagar"?"conta_pagar_id":"conta_receber_id",tag=cadastroUI84Tag(session.userId,kind);
@@ -37,6 +40,8 @@ export async function POST(request:Request){
    add(kind+" valor preservado em 1,00",Number(row?.valor)===1);add(kind+" data preservada",row?.data==="2028-02-29");
    add(kind+" sem confirmação financeira",Number(row?.valor_pago)===0&&row?.status==="PENDENTE");
    add(kind+" cadastro fictício sem vínculo real",kind==="pagar"?row?.fornecedor_id===null:row?.cliente_id===null&&row?.cliente_nome_manual==="TESTE UI84");
+   const http=await fetch("http://127.0.0.1:"+port+"/api/financeiro/"+kind,{headers:{Cookie:"fdc_session="+auth},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(15000)}),listed=await http.json().catch(()=>({}));
+   add(kind+" leitura HTTP retorna data civil correta",http.status===200&&listed.contas?.find((x:{id:string})=>x.id===row?.id)?.vencimento==="2028-02-29");
    const keys=(await c.query("SELECT * FROM contas_manuais_solicitacoes WHERE usuario_id=$1 AND tipo=$2 AND conta_id=$3",[session.userId,kind,row?.id??null])).rows;
    add(kind+" uma chave de criação registrada",keys.length===1&&keys[0]?.resposta?.id===row?.id&&keys[0]?.resposta?.ok===true);
    add(kind+" falha pós-commit corresponde à chave da conta",!!fixture?.falha_chave&&fixture.falha_chave===keys[0]?.solicitacao_id);
