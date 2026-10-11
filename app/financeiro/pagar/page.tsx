@@ -93,24 +93,15 @@ export default function ContasPagarPage(){
   }
 
   async function pagar(e:FormEvent){
-    e.preventDefault();
-    if(!selecionada)return;
+    e.preventDefault();if(!selecionada||salvando)return;
     setSalvando(true);setErro("");
-
-    const r=await fetch("/api/financeiro/pagar/"+selecionada.id+"/pagamento",{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify(pagamento)
-    });
-    const d=await r.json().catch(()=>({}));
-
-    if(!r.ok){
-      setErro(d.erro??"Não foi possível registrar o pagamento.");
-      setSalvando(false);
-      return;
-    }
-
-    setModal(null);setSalvando(false);await carregar();
+    try{
+      const r=await fetch("/api/financeiro/pagar/"+selecionada.id+"/pagamento",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(pagamento)});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok||d.ok!==true){setErro(d.erro??"Resposta incerta. Confira os dados e repita a confirmação neste modal.");return;}
+      setModal(null);await carregar();
+    }catch{setErro("Resposta incerta. Mantenha os dados e repita a confirmação neste modal para conferir o lançamento.");}
+    finally{setSalvando(false);}
   }
 
   async function excluir(c:Conta){
