@@ -2,6 +2,7 @@
 import {useState} from "react";
 type Report={ok?:boolean;erro?:string;total?:number;aprovados?:number;testes?:Array<{nome:string;passou:boolean}>;etapas?:Array<{nome:string;passou:boolean}>;limite?:string;openAiConfigurada?:boolean;openAiExecutada?:boolean;[key:string]:any};
 const suites=[
+ {id:"cadastros-autenticacao",titulo:"65. Cadastros — sessão válida nos handlers",explicacao:"43 verificações HTTP locais de Produtos, Fornecedores e Vendedores: bloqueios de autenticação e leitura/validações com operador válido. Sem criar, editar ou excluir registros ou credenciais."},
  {id:"clientes-autenticacao",titulo:"64. Clientes — autenticação dos handlers",explicacao:"Vinte verificações HTTP locais: cinco métodos sem sessão, token inválido e usuário inexistente; operador válido mantém leitura e validações. Sem criar, editar ou excluir cadastros."},
  {id:"controle-ia-rota-legada",titulo:"63. Controle IA — bloqueio da rota antiga",explicacao:"Seis verificações do handler real: a edição antiga não pode alterar modo e contornar a pausa/retomada contextual. Sem gravações, OpenAI ou mensagens externas."},
  {id:"controle-ia-troca-interface",titulo:"62. IA por conversa — resposta atrasada ao trocar atendimento",explicacao:"Prepare A e B. Desligue IA em A e imediatamente abra B durante atraso fictício de cinco segundos. B deve continuar selecionada após a resposta. Sete verificações e limpeza; sem OpenAI ou mensagens externas."},

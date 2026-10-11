@@ -1,8 +1,10 @@
+import { getSession } from "@/lib/auth";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import { formatPhone } from "@/lib/phone";
 
 export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
+  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   const { id } = await context.params;
   const body = await request.json().catch(() => null);
   const nome = String(body?.nome ?? "").trim();

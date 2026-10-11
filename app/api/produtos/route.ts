@@ -1,3 +1,4 @@
+import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { migrarCatalogoProdutos20261005 } from "@/lib/migrate-product-catalog-20261005";
 import { ensureProdutoAutomacoesSchema } from "@/lib/ensure-produto-automacoes-schema";
@@ -13,6 +14,7 @@ async function proximoCodigo() {
 }
 
 export async function GET(request: Request) {
+  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   // A homologação usa somente o catálogo fictício, sem migrar catálogo operacional.
   if(process.env.HOMOLOGACAO_ISOLADA==="SIM"){
     if(process.env.RAILWAY_PROJECT_ID!=="0576e009-73a6-4963-8890-5be4b3d86885"||process.env.RAILWAY_ENVIRONMENT_ID!=="f7b83f65-2649-4cec-b65e-c22f9979fb47"||process.env.RAILWAY_SERVICE_ID!=="36d533d8-792e-40ad-87f0-d8e4810624e6")return Response.json({ok:false,erro:"Ambiente isolado obrigatório"},{status:403});
@@ -58,6 +60,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   const body = await request.json().catch(() => null);
 
   const nome = String(body?.nome ?? "").trim();
