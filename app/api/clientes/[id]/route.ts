@@ -1,3 +1,4 @@
+import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { ensureClientPhotoSchema } from "@/lib/ensure-client-photo-schema";
 import { formatPhone } from "@/lib/phone";
@@ -8,6 +9,7 @@ export async function PUT(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await Promise.all([ensureClientPhotoSchema(),ensureCommercialNamesNormalized()]);
   const { id } = await context.params;
   const body = await request.json().catch(() => null);
@@ -56,6 +58,7 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await ensureClientPhotoSchema();
   const { id } = await context.params;
   const body = await request.json().catch(() => ({}));
@@ -86,6 +89,7 @@ export async function DELETE(
   _request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   const { id } = await context.params;
 
   const linked = await db.query(

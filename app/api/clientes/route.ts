@@ -1,3 +1,4 @@
+import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { ensureClientPhotoSchema } from "@/lib/ensure-client-photo-schema";
 import { formatPhone } from "@/lib/phone";
@@ -5,6 +6,7 @@ import { nomeOuNull, normalizarNomeCadastro } from "@/lib/commercial-name";
 import { ensureCommercialNamesNormalized } from "@/lib/ensure-commercial-names";
 
 export async function GET() {
+  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await Promise.all([ensureClientPhotoSchema(),ensureCommercialNamesNormalized()]);
   const [clientes, vendedores] = await Promise.all([
     db.query(`
@@ -28,6 +30,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await ensureClientPhotoSchema();
   const body = await request.json().catch(() => null);
 
