@@ -15,15 +15,20 @@ export function readManualAccountDraft(storage:StorageLike,user:string,kind:Kind
 }
 export function saveManualAccountDraft(storage:StorageLike,user:string,kind:Kind,draft:ManualAccountDraft){
  if(!validDraft(draft,kind))throw Error("Cadastro pendente inválido.");
- const key=storageKey(user,kind),raw=JSON.stringify(draft);storage.setItem(key,raw);
+ const key=storageKey(user,kind),raw=JSON.stringify(draft);
+ const pending=readManualAccountDraft(storage,user,kind);
+ if(pending&&JSON.stringify(pending)!==raw)throw Error("Outro cadastro está pendente. Confira antes de substituir.");
+ storage.setItem(key,raw);
  if(storage.getItem(key)!==raw)throw Error("Não foi possível preservar o cadastro.");
 }
-export function clearManualAccountDraft(storage:StorageLike,user:string,kind:Kind){
+export function clearManualAccountDraft(storage:StorageLike,user:string,kind:Kind,expectedKey?:string){
+ const pending=readManualAccountDraft(storage,user,kind);
+ if(expectedKey&&pending&&pending.solicitacao_id!==expectedKey)throw Error("A confirmação pertence a outra tentativa.");
  const key=storageKey(user,kind);storage.removeItem(key);if(storage.getItem(key)!==null)throw Error("Não foi possível limpar o cadastro confirmado.");
 }
 
 // Only a validation rejection proves the attempted creation did not commit.
-export function discardRejectedManualAccountDraft(storage:StorageLike,user:string,kind:Kind,status:number){
+export function discardRejectedManualAccountDraft(storage:StorageLike,user:string,kind:Kind,status:number,expectedKey?:string){
  if(status!==400)return false;
- clearManualAccountDraft(storage,user,kind);return true;
+ clearManualAccountDraft(storage,user,kind,expectedKey);return true;
 }

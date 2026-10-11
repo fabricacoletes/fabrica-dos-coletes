@@ -100,11 +100,11 @@ export default function ContasReceberPage(){
       const d=await r.json().catch(()=>({}));
       if(!r.ok||d.ok!==true){
         if(!montada.current)return;
-        if(!editando&&r.status===400){discardRejectedManualAccountDraft(sessionStorage,usuarioId,"receber",r.status);cadastroPendente.current=null;setCadastroIncerto(false);setErro(d.erro??"Confira os dados da conta.");}
+        if(!editando&&r.status===400){discardRejectedManualAccountDraft(sessionStorage,usuarioId,"receber",r.status,payload.solicitacao_id);cadastroPendente.current=null;setCadastroIncerto(false);setErro(d.erro??"Confira os dados da conta.");}
         else{if(!editando)setCadastroIncerto(true);setErro(!editando?"Resposta incerta. Repita a confirmação com os mesmos dados para conferir o cadastro.":d.erro??"Não foi possível alterar a conta.");}
         return;
       }
-      if(!editando){clearManualAccountDraft(sessionStorage,usuarioId,"receber");cadastroPendente.current=null;}
+      if(!editando){clearManualAccountDraft(sessionStorage,usuarioId,"receber",payload.solicitacao_id);cadastroPendente.current=null;}
       if(!montada.current)return;
       setCadastroIncerto(false);setModal(null);
       try{await carregar()}catch{setErroLista("Conta confirmada. Não foi possível atualizar a lista; recarregue a página.");}
