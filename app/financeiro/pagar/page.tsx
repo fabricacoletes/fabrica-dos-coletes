@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import {readManualAccountDraft,saveManualAccountDraft,clearManualAccountDraft} from "@/lib/manual-account-recovery";
 import {readManualPaymentDraft,saveManualPaymentDraft,clearManualPaymentDraft} from "@/lib/manual-payment-recovery";
 import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
@@ -29,6 +30,7 @@ export default function ContasPagarPage(){
   const cadastroEmCurso=useRef(false);
   const cadastroPendente=useRef<any>(null);
   const [cadastroIncerto,setCadastroIncerto]=useState(false);
+  const [cadastroDisponivel,setCadastroDisponivel]=useState(false);
   const [usuarioId,setUsuarioId]=useState("");
   const [erroLista,setErroLista]=useState("");
   const [recuperacaoDisponivel,setRecuperacaoDisponivel]=useState(false);
@@ -51,6 +53,8 @@ export default function ContasPagarPage(){
       }
       tentativasPendentes.current=pendentes;setRecuperacaoDisponivel(true);setErroLista("");
     }catch{setRecuperacaoDisponivel(false);setErroLista("Não foi possível recuperar as confirmações pendentes. Confira a conta antes de enviar outro lançamento.");}
+    try{cadastroPendente.current=readManualAccountDraft(sessionStorage,d.usuarioId,"pagar");setCadastroDisponivel(true)}
+    catch{setCadastroDisponivel(false);setErroLista("Não foi possível recuperar o cadastro pendente. Confira as contas antes de cadastrar novamente.");}
     setUsuarioId(d.usuarioId);
     setContas(d.contas??[]);
     setFornecedores(d.fornecedores??[]);
@@ -75,6 +79,7 @@ export default function ContasPagarPage(){
   },[contas]);
 
   function nova(){
+    if(!cadastroDisponivel){setErroLista("Recuperação de cadastro indisponível. Recarregue a página.");return;}
     if(pagamentoEmCurso.current||cadastroEmCurso.current)return;
     setSelecionada(null);setErro(cadastroPendente.current?"Há um cadastro pendente. Repita com os mesmos dados para conferir a criação.":"");setCadastroIncerto(!!cadastroPendente.current);setForm(cadastroPendente.current?{...cadastroPendente.current}:vazio);setModal("nova");
   }
@@ -110,15 +115,16 @@ export default function ContasPagarPage(){
     cadastroEmCurso.current=true;setSalvando(true);setErro("");
     const url=editando?"/api/financeiro/pagar/"+selecionada!.id:"/api/financeiro/pagar";
     try{
+      if(!editando){try{saveManualAccountDraft(sessionStorage,usuarioId,"pagar",payload)}catch{setCadastroIncerto(true);setErro("Não foi possível preservar o cadastro. Nenhum envio foi feito. Confira as contas e recarregue a página.");return;}}
       const r=await fetch(url,{method:editando?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
       const d=await r.json().catch(()=>({}));
       if(!r.ok||d.ok!==true){
         if(!montada.current)return;
-        if(!editando&&r.status===400){cadastroPendente.current=null;setCadastroIncerto(false);setErro(d.erro??"Confira os dados da conta.");}
+        if(!editando&&r.status===400){clearManualAccountDraft(sessionStorage,usuarioId,"pagar");cadastroPendente.current=null;setCadastroIncerto(false);setErro(d.erro??"Confira os dados da conta.");}
         else{if(!editando)setCadastroIncerto(true);setErro(!editando?"Resposta incerta. Repita a confirmação com os mesmos dados para conferir o cadastro.":d.erro??"Não foi possível alterar a conta.");}
         return;
       }
-      if(!editando)cadastroPendente.current=null;
+      if(!editando){clearManualAccountDraft(sessionStorage,usuarioId,"pagar");cadastroPendente.current=null;}
       if(!montada.current)return;
       setCadastroIncerto(false);setModal(null);
       try{await carregar()}catch{setErroLista("Conta confirmada. Não foi possível atualizar a lista; recarregue a página.");}
