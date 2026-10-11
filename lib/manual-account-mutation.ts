@@ -1,11 +1,11 @@
 import {db} from "@/lib/db";
-import {financeAccountValue} from "@/lib/finance-account-value";
+import {parseManualAccountInput,lockManualAccountParty,ManualAccountInput} from "@/lib/manual-account-input";
 import {validarRazaoManual} from "@/lib/manual-payment-balance";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function mutateManualAccount(tipo:"pagar"|"receber",id:string,method:"PUT"|"DELETE",body:any=null){
  if(!uuid.test(id))return Response.json({ok:false,erro:"Identificador de conta inválido."},{status:400});
- const descricao=String(body?.descricao??"").trim(),valor=financeAccountValue(body?.valor);
- if(method==="PUT"&&(!descricao||valor===null))return Response.json({ok:false,erro:"Informe uma descrição e um valor positivo com no máximo duas casas decimais."},{status:400});
+ let input:ManualAccountInput|undefined;
+ if(method==="PUT")try{input=parseManualAccountInput(tipo,body)}catch(e){return Response.json({ok:false,erro:(e as Error).message},{status:400})}
  const table=tipo==="pagar"?"contas_pagar":"contas_receber",ledger=tipo==="pagar"?"pagamentos_contas_pagar":"recebimentos_manuais",fk=tipo==="pagar"?"conta_pagar_id":"conta_receber_id";
  const manual=tipo==="receber"?" AND COALESCE(origem,'MANUAL')='MANUAL'":"";
  const client=await db.connect();
@@ -21,11 +21,13 @@ export async function mutateManualAccount(tipo:"pagar"|"receber",id:string,metho
    if(count>0)return await reject(409,"Esta conta possui lançamentos registrados e não pode ser excluída.");
    await client.query("DELETE FROM "+table+" WHERE id=$1"+manual,[id]);
   }else{
+   const {partyId,clienteNome,descricao,valor,vencimento,observacoes}=input!;
+   if(!await lockManualAccountParty(client,tipo,partyId))return await reject(400,"Cliente ou fornecedor não encontrado.");
    const pago=Number(row.valor_pago);
-   if(Math.round(valor!*100)<Math.round(pago*100))return await reject(400,"O valor total não pode ser menor que o valor já registrado.");
-   const status=pago<=0?"PENDENTE":Math.round(pago*100)>=Math.round(valor!*100)?"PAGO":"PARCIAL";
-   if(tipo==="pagar")await client.query(`UPDATE contas_pagar SET fornecedor_id=$1,descricao=$2,valor=$3,vencimento=$4,status=$5,observacoes=$6,atualizado_em=now() WHERE id=$7`,[body.fornecedor_id||null,descricao,valor,body.vencimento||null,status,body.observacoes||null,id]);
-   else await client.query(`UPDATE contas_receber SET cliente_id=$1,cliente_nome_manual=$2,descricao=$3,valor=$4,vencimento=$5,status=$6,observacoes=$7,atualizado_em=now() WHERE id=$8 AND COALESCE(origem,'MANUAL')='MANUAL'`,[body.cliente_id||null,body.cliente_id?null:String(body.cliente_nome_manual??"").trim()||null,descricao,valor,body.vencimento||null,status,body.observacoes||null,id]);
+   if(Math.round(valor*100)<Math.round(pago*100))return await reject(400,"O valor total não pode ser menor que o valor já registrado.");
+   const status=pago<=0?"PENDENTE":Math.round(pago*100)>=Math.round(valor*100)?"PAGO":"PARCIAL";
+   if(tipo==="pagar")await client.query(`UPDATE contas_pagar SET fornecedor_id=$1,descricao=$2,valor=$3,vencimento=$4,status=$5,observacoes=$6,atualizado_em=now() WHERE id=$7`,[partyId,descricao,valor,vencimento,status,observacoes,id]);
+   else await client.query(`UPDATE contas_receber SET cliente_id=$1,cliente_nome_manual=$2,descricao=$3,valor=$4,vencimento=$5,status=$6,observacoes=$7,atualizado_em=now() WHERE id=$8 AND COALESCE(origem,'MANUAL')='MANUAL'`,[partyId,clienteNome,descricao,valor,vencimento,status,observacoes,id]);
   }
   await client.query("COMMIT");return Response.json({ok:true});
  }catch(e){await client.query("ROLLBACK");return Response.json({ok:false,erro:(e as {code?:string})?.code==="55P03"?"Conta em atualização. Aguarde e tente novamente.":"Não foi possível alterar a conta."},{status:(e as {code?:string})?.code==="55P03"?503:500});}

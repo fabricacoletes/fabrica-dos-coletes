@@ -2,6 +2,7 @@
 import {useState} from "react";
 type Report={ok?:boolean;erro?:string;total?:number;aprovados?:number;testes?:Array<{nome:string;passou:boolean}>;etapas?:Array<{nome:string;passou:boolean}>;limite?:string;openAiConfigurada?:boolean;openAiExecutada?:boolean;[key:string]:any};
 const suites=[
+ {id:"financeiro-datas-vinculos",titulo:"81. Financeiro — datas e vínculos",explicacao:"Valida datas civis, tipos dos campos e referências de cliente/fornecedor no cadastro e edição HTTP reais. Usa apenas contas e cadastros fictícios próprios, com limpeza; sem pagamentos ou mensagens."},
  {id:"financeiro-bloqueio-temporario",titulo:"80. Financeiro — limite de espera e recuperação",explicacao:"26 verificações com bloqueio PostgreSQL retido em duas contas fictícias próprias. PUT e DELETE devem responder 503 sem alterações e funcionar após liberar a transação. Não registra pagamentos ou envia mensagens."},
  {id:"financeiro-edicao-concorrencia",titulo:"79. Financeiro — edição e exclusão concorrentes",explicacao:"Valida UUIDs, contas inexistentes, razão divergente e origem manual. Disputa edição/exclusão com pagamentos HTTP reais em onze contas fictícias próprias e confere saldo, razão e limpeza; sem banco externo ou mensagens."},
  {id:"financeiro-quitacao-interface",titulo:"78. Financeiro — quitação incerta e saldo zero",explicacao:"Prepare duas contas fictícias UI78: entrada de 0,30 e quitação de 0,70. Após 503 controlado da quitação, recarregue e retome com saldo zero. 22 verificações finais de chaves, razão, saldo e limpeza; sem banco externo ou mensagens."},

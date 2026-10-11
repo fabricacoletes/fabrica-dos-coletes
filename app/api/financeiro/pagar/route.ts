@@ -1,4 +1,4 @@
-import { financeAccountValue } from "@/lib/finance-account-value";
+import {createManualAccount} from "@/lib/manual-account-create";
 import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { ensureFinanceSchema } from "@/lib/ensure-finance-schema";
@@ -37,32 +37,5 @@ export async function GET() {
 export async function POST(request: Request) {
   if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await ensureFinanceSchema();
-
-  const body = await request.json().catch(() => null);
-  const descricao = String(body?.descricao ?? "").trim();
-  const valor = financeAccountValue(body?.valor);
-
-  if (!descricao || valor === null) {
-    return Response.json(
-      { ok:false, erro:"Informe uma descrição e um valor positivo com no máximo duas casas decimais." },
-      { status:400 }
-    );
-  }
-
-  const result = await db.query(
-    `INSERT INTO contas_pagar
-      (fornecedor_id, descricao, valor, vencimento, status, valor_pago, observacoes)
-     VALUES ($1,$2,$3,$4,'PENDENTE',0,$5)
-     RETURNING id`,
-    [
-      body.fornecedor_id || null,
-      descricao,
-      valor,
-      body.vencimento || null,
-      body.observacoes || null,
-    ]
-  );
-
-  return Response.json({ ok:true, id:result.rows[0].id }, { status:201 });
+  return createManualAccount("pagar",await request.json().catch(()=>null));
 }
-

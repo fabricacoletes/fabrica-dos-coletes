@@ -1,4 +1,4 @@
-import { financeAccountValue } from "@/lib/finance-account-value";
+import {createManualAccount} from "@/lib/manual-account-create";
 import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { ensureFinanceSchema } from "@/lib/ensure-finance-schema";
@@ -58,35 +58,5 @@ export async function GET() {
 export async function POST(request: Request) {
   if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await ensureFinanceSchema();
-
-  const body = await request.json().catch(() => null);
-  const descricao = String(body?.descricao ?? "").trim();
-  const valor = financeAccountValue(body?.valor);
-
-  if (!descricao || valor === null) {
-    return Response.json({ ok:false, erro:"Informe uma descrição e um valor positivo com no máximo duas casas decimais." }, { status:400 });
-  }
-
-  if (!body?.cliente_id && !String(body?.cliente_nome_manual ?? "").trim()) {
-    return Response.json({ ok:false, erro:"Informe o cliente." }, { status:400 });
-  }
-
-  const result = await db.query(
-    `INSERT INTO contas_receber
-      (processo_id, cliente_id, descricao, valor, vencimento, status, origem,
-       valor_pago, observacoes, cliente_nome_manual)
-     VALUES (NULL,$1,$2,$3,$4,'PENDENTE','MANUAL',0,$5,$6)
-     RETURNING id`,
-    [
-      body.cliente_id || null,
-      descricao,
-      valor,
-      body.vencimento || null,
-      body.observacoes || null,
-      body.cliente_id ? null : String(body.cliente_nome_manual ?? "").trim(),
-    ]
-  );
-
-  return Response.json({ ok:true, id:result.rows[0].id }, { status:201 });
+  return createManualAccount("receber",await request.json().catch(()=>null));
 }
-
