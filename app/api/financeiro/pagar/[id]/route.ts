@@ -1,3 +1,4 @@
+import { financeAccountValue } from "@/lib/finance-account-value";
 import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { ensureFinanceSchema } from "@/lib/ensure-finance-schema";
@@ -12,11 +13,11 @@ export async function PUT(
   const { id } = await context.params;
   const body = await request.json().catch(() => null);
   const descricao = String(body?.descricao ?? "").trim();
-  const valor = Number(body?.valor);
+  const valor = financeAccountValue(body?.valor);
 
-  if (!descricao || !Number.isFinite(valor) || valor <= 0) {
+  if (!descricao || valor === null) {
     return Response.json(
-      { ok:false, erro:"Descrição e valor são obrigatórios." },
+      { ok:false, erro:"Informe uma descrição e um valor positivo com no máximo duas casas decimais." },
       { status:400 }
     );
   }
@@ -87,3 +88,4 @@ export async function DELETE(
 
   return Response.json({ ok:true });
 }
+

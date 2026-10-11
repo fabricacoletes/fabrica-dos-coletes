@@ -2,6 +2,7 @@
 import {useState} from "react";
 type Report={ok?:boolean;erro?:string;total?:number;aprovados?:number;testes?:Array<{nome:string;passou:boolean}>;etapas?:Array<{nome:string;passou:boolean}>;limite?:string;openAiConfigurada?:boolean;openAiExecutada?:boolean;[key:string]:any};
 const suites=[
+ {id:"financeiro-contas-centavos",titulo:"76. Contas financeiras — centavos no cadastro e edição",explicacao:"66 verificações HTTP reais: rejeições sem gravação, cadastro válido, edição válida e inválida, leitura e exclusão de seis contas fictícias próprias. Não registra pagamentos ou envia mensagens."},
  {id:"financeiro-concorrencia",titulo:"73. Financeiro manual — chaves distintas e disputa de saldo",explicacao:"32 verificações HTTP reais com quatro contas fictícias próprias: excesso concorrente rejeitado, lançamentos válidos, repetição, chaves por conta e limpeza. Sem banco externo ou mensagens."},
  {id:"financeiro-razao",titulo:"72. Financeiro manual — razão e resumo consistentes",explicacao:"28 verificações HTTP reais: divergências entre lançamentos e resumo bloqueiam novos pagamentos/recebimentos. Inclui razão negativa ou excedente, caso válido e limpeza fictícia própria; sem banco externo ou mensagens."},
  {id:"financeiro-interface",titulo:"71. Financeiro manual — retentativa pela interface",explicacao:"Prepare duas contas fictícias. Nos modais de Pagar e Receber registre 0,30, observe a resposta incerta e repita no mesmo modal. Depois registre 0,70 em novo modal. 22 verificações finais e limpeza; sem banco externo ou mensagens."},
