@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import {readManualAccountDraft,saveManualAccountDraft,clearManualAccountDraft} from "@/lib/manual-account-recovery";
+import {readManualAccountDraft,saveManualAccountDraft,clearManualAccountDraft,discardRejectedManualAccountDraft} from "@/lib/manual-account-recovery";
 import {readManualPaymentDraft,saveManualPaymentDraft,clearManualPaymentDraft} from "@/lib/manual-payment-recovery";
 import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
@@ -120,7 +120,7 @@ export default function ContasPagarPage(){
       const d=await r.json().catch(()=>({}));
       if(!r.ok||d.ok!==true){
         if(!montada.current)return;
-        if(!editando&&r.status===400){clearManualAccountDraft(sessionStorage,usuarioId,"pagar");cadastroPendente.current=null;setCadastroIncerto(false);setErro(d.erro??"Confira os dados da conta.");}
+        if(!editando&&r.status===400){discardRejectedManualAccountDraft(sessionStorage,usuarioId,"pagar",r.status);cadastroPendente.current=null;setCadastroIncerto(false);setErro(d.erro??"Confira os dados da conta.");}
         else{if(!editando)setCadastroIncerto(true);setErro(!editando?"Resposta incerta. Repita a confirmação com os mesmos dados para conferir o cadastro.":d.erro??"Não foi possível alterar a conta.");}
         return;
       }

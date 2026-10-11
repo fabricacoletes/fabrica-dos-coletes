@@ -21,3 +21,9 @@ export function saveManualAccountDraft(storage:StorageLike,user:string,kind:Kind
 export function clearManualAccountDraft(storage:StorageLike,user:string,kind:Kind){
  const key=storageKey(user,kind);storage.removeItem(key);if(storage.getItem(key)!==null)throw Error("Não foi possível limpar o cadastro confirmado.");
 }
+
+// Only a validation rejection proves the attempted creation did not commit.
+export function discardRejectedManualAccountDraft(storage:StorageLike,user:string,kind:Kind,status:number){
+ if(status!==400)return false;
+ clearManualAccountDraft(storage,user,kind);return true;
+}
