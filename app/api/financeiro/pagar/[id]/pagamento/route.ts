@@ -1,3 +1,4 @@
+import {falharRespostaFinanceiroUI78} from "@/lib/homologacao-financeiro-quitacao-ui";
 import {validarRazaoManual} from "@/lib/manual-payment-balance";
 import {falharRespostaFinanceiroUI71} from "@/lib/homologacao-financeiro-ui";
 import {ensureManualPaymentIdempotencySchema,manualPaymentHash} from "@/lib/manual-payment-idempotency";
@@ -50,7 +51,7 @@ export async function POST(
       if(anterior){
         if(anterior.solicitacao_hash!==hash){await client.query("ROLLBACK");return Response.json({ok:false,erro:"A chave já foi usada com dados diferentes."},{status:409});}
         if(!anterior.solicitacao_resposta)throw new Error("Solicitação sem resposta registrada; confira o lançamento.");
-        await client.query("COMMIT");await falharRespostaFinanceiroUI71("pagar",id,session.userId,chave,true);return Response.json({...anterior.solicitacao_resposta,repetido:true});
+        await client.query("COMMIT");await falharRespostaFinanceiroUI71("pagar",id,session.userId,chave,true);await falharRespostaFinanceiroUI78("pagar",id,session.userId,chave,true);return Response.json({...anterior.solicitacao_resposta,repetido:true});
       }
     }
     const total = Number(atual.rows[0].valor);
@@ -79,7 +80,7 @@ export async function POST(
     );
 
     await client.query("COMMIT");
-    if(await falharRespostaFinanceiroUI71("pagar",id,session.userId,chave))return Response.json({ok:false,erro:"Resposta incerta de homologação. Repita a confirmação neste modal, mantendo os mesmos dados."},{status:503});
+    if(await falharRespostaFinanceiroUI71("pagar",id,session.userId,chave)||await falharRespostaFinanceiroUI78("pagar",id,session.userId,chave))return Response.json({ok:false,erro:"Resposta incerta de homologação. Repita a confirmação neste modal, mantendo os mesmos dados."},{status:503});
 
     return Response.json({
       ok:true,
