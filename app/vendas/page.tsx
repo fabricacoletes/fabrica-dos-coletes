@@ -53,6 +53,10 @@ export default function VendasPage(){
     itens:[]
   });
   const [linkProcessoAberto,setLinkProcessoAberto]=useState(false);
+  const statusRequestRef=useRef(false);
+  const [statusOcupado,setStatusOcupado]=useState(false);
+  const [statusBloqueado,setStatusBloqueado]=useState(true);
+  const [erroStatus,setErroStatus]=useState("");
 
   async function carregar(){
     const [rv,rr,rp]=await Promise.all([
@@ -61,12 +65,26 @@ export default function VendasPage(){
       fetch("/api/produtos",{cache:"no-store"})
     ]);
     const [dv,dr,dp]=await Promise.all([rv.json(),rr.json(),rp.json()]);
-    setVendas(dv.vendas??[]);
+    if(!rv.ok || !Array.isArray(dv.vendas)){
+      setStatusBloqueado(true);
+      throw new Error("Não foi possível atualizar as vendas. Atualize a lista antes de alterar status.");
+    }
+    setVendas(dv.vendas);
+    setStatusBloqueado(false);
     setVendedores((dr.vendedores??[]).filter((v:Vendedor)=>v.ativo!==false));
     setProdutos(dp.produtos??[]);
   }
 
-  useEffect(()=>{carregar()},[]);
+  async function atualizarStatus(){
+    if(statusRequestRef.current)return;
+    statusRequestRef.current=true;
+    setStatusOcupado(true);
+    try{await carregar();setErroStatus("");}
+    catch{setStatusBloqueado(true);setErroStatus("Não foi possível atualizar as vendas. Atualize a lista antes de alterar status.");}
+    finally{statusRequestRef.current=false;setStatusOcupado(false);}
+  }
+
+  useEffect(()=>{atualizarStatus()},[]);
 
   const filtradas=useMemo(()=>{
     const q=busca.trim().toLowerCase();
@@ -82,7 +100,12 @@ export default function VendasPage(){
   },[vendas,busca,filtroStatus]);
 
   async function alterarStatus(v:Venda,status:string){
-    const payload:any={status};
+    if(statusRequestRef.current || statusBloqueado || status===v.status)return;
+    statusRequestRef.current=true;
+    setStatusOcupado(true);
+    setErroStatus("");
+    try{
+    const payload:any={status,status_anterior:v.status||"LAYOUT_APROVACAO"};
 
     if(
       status==="PRENSA" &&
@@ -101,8 +124,15 @@ export default function VendasPage(){
 
     const r=await fetch("/api/processos/"+v.id+"/status",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
     const d=await r.json().catch(()=>({}));
-    if(!r.ok){alert(d.erro??"Não foi possível alterar o status.");await carregar();return}
+    if(r.status===409 || r.status>=500){
+      setStatusBloqueado(true);
+      setErroStatus(r.status===409?"O status foi alterado por outro atendimento. Atualize a lista antes de salvar.":"Resposta incerta. Atualize a lista antes de alterar novamente.");
+      return;
+    }
+    if(!r.ok){setErroStatus(d.erro??"Não foi possível alterar o status.");await carregar();return}
     await carregar();
+    }catch{setStatusBloqueado(true);setErroStatus("Resposta incerta. Atualize a lista antes de alterar novamente.");}
+    finally{statusRequestRef.current=false;setStatusOcupado(false);}
   }
 
   async function alterarVendedor(v:Venda,vendedorId:string){
@@ -402,6 +432,7 @@ export default function VendasPage(){
   return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
     <div className="page-head bs-page-head">
       <div><h1>Vendas</h1><p className="muted">Pedidos aprovados, pagamentos e andamento da produção.</p></div>
+      <button type="button" className="button-secondary" disabled={statusOcupado} onClick={atualizarStatus}>Atualizar vendas</button>
       <a className="primary" href="/orcamentos">Ver Orçamentos</a>
     </div>
 
@@ -428,6 +459,7 @@ export default function VendasPage(){
       <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
     </div>
 
+    {erroStatus?<p role="alert">{erroStatus}</p>:null}
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Equipe/Empresa</th><th>Nº</th><th>Cliente</th><th>Entrega</th>
       <th>Vendedor</th><th>Contato</th><th>Status</th><th>Peças</th><th>Financeiro</th><th>Pago</th><th>Total</th><th>Ações</th>
@@ -461,7 +493,7 @@ export default function VendasPage(){
           </a>:"-"}
         </td>
         <td data-label="Status">
-          <select value={v.status||"LAYOUT_APROVACAO"} onChange={e=>alterarStatus(v,e.target.value)}>
+          <select aria-label={"Status da venda #"+v.numero} disabled={statusOcupado||statusBloqueado} value={v.status||"LAYOUT_APROVACAO"} onChange={e=>alterarStatus(v,e.target.value)}>
             <option value="LAYOUT_APROVACAO">Layout Aprovação</option>
             <option value="PRENSA">Prensa</option>
             <option value="COSTURA">Costura</option>
