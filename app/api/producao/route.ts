@@ -1,5 +1,6 @@
 import { getSession } from "@/lib/auth";
 import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
+import {productionTodaySql} from "@/lib/production-date";
 import { db } from "@/lib/db";
 
 export async function GET(request: Request) {
@@ -18,13 +19,13 @@ export async function GET(request: Request) {
   }
 
   if (atrasados) {
-    filtros.push("p.data_prevista_entrega < CURRENT_DATE AND p.status <> 'ENTREGUE'");
+    filtros.push("p.data_prevista_entrega < "+productionTodaySql()+" AND p.status <> 'ENTREGUE'");
   }
 
   const result = await db.query(
     `
     SELECT
-      p.id, p.numero, p.equipe_empresa, p.data_prevista_entrega, p.data_aprovacao_layout, p.status,
+      p.id, p.numero, p.equipe_empresa, to_char(p.data_prevista_entrega,'YYYY-MM-DD') AS data_prevista_entrega, p.data_aprovacao_layout, p.status,
       p.valor_total, p.valor_pago, p.status_financeiro, p.forma_pagamento,
       p.reposicao, p.liberacao_financeira_manual, p.liberacao_financeira_motivo,
       p.atualizado_em,
@@ -60,7 +61,7 @@ export async function GET(request: Request) {
       COUNT(*) FILTER (WHERE status='MATERIAL_EM_LOJA')::int AS material_em_loja,
       COUNT(*) FILTER (WHERE status='ENTREGUE')::int AS entregue,
       COUNT(*) FILTER (
-        WHERE data_prevista_entrega < CURRENT_DATE AND status <> 'ENTREGUE'
+        WHERE data_prevista_entrega < ${productionTodaySql()} AND status <> 'ENTREGUE'
       )::int AS atrasados
     FROM processos
     WHERE fase='VENDA' AND ativo=true AND status <> 'CANCELADA'
@@ -71,3 +72,4 @@ export async function GET(request: Request) {
     contadores: contadores.rows[0],
   });
 }
+
