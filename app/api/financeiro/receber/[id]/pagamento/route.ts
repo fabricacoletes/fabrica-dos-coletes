@@ -15,7 +15,7 @@ export async function POST(
   const body = await request.json().catch(() => null);
   const valor = Number(body?.valor);
 
-  if (!Number.isFinite(valor) || valor <= 0) {
+  if ((typeof body?.valor !== "number" && typeof body?.valor !== "string") || !Number.isFinite(valor) || valor <= 0 || !Number.isSafeInteger(Math.round(valor * 100)) || Math.abs(valor * 100 - Math.round(valor * 100)) > 1e-7) {
     return Response.json({ ok:false, erro:"Informe um valor válido." }, { status:400 });
   }
 
@@ -74,3 +74,4 @@ export async function POST(
     client.release();
   }
 }
+
