@@ -1,0 +1,1 @@
+{"extends":"./tsconfig.json","compilerOptions":{"incremental":false},"include":["next-env.d.ts","app/api/orcamentos/route.ts","app/api/homologacao/testes/orcamento-cliente-barreiras/route.ts","app/homologacao/page.tsx"]}

@@ -55,6 +55,7 @@ export async function POST(request: Request) {
 
   try {
     await client.query("BEGIN");
+    await client.query("SET LOCAL lock_timeout='3s'");
 
     let total = 0;
     const normalizados = itens.map((item:any) => {
@@ -139,12 +140,13 @@ export async function POST(request: Request) {
     );
   } catch (error:any) {
     await client.query("ROLLBACK");
-    return Response.json(
-      { ok:false, erro:error?.message ?? "Não foi possível criar o orçamento." },
-      { status:400 }
-    );
+    if(error?.code==="55P03"||error?.code==="40P01")return Response.json({ok:false,erro:"Cadastro em atualização. Aguarde e tente novamente."},{status:503});
+    if(error?.code==="23503")return Response.json({ok:false,erro:"Cliente, vendedor ou produto não encontrado. Atualize os dados e tente novamente."},{status:400});
+    if(error?.code==="22P02")return Response.json({ok:false,erro:"Identificador ou valor inválido."},{status:400});
+    const messages=["Quantidade inválida.","Valor unitário inválido.","Desconto inválido."];
+    const known=messages.includes(error?.message);
+    return Response.json({ok:false,erro:known?error.message:"Não foi possível criar o orçamento."},{status:known?400:500});
   } finally {
     client.release();
   }
 }
-

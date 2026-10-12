@@ -1,0 +1,32 @@
+(node:12) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/5aec85dde018/sistema/lib/whatsapp-ai-authorization.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/5aec85dde018/sistema/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ contextual yes allows quote (1.307248ms)
+✔ isolated yes denies quote (0.232994ms)
+✔ product confirmation denies quote (0.161097ms)
+✔ negative denies quote (0.180416ms)
+(node:13) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/5aec85dde018/sistema/lib/whatsapp-ai-authorization.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/5aec85dde018/sistema/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ change request denied (1.506973ms)
+✔ GET app/api/processos/[id]/pagamentos/route.ts: sem sessão retorna 401 antes de acessar banco (87.777105ms)
+✔ POST app/api/processos/[id]/pagamentos/route.ts: sem sessão retorna 401 antes de acessar banco (20.824126ms)
+✔ GET app/api/processos/[id]/pagamentos/[pagamentoId]/comprovante/route.ts: sem sessão retorna 401 antes de acessar banco (5.495236ms)
+(node:15) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/5aec85dde018/sistema/lib/whatsapp-payment-vision.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/5aec85dde018/sistema/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ preserva centavos de JSON e moeda brasileira (1.425653ms)
+✔ rejeita booleano textual e confiança inválida (0.354794ms)
+✔ não extrai valor de documento negativo ou ilegível (0.370957ms)
+✔ imagem nunca confirma recebimento e exige conferência (0.164553ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 392.322812

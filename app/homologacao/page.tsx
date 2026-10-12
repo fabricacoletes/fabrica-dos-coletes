@@ -2,6 +2,7 @@
 import {useState} from "react";
 type Report={ok?:boolean;erro?:string;total?:number;aprovados?:number;testes?:Array<{nome:string;passou:boolean}>;etapas?:Array<{nome:string;passou:boolean}>;limite?:string;openAiConfigurada?:boolean;openAiExecutada?:boolean;[key:string]:any};
 const suites=[
+ {id:"orcamento-cliente-barreiras",titulo:"101. Vínculos — ordens de commit e recuperação",explicacao:"Duas ordens de commit com espera observada no PostgreSQL: exclusão SQL versus POST HTTP e vínculo SQL versus DELETE HTTP. Bloqueio prolongado, resposta sem erro SQL, recuperação e limpeza exclusiva. Complementa a corrida HTTP/HTTP da etapa99; sem pagamentos ou mensagens."},
  {id:"orcamento-cliente-concorrencia/recuperar",titulo:"Recuperação pontual das fixtures API99",explicacao:"Remove somente clientes fictícios API99 anteriores a 12/10/2026 05:50:15 UTC, inativos, sem contatos e sem vínculos. Limite de seis fixtures, marcador UUID e nome exatos. Não afeta fixtures de novas execuções."},
  {id:"clientes-bloqueio-recuperacao",titulo:"100. Clientes — bloqueios e recuperação",explicacao:"PUT/PATCH/DELETE HTTP com bloqueio real da fixture e recuperação após rollback. Confere PATCH durante exclusão não confirmada com espera observada no PostgreSQL, atomicidade dos campos e limpeza. Sem pagamentos ou mensagens."},
  {id:"orcamento-cliente-concorrencia",titulo:"99. Orçamento versus exclusão de cliente",explicacao:"Seis corridas entre POST de orçamento e DELETE de cliente HTTP reais. Confere resultados compatíveis, vínculo, atomicidade de itens/histórico e limpeza própria. O escalonamento decide o vencedor; não garante ambas as ordens de commit. Sem pagamentos ou mensagens."},
@@ -143,7 +144,7 @@ export default function HomologacaoPage(){
     {resultados[s.id].erro&&<p style={{color:"#b91c1c"}}>{resultados[s.id].erro}</p>}
     {(resultados[s.id].testes||resultados[s.id].etapas||[]).map((t,i)=><p key={i} style={{margin:"5px 0"}}>{t.passou?"✓":"⚠"} {t.nome}{(t as any).detalhe&&<small style={{display:"block",whiteSpace:"pre-wrap",color:"#575757",marginLeft:20}}>{String((t as any).detalhe)}</small>}</p>)}
     <p><small>{resultados[s.id].limite}</small></p>
-    {(s.id==="orcamento-cliente-concorrencia"||s.id==="clientes-bloqueio-recuperacao")&&<details><summary>Evidências HTTP</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(resultados[s.id].resultados||resultados[s.id].evidencias,null,2)}</pre></details>}
+    {(s.id==="orcamento-cliente-concorrencia"||s.id==="clientes-bloqueio-recuperacao"||s.id==="orcamento-cliente-barreiras")&&<details><summary>Evidências HTTP</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(resultados[s.id].resultados||resultados[s.id].evidencias,null,2)}</pre></details>}
     {s.id==="ia"&&<p><small>OpenAI executada: {resultados[s.id].openAiExecutada?"sim":"não"}; configurada: {resultados[s.id].openAiConfigurada?"sim":"não"}</small></p>}
    </div>}
   </section>)}
