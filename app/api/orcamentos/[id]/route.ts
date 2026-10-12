@@ -181,6 +181,7 @@ export async function PATCH(
   if(!clienteIdValido(id))return Response.json({ok:false,erro:"Identificador de orçamento inválido."},{status:400});
   const body=await request.json().catch(()=>null);
   if(!body||typeof body!=="object"||Array.isArray(body))return Response.json({ok:false,erro:"Dados do orçamento inválidos."},{status:400});
+  if(typeof body.versao!=="string"||!/^[a-f0-9]{32}$/.test(body.versao))return Response.json({ok:false,erro:"Recarregue a lista antes de atualizar. Versão obrigatória ou inválida."},{status:400});
   const temVendedor=Object.prototype.hasOwnProperty.call(body,"vendedor_id");
   const temStatus=Object.prototype.hasOwnProperty.call(body,"status");
   if(temStatus&&typeof body.status!=="string")return Response.json({ok:false,erro:"Status de orçamento inválido."},{status:400});
@@ -213,12 +214,17 @@ export async function PATCH(
     await client.query("BEGIN");
     await client.query("SET LOCAL lock_timeout='3s'");
     const atual=await client.query(
-      "SELECT vendedor_id,status,numero FROM processos WHERE id=$1 AND fase='ORCAMENTO' AND ativo=true FOR UPDATE",
+      "SELECT vendedor_id,status,numero,md5(to_jsonb(processos)::text) AS versao FROM processos WHERE id=$1 AND fase='ORCAMENTO' AND ativo=true FOR UPDATE",
       [id]
     );
     if(!atual.rows[0]){
       await client.query("ROLLBACK");
       return Response.json({ok:false,erro:"Orçamento não encontrado."},{status:404});
+    }
+
+    if(body.versao!==atual.rows[0].versao){
+      await client.query("ROLLBACK");
+      return Response.json({ok:false,erro:"Este orçamento foi alterado por outro operador. Atualize a lista antes de tentar novamente."},{status:409});
     }
 
     const novoVendedor=temVendedor?vendedorId:atual.rows[0].vendedor_id;
