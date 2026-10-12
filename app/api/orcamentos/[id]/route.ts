@@ -1,3 +1,4 @@
+import {readQuoteSnapshot} from "@/lib/quote-snapshot";
 import {quoteTotal} from "@/lib/quote-total";
 import {parseQuoteInput} from "@/lib/quote-input";
 import {clienteIdValido} from "@/lib/client-validation";
@@ -14,8 +15,9 @@ export async function GET(
 
   const {id}=await context.params;
   if(!clienteIdValido(id))return Response.json({ok:false,erro:"Identificador de orçamento inválido."},{status:400});
-  const [p,itens]=await Promise.all([
-    db.query(`
+  let snapshot;
+  try{snapshot=await readQuoteSnapshot(db,async client=>await Promise.all([
+    client.query(`
       SELECT md5(to_jsonb(p)::text) AS versao,p.id,p.numero,p.fase,p.cliente_id,p.vendedor_id,p.equipe_empresa,
              p.prazo_dias_uteis,p.status,p.observacoes,p.valor_total,p.desconto_total,
              c.nome AS cliente_nome,c.whatsapp AS cliente_whatsapp,
@@ -26,13 +28,15 @@ export async function GET(
       WHERE p.id=$1 AND p.ativo=true
       LIMIT 1
     `,[id]),
-    db.query(`
+    client.query(`
       SELECT id,produto_id,descricao,quantidade,valor_unitario,desconto,subtotal
       FROM processo_itens
       WHERE processo_id=$1
       ORDER BY id
     `,[id])
-  ]);
+  ]));}
+  catch{return Response.json({ok:false,erro:"Não foi possível carregar o orçamento. Tente novamente."},{status:503})}
+  const [p,itens]=snapshot;
 
   if(!p.rows[0])return Response.json({ok:false,erro:"Orçamento não encontrado."},{status:404});
   const o=p.rows[0];

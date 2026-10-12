@@ -1,7 +1,9 @@
-# Etapa105 — candidata: edição de orçamento com versão
+# Etapa105 — conflito de edição de orçamento
 
-Baseb383ad39a433d87082e4dc8001e07d8b5c35ec93. GET expõe versão opaca do registro; editor real envia a versão no PUT. Dentro da transação e após FOR UPDATE, versão diferente retorna409 antes de alterar processo,cliente,itens ou histórico. Versão malformada400 antes do banco. Versão opcional para clientesAPI antigos: não certifica proteção de quem omite a versão. PATCH de status modifica a versão.
+Commite72bc6b154f40555b4993e8a8668f7000beff226. Deployment51d2a25f-39f3-4402-af40-9514e019b835 observadoSUCCESS, serviço live.35/35 verificaçõesHTTP reais executadas e lidas; resultado bruto em evidencias105/resultado-http.json.
 
-Tsc e build completos passaram;38/38 testesNode de regressão e19checks locais handlers/mocks passaram. Não somados ao acumulado1914. BateriaHTTP105 preparada para3corridas, versão inválida, preservação do vencedor, histórico único, rejeição de editor antigo, PATCH, nova leitura e limpeza. Execução real pendente.
+GET retorna versão32caracteres. Cinco versões inválidas retornam400 preservando processo,itens,histórico. Três rodadas de doisPUT concorrentes geram um200 e um409; estado final e itens são do vencedor, uma edição no histórico e versão diferente. Reenvio com versão obsoleta409 não grava. PATCH de status invalida editor antigo; reabrirGET permitePUT atual. API antiga sem versão mantém compatibilidade; essa API não tem proteção contra sobrescrita. Sem pagamentos/produção/estoque/calendário; fixtures removidas; flags desligadas.
 
-Regressão103 após104 lida112/112; fixtures removidas e flags desligadas. Relatório104 e resultado bruto preservados neste commit. Main/produção sem alterações. Limitações: duas abasUI, API sem versão, concorrência de cadastroCliente, aprovação e snapshotPDF ainda pendentes.
+Implementação: editor envia versão; comparação dentro de transação apósFOR UPDATE, antes de alterar processo,cliente,itens,histórico. Tsc/build completos e38testesNode de regressão passaram;19checks mocks handlers passaram. Não somados ao acumulado. Regressão104 após105 lida31/31,comPDF real e limpeza; regressão103 após104112/112.
+
+Acumulado funcional1914+35=1949asserções de baterias, reexecuções/mocks excluídos. Não equivale acontratos independentes. Main/produção preservadas. Próxima106 corrige snapshotGET/PDF. Pendentes:duas abasUI,API sem versão,cadastroCliente concorrente,aprovação,PDFvisual/texto e matriz completa.

@@ -1,0 +1,254 @@
+{
+  "etapa": 105,
+  "tag": "HOMOLOG_API105:ac5d74b9-2d96-476f-aab3-e8edcd6114ce",
+  "executado_em": "2026-10-12T12:55:13.819Z",
+  "resultado": {
+    "ok": true,
+    "total": 35,
+    "aprovados": 35,
+    "testes": [
+      {
+        "nome": "Automações desligadas no início",
+        "passou": true
+      },
+      {
+        "nome": "Orçamento próprio criado",
+        "passou": true
+      },
+      {
+        "nome": "GET expõe versão opaca32 caracteres",
+        "passou": true
+      },
+      {
+        "nome": "Versão inválida rejeitada null",
+        "passou": true
+      },
+      {
+        "nome": "Versão inválida preserva processo/itens/histórico null",
+        "passou": true
+      },
+      {
+        "nome": "Versão inválida rejeitada true",
+        "passou": true
+      },
+      {
+        "nome": "Versão inválida preserva processo/itens/histórico true",
+        "passou": true
+      },
+      {
+        "nome": "Versão inválida rejeitada 1",
+        "passou": true
+      },
+      {
+        "nome": "Versão inválida preserva processo/itens/histórico 1",
+        "passou": true
+      },
+      {
+        "nome": "Versão inválida rejeitada {}",
+        "passou": true
+      },
+      {
+        "nome": "Versão inválida preserva processo/itens/histórico {}",
+        "passou": true
+      },
+      {
+        "nome": "Versão inválida rejeitada \"bad\"",
+        "passou": true
+      },
+      {
+        "nome": "Versão inválida preserva processo/itens/histórico \"bad\"",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 0 um200 e um409",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 0 mantém itens/valor/observação do vencedor",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 0 gera uma edição no histórico",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 0 versão muda após commit",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 0 editor desatualizado409 sem gravação",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 1 um200 e um409",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 1 mantém itens/valor/observação do vencedor",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 1 gera uma edição no histórico",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 1 versão muda após commit",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 1 editor desatualizado409 sem gravação",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 2 um200 e um409",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 2 mantém itens/valor/observação do vencedor",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 2 gera uma edição no histórico",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 2 versão muda após commit",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 2 editor desatualizado409 sem gravação",
+        "passou": true
+      },
+      {
+        "nome": "PATCH de status invalida editor anterior",
+        "passou": true
+      },
+      {
+        "nome": "Reabrir permite salvar com versão atual",
+        "passou": true
+      },
+      {
+        "nome": "API anterior sem versão preserva compatibilidade",
+        "passou": true
+      },
+      {
+        "nome": "Nenhum pagamento/produção/estoque/calendário",
+        "passou": true
+      },
+      {
+        "nome": "Orçamentos próprios removidos",
+        "passou": true
+      },
+      {
+        "nome": "Cliente próprio removido",
+        "passou": true
+      },
+      {
+        "nome": "Automações continuam desligadas",
+        "passou": true
+      }
+    ],
+    "evidencias": [
+      {
+        "caso": "versão inválida",
+        "versao": null,
+        "status": 400,
+        "data": {
+          "ok": false,
+          "erro": "Versão do orçamento inválida."
+        }
+      },
+      {
+        "caso": "versão inválida",
+        "versao": true,
+        "status": 400,
+        "data": {
+          "ok": false,
+          "erro": "Versão do orçamento inválida."
+        }
+      },
+      {
+        "caso": "versão inválida",
+        "versao": 1,
+        "status": 400,
+        "data": {
+          "ok": false,
+          "erro": "Versão do orçamento inválida."
+        }
+      },
+      {
+        "caso": "versão inválida",
+        "versao": {},
+        "status": 400,
+        "data": {
+          "ok": false,
+          "erro": "Versão do orçamento inválida."
+        }
+      },
+      {
+        "caso": "versão inválida",
+        "versao": "bad",
+        "status": 400,
+        "data": {
+          "ok": false,
+          "erro": "Versão do orçamento inválida."
+        }
+      },
+      {
+        "rodada": 0,
+        "replies": [
+          {
+            "status": 200,
+            "data": {
+              "ok": true
+            }
+          },
+          {
+            "status": 409,
+            "data": {
+              "ok": false,
+              "erro": "Este orçamento foi alterado por outro operador. Feche e reabra a edição para carregar os dados atuais."
+            }
+          }
+        ]
+      },
+      {
+        "rodada": 1,
+        "replies": [
+          {
+            "status": 200,
+            "data": {
+              "ok": true
+            }
+          },
+          {
+            "status": 409,
+            "data": {
+              "ok": false,
+              "erro": "Este orçamento foi alterado por outro operador. Feche e reabra a edição para carregar os dados atuais."
+            }
+          }
+        ]
+      },
+      {
+        "rodada": 2,
+        "replies": [
+          {
+            "status": 200,
+            "data": {
+              "ok": true
+            }
+          },
+          {
+            "status": 409,
+            "data": {
+              "ok": false,
+              "erro": "Este orçamento foi alterado por outro operador. Feche e reabra a edição para carregar os dados atuais."
+            }
+          }
+        ]
+      }
+    ],
+    "limite": "Três corridasHTTP/HTTP reais com versão, conflito antes de gravar itens/cliente, repetição obsoleta e PATCH invalidando editor. Versão opcional para API antiga: quem não envia não tem proteção. Não certifica duas abasUI nem corrida de cadastroCliente, aprovação ou snapshotPDF. Fixtures próprias; sem pagamentos/mensagens."
+  }
+}

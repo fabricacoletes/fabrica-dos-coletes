@@ -2,6 +2,7 @@
 import {useState} from "react";
 type Report={ok?:boolean;erro?:string;total?:number;aprovados?:number;testes?:Array<{nome:string;passou:boolean}>;etapas?:Array<{nome:string;passou:boolean}>;limite?:string;openAiConfigurada?:boolean;openAiExecutada?:boolean;[key:string]:any};
 const suites=[
+ {id:"orcamento-leitura-snapshot",titulo:"106. Orçamentos — snapshot de leitura",explicacao:"Snapshot PostgreSQL real preserva cabeçalho e itens mesmo com PUT confirmado entre consultas. GETs HTTP concorrentes, rollback/recuperação e PDF real após corridas. Não certifica intercalamento determinístico dentro do handler PDF ou aparência do arquivo."},
  {id:"orcamento-edicao-concorrencia",titulo:"105. Orçamentos — conflito de edição",explicacao:"Três corridas PUT HTTP reais com mesma versão: um vence, outro retorna409 sem sobrescrever itens, valores ou histórico. PATCH invalida editor, recarga permite salvar. API antiga sem versão mantém compatibilidade; duas abas reais ainda pendentes."},
  {id:"orcamento-desconto-pdf",titulo:"104. Orçamentos — desconto geral e PDF",explicacao:"Valida total líquido, desconto integral/excessivo, leitura de legado sem gravação, salvar antes de converter e PDF HTTP real. HTML gerador conferido; conteúdo visual do PDF permanece pendente. Limpa fixtures próprias; sem pagamentos ou mensagens."},
  {id:"orcamento-itens-centavos",titulo:"103. Orçamentos — tipos e centavos dos itens",explicacao:"POST/PUT/GET reais com tipos e referências inválidos, rejeição sem gravação, preservação do orçamento na edição e totais reconciliados com subtotais arredondados por item. Quantidades fracionárias e limpeza próprias; desconto global/PDF ainda pendentes."},
@@ -148,7 +149,7 @@ export default function HomologacaoPage(){
     {resultados[s.id].erro&&<p style={{color:"#b91c1c"}}>{resultados[s.id].erro}</p>}
     {(resultados[s.id].testes||resultados[s.id].etapas||[]).map((t,i)=><p key={i} style={{margin:"5px 0"}}>{t.passou?"✓":"⚠"} {t.nome}{(t as any).detalhe&&<small style={{display:"block",whiteSpace:"pre-wrap",color:"#575757",marginLeft:20}}>{String((t as any).detalhe)}</small>}</p>)}
     <p><small>{resultados[s.id].limite}</small></p>
-    {(s.id==="orcamento-cliente-concorrencia"||s.id==="clientes-bloqueio-recuperacao"||s.id==="orcamento-cliente-barreiras"||s.id==="orcamento-protecao-venda"||s.id==="orcamento-itens-centavos")&&<details><summary>Evidências HTTP</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(resultados[s.id].resultados||resultados[s.id].evidencias,null,2)}</pre></details>}
+    {(s.id==="orcamento-leitura-snapshot"||s.id==="orcamento-edicao-concorrencia"||s.id==="orcamento-desconto-pdf"||s.id==="orcamento-cliente-concorrencia"||s.id==="clientes-bloqueio-recuperacao"||s.id==="orcamento-cliente-barreiras"||s.id==="orcamento-protecao-venda"||s.id==="orcamento-itens-centavos")&&<details><summary>Evidências HTTP</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(resultados[s.id].resultados||resultados[s.id].evidencias,null,2)}</pre></details>}
     {s.id==="ia"&&<p><small>OpenAI executada: {resultados[s.id].openAiExecutada?"sim":"não"}; configurada: {resultados[s.id].openAiConfigurada?"sim":"não"}</small></p>}
    </div>}
   </section>)}

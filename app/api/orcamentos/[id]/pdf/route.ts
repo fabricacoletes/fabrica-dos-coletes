@@ -1,3 +1,4 @@
+import {readQuoteSnapshot} from "@/lib/quote-snapshot";
 import {clienteIdValido} from "@/lib/client-validation";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
@@ -8,8 +9,9 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
  if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
  const {id}=await context.params;
  if(!clienteIdValido(id))return Response.json({ok:false,erro:"Identificador de orçamento inválido."},{status:400});
-  const [p,itens,empresa,whatsapp]=await Promise.all([
-    db.query(`
+  let snapshot;
+  try{snapshot=await readQuoteSnapshot(db,async client=>await Promise.all([
+    client.query(`
       SELECT
         p.numero,p.data_criacao,p.prazo_dias_uteis,p.observacoes,p.valor_total,p.desconto_total,p.equipe_empresa,
         p.forma_pagamento,p.parcelas_cartao,p.data_prevista_entrega,
@@ -24,7 +26,7 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
       WHERE p.id=$1 AND p.fase='ORCAMENTO' AND p.ativo=true
       LIMIT 1
     `,[id]),
-    db.query(`
+    client.query(`
       SELECT
         pi.descricao,pi.quantidade,pi.valor_unitario,pi.desconto,pi.subtotal,
         pr.codigo,pr.nome AS produto_nome,pr.tamanho,pr.unidade
@@ -33,9 +35,11 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
       WHERE pi.processo_id=$1
       ORDER BY pi.id
     `,[id]),
-    db.query("SELECT * FROM empresa_configuracao WHERE id=1").catch(()=>({rows:[] as any[]})),
-    db.query(`SELECT dados_coletados,resumo_ia FROM whatsapp_threads WHERE processo_id=$1 ORDER BY atualizado_em DESC LIMIT 1`,[id]).catch(()=>({rows:[] as any[]}))
-  ]);
+    client.query("SELECT * FROM empresa_configuracao WHERE id=1"),
+    client.query(`SELECT dados_coletados,resumo_ia FROM whatsapp_threads WHERE processo_id=$1 ORDER BY atualizado_em DESC LIMIT 1`,[id])
+  ]));}
+  catch{return Response.json({ok:false,erro:"Não foi possível carregar os dados do PDF. Tente novamente."},{status:503})}
+  const [p,itens,empresa,whatsapp]=snapshot;
 
   const o=p.rows[0];
   if(!o)return Response.json({ok:false,erro:"Orçamento não encontrado."},{status:404});
