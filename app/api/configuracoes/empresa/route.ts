@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureCompanySchema } from "@/lib/ensure-company-schema";
 import { formatPhone } from "@/lib/phone";
+import {validateCompanyInput} from "@/lib/company-input";
 
 export async function GET() {
   const session = await getSession();
@@ -17,9 +18,10 @@ export async function PUT(request: Request) {
   const session = await getSession();
   if (!session) return Response.json({ ok:false, erro:"Não autorizado." }, { status:401 });
 
+  let body;
+  try{body=validateCompanyInput(await request.json().catch(()=>null))}
+  catch(e){return Response.json({ok:false,erro:(e as Error).message},{status:400})}
   await ensureCompanySchema();
-
-  const body = await request.json().catch(()=>null);
 
   await db.query(
     `UPDATE empresa_configuracao SET

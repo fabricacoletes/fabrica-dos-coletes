@@ -1,7 +1,7 @@
-# Etapa109 — candidata, edição em duas abas
+# Etapa109 — duas abas reais
 
-Fixture própria UI109 com orçamento20, item1x20 e cliente marcado pelo operador. AbasA/B abertas antes de salvar; vencedor, rejeição obsoleta e recarga/salvamento recuperado. Verificação de2edições nohistórico,estadofinal,número,item,total,flags e ausência de pagamentos/produção/estoque/calendário; limpeza somente após todos oschecks aprovados.
+Commit8736d8100c3daa7236bac81701513ca904e1039d, deployment00633600-1521-4239-8a03-430d98884c99 SUCCESS. Fixture orçamento9201 TESTE UI109 preparada; abasA/B carregaram antes de salvar. A gravouHOMOLOG_UI109_VENCEDOR e fechou; B tentouOBSOLETO e recebeu mensagem explícita de conflito mantendo editor. Ao fechar/reabrirB,textarea continhaVENCEDOR; salvamentoRECUPERADO fechou editor.
 
-Tsc completo aprovado. BateriaUI pendente após deploy, não somar ao2027. Sem nova alteração no comportamento de Orçamentos; valida proteção105 pela interface. Main/produção preservadas.
+7/7verificações reais de banco executadas e lidas: observação final,2edições válidas, número/fase/status, item1x20 e total20,nenhum pagamento/produção/estoque/calendário, flagsdesligadas e limpeza completa. Evidência visual em evidencias109/conflito.jpg preservada. Diagnóstico adicional: modalz50 fica abaixo da lateralz80; falha visual registrada, correção111 pendente. Timeout de locator durante carregamento inicial resolvido com nova observação, sem repetir gravação.
 
-Build local completo exit0. Regressão105 no deployment108 executada/lida35/35, excluída do acumulado.
+Build/tsc completos locais aprovados.2027+7=2034asserções funcionais; verificações visuais não somadas. Main/produção preservadas. Duas abas atestadas; API antiga sem versão continua sem proteção.
