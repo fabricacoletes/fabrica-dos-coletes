@@ -1,0 +1,162 @@
+{
+  "tipo": "GET externo sem sessão, nenhuma mutação",
+  "total": 31,
+  "aprovados": 31,
+  "resultados": [
+    {
+      "path": "/api/calendario",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/clientes",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/clientes/00000000-0000-0000-0000-000000000000/foto",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/configuracoes/caixa",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/configuracoes/empresa",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/estoque",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/financeiro/cartao",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/financeiro/fluxo-caixa",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/financeiro/pagar",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/financeiro/receber",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/fiscal",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/fiscal/00000000-0000-0000-0000-000000000000",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/fiscal/compras-xml",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/fiscal/compras-xml/00000000-0000-0000-0000-000000000000",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/fiscal/configuracao",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/fornecedores",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/orcamentos",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/orcamentos/00000000-0000-0000-0000-000000000000",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/orcamentos/00000000-0000-0000-0000-000000000000/pdf",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/processos/00000000-0000-0000-0000-000000000000/arquivos",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/processos/00000000-0000-0000-0000-000000000000/arquivos/00000000-0000-0000-0000-000000000000",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/processos/00000000-0000-0000-0000-000000000000/pagamentos",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/processos/00000000-0000-0000-0000-000000000000/pagamentos/00000000-0000-0000-0000-000000000000/comprovante",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/producao",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/produtos",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/produtos/00000000-0000-0000-0000-000000000000/automacao",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/relatorios",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/sistema/armazenamento",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/vendas",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/vendas/00000000-0000-0000-0000-000000000000",
+      "status": 401,
+      "passou": true
+    },
+    {
+      "path": "/api/vendedores",
+      "status": 401,
+      "passou": true
+    }
+  ]
+}

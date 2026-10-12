@@ -1,7 +1,5 @@
-# Etapa110 — candidata, rejeitar corpo inválido da empresa
+# Etapa110 — rejeitar corpo inválido da empresa
 
-PUT rejeita JSON inválido,nulo,array,primitivo,objeto semcampo conhecido e tipos não textuais antes deensureCompanySchema/UPDATE. Fluxo válido conserva semântica existente de atualização completa; campos omitidos nessePUT válido ainda são limpos, pendência para revisão específica. Nenhuma alteração emmain/produção.
+Commit e8403fdbbdc4c5fe4de3043ae78afe21a1481cf5; deployment8989ca68-7d89-4716-9e50-f69bb82a2464 SUCCESS.44/44 testesHTTP reais executados/lidos:20corpos inválidos retornam400 e preservam hash do registro inteiro, incluindo atualizado_em. GET funciona antes/depois. Flags desligadas. Nenhuma escrita válida no cadastro compartilhado,fixture, pagamento ou mensagem.
 
-58/58testesNode passaram incluindohelper ehandler reais comdbsimulado;buildcompletoexit0. Primeira execução tsc falhouTS6053: iniciei build antes de aguardar tsc, removendo.next/types. Falha registrada; checagem final apósbuild pendente neste registro. BateriaHTTP prepara20corpos inválidos e compara hash do cadastro inteiro apóscada tentativa; nenhuma escrita válida em cadastro compartilhado. Não somar ao2034 antes deexecuçãoimplantada.
-
-Checagem tsc final sequencial apósbuild terminouexit0. A falhaTS6053 não éfalha de código, mas foi preservada neste relato; nenhuma contagem atribuída àexecuçãofalha.
+58/58 testesNode locais incluindo contratos de helper/handler comdbsimulado;buildcompleto e tsc finalsequencial aprovados. Primeira tsc falhouTS6053 porque build foi iniciado antes de esperar término e removeu.next/types; falha registrada, verificação final corrigida sem erro.2034+44=2078asserções funcionais; não contratos independentes. PUT válido mantém atualização completa: campos omitidos ainda são limpos, pendência112. Main/produção preservadas.
