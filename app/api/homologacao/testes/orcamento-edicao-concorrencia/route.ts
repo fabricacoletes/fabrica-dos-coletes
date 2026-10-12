@@ -48,6 +48,11 @@ export async function POST(){
   add("PATCH de status invalida editor anterior",patch.status===200&&stale.status===409&&await state()===before);
   current=await read();const fresh=await call("PUT","/api/orcamentos/"+id,{...base,versao:current.data.orcamento.versao,status:"EM_NEGOCIACAO"});add("Reabrir permite salvar com versão atual",fresh.status===200);
   const previousLegacy=await state();const legacy=await call("PUT","/api/orcamentos/"+id,base);add("API antiga sem versão rejeitada",legacy.status===400);add("PUT sem versão preserva dados",await state()===previousLegacy);
+  const beforeExtra=await state();
+  const currentExtra=await read();
+  const unknownField=await call("PATCH","/api/orcamentos/"+id,{versao:currentExtra.data.orcamento.versao,status:"EM_ABERTO",campo_inesperado:"ignorar-nao"});
+  add("PATCH com campo desconhecido retorna400",unknownField.status===400);
+  add("PATCH com campo desconhecido não altera dados/histórico",await state()===beforeExtra);
   // Etapa 123: PATCH rapido sem versão, versões inválidas, conflito e recuperação.
   for(const versao of [undefined,null,"invalida",1,{}]){
     const beforePatch=await state();
