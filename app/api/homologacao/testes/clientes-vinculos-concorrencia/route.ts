@@ -13,7 +13,7 @@ export async function POST(){
  let id:string|undefined,processoId:string|undefined;
  const off=async()=>Boolean((await db.query("SELECT id FROM whatsapp_configuracao WHERE id=1 AND automacao_ativa=false AND fluxo_ia_ativo=false AND followups_ativos=false")).rowCount);
  const clean=async()=>{
-  if(processoId)await db.query("DELETE FROM processos WHERE id=$1 AND origem=$2 AND fase='ORCAMENTO'",[processoId,tag]);
+  if(processoId)await db.query("DELETE FROM processos WHERE id=$1 AND origem=$2 AND fase='ORCAMENTO' AND NOT EXISTS(SELECT 1 FROM processo_itens WHERE processo_id=$1)",[processoId,tag]);
   if(id)await db.query("DELETE FROM clientes WHERE id=$1 AND observacoes=$2 AND nome LIKE 'CLIENTE FICTICIO API98%' AND NOT EXISTS(SELECT 1 FROM processos WHERE cliente_id=$1)",[id,tag]);
  };
  try{
