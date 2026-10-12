@@ -3,7 +3,13 @@ export type QuoteInput={cliente_id:string;vendedor_id:string;equipe_empresa:stri
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const maxCents=999999999999;
 function object(value:unknown):value is Record<string,unknown>{return Boolean(value)&&typeof value==="object"&&!Array.isArray(value)}
-function text(value:unknown,label:string):string|null{if(value===undefined||value===null)return null;if(typeof value!=="string")throw Error(label==="Observações"?"As observações devem ser texto.":label+" deve ser texto.");return value.trim()||null}
+function text(value:unknown,label:string):string|null{
+ if(value===undefined||value===null)return null;
+ if(typeof value!=="string")throw Error(label==="Observações"?"As observações devem ser texto.":label+" deve ser texto.");
+ const limit=label==="Observações"?20000:label==="Descrição"?2000:200;
+ if(value.length>limit)throw Error(label+" excede o limite de "+limit+" caracteres.");
+ return value.trim()||null;
+}
 function numeric(value:unknown,label:string):number{
  const message=label+((label==="Quantidade")?" inválida.":" inválido.");
  if(typeof value!=="number"&&typeof value!=="string")throw Error(message);
@@ -23,6 +29,7 @@ export function parseQuoteInput(input:unknown):QuoteInput{
  if(!cliente||!uuid.test(cliente))throw Error("Selecione um cliente válido.");
  if(!vendedor||!uuid.test(vendedor))throw Error("Selecione um vendedor válido.");
  if(!Array.isArray(input.itens)||!input.itens.length)throw Error("Adicione pelo menos um produto.");
+ if(input.itens.length>500)throw Error("O orçamento aceita no máximo 500 itens.");
  let totalCents=0;
  const itens=input.itens.map((value:unknown):QuoteLine=>{
   if(!object(value))throw Error("Item do orçamento inválido.");

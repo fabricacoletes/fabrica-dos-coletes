@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readQuoteBody,QuoteBodyTooLarge,QUOTE_BODY_MAX_BYTES as max} from '../lib/quote-body.ts';
+import {parseQuoteInput} from '../lib/quote-input.ts';
+const request=body=>new Request('http://fixture',{method:'POST',body});
+test('JSON válido lido sem confiar emcontent-length',async()=>assert.deepEqual(await readQuoteBody(request('{"itens":[]}')),{itens:[]}));
+test('JSONmalformado eUTF8inválido retornamnull',async()=>{assert.equal(await readQuoteBody(request('{')),null);assert.equal(await readQuoteBody(request(new Uint8Array([255]))),null)});
+test('limiteexato debytes é aceito',async()=>assert.equal((await readQuoteBody(request(JSON.stringify('a'.repeat(max-2))))).length,max-2));
+test('corpo maior que1MB semcabeçalho é rejeitado',async()=>await assert.rejects(readQuoteBody(request('a'.repeat(max+1))),QuoteBodyTooLarge));
+test('stream fragmentado com cabeçalho falso também é limitado',async()=>{const body=new ReadableStream({start(c){c.enqueue(new Uint8Array(max));c.enqueue(new Uint8Array(1));c.close()}});await assert.rejects(readQuoteBody(new Request('http://fixture',{method:'POST',body,duplex:'half',headers:{'content-length':'1'}})),QuoteBodyTooLarge)});
+test('UTF8 é contado porbytes',async()=>await assert.rejects(readQuoteBody(request(JSON.stringify('á'.repeat(max/2)))),QuoteBodyTooLarge));
+const id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',item={descricao:'FICTICIO',quantidade:1,valor_unitario:0.01};const base={cliente_id:id,vendedor_id:id,itens:[item]};
+test('limite500itens aceito,501 rejeitado',()=>{assert.equal(parseQuoteInput({...base,itens:Array(500).fill(item)}).total,5);assert.throws(()=>parseQuoteInput({...base,itens:Array(501).fill(item)}))});
+test('campos textuais têm limites explícitos',()=>{for(const [field,n] of [['observacoes',20000],['equipe_empresa',200],['origem',200]]){assert.doesNotThrow(()=>parseQuoteInput({...base,[field]:'a'.repeat(n)}));assert.throws(()=>parseQuoteInput({...base,[field]:'a'.repeat(n+1)}))};assert.throws(()=>parseQuoteInput({...base,itens:[{...item,descricao:'a'.repeat(2001)}]}))});

@@ -1,3 +1,4 @@
+import {readQuoteBody,QuoteBodyTooLarge} from "@/lib/quote-body";
 import {parseQuoteInput} from "@/lib/quote-input";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
@@ -39,8 +40,8 @@ export async function POST(request: Request) {
   if (!session) return Response.json({ ok:false, erro:"Não autorizado." }, { status:401 });
 
   let body;
-  try{body=parseQuoteInput(await request.json().catch(()=>null))}
-  catch(e){return Response.json({ok:false,erro:(e as Error).message},{status:400})}
+  try{body=parseQuoteInput(await readQuoteBody(request))}
+  catch(e){return Response.json({ok:false,erro:(e as Error).message},{status:e instanceof QuoteBodyTooLarge?413:400})}
 
   const client = await db.connect();
 

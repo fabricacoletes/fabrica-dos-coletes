@@ -1,3 +1,4 @@
+import {readQuoteBody,QuoteBodyTooLarge} from "@/lib/quote-body";
 import {readQuoteSnapshot} from "@/lib/quote-snapshot";
 import {quoteTotal} from "@/lib/quote-total";
 import {parseQuoteInput} from "@/lib/quote-input";
@@ -59,7 +60,8 @@ export async function PUT(
 
   const {id}=await context.params;
   if(!clienteIdValido(id))return Response.json({ok:false,erro:"Identificador de orçamento inválido."},{status:400});
-  const body=await request.json().catch(()=>null);
+  let body:any;
+  try{body=await readQuoteBody(request)}catch(e){return Response.json({ok:false,erro:e instanceof QuoteBodyTooLarge?e.message:"Dados do orçamento inválidos."},{status:e instanceof QuoteBodyTooLarge?413:400})}
   if(!body||typeof body!=="object"||Array.isArray(body))return Response.json({ok:false,erro:"Dados do orçamento inválidos."},{status:400});
   if(body.fase!==undefined&&typeof body.fase!=="string")return Response.json({ok:false,erro:"Fase inválida."},{status:400});
   if(body.status!==undefined&&typeof body.status!=="string")return Response.json({ok:false,erro:"Status de orçamento inválido."},{status:400});

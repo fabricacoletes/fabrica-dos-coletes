@@ -1,7 +1,7 @@
-# Etapa106 — candidata: snapshot de leitura do orçamento e PDF
+# Etapa 106 — snapshot de leitura
 
-Basee72bc6b154f40555b4993e8a8668f7000beff226. GET ePDF leem processo,itens e referências na mesma conexão/transaçãoREPEATABLE READ READ ONLY. Statement timeout10s; COMMIT antes de Chromium; rollback/release em falha. Respostas503 recuperáveis semSQL em falha de leitura. PDF não silencia falha de consulta dentro da transação.
+Commit 742850284725b98fb78fff749044427cc764902a; deployment 5d6d5ae1-d7fe-46ce-ae7f-38ee7f1320f2 SUCCESS, serviço live, health HTTP 200.
 
-41/41 testesNode passaram:38 regressões e3contratos do helper com conexão simulada.19checks handlers/mocks passaram;tsc completo passou. Build completo terminouexit0, comwarningsCSS preservados. Bateria106 preparada para snapshotPostgreSQL do helper comPUTHTTP confirmado entre duas leituras,20GETs em5rodadas concorrentes,rollback/recuperação ePDF real ao final. Não executada na candidata ainda; não somar ao acumulado1949.
+Bateria executada pela interface nesta retomada: 38/38. Snapshot REPEATABLE READ preservou cabeçalho 9 e itens 10 após PUT confirmado; GET posterior mostrou 19/20. Cinco edições e vinte GET concorrentes foram coerentes. Falha propagada, rollback e recuperação aprovados; PDF real gerado. Sem pagamento/produção/estoque/calendário; fixtures removidas; automações desligadas no início/fim.
 
-Limitações:barreiraSQL do helper não ébarreira dentro dohandlerPDF; GETs concorrentes não garantem um escalonamento específico. Aparência/textoPDF,API sem versão e matriz completa pendentes. Fixtures próprias; sem mensagens/pagamentos/ativação deflags. Main/produção preservadas.
+Limitações: GET concorrente sem escalonamento determinístico; sem barreira no handler PDF ou QA visual/texto. Acumulado anterior documentado 1949 + 38 = 1987 asserções funcionais, não contratos independentes. Suíte candidata seguinte 49/49 local, excluída deste acumulado.
