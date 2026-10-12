@@ -6,7 +6,7 @@ import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
 
 type Orcamento = {
-  id:string; numero:number; data_criacao:string; prazo_dias_uteis:number|null; status:string|null;
+  id:string; numero:number; versao:string; data_criacao:string; prazo_dias_uteis:number|null; status:string|null;
   valor_total:string|number; desconto_total:string|number; equipe_empresa:string|null;
   cliente_nome:string|null; cliente_whatsapp:string|null; cliente_cpf_cnpj:string|null; vendedor_id:string|null; vendedor_nome:string|null;
 };
@@ -241,11 +241,12 @@ export default function OrcamentosPage(){
     const r=await fetch("/api/orcamentos/"+o.id,{
       method:"PATCH",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({status})
+      body:JSON.stringify({status,versao:o.versao})
     });
     const d=await r.json().catch(()=>({}));
     if(!r.ok){
       setOrcamentos(lista=>lista.map(item=>item.id===o.id?{...item,status:anterior}:item));
+      await carregar();
       alert(d.erro??"Não foi possível alterar o status.");
       return;
     }
@@ -263,7 +264,7 @@ export default function OrcamentosPage(){
     const r=await fetch("/api/orcamentos/"+o.id,{
       method:"PATCH",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({vendedor_id:vendedorId||null})
+      body:JSON.stringify({vendedor_id:vendedorId||null,versao:o.versao})
     });
     const d=await r.json().catch(()=>({}));
     if(!r.ok){
@@ -272,6 +273,7 @@ export default function OrcamentosPage(){
         vendedor_id:anterior||null,
         vendedor_nome:vendedores.find(v=>v.id===anterior)?.nome||o.vendedor_nome
       }:item));
+      await carregar();
       alert(d.erro??"Não foi possível trocar o vendedor.");
       return;
     }
