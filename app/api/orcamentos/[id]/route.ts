@@ -1,3 +1,4 @@
+import {parseQuoteInput} from "@/lib/quote-input";
 import {clienteIdValido} from "@/lib/client-validation";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
@@ -64,6 +65,8 @@ export async function PUT(
   }
   if(typeof body.vendedor_id!=="string"||!clienteIdValido(body.vendedor_id))return Response.json({ok:false,erro:"Selecione o vendedor."},{status:400});
   if(!itens.length)return Response.json({ok:false,erro:"Adicione pelo menos um produto."},{status:400});
+  let parsed;
+  try{parsed=parseQuoteInput(body)}catch(e){return Response.json({ok:false,erro:(e as Error).message},{status:400})}
 
   const client=await db.connect();
   try{
@@ -77,25 +80,7 @@ export async function PUT(
     if(!atual.rows[0]){await client.query("ROLLBACK");return Response.json({ok:false,erro:"Orçamento não encontrado."},{status:404});}
     if(atual.rows[0].fase!=="ORCAMENTO"){await client.query("ROLLBACK");return Response.json({ok:false,erro:"Este registro já é uma venda. Atualize a lista e use o editor de Vendas."},{status:409});}
 
-    let total=0;
-    const normalizados=itens.map((item:any)=>{
-      const quantidade=Number(item.quantidade);
-      const valorUnitario=Number(item.valor_unitario);
-      const desconto=Number(item.desconto||0);
-      if(!Number.isFinite(quantidade)||quantidade<=0)throw new Error("Quantidade inválida.");
-      if(!Number.isFinite(valorUnitario)||valorUnitario<0)throw new Error("Valor unitário inválido.");
-      if(!Number.isFinite(desconto)||desconto<0)throw new Error("Desconto inválido.");
-      const subtotal=Math.max(0,quantidade*valorUnitario-desconto);
-      total+=subtotal;
-      return {
-        produto_id:item.produto_id||null,
-        descricao:item.descricao||null,
-        quantidade,
-        valor_unitario:valorUnitario,
-        desconto,
-        subtotal
-      };
-    });
+    const total=parsed.total,normalizados=parsed.itens;
 
     const status=String(body.status||atual.rows[0].status).toUpperCase();
     if(!["EM_ABERTO","PROPOSTA_ENVIADA","AGUARDANDO_CLIENTE","EM_NEGOCIACAO"].includes(status)){
@@ -120,12 +105,12 @@ export async function PUT(
       fase,
       body.cliente_id,
       body.vendedor_id,
-      nomeOuNull(body.equipe_empresa),
-      Number(body.prazo_dias_uteis||0)||null,
+      nomeOuNull(parsed.equipe_empresa),
+      parsed.prazo_dias_uteis,
       status,
-      body.observacoes||null,
+      parsed.observacoes,
       total,
-      Number(body.desconto_total||0)||0,
+      parsed.desconto_total,
       id
     ]);
 

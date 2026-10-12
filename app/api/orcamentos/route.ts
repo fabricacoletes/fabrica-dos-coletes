@@ -1,3 +1,4 @@
+import {parseQuoteInput} from "@/lib/quote-input";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { nomeOuNull } from "@/lib/commercial-name";
@@ -36,20 +37,9 @@ export async function POST(request: Request) {
   const session = await getSession();
   if (!session) return Response.json({ ok:false, erro:"Não autorizado." }, { status:401 });
 
-  const body = await request.json().catch(() => null);
-  const itens = Array.isArray(body?.itens) ? body.itens : [];
-
-  if (!body?.cliente_id) {
-    return Response.json({ ok:false, erro:"Selecione o cliente." }, { status:400 });
-  }
-
-  if (!body?.vendedor_id) {
-    return Response.json({ ok:false, erro:"Selecione o vendedor." }, { status:400 });
-  }
-
-  if (!itens.length) {
-    return Response.json({ ok:false, erro:"Adicione pelo menos um produto." }, { status:400 });
-  }
+  let body;
+  try{body=parseQuoteInput(await request.json().catch(()=>null))}
+  catch(e){return Response.json({ok:false,erro:(e as Error).message},{status:400})}
 
   const client = await db.connect();
 
@@ -57,34 +47,7 @@ export async function POST(request: Request) {
     await client.query("BEGIN");
     await client.query("SET LOCAL lock_timeout='3s'");
 
-    let total = 0;
-    const normalizados = itens.map((item:any) => {
-      const quantidade = Number(item.quantidade);
-      const valorUnitario = Number(item.valor_unitario);
-      const desconto = Number(item.desconto || 0);
-
-      if (!Number.isFinite(quantidade) || quantidade <= 0) {
-        throw new Error("Quantidade inválida.");
-      }
-      if (!Number.isFinite(valorUnitario) || valorUnitario < 0) {
-        throw new Error("Valor unitário inválido.");
-      }
-      if (!Number.isFinite(desconto) || desconto < 0) {
-        throw new Error("Desconto inválido.");
-      }
-
-      const subtotal = Math.max(0, quantidade * valorUnitario - desconto);
-      total += subtotal;
-
-      return {
-        produto_id: item.produto_id || null,
-        descricao: item.descricao || null,
-        quantidade,
-        valor_unitario: valorUnitario,
-        desconto,
-        subtotal,
-      };
-    });
+    const total=body.total,normalizados=body.itens;
 
     const processo = await client.query(
       `INSERT INTO processos (
@@ -99,10 +62,10 @@ export async function POST(request: Request) {
         body.vendedor_id,
         nomeOuNull(body.equipe_empresa),
         body.origem || "SISTEMA",
-        Number(body.prazo_dias_uteis || 0) || null,
+        body.prazo_dias_uteis,
         body.observacoes || null,
         total,
-        Number(body.desconto_total || 0) || 0,
+        body.desconto_total,
       ]
     );
 

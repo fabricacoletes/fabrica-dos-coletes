@@ -11,5 +11,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Validate real contextual authorization helper
-        run: node --experimental-strip-types --test tests/authorization-regression.test.mjs
+      - name: Install test dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts
+      - name: Validate authorization, payments and quote inputs
+        run: node --experimental-strip-types --test tests/*.test.mjs tests/*.test.cjs
+      - name: Validate customer and quote handler contracts
+        run: |
+          node check-client-write.cjs
+          node check-client-schema.cjs
+          node check-budget102.cjs

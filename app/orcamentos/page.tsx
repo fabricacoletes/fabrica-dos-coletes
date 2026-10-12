@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import {quoteLineSubtotal} from "@/lib/quote-input";
 import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
 
@@ -137,7 +138,7 @@ export default function OrcamentosPage(){
 
   const total=useMemo(()=>form.itens.reduce((s:number,i:ItemForm)=>{
     const q=Number(i.quantidade||0),v=Number(i.valor_unitario||0),d=Number(i.desconto||0);
-    return s+Math.max(0,q*v-d);
+    return s+quoteLineSubtotal(q,v,d);
   },0),[form.itens]);
 
   async function salvar(e:FormEvent){
