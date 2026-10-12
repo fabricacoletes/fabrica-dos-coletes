@@ -83,7 +83,7 @@ export async function PUT(
   let parsed;
   try{parsed=parseQuoteInput(body)}catch(e){return Response.json({ok:false,erro:(e as Error).message},{status:400})}
 
-  if(body.versao!==undefined&&(typeof body.versao!=="string"||! /^[a-f0-9]{32}$/.test(body.versao)))return Response.json({ok:false,erro:"Versão do orçamento inválida."},{status:400});
+  if(typeof body.versao!=="string"||!/^[a-f0-9]{32}$/.test(body.versao))return Response.json({ok:false,erro:"Recarregue o orçamento antes de salvar. Versão obrigatória ou inválida."},{status:400});
   const client=await db.connect();
   try{
     await client.query("BEGIN");
@@ -96,7 +96,7 @@ export async function PUT(
     if(!atual.rows[0]){await client.query("ROLLBACK");return Response.json({ok:false,erro:"Orçamento não encontrado."},{status:404});}
     if(atual.rows[0].fase!=="ORCAMENTO"){await client.query("ROLLBACK");return Response.json({ok:false,erro:"Este registro já é uma venda. Atualize a lista e use o editor de Vendas."},{status:409});}
 
-    if(body.versao!==undefined&&body.versao!==atual.rows[0].versao){
+    if(body.versao!==atual.rows[0].versao){
       await client.query("ROLLBACK");return Response.json({ok:false,erro:"Este orçamento foi alterado por outro operador. Feche e reabra a edição para carregar os dados atuais."},{status:409});
     }
     const total=parsed.total,normalizados=parsed.itens;
