@@ -2,6 +2,7 @@
 import {useState} from "react";
 type Report={ok?:boolean;erro?:string;total?:number;aprovados?:number;testes?:Array<{nome:string;passou:boolean}>;etapas?:Array<{nome:string;passou:boolean}>;limite?:string;openAiConfigurada?:boolean;openAiExecutada?:boolean;[key:string]:any};
 const suites=[
+ {id:"empresa-edicao-parcial",titulo:"112. Empresa — preservar campos omitidos",explicacao:"Função SQL real doPUT em tabela temporária própria: edição parcial, limpeza explícita, auditoria e registro ausente. Confere cadastro compartilhado intacto; rollback integral, sem dados reais alterados."},
  {id:"empresa-rejeicao",titulo:"110. Empresa — rejeitar edição inválida",explicacao:"PUT HTTP inválidos devem retornar400 sem alterar dados ou data de atualização. Confere hash do cadastro inteiro e recuperação da leitura. Nenhuma gravação válida no cadastro compartilhado."},
  {id:"orcamento-duas-abas",titulo:"109. Orçamentos — duas abas de edição",explicacao:"Prepare TESTE UI109; abra em duas abas antes de salvar. A salva vencedor; B deve rejeitar edição antiga. Reabra B e salve recuperado; confira histórico e limpeza. Sem pagamentos ou mensagens."},
  {id:"orcamento-conexao-recuperacao",titulo:"108. Orçamentos — recuperação da conexão",explicacao:"Conexão PostgreSQL real descartada após falha de rollback injetada. Confere erro original, leitura posterior em outra conexão e ausência de transação abandonada. Somente leituras; não interrompe rede real."},

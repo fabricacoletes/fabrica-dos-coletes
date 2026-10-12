@@ -1,5 +1,7 @@
-# Etapa111 — candidata, camada do modal
+# Etapa111 — modal acima das barras
 
-CSS modal-backdrop elevado de50 para10000, acima das barras lateral80 e superior60. Evidência anterior preservada em evidencias109/conflito.jpg. Diff comparado aoGitHub e confirmado exatamente uma declaraçãoCSS. Build local completoexit0. Inspeção real apósdeploy pendente; não somar ao2078.
+Commit401b352113ecc3790907847101f1abbff4f6bc3f, deployment7864ed29-c426-4be1-af95-c69670e1fa64 SUCCESS. Novo orçamento aberto no navegador:computedz10000 acima da lateral80 e topo60; elementFromPoint nas duasbarras resolvebackdrop. Captura evidencia modal inteiro, campos ebotões acessíveis. Cancelar fecha com0backdrops. Clientes também aberto/cancelado:camada10000,nenhumcadastro criado. Estado da listaOrçamentos zero após limpeza109.
 
-Verificação adicional externa:31GETs de APIs semsessão retornaram401,sem leiturasautenticadas ou alterações. Evidência completa emseguranca-leituras-externas.json. Não somada aoacumulado para evitar sobreposição com autenticação anterior. Não certifica métodos deescrita ou sessões existentes.
+Diff exatamente1declaraçãoCSS confirmado contraGitHub. Buildlocalexit0. Sem asserções novas debateria somadas:2078.31GETsexternos semsessão401 registradosseparadamente,sem mutação. Limitação:inspeção emviewport1348x928,não certifica todos os dispositivos ou todos osmodais.
+
+Primeira captura pósclique pegou frameantes de composição; nova observaçãoDOM/captura confirmou renderização. Evidênciafinal em evidencias111/modal.jpg. Main/produção preservadas.
