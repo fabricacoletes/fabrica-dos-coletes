@@ -17,3 +17,11 @@ Correção preparada: overflow-wrap:anywhere no corpo,table-layout:fixed em prod
 Commit52b8410c8833496c2452ccd6530ee7358759fd97; deploymentfd56ad88-8be0-402a-8b0c-c5d600eb3e26SUCCESS/Online,1/1réplica,zero crashed,Actions38297629261success.72testesNode eTypeScript locais passaram. Download diretoattachment funcionou,arquivos disponíveis. pdftotext confirmou80/80 e500/500marcadores iniciais e finais,totais1437 e8997,marcadorfinaldo documento. Texto contém4096X,marcadoresinício/fim,total15;6/29/3páginas respectivamente. PDFs eJSON preservados como intermediario-*.
 
 Inspeção detectouespaço excessivo na primeira página do cenário4096:break-inside:avoid deslocou linha maiorque1página. Ajuste adicional:linhascomtexto>1000caracteres podem ser divididas e alinham valoresao topo.13testesdirecionados locais passaram;novoPDFreal ainda pendente. Não declarar115 integralmente aprovada nem acrescentar asserções ao2090 neste checkpoint.
+
+## Resultado final aprovado no escopo dos três cenários
+
+Códigof12f2735c219b9094170cca7880829283f96eaeb; deployment67e1122b-ffd8-4796-825c-0f3988c9d1f1SUCCESS/Online,1/1réplica e0crashed. PDFs80/500/texto baixados viaattachment após deploy. pdftotext e pdfinfo executados:80/80 e500/500marcadores iniciais/finais,total1437/8997;texto4096X integral,total15,início/fim preservados;metadados com títulos corretos.6/29/2páginas. pdfplumber encontrou0caracteres fora dos limites em todasas37páginas. Poppler renderizou todas;montagens inspecionadas,cabeçalho dosprodutos repetido,colunas legíveis,notas mantidas inteiras,cenário longo sem página inicial quase vazia. Detalhes ePDFs finais em evidencias115.
+
+Limites:montagem500 é inspeção estrutural,não leitura visual ampliada de todosos500itens;integridade textual medida separadamente por marcadores. Não certifica todosos formatos de dados,valores extremos,quantidades fracionárias ou impressão física. Cenários sintéticossem banco;auditoria18 pós-código6/6 confirmouflagsdesligadas,bancoisolado ewebhookbloqueado.72testes locais anteriores e13direcionados pós-paginação passaram;TypeScriptpós-paginação passou. BuildRailway completo passou. Reexecuções/QA não adicionadas aoacumuladodocumental2090.
+
+Próxima116:versãoobrigatória e espera limitada noPUTda empresa,telaDadosda empresa e corridasSQL em fixture exclusiva. Sistema permaneceemhomologação;main/produção preservadas.

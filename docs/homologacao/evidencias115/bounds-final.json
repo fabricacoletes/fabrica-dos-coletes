@@ -1,0 +1,168 @@
+[
+  {
+    "scenario": "80",
+    "out_of_page_chars": [
+      {
+        "page": 1,
+        "count": 0
+      },
+      {
+        "page": 2,
+        "count": 0
+      },
+      {
+        "page": 3,
+        "count": 0
+      },
+      {
+        "page": 4,
+        "count": 0
+      },
+      {
+        "page": 5,
+        "count": 0
+      },
+      {
+        "page": 6,
+        "count": 0
+      }
+    ],
+    "min_font_pt": 5.624999765624921
+  },
+  {
+    "scenario": "500",
+    "out_of_page_chars": [
+      {
+        "page": 1,
+        "count": 0
+      },
+      {
+        "page": 2,
+        "count": 0
+      },
+      {
+        "page": 3,
+        "count": 0
+      },
+      {
+        "page": 4,
+        "count": 0
+      },
+      {
+        "page": 5,
+        "count": 0
+      },
+      {
+        "page": 6,
+        "count": 0
+      },
+      {
+        "page": 7,
+        "count": 0
+      },
+      {
+        "page": 8,
+        "count": 0
+      },
+      {
+        "page": 9,
+        "count": 0
+      },
+      {
+        "page": 10,
+        "count": 0
+      },
+      {
+        "page": 11,
+        "count": 0
+      },
+      {
+        "page": 12,
+        "count": 0
+      },
+      {
+        "page": 13,
+        "count": 0
+      },
+      {
+        "page": 14,
+        "count": 0
+      },
+      {
+        "page": 15,
+        "count": 0
+      },
+      {
+        "page": 16,
+        "count": 0
+      },
+      {
+        "page": 17,
+        "count": 0
+      },
+      {
+        "page": 18,
+        "count": 0
+      },
+      {
+        "page": 19,
+        "count": 0
+      },
+      {
+        "page": 20,
+        "count": 0
+      },
+      {
+        "page": 21,
+        "count": 0
+      },
+      {
+        "page": 22,
+        "count": 0
+      },
+      {
+        "page": 23,
+        "count": 0
+      },
+      {
+        "page": 24,
+        "count": 0
+      },
+      {
+        "page": 25,
+        "count": 0
+      },
+      {
+        "page": 26,
+        "count": 0
+      },
+      {
+        "page": 27,
+        "count": 0
+      },
+      {
+        "page": 28,
+        "count": 0
+      },
+      {
+        "page": 29,
+        "count": 0
+      }
+    ],
+    "min_font_pt": 5.6249997656249775
+  },
+  {
+    "scenario": "texto",
+    "out_of_page_chars": [
+      {
+        "page": 1,
+        "count": 0
+      },
+      {
+        "page": 2,
+        "count": 0
+      }
+    ],
+    "min_font_pt": 5.624999765625006
+  }
+]

@@ -82,6 +82,12 @@ export default function ConfiguracoesPage(){
     </div>
 
     <div className="bp-panel config-info-panel">
+      <h2>Dados da empresa</h2>
+      <p className="muted">Atualize as informações usadas nos documentos do sistema.</p>
+      <a href="/configuracoes/empresa" className="button-secondary" style={{display:"inline-flex",marginTop:12,textDecoration:"none"}}>Editar dados da empresa →</a>
+    </div>
+
+    <div className="bp-panel config-info-panel">
       <h2>Armazenamento</h2>
       <p className="muted">Consulte a utilização do volume Web no Railway, veja quais pastas ocupam mais espaço e analise os arquivos temporários sem afetar sessões do WhatsApp ou documentos dos clientes.</p>
       <a href="/configuracoes/armazenamento" className="button-secondary" style={{display:"inline-flex",alignItems:"center",gap:8,textDecoration:"none",marginTop:12}}>Armazenamento →</a>
