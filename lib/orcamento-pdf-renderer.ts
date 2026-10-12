@@ -164,6 +164,7 @@ export function montarOrcamentoHtml(o:any,itens:{rows:any[]},empresa:any,whatsap
   .inline-row b,.inline-row span{padding:5px 6px}
   .inline-row b{border-right:1px solid #c9c9c9}
   .section-title{
+    break-after:avoid;
     margin-top:8px;
     padding:4px 6px;
     background:#e6e6e6;
@@ -255,6 +256,7 @@ export function montarOrcamentoHtml(o:any,itens:{rows:any[]},empresa:any,whatsap
     font-size:9px;
   }
   .policy-note+.policy-note{margin-top:10px}
+  .policy-note,.signature,.payment,.summary{break-inside:avoid}
   .policy-title{font-weight:800;margin-bottom:3px}
   .footer{
     margin-top:9px;
