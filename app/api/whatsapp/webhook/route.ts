@@ -428,7 +428,7 @@ async function processMessageEcho(echo:any,phoneNumberId?:string|null){
     }));
     return;
   }else if(echo?.type==="revoke"){
-    texto="[MENSAGEM APAGADA NO CELULAR]";
+    texto="Esta mensagem foi apagada.";
   }
 
   const inserted=await db.query(`
@@ -544,6 +544,8 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   `,[thread.id,message.id??null,type,texto,mediaId,mimeType,nomeArquivo,message]);
 
   if(!inserted.rowCount)return;
+  // Revogação não é novo conteúdo do cliente e nunca deve disparar IA, orçamento ou pagamento.
+  if(type==="REVOKE")return;
 
   const primeiraEntrada=await db.query(
     "SELECT count(*)::int AS total FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND direcao=\'ENTRADA\'",
