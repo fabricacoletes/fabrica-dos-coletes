@@ -104,19 +104,20 @@ export async function DELETE(
   const { id } = await context.params;
   if(!clienteIdValido(id))return Response.json({ok:false,erro:"Identificador de cliente inválido."},{status:400});
 
-  const linked = await db.query(
-    "SELECT count(*)::int AS total FROM processos WHERE cliente_id=$1",
-    [id]
-  );
-
-  if (linked.rows[0].total > 0) {
-    return Response.json(
-      { ok: false, erro: "Este cliente possui orçamento ou venda vinculada e não pode ser excluído." },
-      { status: 409 }
+  // A condição de ausência de vínculos participa do próprio DELETE.
+  // A FK de processos protege contra inserções concorrentes no PostgreSQL.
+  try {
+    const removed=await db.query(
+      `DELETE FROM clientes AS c WHERE c.id=$1
+       AND NOT EXISTS (SELECT 1 FROM processos WHERE cliente_id=c.id)
+       RETURNING c.id`,[id]
     );
+    if(removed.rowCount)return Response.json({ok:true});
+    const existing=await db.query("SELECT id FROM clientes WHERE id=$1",[id]);
+    if(!existing.rowCount)return Response.json({ok:false,erro:"Cliente não encontrado."},{status:404});
+    return Response.json({ok:false,erro:"Este cliente possui orçamento ou venda vinculada e não pode ser excluído."},{status:409});
+  }catch(error:unknown){
+    if((error as {code?:string})?.code==="23503")return Response.json({ok:false,erro:"Este cliente possui vínculos e não pode ser excluído."},{status:409});
+    throw error;
   }
-
-  const removed=await db.query("DELETE FROM clientes WHERE id=$1 RETURNING id", [id]);
-  if(!removed.rowCount)return Response.json({ok:false,erro:"Cliente não encontrado."},{status:404});
-  return Response.json({ ok: true });
 }
