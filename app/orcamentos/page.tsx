@@ -50,7 +50,7 @@ export default function OrcamentosPage(){
   const [salvando,setSalvando]=useState(false);
   const [compartilhando,setCompartilhando]=useState(false);
   const [form,setForm]=useState<any>({
-    cliente_id:"",cliente_nome:"",vendedor_id:"",equipe_empresa:"",prazo_dias_uteis:"7",observacoes:"",itens:[]
+    cliente_id:"",cliente_nome:"",vendedor_id:"",equipe_empresa:"",prazo_dias_uteis:"7",observacoes:"",desconto_total:"0",itens:[]
   });
   const [aprovacao,setAprovacao]=useState<any>({forma_pagamento:"PIX",parcelas_cartao:"1",reposicao:false});
   const [linkProcessoAberto,setLinkProcessoAberto]=useState(false);
@@ -74,7 +74,7 @@ export default function OrcamentosPage(){
 
   function novo(){
     setErro("");
-    setForm({cliente_id:"",cliente_nome:"",vendedor_id:"",equipe_empresa:"",prazo_dias_uteis:"7",observacoes:"",itens:[]});
+    setForm({cliente_id:"",cliente_nome:"",vendedor_id:"",equipe_empresa:"",prazo_dias_uteis:"7",observacoes:"",desconto_total:"0",itens:[]});
     setModal("novo");
   }
 
@@ -136,10 +136,10 @@ export default function OrcamentosPage(){
     setForm((f:any)=>({...f,itens:f.itens.filter((_:any,i:number)=>i!==index)}));
   }
 
-  const total=useMemo(()=>form.itens.reduce((s:number,i:ItemForm)=>{
+  const total=useMemo(()=>Math.max(0,form.itens.reduce((s:number,i:ItemForm)=>{
     const q=Number(i.quantidade||0),v=Number(i.valor_unitario||0),d=Number(i.desconto||0);
     return s+quoteLineSubtotal(q,v,d);
-  },0),[form.itens]);
+  },0)-Number(form.desconto_total||0)),[form.itens,form.desconto_total]);
 
   async function salvar(e:FormEvent){
     e.preventDefault();setSalvando(true);setErro("");
@@ -418,6 +418,7 @@ export default function OrcamentosPage(){
 
           {!form.itens.length&&<p className="muted">Adicione pelo menos um produto.</p>}
 
+          <label>Desconto geral<input type="number" min="0" step="0.01" value={form.desconto_total||"0"} onChange={e=>setForm({...form,desconto_total:e.target.value})}/></label>
           <h3>Total: {total.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</h3>
           <label>Observações<textarea rows={4} value={form.observacoes} onChange={e=>setForm({...form,observacoes:e.target.value})}/></label>
           {erro&&<div className="login-error">{erro}</div>}

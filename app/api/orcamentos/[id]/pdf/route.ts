@@ -1,3 +1,4 @@
+import {clienteIdValido} from "@/lib/client-validation";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { renderizarOrcamentoPdf } from "@/lib/orcamento-pdf-renderer";
@@ -6,6 +7,7 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
  const session=await getSession();
  if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
  const {id}=await context.params;
+ if(!clienteIdValido(id))return Response.json({ok:false,erro:"Identificador de orçamento inválido."},{status:400});
   const [p,itens,empresa,whatsapp]=await Promise.all([
     db.query(`
       SELECT
@@ -38,5 +40,6 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
   const o=p.rows[0];
   if(!o)return Response.json({ok:false,erro:"Orçamento não encontrado."},{status:404});
 
-  return renderizarOrcamentoPdf(o,itens,empresa,whatsapp);
+  try{return await renderizarOrcamentoPdf(o,itens,empresa,whatsapp)}
+  catch{return Response.json({ok:false,erro:"Não foi possível gerar o PDF. Revise o orçamento e tente novamente."},{status:409})}
 }

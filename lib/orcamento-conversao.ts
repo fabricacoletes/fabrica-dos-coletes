@@ -1,10 +1,11 @@
+import {quoteTotal} from "@/lib/quote-total";
 import type { PoolClient } from "pg";
 import { calcularStatusFinanceiro } from "@/lib/financeiro";
 
 // O chamador controla a transação. A conversão manual não confirma recebimentos.
 export async function converterOrcamento(client:PoolClient,id:string,usuarioId:string,formaPagamento:string,parcelas:number,reposicao:boolean){
     const atual = await client.query(
-      "SELECT fase, numero, valor_total, prazo_dias_uteis FROM processos WHERE id=$1 FOR UPDATE",
+      "SELECT fase, numero, valor_total, desconto_total, prazo_dias_uteis FROM processos WHERE id=$1 FOR UPDATE",
       [id]
     );
 
@@ -12,6 +13,11 @@ export async function converterOrcamento(client:PoolClient,id:string,usuarioId:s
     if (atual.rows[0].fase !== "ORCAMENTO") throw new Error("Este orçamento já foi convertido.");
 
     const valorTotal=Number(atual.rows[0].valor_total??0);
+    if(Number(atual.rows[0].desconto_total||0)>0){
+      const sum=await client.query("SELECT COALESCE(SUM(subtotal),0)::numeric AS total FROM processo_itens WHERE processo_id=$1",[id]);
+      const totals=quoteTotal(valorTotal,sum.rows[0].total,atual.rows[0].desconto_total);
+      if(totals.legado)throw new Error("Abra a edição e salve o orçamento para aplicar o desconto geral antes de aprovar.");
+    }
     const recebimentos=await client.query("SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",[id]);
     const totalRecebido=Number(recebimentos.rows[0]?.total??0);
     const fechamento = new Date();

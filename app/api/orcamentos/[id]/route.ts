@@ -1,3 +1,4 @@
+import {quoteTotal} from "@/lib/quote-total";
 import {parseQuoteInput} from "@/lib/quote-input";
 import {clienteIdValido} from "@/lib/client-validation";
 import { db } from "@/lib/db";
@@ -34,7 +35,15 @@ export async function GET(
   ]);
 
   if(!p.rows[0])return Response.json({ok:false,erro:"Orçamento não encontrado."},{status:404});
-  return Response.json({ok:true,orcamento:{...p.rows[0],itens:itens.rows}});
+  const o=p.rows[0];
+  if(o.fase==="ORCAMENTO"&&Number(o.desconto_total||0)>0){
+    try{
+      const sum=itens.rows.reduce((s:number,i:any)=>s+Math.round(Number(i.subtotal)*100),0)/100;
+      const totals=quoteTotal(o.valor_total,sum,o.desconto_total);
+      return Response.json({ok:true,orcamento:{...o,valor_total:totals.liquido,total_legado:totals.legado,itens:itens.rows}});
+    }catch{return Response.json({ok:false,erro:"Total do orçamento diverge dos itens. Revise os valores."},{status:409})}
+  }
+  return Response.json({ok:true,orcamento:{...o,itens:itens.rows}});
 }
 
 export async function PUT(

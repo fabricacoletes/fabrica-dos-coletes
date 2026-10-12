@@ -1,3 +1,4 @@
+import {quoteTotal} from "@/lib/quote-total";
 import { COMPANY_LOGO_DATA_URI } from "@/lib/company-logo";
 import puppeteer from "puppeteer-core";
 import { formatPhone } from "@/lib/phone";
@@ -26,7 +27,7 @@ function dataBR(v:any){
 }
 
 
-export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:any,whatsapp:any,formato:"pdf"|"png"="pdf"){
+export function montarOrcamentoHtml(o:any,itens:{rows:any[]},empresa:any,whatsapp:any){
   const emp=(empresa as any).rows?.[0]??{};
   const empresaEndereco=[emp.logradouro,emp.numero,emp.complemento,emp.bairro].filter(Boolean).join(", ");
   const empresaCidade=[emp.cidade,emp.uf].filter(Boolean).join("/");
@@ -81,14 +82,16 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
   const descricaoWhatsapp=descricaoLinhas.join("\n");
 
   const totalQuantidade=itens.rows.reduce((s:number,i:any)=>s+Number(i.quantidade||0),0);
-  const totalBruto=itens.rows.reduce((s:number,i:any)=>s+(Number(i.quantidade||0)*Number(i.valor_unitario||0)),0);
-  const totalDesconto=itens.rows.reduce((s:number,i:any)=>s+Number(i.desconto||0),0)+Number(o.desconto_total||0);
-  const totalLiquido=Number(o.valor_total||0)-Number(o.desconto_total||0);
+  const totalBruto=itens.rows.reduce((s:number,i:any)=>s+Math.round(Number(i.quantidade||0)*Number(i.valor_unitario||0)*100),0)/100;
+  const somaItens=itens.rows.reduce((s:number,i:any)=>s+Math.round(Number(i.subtotal||0)*100),0)/100;
+  const totals=quoteTotal(o.valor_total,somaItens,o.desconto_total);
+  const totalDesconto=Math.round((totalBruto-totals.liquido)*100)/100;
+  const totalLiquido=totals.liquido;
 
   const rows=itens.rows.map((i:any,index:number)=>`
     <tr>
       <td class="center">${index+1}</td>
-      <td>${esc(i.produto_nome||"Produto não vinculado")}${i.tamanho?`<div class="sub">Tamanho: ${esc(i.tamanho)}</div>`:""}</td>
+      <td>${esc(i.produto_nome||i.descricao||"Produto não vinculado")}${i.tamanho?`<div class="sub">Tamanho: ${esc(i.tamanho)}</div>`:""}</td>
       <td class="num">${esc(String(i.unidade||"UN").toUpperCase()==="M²"?"M²":"UN")}</td>
       <td class="num">${numero(i.quantidade)}</td>
       <td class="num">${numero(i.valor_unitario)}</td>
@@ -384,6 +387,16 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
 </body>
 </html>`;
 
+  return html;
+}
+
+export function renderizarOrcamentoHtml(o:any,itens:{rows:any[]},empresa:any,whatsapp:any){
+  const html=montarOrcamentoHtml(o,itens,empresa,whatsapp);
+  return html;
+}
+
+export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:any,whatsapp:any,formato:"pdf"|"png"="pdf"){
+  const html=renderizarOrcamentoHtml(o,itens,empresa,whatsapp);
   let browser:any=null;
   try{
     browser=await puppeteer.launch({

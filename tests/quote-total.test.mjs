@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {quoteTotal} from '../lib/quote-total.ts';
+import {parseQuoteInput} from '../lib/quote-input.ts';
+const id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+const base={cliente_id:id,vendedor_id:id,itens:[{descricao:'FICTICIO',quantidade:2,valor_unitario:10,desconto:2}]};
+test('desconto geral é aplicado uma vez após desconto do item',()=>{const q=parseQuoteInput({...base,desconto_total:3});assert.equal(q.total,15);assert.equal(q.itens[0].subtotal,18);assert.equal(quoteTotal(q.total,18,3).liquido,15)});
+test('desconto integral permite zero e excesso é rejeitado',()=>{assert.equal(parseQuoteInput({...base,desconto_total:18}).total,0);assert.throws(()=>parseQuoteInput({...base,desconto_total:18.01}))});
+test('desconto geral preserva centavos',()=>{const q=parseQuoteInput({...base,itens:[{descricao:'FICTICIO',quantidade:1.25,valor_unitario:0.30}],desconto_total:'0.01'});assert.equal(q.total,0.37)});
+test('leitura legado identifica soma anterior ao desconto',()=>assert.deepEqual(quoteTotal('18.00','18.00','3.00'),{liquido:15,legado:true,somaItens:18,descontoGeral:3}));
+test('novo total líquido não é descontado novamente',()=>assert.equal(quoteTotal(15,18,3).legado,false));
+test('leitura rejeita divergências e descontos maiores que itens',()=>{assert.throws(()=>quoteTotal(16,18,3));assert.throws(()=>quoteTotal(0,18,19));for(const n of [NaN,Infinity,-1,0.001])assert.throws(()=>quoteTotal(n,18,3))});

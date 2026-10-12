@@ -3,11 +3,12 @@ export type QuoteInput={cliente_id:string;vendedor_id:string;equipe_empresa:stri
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const maxCents=999999999999;
 function object(value:unknown):value is Record<string,unknown>{return Boolean(value)&&typeof value==="object"&&!Array.isArray(value)}
-function text(value:unknown,label:string):string|null{if(value===undefined||value===null)return null;if(typeof value!=="string")throw Error(label+" deve ser texto.");return value.trim()||null}
+function text(value:unknown,label:string):string|null{if(value===undefined||value===null)return null;if(typeof value!=="string")throw Error(label==="Observações"?"As observações devem ser texto.":label+" deve ser texto.");return value.trim()||null}
 function numeric(value:unknown,label:string):number{
- if(typeof value!=="number"&&typeof value!=="string")throw Error(label+" inválido.");
- if(typeof value==="string"&&!/^\d+(?:\.\d+)?$/.test(value.trim()))throw Error(label+" inválido.");
- const n=Number(value);if(!Number.isFinite(n)||n<0)throw Error(label+" inválido.");return n;
+ const message=label+((label==="Quantidade")?" inválida.":" inválido.");
+ if(typeof value!=="number"&&typeof value!=="string")throw Error(message);
+ if(typeof value==="string"&&!/^\d+(?:\.\d+)?$/.test(value.trim()))throw Error(message);
+ const n=Number(value);if(!Number.isFinite(n)||n<0)throw Error(message);return n;
 }
 function money(value:unknown,label:string):number{
  if(typeof value==="string"&&!/^\d+(?:\.\d{1,2})?$/.test(value.trim()))throw Error(label+" precisa ter no máximo duas casas decimais.");
@@ -39,5 +40,7 @@ export function parseQuoteInput(input:unknown):QuoteInput{
  if(input.prazo_dias_uteis!==undefined&&input.prazo_dias_uteis!==null&&input.prazo_dias_uteis!==""){
   const n=numeric(input.prazo_dias_uteis,"Prazo");if(!Number.isSafeInteger(n)||n>2147483647)throw Error("Prazo inválido.");prazo=n===0?null:n;
  }
- return {cliente_id:cliente,vendedor_id:vendedor,equipe_empresa:text(input.equipe_empresa,"Equipe"),origem:text(input.origem,"Origem")||"SISTEMA",observacoes:text(input.observacoes,"Observações"),prazo_dias_uteis:prazo,desconto_total:money(input.desconto_total===undefined?0:input.desconto_total,"Desconto total"),itens,total:totalCents/100};
+ const desconto_total=money(input.desconto_total===undefined?0:input.desconto_total,"Desconto total"),discountCents=Math.round(desconto_total*100);
+ if(discountCents>totalCents)throw Error("Desconto geral não pode superar o total dos itens.");
+ return {cliente_id:cliente,vendedor_id:vendedor,equipe_empresa:text(input.equipe_empresa,"Equipe"),origem:text(input.origem,"Origem")||"SISTEMA",observacoes:text(input.observacoes,"Observações"),prazo_dias_uteis:prazo,desconto_total,itens,total:(totalCents-discountCents)/100};
 }

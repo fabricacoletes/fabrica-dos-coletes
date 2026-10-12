@@ -1,0 +1,8 @@
+const fs=require('node:fs'),vm=require('node:vm'),test=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript');
+const total={};vm.runInNewContext(ts.transpileModule(fs.readFileSync('lib/quote-total.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:total});
+const exportsPdf={};vm.runInNewContext(ts.transpileModule(fs.readFileSync('lib/orcamento-pdf-renderer.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,{exports:exportsPdf,require(n){if(n==='@/lib/quote-total')return total;if(n==='@/lib/company-logo')return {COMPANY_LOGO_DATA_URI:''};if(n==='@/lib/phone')return {formatPhone:x=>x};if(n==='puppeteer-core')return {};throw Error(n)}});
+const render=valor=>exportsPdf.renderizarOrcamentoHtml({numero:104,valor_total:valor,desconto_total:3},{rows:[{descricao:'ITEM <FICTICIO>',quantidade:2,valor_unitario:10,desconto:2,subtotal:18}]},{rows:[]},{rows:[]});
+test('HTML do PDF tem total líquido e desconto efetivo uma vez',()=>{const s=render(15);assert.ok(s.includes('<span>TOTAL:</span><span>R$\u00a015,00</span>'));assert.ok(s.includes('<span>DESCONTOS:</span><span>R$\u00a05,00</span>'));assert.ok(!s.includes('12,00'))});
+test('HTML de legado tem o mesmo total sem mudar objeto',()=>{assert.equal(render(18),render(15))});
+test('descrição manual aparece escapada no PDF',()=>{assert.ok(render(15).includes('ITEM &lt;FICTICIO&gt;'));assert.ok(!render(15).includes('ITEM <FICTICIO>'))});
+test('divergência financeira impede renderização',()=>assert.throws(()=>render(16)));
