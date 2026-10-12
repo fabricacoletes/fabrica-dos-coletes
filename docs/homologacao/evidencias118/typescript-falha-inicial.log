@@ -1,0 +1,4 @@
+.next/types/app/api/configuracoes/empresa/route.ts(38,7): error TS2344: Type '{ __tag__: "GET"; __param_position__: "first"; __param_type__: Request | undefined; }' does not satisfy the constraint 'ParamCheck<NextRequest | Request>'.
+  Types of property '__param_type__' are incompatible.
+    Type 'Request | undefined' is not assignable to type 'NextRequest | Request'.
+      Type 'undefined' is not assignable to type 'NextRequest | Request'.

@@ -1,0 +1,24 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> fabrica-dos-coletes@0.1.0 build
+> next build
+
+   ▲ Next.js 15.5.27
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 30.8s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/73) ...
+   Generating static pages (18/73) 
+   Generating static pages (36/73) 
+   Generating static pages (54/73) 
+ ✓ Generating static pages (73/73)
+
+> Build error occurred
+[Error: ENOTEMPTY: directory not empty, rmdir '/workspace/scratch/5aec85dde018/candidato104/.next/export/_next'] {
+  errno: -39,
+  code: 'ENOTEMPTY',
+  syscall: 'rmdir',
+  path: '/workspace/scratch/5aec85dde018/candidato104/.next/export/_next'
+}

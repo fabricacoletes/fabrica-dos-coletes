@@ -9,6 +9,6 @@ export async function updateCompany(queryable:{query:(sql:string,values:any[])=>
  const auditIndex=values.length;
  if(version!==undefined)values.push(version);
  const assignments=fields.map((field,index)=>`${field}=$${index+1}`);
- const result=await queryable.query(`UPDATE empresa_configuracao SET ${assignments.join(",")},atualizado_por=$${auditIndex},atualizado_em=now() WHERE id=1${version===undefined?"":` AND md5(to_jsonb(empresa_configuracao)::text)=$${values.length}`} RETURNING id`,values);
+ const result=await queryable.query(`UPDATE empresa_configuracao AS e SET ${assignments.join(",")},atualizado_por=$${auditIndex},atualizado_em=now() WHERE e.id=1${version===undefined?"":` AND md5(to_jsonb(e)::text)=$${values.length}`} RETURNING e.id`,values);
  return result.rowCount===1;
 }

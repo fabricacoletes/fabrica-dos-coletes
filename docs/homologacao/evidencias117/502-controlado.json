@@ -1,0 +1,8 @@
+{
+  "ok": false,
+  "httpStatus": 502,
+  "recebido_em": "2026-10-12T19:59:35.315Z",
+  "contentType": "application/json",
+  "respostaBruta": "{}",
+  "erro": "HTTP 502: resposta sem relatório válido de execução."
+}
