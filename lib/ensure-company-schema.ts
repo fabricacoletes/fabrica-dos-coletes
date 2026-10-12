@@ -1,11 +1,20 @@
 import { db } from "@/lib/db";
 
-let ready = false;
+let ready:Promise<void>|undefined;
 
 export async function ensureCompanySchema() {
-  if (ready) return;
-
-  await db.query(`
+ if(!ready)ready=prepare().catch(error=>{ready=undefined;throw error});
+ return ready;
+}
+async function prepare(){
+ const client=await db.connect();
+ let discard=false;
+ try{
+  await client.query("BEGIN");
+  await client.query("SET LOCAL lock_timeout='3s'");
+  await client.query("SET LOCAL statement_timeout='10s'");
+  await client.query("SELECT pg_advisory_xact_lock(hashtext('empresa_configuracao_schema'))");
+  await client.query(`
     CREATE TABLE IF NOT EXISTS empresa_configuracao (
       id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
       razao_social TEXT,
@@ -22,9 +31,11 @@ export async function ensureCompanySchema() {
       email TEXT,
       atualizado_por UUID REFERENCES vendedores(id) ON DELETE SET NULL,
       atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
-    );
-
-    INSERT INTO empresa_configuracao (
+    );`);
+  const columns=(await client.query("SELECT column_name FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='empresa_configuracao'")).rows.map(row=>row.column_name);
+  if(!columns.includes("atualizado_por"))await client.query("ALTER TABLE empresa_configuracao ADD COLUMN atualizado_por UUID REFERENCES vendedores(id) ON DELETE SET NULL");
+  if(!columns.includes("atualizado_em"))await client.query("ALTER TABLE empresa_configuracao ADD COLUMN atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()");
+  await client.query(`INSERT INTO empresa_configuracao (
       id, razao_social, nome_fantasia, cnpj, cep, logradouro, numero,
       complemento, bairro, cidade, uf, whatsapp, email
     ) VALUES (
@@ -45,5 +56,7 @@ export async function ensureCompanySchema() {
     ON CONFLICT (id) DO NOTHING;
   `);
 
-  ready = true;
+  await client.query("COMMIT");
+ }catch(error){try{await client.query("ROLLBACK")}catch{discard=true}throw error}
+ finally{client.release(discard)}
 }

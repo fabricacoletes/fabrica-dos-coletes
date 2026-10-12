@@ -2,6 +2,7 @@ import {getSession} from "@/lib/auth";
 import {db} from "@/lib/db";
 import {updateCompany} from "@/lib/company-write";
 import {financeiroUI71Isolado} from "@/lib/homologacao-financeiro-ui";
+import {ensureCompanySchema} from "@/lib/ensure-company-schema";
 export const runtime="nodejs";export const dynamic="force-dynamic";
 export async function POST(){
  const session=await getSession();if(!session)return Response.json({ok:false,erro:"Não autorizado"},{status:401});
@@ -10,6 +11,9 @@ export async function POST(){
  const off=async()=>Boolean((await db.query("SELECT id FROM whatsapp_configuracao WHERE id=1 AND automacao_ativa=false AND fluxo_ia_ativo=false AND followups_ativos=false")).rowCount);
  const hash=async()=>(await db.query("SELECT md5(to_jsonb(e)::text) AS hash FROM public.empresa_configuracao e WHERE id=1")).rows[0]?.hash;
  if(!await off())return Response.json({ok:false,erro:"Automações ligadas"},{status:409});add("Automações desligadas no início",true);
+ const businessHash=async()=>(await db.query("SELECT md5((to_jsonb(e)-'atualizado_por'-'atualizado_em')::text) AS hash FROM public.empresa_configuracao e WHERE id=1")).rows[0]?.hash;
+ const businessBefore=await businessHash();await ensureCompanySchema();
+ add("Preparação do esquema preserva dados existentes",await businessHash()===businessBefore);
  const original=await hash(),cx=await db.connect();
  try{
   await cx.query("BEGIN");await cx.query("SET LOCAL statement_timeout='10s'");await cx.query("SET LOCAL lock_timeout='3s'");

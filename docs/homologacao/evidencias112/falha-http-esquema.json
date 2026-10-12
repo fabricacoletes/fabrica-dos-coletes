@@ -1,0 +1,20 @@
+{
+  "scope": "deployment",
+  "deploymentId": "fc0ec989-4853-4d3b-9444-f920ad6a31d1",
+  "serviceId": "36d533d8-792e-40ad-87f0-d8e4810624e6",
+  "environmentId": "f7b83f65-2649-4cec-b65e-c22f9979fb47",
+  "status": "SUCCESS",
+  "deploy": [
+    {
+      "timestamp": "2026-10-12T13:53:21.862249992Z",
+      "severity": "info",
+      "message": "HOMOLOG_RESULT112 {\"executado_em\":\"2026-10-12T13:53:16.001Z\",\"resultado\":{\"ok\":false,\"erro\":\"error: column \\\"atualizado_em\\\" of relation \\\"empresa_configuracao\\\" does not exist\",\"total\":4,\"aprovados\":4,\"testes\":[{\"nome\":\"Automações desligadas no início\",\"passou\":true},{\"nome\":\"Escrita direcionada exclusivamente à tabela temporária própria\",\"passou\":true},{\"nome\":\"Cadastro compartilhado preservado integralmente\",\"passou\":true},{\"nome\":\"Automações continuam desligadas\",\"passou\":true}],\"limite\":\"Função SQL real usada peloPUT executada em tabela temporária própria, resolvida e verificada em pg_temp antes de gravar. Transação revertida. Não executaPUT válido no cadastro compartilhado nem certifica concorrência entre operadores.\"}}",
+      "attributes": [
+        {
+          "key": "level",
+          "value": "\"info\""
+        }
+      ]
+    }
+  ]
+}

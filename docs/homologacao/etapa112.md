@@ -1,9 +1,9 @@
-# Etapa112 — candidata, preservar campos omitidos da empresa
+# Etapa112 — correção após falha real do esquema
 
-PUT atualizado para funçãoSQL atômica que grava somente campos conhecidos explicitamente enviados, com parâmetros e auditoria. Camposomitidos preservados;null/vazio limpam sócampo fornecido. Registro ausente responde404 em vez de sucesso.
+Primeirocommit118465d76348e6666c00875f4a3327fb95925d4f,deployfc0ec989-4853-4d3b-9444-f920ad6a31d1SUCCESS. BateriaFALHOU:coluna atualizado_em ausente.4checks deisolamento aprovados,não equivalem àaprovação daetapa;cadastrocompartilhadopreservado,flagsdesligadas,transaçãorevertida. Relatóriocompleto preservado emfalha-http-esquema.json.
 
-59/59 testesNode,tsccompleto aprovado. PrimeirobuildfalhouENOTEMPTYlimpando.next/export;log integral preservado,e.nextfalhada foi movida para diretório temporário próprio. Buildlimpo emandamento,nãocontabilizado. Bateriareal usa temp table LIKEpublic.empresa_configuracao,verifica namespacepg_temp antes deescrita,chama funçãoSQLreal,conferesalvamentoparcial,limpezaexplícita,auditoria,rejeição,registroausente ehash do cadastrocompartilhado. Rollback nofinal. NãoexecutarPUTválido nocadastrocompartilhado.
+ensureCompanySchema agora adiciona apenas atualizado_por/atualizado_em ausentes,comtransação,advisorylock,locktimeout3s,statementtimeout10s, inicializaçãocompartilhada eretentativa. Rollbackfalho descarta conexão. Dadosde negócio existentes comparados antes/depoisda preparação. FunçãoSQL parcialpreserva camposomitidos e atualizaauditorianasmesma operação;registroausente404. GET/PUT nãoexpõemSQL e retornam503recuperável.
 
-Validaçãoimplantada pendente,não somar ao2078. Main/produção preservadas;flagsdesligadas.
+63/63Node locais,4novoscontratosdeschema,mocksClients6/6 e4/4,Orçamentos19/19comhelperquote-bodyreal. Tsc/buildcompletos locaisaprovados. PrimeirabuildENOTEMPTYpreservada. GithubActionsrun38258574394:suiteNode59/59passou,check-budget102falhou porhelperquote-bodyausenteno verificadorpublicado. Cópialocaljápossuiamock;nesta correçãoverificadorpublicadocarregaráhelperreal. Falhalogsintegraispreservados. NãoassumirCIsucessoantesdereexecução.
 
-Buildlimpo recuperado terminouexit0,comwarningsjose/Edge eCSS preservados. Compilação não substitui bateriaimplantada.
+Novaexecuçãoimplantadapendente,acumulado2078mantido. Main/produçãoinalteradas,nenhumPUTválido nocadastrocompartilhado;testeusatemporáriapg_tempverificadaantesdegravação.
