@@ -2,6 +2,7 @@
 import {useState} from "react";
 type Report={ok?:boolean;erro?:string;total?:number;aprovados?:number;testes?:Array<{nome:string;passou:boolean}>;etapas?:Array<{nome:string;passou:boolean}>;limite?:string;openAiConfigurada?:boolean;openAiExecutada?:boolean;[key:string]:any};
 const suites=[
+ {id:"clientes-vinculos-concorrencia",titulo:"98. Clientes — vínculos e exclusões concorrentes",explicacao:"10 verificações HTTP reais com cliente e orçamento fictícios, incluindo seis exclusões concorrentes, integridade do vínculo e limpeza isolada. Não simula ainda a corrida exata de inserção de vínculo."},
  {id:"clientes-validacao",titulo:"97. Clientes — tipos e identificadores",explicacao:"HTTP real rejeita corpos e campos inválidos, IDs malformados, clientes e vendedores inexistentes sem alterar cadastro fictício. Confere casos válidos e limpeza; sem mensagens."},
  {id:"clientes-crud",titulo:"96. Clientes — cadastro e edição reais",explicacao:"Confere esquema e CRUD HTTP de cliente fictício próprio: nome com números, observações, ativação/inativação e limpeza. Sem contatos, pedidos, pagamentos ou mensagens."},
  {id:"vendas-edicao-status-concorrencia",titulo:"95. Vendas — conflito no editor do pedido",explicacao:"PATCHs reais com status anterior: disputa, rejeição de editor desatualizado e preservação de cliente, itens e valores. Somente fixtures próprias; sem produção ou pagamentos."},
