@@ -2,6 +2,7 @@
 import {useState} from "react";
 type Report={ok?:boolean;erro?:string;total?:number;aprovados?:number;testes?:Array<{nome:string;passou:boolean}>;etapas?:Array<{nome:string;passou:boolean}>;limite?:string;openAiConfigurada?:boolean;openAiExecutada?:boolean;[key:string]:any};
 const suites=[
+ {id:"orcamento-cliente-concorrencia/recuperar",titulo:"Recuperação pontual das fixtures API99",explicacao:"Remove somente clientes fictícios API99 anteriores a 12/10/2026 05:50:15 UTC, inativos, sem contatos e sem vínculos. Limite de seis fixtures, marcador UUID e nome exatos. Não afeta fixtures de novas execuções."},
  {id:"clientes-bloqueio-recuperacao",titulo:"100. Clientes — bloqueios e recuperação",explicacao:"PUT/PATCH/DELETE HTTP com bloqueio real da fixture e recuperação após rollback. Confere PATCH durante exclusão não confirmada com espera observada no PostgreSQL, atomicidade dos campos e limpeza. Sem pagamentos ou mensagens."},
  {id:"orcamento-cliente-concorrencia",titulo:"99. Orçamento versus exclusão de cliente",explicacao:"Seis corridas entre POST de orçamento e DELETE de cliente HTTP reais. Confere resultados compatíveis, vínculo, atomicidade de itens/histórico e limpeza própria. O escalonamento decide o vencedor; não garante ambas as ordens de commit. Sem pagamentos ou mensagens."},
  {id:"clientes-vinculos-concorrencia",titulo:"98. Clientes — vínculos e exclusões concorrentes",explicacao:"10 verificações HTTP reais com cliente e orçamento fictícios, incluindo seis exclusões concorrentes, integridade do vínculo e limpeza isolada. Não simula ainda a corrida exata de inserção de vínculo."},
@@ -148,5 +149,3 @@ export default function HomologacaoPage(){
   </section>)}
  </main>;
 }
-
-

@@ -22,7 +22,7 @@ export async function POST(){
    await cx.query("DELETE FROM processo_historico WHERE processo_id=ANY($1::uuid[])",[ids]);
    await cx.query("DELETE FROM processo_itens WHERE processo_id=ANY($1::uuid[])",[ids]);
    await cx.query("DELETE FROM processos WHERE id=ANY($1::uuid[]) AND origem=$2 AND observacoes=$2",[ids,tag]);
-   for(const id of clientes)await cx.query("DELETE FROM clientes WHERE id=$1 AND observacoes=$2 AND nome LIKE 'CLIENTE FICTICIO API99%' AND NOT EXISTS(SELECT 1 FROM processos WHERE cliente_id=$1)",[id,tag]);
+   for(const id of clientes)await cx.query("DELETE FROM clientes WHERE id=$1 AND observacoes=$2 AND (nome LIKE 'CLIENTE FICTICIO API99%' OR nome LIKE 'Cliente Ficticio API99%') AND NOT EXISTS(SELECT 1 FROM processos WHERE cliente_id=$1)",[id,tag]);
    await cx.query("COMMIT");
   }catch(e){await cx.query("ROLLBACK");throw e}finally{cx.release()}
  };

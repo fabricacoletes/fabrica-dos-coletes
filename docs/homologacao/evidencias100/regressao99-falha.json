@@ -1,0 +1,106 @@
+[
+  {
+    "rodada": 1,
+    "post": {
+      "status": 201,
+      "data": {
+        "ok": true,
+        "id": "40a0b181-f46e-448e-88c9-bd04e10c1fe9",
+        "numero": "9137"
+      }
+    },
+    "del": {
+      "status": 409,
+      "data": {
+        "ok": false,
+        "erro": "Este cliente possui vínculos e não pode ser excluído."
+      }
+    }
+  },
+  {
+    "rodada": 2,
+    "post": {
+      "status": 201,
+      "data": {
+        "ok": true,
+        "id": "58694f77-4fb1-43c4-8ae0-ed9d1b1e169a",
+        "numero": "9138"
+      }
+    },
+    "del": {
+      "status": 409,
+      "data": {
+        "ok": false,
+        "erro": "Este cliente possui vínculos e não pode ser excluído."
+      }
+    }
+  },
+  {
+    "rodada": 3,
+    "post": {
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "insert or update on table \"processos\" violates foreign key constraint \"processos_cliente_id_fkey\""
+      }
+    },
+    "del": {
+      "status": 200,
+      "data": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "rodada": 4,
+    "post": {
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "insert or update on table \"processos\" violates foreign key constraint \"processos_cliente_id_fkey\""
+      }
+    },
+    "del": {
+      "status": 200,
+      "data": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "rodada": 5,
+    "post": {
+      "status": 201,
+      "data": {
+        "ok": true,
+        "id": "b9b944fd-a512-4d75-8c96-37f3675e283f",
+        "numero": "9141"
+      }
+    },
+    "del": {
+      "status": 409,
+      "data": {
+        "ok": false,
+        "erro": "Este cliente possui vínculos e não pode ser excluído."
+      }
+    }
+  },
+  {
+    "rodada": 6,
+    "post": {
+      "status": 201,
+      "data": {
+        "ok": true,
+        "id": "ada587fb-0540-449e-90b2-f4355343b0c3",
+        "numero": "9142"
+      }
+    },
+    "del": {
+      "status": 409,
+      "data": {
+        "ok": false,
+        "erro": "Este cliente possui vínculos e não pode ser excluído."
+      }
+    }
+  }
+]
