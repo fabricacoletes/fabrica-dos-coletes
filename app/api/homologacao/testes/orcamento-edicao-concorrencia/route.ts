@@ -47,7 +47,7 @@ export async function POST(){
   current=await read();const patch=await call("PATCH","/api/orcamentos/"+id,{status:"EM_NEGOCIACAO",versao:current.data.orcamento.versao});const before=await state(),stale=await call("PUT","/api/orcamentos/"+id,{...base,versao:current.data.orcamento.versao});
   add("PATCH de status invalida editor anterior",patch.status===200&&stale.status===409&&await state()===before);
   current=await read();const fresh=await call("PUT","/api/orcamentos/"+id,{...base,versao:current.data.orcamento.versao,status:"EM_NEGOCIACAO"});add("Reabrir permite salvar com versão atual",fresh.status===200);
-  const legacy=await call("PUT","/api/orcamentos/"+id,base);add("API antiga sem versão rejeitada",legacy.status===400);
+  const previousLegacy=await state();const legacy=await call("PUT","/api/orcamentos/"+id,base);add("API antiga sem versão rejeitada",legacy.status===400);add("PUT sem versão preserva dados",await state()===previousLegacy);
   // Etapa 123: PATCH rapido sem versão, versões inválidas, conflito e recuperação.
   for(const versao of [undefined,null,"invalida",1,{}]){
     const beforePatch=await state();
@@ -71,8 +71,6 @@ export async function POST(){
   const vendedorAntigo=await call("PATCH","/api/orcamentos/"+id,{vendedor_id:session.userId,versao:current.data.orcamento.versao});
   add("PATCH vendedor antigo retorna409",vendedorAntigo.status===409);
   add("PATCH vendedor antigo não escreve histórico",await state()===depoisVendedor);
-  const legacyBefore=await state();
-  add("PUT sem versão não altera dados",await state()===legacyBefore);
   add("Nenhum pagamento/produção/estoque/calendário",(await db.query("SELECT id FROM processos WHERE id=$1 AND (valor_pago<>0 OR data_inicio_producao IS NOT NULL OR estoque_baixado_em IS NOT NULL)",[id])).rowCount===0&&(await db.query("SELECT id FROM pagamentos WHERE processo_id=$1",[id])).rowCount===0&&(await db.query("SELECT id FROM eventos_calendario WHERE processo_id=$1",[id])).rowCount===0);
  }catch(e){erro=String(e).slice(0,280)}
  finally{try{await cleanup()}catch(e){erro=(erro?erro+"; ":"")+"Limpeza: "+String(e).slice(0,280)}}
