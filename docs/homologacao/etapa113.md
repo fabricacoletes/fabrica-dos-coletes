@@ -1,7 +1,9 @@
-# Etapa 113 — interface implantada, validação visual pendente
+# Etapa 113 — interface implantada e conferida
 
-Commit de código 6c91bc22723e431faae9e854205c1258b1d08542; deployment 2c3f08e1-c1d7-4d0a-a6d0-8fa93d350cf8 SUCCESS, serviço live. GitHub Actions 38261859183 success. Texto lateral Fábrica dos Coletes em 20 px, retirada de Vendedores do menu e retirada de E-mail do modal Clientes publicados. Rotas e dados existentes preservados.
+Código 6c91bc22723e431faae9e854205c1258b1d08542, presente no head f0613b4b02b8ad73b37b8e67c01080516577fe3d. Deployment a1a52647-a833-46d4-a2d9-6d29d841ae10 SUCCESS; Railway describe-service confirmou live em homologacao, sem alterações staged. Main e produção não alteradas.
 
-O build local final passou com retentativa limitada à remoção temporária .next/export; o build padrão Railway passou. Falhas ENOTEMPTY preservadas.
+Retomada: navegador reconectado. Inspeção da página /clientes e modal Cadastrar cliente no viewport 1348x928: texto Fábrica dos Coletes, fonte computada 20px e zero imagens no elemento pai; 14 links na ordem Dashboard, What's App, Calendário, Orçamentos, Vendas, Produção, Clientes, Produtos, Estoque, Fornecedores, Financeiro, Fiscal, Relatórios, Configurações. Vendedores ausente. Modal sem campo E-mail e sem vendedor, acima da lateral/topo. Campos e situação presentes. Cancelar fechou o modal sem submissão; lista permaneceu vazia. Screenshot observado. Limite: não cobre outros dispositivos nem garante todos os botões visíveis sem rolagem.
 
-A chamada de navegador para conferir a interface retornou environment_offline / Environment is not connected. Portanto a inspeção visual da etapa 113 não foi executada nem aprovada. Acumulado funcional permanece 2090. Reconectar o ambiente e validar a interface antes de concluir a etapa. Ver continuidade.md para resultados e pendências completos.
+Regressão 98 executada após implantação: 10/10, relatório inteiro lido. POST cria fixture inativa; vínculo orçamento/cliente preservado em PUT/PATCH; seis DELETE concorrentes rejeitados; exclusão após retirada do vínculo funciona; fixture removida e automações desligadas. Não envia mensagens nem pagamentos. Reexecução não adicionada ao acumulado documental de 2090.
+
+Falha anterior environment_offline e builds ENOTEMPTY permanecem registrados em continuidade.md e evidências anteriores. Inspeção desta etapa agora aprovada dentro dos limites descritos. Regressoes de Orçamentos e QA114 continuam em andamento; não declarar homologação integral.
