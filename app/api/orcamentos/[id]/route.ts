@@ -179,7 +179,9 @@ export async function PATCH(
 
   const {id}=await context.params;
   if(!clienteIdValido(id))return Response.json({ok:false,erro:"Identificador de orçamento inválido."},{status:400});
-  const body=await request.json().catch(()=>null);
+  let body:unknown;
+  try{body=await readQuoteBody(request)}catch(e){return Response.json({ok:false,erro:e instanceof QuoteBodyTooLarge?e.message:"Dados do orçamento inválidos."},{status:e instanceof QuoteBodyTooLarge?413:400})}
+
   if(!body||typeof body!=="object"||Array.isArray(body))return Response.json({ok:false,erro:"Dados do orçamento inválidos."},{status:400});
   if(typeof body.versao!=="string"||!/^[a-f0-9]{32}$/.test(body.versao))return Response.json({ok:false,erro:"Recarregue a lista antes de atualizar. Versão obrigatória ou inválida."},{status:400});
   const temVendedor=Object.prototype.hasOwnProperty.call(body,"vendedor_id");
