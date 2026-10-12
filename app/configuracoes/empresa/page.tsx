@@ -27,7 +27,7 @@ export default function CompanyPage(){
   <div className="bp-panel config-info-panel">
    {loading?<p role="status">Carregando dados da empresa...</p>:version||Object.keys(form).length?<form onSubmit={save}>
     <fieldset disabled={saving||loading||!version} style={{border:0,padding:0,margin:0}}>
-     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(240px,1fr))",gap:16}}>{companyFields.map(key=><label key={key}>{labels[key]}<input name={key} type={key==="email"?"email":"text"} value={form[key]??""} onChange={e=>setForm(current=>({...current,[key]:e.target.value}))}/></label>)}</div>
+     <div className="form-grid" style={{gridTemplateColumns:"repeat(auto-fit,minmax(240px,1fr))",gap:16}}>{companyFields.map(key=><label key={key}>{labels[key]}<input name={key} type={key==="email"?"email":"text"} value={form[key]??""} onChange={e=>setForm(current=>({...current,[key]:e.target.value}))}/></label>)}</div>
     </fieldset>
     <div className="modal-footer" style={{marginTop:24}}><button type="button" className="button-secondary" disabled={saving||loading} onClick={()=>void load()}>Recarregar dados</button><button className="primary" disabled={saving||loading||!version} type="submit">{saving?"Salvando...":"Salvar dados da empresa"}</button></div>
    </form>:<button className="button-secondary" onClick={()=>void load()}>Tentar novamente</button>}

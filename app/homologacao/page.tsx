@@ -1,7 +1,8 @@
 "use client";
-import {useState} from "react";
-type Report={ok?:boolean;erro?:string;total?:number;aprovados?:number;testes?:Array<{nome:string;passou:boolean}>;etapas?:Array<{nome:string;passou:boolean}>;limite?:string;openAiConfigurada?:boolean;openAiExecutada?:boolean;[key:string]:any};
+import {useEffect,useState} from "react";
+import {normalizeHomologReport,readHomologHistory,appendHomologHistory,type HomologReport as Report,type HomologHistoryEntry} from "@/lib/homolog-report";
 const suites=[
+ {id:"relatorio-transporte",titulo:"117. Relatórios — resposta HTTP sem resultado",explicacao:"Simulação controlada retornaHTTP502 comJSONvazio. Esperado:erro explícito,sem contagem confirmada,histórico e download preservados após recarga. Nenhum teste de negócio executado nesta resposta; não contar como aprovação. Sem gravações comerciais ou mensagens."},
  {id:"empresa-concorrencia",titulo:"116. Empresa — concorrência e recuperação",explicacao:"Três corridas SQL reais com versão em duas conexões PostgreSQL e tabela fixture própria. Confere edição parcial, bloqueio, recuperação, limpeza e cadastro compartilhado intacto. Não certifica PUTs HTTP concorrentes nem duas abas de interface."},
  {id:"empresa-edicao-parcial",titulo:"112. Empresa — preservar campos omitidos",explicacao:"Função SQL real doPUT em tabela temporária própria: edição parcial, limpeza explícita, auditoria e registro ausente. Confere cadastro compartilhado intacto; rollback integral, sem dados reais alterados."},
  {id:"empresa-rejeicao",titulo:"110. Empresa — rejeitar edição inválida",explicacao:"PUT HTTP inválidos devem retornar400 sem alterar dados ou data de atualização. Confere hash do cadastro inteiro e recuperação da leitura. Nenhuma gravação válida no cadastro compartilhado."},
@@ -106,21 +107,35 @@ export default function HomologacaoPage(){
  const [resultados,setResultados]=useState<Record<string,Report>>({});
  const [executando,setExecutando]=useState<string|null>(null);
  const [confirmado,setConfirmado]=useState(false);
+ const [historico,setHistorico]=useState<HomologHistoryEntry[]>([]);
+ const [historicoSelecionado,setHistoricoSelecionado]=useState<number|null>(null);
+ const [erroHistorico,setErroHistorico]=useState("");
+ useEffect(()=>{try{const history=readHomologHistory(window.localStorage);setHistorico(history);setResultados(Object.fromEntries(history.map(e=>[e.suiteId,e.report])))}catch{setErroHistorico("Não foi possível ler o histórico deste navegador. Os dados anteriores foram preservados.")}},[]);
+ function registrar(id:string,report:Report){
+  setResultados(v=>({...v,[id]:report}));setHistorico(v=>[...v,{suiteId:id,report}]);
+  try{appendHomologHistory(window.localStorage,{suiteId:id,report});setErroHistorico("")}catch{setErroHistorico("Não foi possível guardar este resultado no navegador. Baixe o relatório completo para preservá-lo; o histórico anterior não foi apagado.")}
+ }
+ function baixar(id:string,report:Report){const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download=`homologacao-${id}-${new Date().toISOString().replaceAll(":","-")}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
  async function executar(id:string,acao?:string){
   if(!confirmado||executando)return;
   setExecutando(id);
   try{
    const path=id==="ponta-a-ponta"?"/api/homologacao/teste-ponta-a-ponta":"/api/homologacao/testes/"+id;
    const r=await fetch(path,{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:acao?JSON.stringify({acao}):undefined});
-   const d=await r.json().catch(()=>({ok:false,erro:"Resposta inválida"}));
-   setResultados(v=>({...v,[id]:{...d,httpStatus:r.status}}));
-  }catch(e:any){setResultados(v=>({...v,[id]:{ok:false,erro:String(e?.message||e)}}));}
+   const raw=await r.text();let data:unknown=null;try{data=JSON.parse(raw)}catch{}
+   registrar(id,normalizeHomologReport(r.status,data,raw,r.headers.get("Content-Type")||""));
+  }catch(e:any){registrar(id,{ok:false,erro:"Falha de conexão: "+String(e?.message||e),semRespostaHTTP:true,recebido_em:new Date().toISOString()});}
   finally{setExecutando(null);}
  }
  return <main style={{maxWidth:960,margin:"32px auto",padding:22,fontFamily:"Arial,sans-serif"}}>
   <a href="/">← Voltar ao painel</a>
   <h1>Baterias de homologação</h1>
   <p>Banco próprio; nenhum cliente da produção; WhatsApp bloqueado. Os testes de banco usam transações revertidas ou limpeza de registros fictícios.</p>
+  {erroHistorico&&<p role="alert" style={{color:"#b91c1c"}}>{erroHistorico}</p>}
+  <details style={{marginBottom:20}}><summary>Histórico de execuções ({historico.length})</summary>
+   <ul>{historico.map((entry,index)=><li key={index}><button onClick={()=>setHistoricoSelecionado(index)}>{entry.suiteId} · {entry.report.recebido_em||"Data não informada"} · {entry.report.ok?"Sucesso":"Falha"}</button></li>)}</ul>
+   {historicoSelecionado!==null&&historico[historicoSelecionado]&&<div><button onClick={()=>baixar(historico[historicoSelecionado].suiteId,historico[historicoSelecionado].report)}>Baixar relatório do histórico</button><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(historico[historicoSelecionado].report,null,2)}</pre></div>}
+  </details>
   <label style={{display:"block",padding:16,background:"#fef3c7",borderRadius:8}}><input type="checkbox" checked={confirmado} onChange={e=>setConfirmado(e.target.checked)} disabled={Boolean(executando)}/> Confirmo a execução dos testes com dados fictícios em homologação. Os testes de OpenAI podem gerar cobrança na API.</label>
   {suites.map(s=><section key={s.id} style={{margin:"18px 0",padding:20,border:"1px solid #ddd",borderRadius:12}}>
    <h2>{s.titulo}</h2><p>{s.explicacao}</p>
@@ -151,7 +166,10 @@ export default function HomologacaoPage(){
    {s.id==="comprovantes-formatos-interface"&&<><button disabled={!confirmado||Boolean(executando)} onClick={()=>executar(s.id,"preparar")}>Preparar venda fictícia UI47</button><button disabled={!confirmado||Boolean(executando)} onClick={()=>executar(s.id,"checkpoint")}>Conferir JPG e Pix parcial UI47</button><p><a href="/vendas">Abrir Vendas para comprovantes UI47</a></p></>}
    {s.id==="comprovante-interface"&&<><button disabled={!confirmado||Boolean(executando)} onClick={()=>executar(s.id,"preparar")}>Preparar venda fictícia UI46</button><button disabled={!confirmado||Boolean(executando)} onClick={()=>executar(s.id,"rejeicao")}>Conferir rejeição UI46</button><button disabled={!confirmado||Boolean(executando)} onClick={()=>executar(s.id,"checkpoint")}>Conferir comprovante antes do redeploy</button><p><a href="/vendas">Abrir Vendas para comprovante UI46</a></p></>}
    {resultados[s.id]&&<div style={{marginTop:16}}>
-    <h3>{resultados[s.id].ok?"Relatório da execução":"Erro da execução"} — {resultados[s.id].aprovados??0}/{resultados[s.id].total??(resultados[s.id].etapas?.length||0)}</h3>
+    <h3>{resultados[s.id].ok?"Relatório da execução":"Erro da execução"} — {Number.isSafeInteger(resultados[s.id].aprovados)&&Number.isSafeInteger(resultados[s.id].total)?`${resultados[s.id].aprovados}/${resultados[s.id].total}`:"sem contagem confirmada"}</h3>
+    <p><small>{resultados[s.id].httpStatus?`HTTP ${resultados[s.id].httpStatus} · `:""}{resultados[s.id].recebido_em||""}</small></p>
+    <button onClick={()=>baixar(s.id,resultados[s.id])}>Baixar relatório completo</button>
+    <details><summary>Relatório completo e resposta recebida</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(resultados[s.id],null,2)}</pre></details>
     {s.id==="financeiro-cadastro-interface"&&resultados[s.id].instrucoes&&<p style={{whiteSpace:"pre-wrap"}}>{String(resultados[s.id].instrucoes)}<br/>Pagar: {String(resultados[s.id].pagar)}<br/>Receber: {String(resultados[s.id].receber)}</p>}
     {resultados[s.id].erro&&<p style={{color:"#b91c1c"}}>{resultados[s.id].erro}</p>}
     {(resultados[s.id].testes||resultados[s.id].etapas||[]).map((t,i)=><p key={i} style={{margin:"5px 0"}}>{t.passou?"✓":"⚠"} {t.nome}{(t as any).detalhe&&<small style={{display:"block",whiteSpace:"pre-wrap",color:"#575757",marginLeft:20}}>{String((t as any).detalhe)}</small>}</p>)}

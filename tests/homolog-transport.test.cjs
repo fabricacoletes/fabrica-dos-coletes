@@ -1,0 +1,5 @@
+const fs=require('node:fs'),vm=require('node:vm'),test=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript');
+function load(session,isolated){const exports={};vm.runInNewContext(ts.transpileModule(fs.readFileSync('app/api/homologacao/testes/relatorio-transporte/route.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,Response,require(name){if(name==='@/lib/auth')return{getSession:async()=>session};if(name==='@/lib/homologacao-financeiro-ui')return{financeiroUI71Isolado:()=>isolated};throw Error('Dependência não permitida: '+name)}});return exports.POST}
+test('resposta de transporte simulada exige sessão',async()=>assert.equal((await load(null,true)()).status,401));
+test('resposta de transporte simulada exige ambiente isolado',async()=>assert.equal((await load({},false)()).status,403));
+test('resposta de transporte não fabrica relatório ou contagem',async()=>{const r=await load({},true)();assert.equal(r.status,502);assert.deepEqual(await r.json(),{})});

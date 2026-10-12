@@ -1,0 +1,13 @@
+[
+  {
+    "timestamp": "2026-10-12T19:48:41.042926365Z",
+    "severity": "info",
+    "message": "HOMOLOG_RESULT116 {\"executado_em\":\"2026-10-12T19:48:34.837Z\",\"resultado\":{\"ok\":true,\"total\":21,\"aprovados\":21,\"testes\":[{\"nome\":\"Automações desligadas no início\",\"passou\":true},{\"nome\":\"Tabela fixture própria criada com identidade exclusiva\",\"passou\":true},{\"nome\":\"Duas conexões PostgreSQL independentes\",\"passou\":true},{\"nome\":\"Rodada0: uma gravação e um conflito\",\"passou\":true},{\"nome\":\"Rodada0: vencedor preservado e auditoria atômica\",\"passou\":true},{\"nome\":\"Rodada0: editor antigo não sobrescreve\",\"passou\":true},{\"nome\":\"Rodada1: uma gravação e um conflito\",\"passou\":true},{\"nome\":\"Rodada1: vencedor preservado e auditoria atômica\",\"passou\":true},{\"nome\":\"Rodada1: editor antigo não sobrescreve\",\"passou\":true},{\"nome\":\"Rodada2: uma gravação e um conflito\",\"passou\":true},{\"nome\":\"Rodada2: vencedor preservado e auditoria atômica\",\"passou\":true},{\"nome\":\"Rodada2: editor antigo não sobrescreve\",\"passou\":true},{\"nome\":\"Recarga permite salvar edição parcial\",\"passou\":true},{\"nome\":\"Limpeza explícita preserva os outros campos\",\"passou\":true},{\"nome\":\"Espera por bloqueio termina com55P03\",\"passou\":true},{\"nome\":\"Operação bloqueada não altera nenhum campo\",\"passou\":true},{\"nome\":\"Gravação recupera após liberar bloqueio\",\"passou\":true},{\"nome\":\"Registro ausente não gera falso sucesso\",\"passou\":true},{\"nome\":\"Tabela fixture própria removida\",\"passou\":true},{\"nome\":\"Cadastro compartilhado preservado integralmente\",\"passou\":true},{\"nome\":\"Automações continuam desligadas\",\"passou\":true}],\"fixture\":\"homolog_empresa_116_2cf145c99f59497aa3193803fb917bff\",\"limite\":\"Três corridas SQL reais da função usada peloPUT em tabela fixture própria,duas conexões,versão atômica,bloqueio e recuperação. Não altera cadastro compartilhado,não certifica duas abasUI ouPUTs concorrentes HTTP. Sem mensagens,pagamentos ou produção.\"}}",
+    "attributes": [
+      {
+        "key": "level",
+        "value": "\"info\""
+      }
+    ]
+  }
+]
