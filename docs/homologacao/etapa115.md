@@ -11,3 +11,9 @@ Commit15358711f7d57a987d803b8dd595860ddfbf2e77; deployb8c56c47-91d6-47db-befe-cb
 PDF80 abriu6páginas,PDF500 abriu29páginas,PDFtexto abriu1página. Cenáriotexto4096X fez tabela crescer horizontalmente e sumirem as colunas quantitativas/monetárias. Falha preservada em evidencias115/texto-antes.jpg; etapa não aprovada. Download80 retornou caminho inexistente nos dois ambientesapós5s: ENOENT. Extração não executada. Não confundir retorno do download com arquivo disponível.
 
 Correção preparada: overflow-wrap:anywhere no corpo,table-layout:fixed em produtos,thead repetido ebreak-inside:avoid porlinha.12testes direcionados locais passaram; ainda exige novoPDF real,inspeção de texto e páginas. Não houve escrita no banco,mensagem,pagamento ou ativação de automações nestaQA. Acumulado2090inalterado.
+
+## PDF corrigido: conteúdo integral, paginação ainda ajustada
+
+Commit52b8410c8833496c2452ccd6530ee7358759fd97; deploymentfd56ad88-8be0-402a-8b0c-c5d600eb3e26SUCCESS/Online,1/1réplica,zero crashed,Actions38297629261success.72testesNode eTypeScript locais passaram. Download diretoattachment funcionou,arquivos disponíveis. pdftotext confirmou80/80 e500/500marcadores iniciais e finais,totais1437 e8997,marcadorfinaldo documento. Texto contém4096X,marcadoresinício/fim,total15;6/29/3páginas respectivamente. PDFs eJSON preservados como intermediario-*.
+
+Inspeção detectouespaço excessivo na primeira página do cenário4096:break-inside:avoid deslocou linha maiorque1página. Ajuste adicional:linhascomtexto>1000caracteres podem ser divididas e alinham valoresao topo.13testesdirecionados locais passaram;novoPDFreal ainda pendente. Não declarar115 integralmente aprovada nem acrescentar asserções ao2090 neste checkpoint.

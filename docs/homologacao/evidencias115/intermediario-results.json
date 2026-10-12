@@ -1,0 +1,29 @@
+[
+  {
+    "scenario": "80",
+    "pages": 6,
+    "items": 80,
+    "missing": [],
+    "total_found": true,
+    "footer_found": true,
+    "continuous_x": null
+  },
+  {
+    "scenario": "500",
+    "pages": 29,
+    "items": 500,
+    "missing": [],
+    "total_found": true,
+    "footer_found": true,
+    "continuous_x": null
+  },
+  {
+    "scenario": "texto",
+    "pages": 3,
+    "items": 1,
+    "missing": [],
+    "total_found": true,
+    "footer_found": true,
+    "continuous_x": 4096
+  }
+]

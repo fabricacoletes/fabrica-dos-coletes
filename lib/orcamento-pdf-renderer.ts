@@ -89,7 +89,7 @@ export function montarOrcamentoHtml(o:any,itens:{rows:any[]},empresa:any,whatsap
   const totalLiquido=totals.liquido;
 
   const rows=itens.rows.map((i:any,index:number)=>`
-    <tr>
+    <tr${String(i.produto_nome||i.descricao||"").length>1000?' class="long-row"':""}>
       <td class="center">${index+1}</td>
       <td>${esc(i.produto_nome||i.descricao||"Produto não vinculado")}${i.tamanho?`<div class="sub">Tamanho: ${esc(i.tamanho)}</div>`:""}</td>
       <td class="num">${esc(String(i.unidade||"UN").toUpperCase()==="M²"?"M²":"UN")}</td>
@@ -183,6 +183,8 @@ export function montarOrcamentoHtml(o:any,itens:{rows:any[]},empresa:any,whatsap
   .products{table-layout:fixed}
   .products thead{display:table-header-group}
   .products tr{break-inside:avoid}
+  .products tr.long-row{break-inside:auto}
+  .products tr.long-row td{vertical-align:top}
   .products th{font-size:9.5px}
   .products td{font-size:9.5px}
   .products .name{width:40%}
