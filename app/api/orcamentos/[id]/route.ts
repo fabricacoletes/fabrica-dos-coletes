@@ -184,6 +184,7 @@ export async function PATCH(
 
   if(!body||typeof body!=="object"||Array.isArray(body))return Response.json({ok:false,erro:"Dados do orçamento inválidos."},{status:400});
   if(typeof body.versao!=="string"||!/^[a-f0-9]{32}$/.test(body.versao))return Response.json({ok:false,erro:"Recarregue a lista antes de atualizar. Versão obrigatória ou inválida."},{status:400});
+  if(Object.keys(body).some(campo=>!["versao","status","vendedor_id"].includes(campo)))return Response.json({ok:false,erro:"Campo não permitido na atualização rápida do orçamento."},{status:400});
   const temVendedor=Object.prototype.hasOwnProperty.call(body,"vendedor_id");
   const temStatus=Object.prototype.hasOwnProperty.call(body,"status");
   if(temStatus&&typeof body.status!=="string")return Response.json({ok:false,erro:"Status de orçamento inválido."},{status:400});
