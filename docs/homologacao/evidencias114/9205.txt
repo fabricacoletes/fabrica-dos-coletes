@@ -1,0 +1,70 @@
+                                                                                                                                                www.fabricadoscoletes.com.br
+                        FÁBRICA DOS COLETES — HOMOLOGAÇÃO                                                                                  Vendedor: Operador Homologação
+
+
+
+
+                                                                       ORÇAMENTO Nº 9205                                                                                  12/10/2026
+
+
+PREVISÃO DE ENTREGA: 8 dias úteis a partir do início da produção, após aprovação do layout e confirmação da entrada.
+
+NOME DA EQUIPE:                TESTE UI109
+
+
+DADOS DO CLIENTE
+
+Cliente:         Cliente Ficticio UI109                                                  CNPJ/CPF:
+
+Endereço:                                                                                CEP:
+
+Cidade:                                                                                  Estado:
+
+Telefone:                                                                                E-mail:
+
+
+PRODUTOS
+
+ITEM                                      NOME                                       UND.             QTD.             VR. UNIT.                DESC.                 SUBTOTAL
+
+  1        ITEM FICTICIO UI109                                                            UN                 1,00                20,00                  ------                    20,00
+
+TOTAL                                                                                                        1,00                20,00                  0,00                      20,00
+
+
+                                                                                                                            PRODUTOS:                                       R$ 20,00
+
+                                                                                                                            DESCONTOS:                                        R$ 0,00
+
+                                                                                                                            TOTAL:                                          R$ 20,00
+
+DADOS DO PAGAMENTO
+
+       VALIDADE                       VALOR                                                             FORMA DE PAGAMENTO
+
+                                                            PIX: 60% de entrada para iniciar a produção e 40% restantes antes da entrega ou retirada. Cartão de
+                 10 dias                         R$ 20,00   crédito: até 3x sem juros. A produção só começa após a confirmação da entrada e o material só é liberado
+                                                            com o pedido integralmente quitado.
+
+
+OBSERVAÇÕES: HOMOLOG_UI109:614bcf9c-c775-43c9-8d13-23711eff8085
+
+
+OBSERVAÇÃO SOBRE TAMANHOS
+Os valores deste orçamento consideram peças nos tamanhos do P ao GG. Para tamanhos especiais, serão aplicados os seguintes acréscimos por peça: XG + R$ 8,00, XGG +
+R$ 16,00 e Sob Medida + R$ 32,00. Caso os tamanhos já tenham sido informados no orçamento, serão considerados os valores correspondentes.
+
+
+
+FRETE / ENVIO
+O valor do frete ou envio do material não está incluso neste orçamento e será de responsabilidade do cliente. O custo será calculado conforme a forma de envio escolhida,
+destino, transportadora ou serviço de entrega utilizado.
+
+
+
+
+                                                                              Assinatura do cliente
+
+
+                                                                                                                                         Orçamento emitido pelo sistema Fábrica dos Coletes
+
