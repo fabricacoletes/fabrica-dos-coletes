@@ -32,7 +32,7 @@ export async function POST(){
   const read=async()=>await call("GET","/api/orcamentos/"+id);
   const state=async()=>JSON.stringify((await db.query("SELECT to_jsonb(p) AS dados,(SELECT jsonb_agg(to_jsonb(i) ORDER BY i.id) FROM processo_itens i WHERE processo_id=p.id) AS itens,(SELECT count(*)::int FROM processo_historico WHERE processo_id=p.id AND tipo_evento='EDICAO') AS historico FROM processos p WHERE id=$1",[id])).rows[0]);
   let current=await read();add("GET expõe versão opaca32 caracteres",/^[a-f0-9]{32}$/.test(current.data.orcamento?.versao));
-  for(const versao of [null,true,1,{},"bad"]){const before=await state(),r=await call("PUT","/api/orcamentos/"+id,{...base,versao});evidencias.push({caso:"versão inválida",versao,...r});add("Versão inválida rejeitada "+JSON.stringify(versao),r.status===400);add("Versão inválida preserva processo/itens/histórico "+JSON.stringify(versao),await state()===before);}
+  for(const versao of [undefined,null,true,1,{},"bad"]){const before=await state(),r=await call("PUT","/api/orcamentos/"+id,{...base,versao});evidencias.push({caso:"versão inválida",versao,...r});add("Versão inválida rejeitada "+JSON.stringify(versao),r.status===400);add("Versão inválida preserva processo/itens/histórico "+JSON.stringify(versao),await state()===before);}
   for(let round=0;round<3;round++){
     current=await read();const versao=current.data.orcamento.versao;
     const historyBefore=Number((await db.query("SELECT count(*)::int AS n FROM processo_historico WHERE processo_id=$1 AND tipo_evento='EDICAO'",[id])).rows[0].n);
@@ -44,15 +44,15 @@ export async function POST(){
     add("Rodada "+round+" versão muda após commit",o.versao!==versao);
     const before=await state(),stale=await call("PUT","/api/orcamentos/"+id,edits[0]);add("Rodada "+round+" editor desatualizado409 sem gravação",stale.status===409&&await state()===before);
   }
-  current=await read();const patch=await call("PATCH","/api/orcamentos/"+id,{status:"EM_NEGOCIACAO"});const before=await state(),stale=await call("PUT","/api/orcamentos/"+id,{...base,versao:current.data.orcamento.versao});
+  current=await read();const patch=await call("PATCH","/api/orcamentos/"+id,{status:"EM_NEGOCIACAO",versao:current.data.orcamento.versao});const before=await state(),stale=await call("PUT","/api/orcamentos/"+id,{...base,versao:current.data.orcamento.versao});
   add("PATCH de status invalida editor anterior",patch.status===200&&stale.status===409&&await state()===before);
   current=await read();const fresh=await call("PUT","/api/orcamentos/"+id,{...base,versao:current.data.orcamento.versao,status:"EM_NEGOCIACAO"});add("Reabrir permite salvar com versão atual",fresh.status===200);
-  const legacy=await call("PUT","/api/orcamentos/"+id,base);add("API anterior sem versão preserva compatibilidade",legacy.status===200);
+  const legacy=await call("PUT","/api/orcamentos/"+id,base);add("API antiga sem versão rejeitada",legacy.status===400);
   add("Nenhum pagamento/produção/estoque/calendário",(await db.query("SELECT id FROM processos WHERE id=$1 AND (valor_pago<>0 OR data_inicio_producao IS NOT NULL OR estoque_baixado_em IS NOT NULL)",[id])).rowCount===0&&(await db.query("SELECT id FROM pagamentos WHERE processo_id=$1",[id])).rowCount===0&&(await db.query("SELECT id FROM eventos_calendario WHERE processo_id=$1",[id])).rowCount===0);
  }catch(e){erro=String(e).slice(0,280)}
  finally{try{await cleanup()}catch(e){erro=(erro?erro+"; ":"")+"Limpeza: "+String(e).slice(0,280)}}
  add("Orçamentos próprios removidos",(await db.query("SELECT id FROM processos WHERE cliente_id=$1",[customer||null])).rowCount===0);add("Cliente próprio removido",(await db.query("SELECT id FROM clientes WHERE observacoes=$1",[tag])).rowCount===0);add("Automações continuam desligadas",await off());
- const payload={ok:!erro&&testes.every(t=>t.passou),erro,total:testes.length,aprovados:testes.filter(t=>t.passou).length,testes,evidencias,limite:"Três corridasHTTP/HTTP reais com versão, conflito antes de gravar itens/cliente, repetição obsoleta e PATCH invalidando editor. Versão opcional para API antiga: quem não envia não tem proteção. Não certifica duas abasUI nem corrida de cadastroCliente, aprovação ou snapshotPDF. Fixtures próprias; sem pagamentos/mensagens."};
+ const payload={ok:!erro&&testes.every(t=>t.passou),erro,total:testes.length,aprovados:testes.filter(t=>t.passou).length,testes,evidencias,limite:"Três corridasHTTP/HTTP reais com versão, conflito antes de gravar itens/cliente, repetição obsoleta e PATCH invalidando editor. Versão obrigatória para PUT/PATCH: requisições antigas sem versão são rejeitadas. Não certifica duas abasUI nem corrida de cadastroCliente, aprovação ou snapshotPDF. Fixtures próprias; sem pagamentos/mensagens."};
  console.info("HOMOLOG_RESULT105 "+JSON.stringify({etapa:105,tag,executado_em:new Date().toISOString(),resultado:payload}));
  return Response.json(payload,{status:erro?500:200,headers:{"Cache-Control":"no-store"}});
 }
