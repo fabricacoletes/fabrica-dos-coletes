@@ -77,5 +77,5 @@ export async function POST(){
  add("Orçamentos próprios removidos",(await db.query("SELECT id FROM processos WHERE cliente_id=$1",[customer||null])).rowCount===0);add("Cliente próprio removido",(await db.query("SELECT id FROM clientes WHERE observacoes=$1",[tag])).rowCount===0);add("Automações continuam desligadas",await off());
  const payload={ok:!erro&&testes.every(t=>t.passou),erro,total:testes.length,aprovados:testes.filter(t=>t.passou).length,testes,evidencias,limite:"Três corridasHTTP/HTTP reais com versão, conflito antes de gravar itens/cliente, repetição obsoleta e PATCH invalidando editor. Versão obrigatória para PUT/PATCH: requisições antigas sem versão são rejeitadas. Não certifica duas abasUI nem corrida de cadastroCliente, aprovação ou snapshotPDF. Fixtures próprias; sem pagamentos/mensagens."};
  console.info("HOMOLOG_RESULT105 "+JSON.stringify({etapa:105,tag,executado_em:new Date().toISOString(),resultado:payload}));
- return Response.json(payload,{status:erro?500:200,headers:{"Cache-Control":"no-store"}});
+ return Response.json(payload,{status:erro?500:payload.ok?200:409,headers:{"Cache-Control":"no-store"}});
 }
