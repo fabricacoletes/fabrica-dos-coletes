@@ -1089,10 +1089,10 @@ export default function WhatsappPage(){
                     onClick={()=>setVisualizandoMidia(m)}
                     style={{cursor:"pointer"}}
                   >📄 Abrir arquivo</button>:null}
-                  {m.texto?<div className="wa-message-text">{renderizarTextoMensagem(m.texto)}</div>:null}
+                  {m.tipo==="REVOKE"?<div className="wa-message-text" style={{fontStyle:"italic",opacity:.75}}>Esta mensagem foi apagada.</div>:m.texto?<div className="wa-message-text">{renderizarTextoMensagem(m.texto)}</div>:null}
                   {m.tipo==="SYSTEM"&&!m.texto?<div>Atualização do atendimento</div>:null}
                   {m.tipo==="UNSUPPORTED"&&!m.texto?<div>Mensagem não suportada pelo WhatsApp/Meta.</div>:null}
-                  {!m.texto&&!["TEXT","IMAGE","STICKER","VIDEO","AUDIO","DOCUMENT","SYSTEM","UNSUPPORTED"].includes(m.tipo)?<div>Tipo de mensagem: {m.tipo}</div>:null}
+                  {!m.texto&&!["TEXT","IMAGE","STICKER","VIDEO","AUDIO","DOCUMENT","SYSTEM","UNSUPPORTED","REVOKE"].includes(m.tipo)?<div>Tipo de mensagem: {m.tipo}</div>:null}
                   <div className="wa-msg-footer">
                     <span className="wa-msg-meta">
                       <time>{new Date(m.criado_em).toLocaleString("pt-BR",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})}</time>
