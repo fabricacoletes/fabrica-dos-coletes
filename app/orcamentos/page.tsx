@@ -376,7 +376,6 @@ export default function OrcamentosPage(){
         <div className="modal-head"><h2>{modal==="editar"?"Editar orçamento #"+selecionado?.numero:"Novo orçamento"}</h2><button onClick={()=>setModal(null)}>✕</button></div>
         <form onSubmit={salvar}>
           <div className="form-grid">
-            {modal==="editar"?<label>Fase<select value={form.fase||"ORCAMENTO"} onChange={e=>setForm({...form,fase:e.target.value})}><option value="ORCAMENTO">Orçamento</option><option value="VENDA">Venda</option></select></label>:null}
             {modal==="editar"?<label>Status
               <select value={form.status||"EM_ABERTO"} onChange={e=>setForm({...form,status:e.target.value})}>
                 {statusOrcamento.map(s=><option key={s.value} value={s.value}>{s.label}</option>)}

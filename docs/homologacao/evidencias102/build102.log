@@ -1,0 +1,253 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> fabrica-dos-coletes@0.1.0 build
+> next build
+
+   ▲ Next.js 15.5.27
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 17.1s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/72) ...
+   Generating static pages (18/72) 
+   Generating static pages (36/72) 
+   Generating static pages (54/72) 
+ ✓ Generating static pages (72/72)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                                              Size  First Load JS
+┌ ƒ /                                                                 3.44 kB         106 kB
+├ ○ /_not-found                                                         995 B         103 kB
+├ ƒ /api/auth/login                                                     566 B         103 kB
+├ ƒ /api/auth/logout                                                    566 B         103 kB
+├ ƒ /api/calendario                                                     566 B         103 kB
+├ ƒ /api/calendario/[id]                                                566 B         103 kB
+├ ƒ /api/clientes                                                       566 B         103 kB
+├ ƒ /api/clientes/[id]                                                  566 B         103 kB
+├ ƒ /api/clientes/[id]/foto                                             566 B         103 kB
+├ ƒ /api/configuracoes/caixa                                            566 B         103 kB
+├ ƒ /api/configuracoes/empresa                                          566 B         103 kB
+├ ƒ /api/estoque                                                        566 B         103 kB
+├ ƒ /api/estoque/movimentar                                             566 B         103 kB
+├ ƒ /api/financeiro/cartao                                              566 B         103 kB
+├ ƒ /api/financeiro/fluxo-caixa                                         566 B         103 kB
+├ ƒ /api/financeiro/pagar                                               566 B         103 kB
+├ ƒ /api/financeiro/pagar/[id]                                          566 B         103 kB
+├ ƒ /api/financeiro/pagar/[id]/pagamento                                566 B         103 kB
+├ ƒ /api/financeiro/receber                                             566 B         103 kB
+├ ƒ /api/financeiro/receber/[id]                                        566 B         103 kB
+├ ƒ /api/financeiro/receber/[id]/pagamento                              566 B         103 kB
+├ ƒ /api/fiscal                                                         566 B         103 kB
+├ ƒ /api/fiscal/[id]                                                    566 B         103 kB
+├ ƒ /api/fiscal/[id]/transmitir                                         566 B         103 kB
+├ ƒ /api/fiscal/compras-xml                                             566 B         103 kB
+├ ƒ /api/fiscal/compras-xml/[id]                                        566 B         103 kB
+├ ƒ /api/fiscal/compras-xml/[id]/confirmar                              566 B         103 kB
+├ ƒ /api/fiscal/configuracao                                            566 B         103 kB
+├ ƒ /api/fornecedores                                                   566 B         103 kB
+├ ƒ /api/fornecedores/[id]                                              566 B         103 kB
+├ ƒ /api/health                                                         566 B         103 kB
+├ ƒ /api/homologacao/teste-ponta-a-ponta                                566 B         103 kB
+├ ƒ /api/homologacao/testes/30-conversas-locais                         566 B         103 kB
+├ ƒ /api/homologacao/testes/anexos-limites                              566 B         103 kB
+├ ƒ /api/homologacao/testes/api-edicao-venda                            566 B         103 kB
+├ ƒ /api/homologacao/testes/api-pagamento                               566 B         103 kB
+├ ƒ /api/homologacao/testes/api-status                                  566 B         103 kB
+├ ƒ /api/homologacao/testes/atendimento-ia                              566 B         103 kB
+├ ƒ /api/homologacao/testes/auditoria-final                             566 B         103 kB
+├ ƒ /api/homologacao/testes/auditoria-operacional                       566 B         103 kB
+├ ƒ /api/homologacao/testes/bloqueios-interface                         566 B         103 kB
+├ ƒ /api/homologacao/testes/cadastros-autenticacao                      566 B         103 kB
+├ ƒ /api/homologacao/testes/calendario-autenticacao                     566 B         103 kB
+├ ƒ /api/homologacao/testes/carregamento-venda-interface                566 B         103 kB
+├ ƒ /api/homologacao/testes/chaves-pagamento-interface                  566 B         103 kB
+├ ƒ /api/homologacao/testes/ciclo-financeiro                            566 B         103 kB
+├ ƒ /api/homologacao/testes/ciclo-interface                             566 B         103 kB
+├ ƒ /api/homologacao/testes/clientes-autenticacao                       566 B         103 kB
+├ ƒ /api/homologacao/testes/clientes-bloqueio-recuperacao               566 B         103 kB
+├ ƒ /api/homologacao/testes/clientes-crud                               566 B         103 kB
+├ ƒ /api/homologacao/testes/clientes-validacao                          566 B         103 kB
+├ ƒ /api/homologacao/testes/clientes-vinculos-concorrencia              566 B         103 kB
+├ ƒ /api/homologacao/testes/comprovante-fluxo                           566 B         103 kB
+├ ƒ /api/homologacao/testes/comprovante-interface                       566 B         103 kB
+├ ƒ /api/homologacao/testes/comprovante-pagamento                       566 B         103 kB
+├ ƒ /api/homologacao/testes/comprovante-visao                           566 B         103 kB
+├ ƒ /api/homologacao/testes/comprovantes-etiquetas                      566 B         103 kB
+├ ƒ /api/homologacao/testes/comprovantes-formatos-interface             566 B         103 kB
+├ ƒ /api/homologacao/testes/controle-ia-interface                       566 B         103 kB
+├ ƒ /api/homologacao/testes/controle-ia-rota-legada                     566 B         103 kB
+├ ƒ /api/homologacao/testes/controle-ia-seguranca                       566 B         103 kB
+├ ƒ /api/homologacao/testes/controle-ia-troca-interface                 566 B         103 kB
+├ ƒ /api/homologacao/testes/conversao-interface                         566 B         103 kB
+├ ƒ /api/homologacao/testes/conversao-manual                            566 B         103 kB
+├ ƒ /api/homologacao/testes/edicao-interface                            566 B         103 kB
+├ ƒ /api/homologacao/testes/entrada-acordada                            566 B         103 kB
+├ ƒ /api/homologacao/testes/erp-integracao                              566 B         103 kB
+├ ƒ /api/homologacao/testes/erp-operacional                             566 B         103 kB
+├ ƒ /api/homologacao/testes/estabilidade                                566 B         103 kB
+├ ƒ /api/homologacao/testes/financeiro-bloqueio-temporario              566 B         103 kB
+├ ƒ /api/homologacao/testes/financeiro-cadastro-conflito                566 B         103 kB
+├ ƒ /api/homologacao/testes/financeiro-cadastro-idempotencia            566 B         103 kB
+├ ƒ /api/homologacao/testes/financeiro-cadastro-interface               566 B         103 kB
+├ ƒ /api/homologacao/testes/financeiro-cadastro-recuperacao             566 B         103 kB
+├ ƒ /api/homologacao/testes/financeiro-cadastro-rejeicao                566 B         103 kB
+├ ƒ /api/homologacao/testes/financeiro-centavos                         566 B         103 kB
+├ ƒ /api/homologacao/testes/financeiro-concorrencia                     566 B         103 kB
+├ ƒ /api/homologacao/testes/financeiro-contas-centavos                  566 B         103 kB
+├ ƒ /api/homologacao/testes/financeiro-datas-vinculos                   566 B         103 kB
+├ ƒ /api/homologacao/testes/financeiro-edicao-concorrencia              566 B         103 kB
+├ ƒ /api/homologacao/testes/financeiro-idempotencia                     566 B         103 kB
+├ ƒ /api/homologacao/testes/financeiro-interface                        566 B         103 kB
+├ ƒ /api/homologacao/testes/financeiro-quitacao-interface               566 B         103 kB
+├ ƒ /api/homologacao/testes/financeiro-razao                            566 B         103 kB
+├ ƒ /api/homologacao/testes/financeiro-recuperacao                      566 B         103 kB
+├ ƒ /api/homologacao/testes/financeiro-vinculos-concorrencia            566 B         103 kB
+├ ƒ /api/homologacao/testes/fluxo-ia-real                               566 B         103 kB
+├ ƒ /api/homologacao/testes/followups                                   566 B         103 kB
+├ ƒ /api/homologacao/testes/fornecedores-crud                           566 B         103 kB
+├ ƒ /api/homologacao/testes/fornecedores-vinculos                       566 B         103 kB
+├ ƒ /api/homologacao/testes/ia                                          566 B         103 kB
+├ ƒ /api/homologacao/testes/ia-30                                       566 B         103 kB
+├ ƒ /api/homologacao/testes/ia-erp-real                                 566 B         103 kB
+├ ƒ /api/homologacao/testes/ia-fluxo-real                               566 B         103 kB
+├ ƒ /api/homologacao/testes/ia-multiturn                                566 B         103 kB
+├ ƒ /api/homologacao/testes/integracao-producao                         566 B         103 kB
+├ ƒ /api/homologacao/testes/layout-api                                  566 B         103 kB
+├ ƒ /api/homologacao/testes/layout-interface                            566 B         103 kB
+├ ƒ /api/homologacao/testes/meta-conexao                                566 B         103 kB
+├ ƒ /api/homologacao/testes/nomes-interface                             566 B         103 kB
+├ ƒ /api/homologacao/testes/openai-real                                 566 B         103 kB
+├ ƒ /api/homologacao/testes/operacao-autenticacao                       566 B         103 kB
+├ ƒ /api/homologacao/testes/operacao-integrada                          566 B         103 kB
+├ ƒ /api/homologacao/testes/orcamento-cliente-barreiras                 566 B         103 kB
+├ ƒ /api/homologacao/testes/orcamento-cliente-concorrencia              566 B         103 kB
+├ ƒ /api/homologacao/testes/orcamento-cliente-concorrencia/recuperar    566 B         103 kB
+├ ƒ /api/homologacao/testes/orcamento-protecao-venda                    566 B         103 kB
+├ ƒ /api/homologacao/testes/pagamentos-centavos                         566 B         103 kB
+├ ƒ /api/homologacao/testes/pagamentos-concorrencia                     566 B         103 kB
+├ ƒ /api/homologacao/testes/pagamentos-idempotencia                     566 B         103 kB
+├ ƒ /api/homologacao/testes/pipeline-whatsapp                           566 B         103 kB
+├ ƒ /api/homologacao/testes/producao-datas-interface                    566 B         103 kB
+├ ƒ /api/homologacao/testes/producao-leitura-interface                  566 B         103 kB
+├ ƒ /api/homologacao/testes/producao-status-concorrencia                566 B         103 kB
+├ ƒ /api/homologacao/testes/producao-status-interface                   566 B         103 kB
+├ ƒ /api/homologacao/testes/reconciliacao-producao                      566 B         103 kB
+├ ƒ /api/homologacao/testes/recuperacao                                 566 B         103 kB
+├ ƒ /api/homologacao/testes/recuperacao-leitura-interface               566 B         103 kB
+├ ƒ /api/homologacao/testes/resposta-edicao-interface                   566 B         103 kB
+├ ƒ /api/homologacao/testes/resposta-gravacao-interface                 566 B         103 kB
+├ ƒ /api/homologacao/testes/respostas-modal-interface                   566 B         103 kB
+├ ƒ /api/homologacao/testes/roteiros                                    566 B         103 kB
+├ ƒ /api/homologacao/testes/transicao-producao                          566 B         103 kB
+├ ƒ /api/homologacao/testes/troca-etiquetas                             566 B         103 kB
+├ ƒ /api/homologacao/testes/vendas-edicao-status-concorrencia           566 B         103 kB
+├ ƒ /api/homologacao/testes/visao-etiquetas                             566 B         103 kB
+├ ƒ /api/homologacao/testes/visao-limites                               566 B         103 kB
+├ ƒ /api/homologacao/testes/webhook                                     566 B         103 kB
+├ ƒ /api/homologacao/testes/webhook-http                                566 B         103 kB
+├ ƒ /api/homologacao/testes/workers                                     566 B         103 kB
+├ ƒ /api/homologacao/verificar-limpeza                                  566 B         103 kB
+├ ƒ /api/orcamentos                                                     566 B         103 kB
+├ ƒ /api/orcamentos/[id]                                                566 B         103 kB
+├ ƒ /api/orcamentos/[id]/aprovar                                        566 B         103 kB
+├ ƒ /api/orcamentos/[id]/compartilhar-whatsapp                          566 B         103 kB
+├ ƒ /api/orcamentos/[id]/pdf                                            566 B         103 kB
+├ ƒ /api/processos/[id]/aprovar-layout                                  566 B         103 kB
+├ ƒ /api/processos/[id]/arquivos                                        566 B         103 kB
+├ ƒ /api/processos/[id]/arquivos/[arquivoId]                            566 B         103 kB
+├ ƒ /api/processos/[id]/pagamentos                                      566 B         103 kB
+├ ƒ /api/processos/[id]/pagamentos/[pagamentoId]/comprovante            566 B         103 kB
+├ ƒ /api/processos/[id]/status                                          566 B         103 kB
+├ ƒ /api/producao                                                       566 B         103 kB
+├ ƒ /api/produtos                                                       566 B         103 kB
+├ ƒ /api/produtos/[id]                                                  566 B         103 kB
+├ ƒ /api/produtos/[id]/automacao                                        566 B         103 kB
+├ ƒ /api/relatorios                                                     566 B         103 kB
+├ ƒ /api/setup                                                          566 B         103 kB
+├ ƒ /api/sistema/armazenamento                                          566 B         103 kB
+├ ƒ /api/vendas                                                         566 B         103 kB
+├ ƒ /api/vendas/[id]                                                    566 B         103 kB
+├ ƒ /api/vendedores                                                     566 B         103 kB
+├ ƒ /api/vendedores/[id]                                                566 B         103 kB
+├ ƒ /api/whatsapp/aprendizado                                           566 B         103 kB
+├ ƒ /api/whatsapp/aprendizado/testes                                    566 B         103 kB
+├ ƒ /api/whatsapp/catalogo                                              566 B         103 kB
+├ ƒ /api/whatsapp/catalogo/[id]/arquivo                                 566 B         103 kB
+├ ƒ /api/whatsapp/catalogo/enviar                                       566 B         103 kB
+├ ƒ /api/whatsapp/configuracao                                          566 B         103 kB
+├ ƒ /api/whatsapp/conversas                                             566 B         103 kB
+├ ƒ /api/whatsapp/conversas/[id]                                        566 B         103 kB
+├ ƒ /api/whatsapp/conversas/[id]/gerar-orcamento                        566 B         103 kB
+├ ƒ /api/whatsapp/conversas/[id]/ia                                     566 B         103 kB
+├ ƒ /api/whatsapp/conversas/[id]/mensagens                              566 B         103 kB
+├ ƒ /api/whatsapp/diagnostico                                           566 B         103 kB
+├ ƒ /api/whatsapp/etiquetas                                             566 B         103 kB
+├ ƒ /api/whatsapp/fluxo                                                 566 B         103 kB
+├ ƒ /api/whatsapp/fluxo/reparar                                         566 B         103 kB
+├ ƒ /api/whatsapp/fluxo/testes                                          566 B         103 kB
+├ ƒ /api/whatsapp/fluxo/testes/autorizacao                              566 B         103 kB
+├ ƒ /api/whatsapp/fluxo/testes/catalogo                                 566 B         103 kB
+├ ƒ /api/whatsapp/fluxo/testes/concorrencia                             566 B         103 kB
+├ ƒ /api/whatsapp/fluxo/testes/diagnostico                              566 B         103 kB
+├ ƒ /api/whatsapp/fluxo/testes/followups                                566 B         103 kB
+├ ƒ /api/whatsapp/fluxo/testes/integracao                               566 B         103 kB
+├ ƒ /api/whatsapp/fluxo/testes/pdf                                      566 B         103 kB
+├ ƒ /api/whatsapp/fluxo/testes/semantica                                566 B         103 kB
+├ ƒ /api/whatsapp/followups/run                                         566 B         103 kB
+├ ƒ /api/whatsapp/mensagens/[id]                                        566 B         103 kB
+├ ƒ /api/whatsapp/mensagens/[id]/pagamento                              566 B         103 kB
+├ ƒ /api/whatsapp/midia/[id]                                            566 B         103 kB
+├ ƒ /api/whatsapp/perfil/foto/[waId]                                    566 B         103 kB
+├ ƒ /api/whatsapp/perfil/parear                                         566 B         103 kB
+├ ƒ /api/whatsapp/perfil/qr                                             566 B         103 kB
+├ ƒ /api/whatsapp/perfil/status                                         566 B         103 kB
+├ ƒ /api/whatsapp/perfil/tela                                           566 B         103 kB
+├ ƒ /api/whatsapp/respostas                                             566 B         103 kB
+├ ƒ /api/whatsapp/respostas/[id]                                        566 B         103 kB
+├ ƒ /api/whatsapp/respostas/[id]/arquivo                                566 B         103 kB
+├ ƒ /api/whatsapp/status                                                566 B         103 kB
+├ ƒ /api/whatsapp/webhook                                               566 B         103 kB
+├ ○ /calendario                                                       5.21 kB         108 kB
+├ ○ /clientes                                                         3.51 kB         109 kB
+├ ○ /configuracoes                                                    3.41 kB         106 kB
+├ ○ /configuracoes/armazenamento                                        160 B         106 kB
+├ ○ /estoque                                                          2.36 kB         108 kB
+├ ○ /exclusao-de-dados                                                  566 B         103 kB
+├ ○ /financeiro                                                       2.57 kB         105 kB
+├ ○ /financeiro/cartao                                                4.33 kB         107 kB
+├ ○ /financeiro/fluxo-caixa                                           3.27 kB         106 kB
+├ ○ /financeiro/pagar                                                 4.49 kB         110 kB
+├ ○ /financeiro/receber                                                4.3 kB         110 kB
+├ ○ /fiscal                                                           3.13 kB         109 kB
+├ ƒ /fiscal/[id]                                                      4.03 kB         106 kB
+├ ○ /fiscal/compras                                                   3.69 kB         106 kB
+├ ƒ /fiscal/compras/[id]                                              5.28 kB         108 kB
+├ ○ /fornecedores                                                     3.21 kB         109 kB
+├ ○ /homologacao                                                      10.4 kB         113 kB
+├ ○ /login                                                            2.88 kB         105 kB
+├ ○ /orcamentos                                                       5.58 kB         112 kB
+├ ○ /politica-de-privacidade                                            566 B         103 kB
+├ ○ /producao                                                         4.33 kB         107 kB
+├ ○ /produtos                                                         3.94 kB         110 kB
+├ ○ /relatorios                                                        4.5 kB         107 kB
+├ ○ /setup                                                              915 B         103 kB
+├ ○ /sistema/armazenamento                                              162 B         106 kB
+├ ○ /termos-de-uso                                                      566 B         103 kB
+├ ○ /vendas                                                           8.43 kB         114 kB
+├ ○ /vendedores                                                       2.22 kB         108 kB
+├ ○ /whatsapp                                                         18.2 kB         121 kB
+├ ○ /whatsapp/aprendizado                                             4.46 kB         107 kB
+└ ○ /whatsapp/fluxo                                                   16.3 kB         119 kB
++ First Load JS shared by all                                          102 kB
+  ├ chunks/5288-bdb680ca0f2fabed.js                                   46.2 kB
+  ├ chunks/90765a14-c8278d3bc312d8c9.js                               54.2 kB
+  └ other shared chunks (total)                                       1.87 kB
+
+
+ƒ Middleware                                                          39.7 kB
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

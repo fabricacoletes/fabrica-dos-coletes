@@ -1,3 +1,4 @@
+import {clienteIdValido} from "@/lib/client-validation";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { nomeOuNull } from "@/lib/commercial-name";
@@ -10,6 +11,7 @@ export async function GET(
   if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
 
   const {id}=await context.params;
+  if(!clienteIdValido(id))return Response.json({ok:false,erro:"Identificador de orçamento inválido."},{status:400});
   const [p,itens]=await Promise.all([
     db.query(`
       SELECT p.id,p.numero,p.fase,p.cliente_id,p.vendedor_id,p.equipe_empresa,
@@ -42,30 +44,38 @@ export async function PUT(
   if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
 
   const {id}=await context.params;
+  if(!clienteIdValido(id))return Response.json({ok:false,erro:"Identificador de orçamento inválido."},{status:400});
   const body=await request.json().catch(()=>null);
+  if(!body||typeof body!=="object"||Array.isArray(body))return Response.json({ok:false,erro:"Dados do orçamento inválidos."},{status:400});
+  if(body.fase!==undefined&&typeof body.fase!=="string")return Response.json({ok:false,erro:"Fase inválida."},{status:400});
+  if(body.status!==undefined&&typeof body.status!=="string")return Response.json({ok:false,erro:"Status de orçamento inválido."},{status:400});
   const itens=Array.isArray(body?.itens)?body.itens:[];
   const fase=String(body?.fase??"ORCAMENTO").toUpperCase();
 
   if(!["ORCAMENTO","VENDA"].includes(fase)){
     return Response.json({ok:false,erro:"Fase inválida."},{status:400});
   }
-  if(!body?.cliente_id)return Response.json({ok:false,erro:"Selecione o cliente."},{status:400});
-  const clienteNome=String(body?.cliente_nome??"").trim();
+  if(fase==="VENDA")return Response.json({ok:false,erro:"Use Aprovar para converter o orçamento em venda."},{status:409});
+  if(typeof body.cliente_id!=="string"||!clienteIdValido(body.cliente_id))return Response.json({ok:false,erro:"Selecione o cliente."},{status:400});
+  if(body.cliente_nome!==undefined&&typeof body.cliente_nome!=="string")return Response.json({ok:false,erro:"Informe um nome de cliente válido."},{status:400});
+  const clienteNome=(body.cliente_nome??"").trim();
   if(Object.prototype.hasOwnProperty.call(body,"cliente_nome")&&!clienteNome){
     return Response.json({ok:false,erro:"Informe o nome do cliente."},{status:400});
   }
-  if(!body?.vendedor_id)return Response.json({ok:false,erro:"Selecione o vendedor."},{status:400});
+  if(typeof body.vendedor_id!=="string"||!clienteIdValido(body.vendedor_id))return Response.json({ok:false,erro:"Selecione o vendedor."},{status:400});
   if(!itens.length)return Response.json({ok:false,erro:"Adicione pelo menos um produto."},{status:400});
 
   const client=await db.connect();
   try{
     await client.query("BEGIN");
+    await client.query("SET LOCAL lock_timeout='3s'");
 
     const atual=await client.query(
       "SELECT fase,status,numero FROM processos WHERE id=$1 AND ativo=true FOR UPDATE",
       [id]
     );
-    if(!atual.rows[0])throw new Error("Orçamento não encontrado.");
+    if(!atual.rows[0]){await client.query("ROLLBACK");return Response.json({ok:false,erro:"Orçamento não encontrado."},{status:404});}
+    if(atual.rows[0].fase!=="ORCAMENTO"){await client.query("ROLLBACK");return Response.json({ok:false,erro:"Este registro já é uma venda. Atualize a lista e use o editor de Vendas."},{status:409});}
 
     let total=0;
     const normalizados=itens.map((item:any)=>{
@@ -87,9 +97,10 @@ export async function PUT(
       };
     });
 
-    const status=String(body?.status||(
-      fase==="VENDA"?"LAYOUT_APROVACAO":"EM_ABERTO"
-    )).toUpperCase();
+    const status=String(body.status||atual.rows[0].status).toUpperCase();
+    if(!["EM_ABERTO","PROPOSTA_ENVIADA","AGUARDANDO_CLIENTE","EM_NEGOCIACAO"].includes(status)){
+      await client.query("ROLLBACK");return Response.json({ok:false,erro:"Status de orçamento inválido."},{status:400});
+    }
 
     await client.query(`
       UPDATE processos SET
@@ -149,7 +160,7 @@ export async function PUT(
     return Response.json({ok:true});
   }catch(error:any){
     await client.query("ROLLBACK");
-    return Response.json({ok:false,erro:error?.message??"Não foi possível editar o orçamento."},{status:400});
+    return quoteWriteFailure(error,"Não foi possível editar o orçamento.");
   }finally{
     client.release();
   }
@@ -163,9 +174,13 @@ export async function PATCH(
   if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
 
   const {id}=await context.params;
-  const body=await request.json().catch(()=>({}));
+  if(!clienteIdValido(id))return Response.json({ok:false,erro:"Identificador de orçamento inválido."},{status:400});
+  const body=await request.json().catch(()=>null);
+  if(!body||typeof body!=="object"||Array.isArray(body))return Response.json({ok:false,erro:"Dados do orçamento inválidos."},{status:400});
   const temVendedor=Object.prototype.hasOwnProperty.call(body,"vendedor_id");
   const temStatus=Object.prototype.hasOwnProperty.call(body,"status");
+  if(temStatus&&typeof body.status!=="string")return Response.json({ok:false,erro:"Status de orçamento inválido."},{status:400});
+  if(temVendedor&&body.vendedor_id!==null&&body.vendedor_id!==""&&(typeof body.vendedor_id!=="string"||!clienteIdValido(body.vendedor_id)))return Response.json({ok:false,erro:"Vendedor inválido."},{status:400});
 
   if(!temVendedor&&!temStatus){
     return Response.json({ok:false,erro:"Nenhuma alteração informada."},{status:400});
@@ -192,6 +207,7 @@ export async function PATCH(
   const client=await db.connect();
   try{
     await client.query("BEGIN");
+    await client.query("SET LOCAL lock_timeout='3s'");
     const atual=await client.query(
       "SELECT vendedor_id,status,numero FROM processos WHERE id=$1 AND fase='ORCAMENTO' AND ativo=true FOR UPDATE",
       [id]
@@ -225,7 +241,7 @@ export async function PATCH(
     return Response.json({ok:true});
   }catch(error:any){
     await client.query("ROLLBACK");
-    return Response.json({ok:false,erro:error?.message??"Não foi possível atualizar o orçamento."},{status:400});
+    return quoteWriteFailure(error,"Não foi possível atualizar o orçamento.");
   }finally{
     client.release();
   }
@@ -239,14 +255,17 @@ export async function DELETE(
   if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
 
   const {id}=await context.params;
+  if(!clienteIdValido(id))return Response.json({ok:false,erro:"Identificador de orçamento inválido."},{status:400});
   const client=await db.connect();
   try{
     await client.query("BEGIN");
+    await client.query("SET LOCAL lock_timeout='3s'");
     const atual=await client.query(
       "SELECT numero,fase FROM processos WHERE id=$1 AND ativo=true FOR UPDATE",
       [id]
     );
-    if(!atual.rows[0])throw new Error("Solicitação não encontrada.");
+    if(!atual.rows[0]){await client.query("ROLLBACK");return Response.json({ok:false,erro:"Orçamento não encontrado."},{status:404});}
+    if(atual.rows[0].fase!=="ORCAMENTO"){await client.query("ROLLBACK");return Response.json({ok:false,erro:"Vendas não podem ser excluídas pela rota de Orçamentos."},{status:409});}
 
     await client.query("UPDATE whatsapp_threads SET processo_id=NULL WHERE processo_id=$1",[id]);
     await client.query(`
@@ -270,8 +289,16 @@ export async function DELETE(
     return Response.json({ok:true});
   }catch(error:any){
     await client.query("ROLLBACK");
-    return Response.json({ok:false,erro:error?.message??"Não foi possível excluir a solicitação."},{status:400});
+    return quoteWriteFailure(error,"Não foi possível excluir o orçamento.");
   }finally{
     client.release();
   }
+}
+
+function quoteWriteFailure(error:unknown,fallback:string){
+ const e=error as {code?:string;message?:string};
+ if(e?.code==="55P03"||e?.code==="40P01")return Response.json({ok:false,erro:"Orçamento em atualização. Aguarde e tente novamente."},{status:503});
+ if(e?.code==="23503")return Response.json({ok:false,erro:"Referência vinculada indisponível. Atualize os dados e tente novamente."},{status:400});
+ const known=["Quantidade inválida.","Valor unitário inválido.","Desconto inválido."].includes(e?.message||"");
+ return Response.json({ok:false,erro:known?e.message:fallback},{status:known?400:500});
 }
