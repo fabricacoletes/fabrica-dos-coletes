@@ -1,3 +1,4 @@
+import {clienteIdValido,validarCadastroCliente,validarPatchCliente} from "@/lib/client-validation";
 import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { ensureClientPhotoSchema } from "@/lib/ensure-client-photo-schema";
@@ -12,19 +13,23 @@ export async function PUT(
   if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await Promise.all([ensureClientPhotoSchema(),ensureCommercialNamesNormalized()]);
   const { id } = await context.params;
-  const body = await request.json().catch(() => null);
+  if(!clienteIdValido(id))return Response.json({ok:false,erro:"Identificador de cliente inválido."},{status:400});
+  const parsed=validarCadastroCliente(await request.json().catch(()=>null));
+  if(!parsed.ok)return Response.json({ok:false,erro:parsed.erro},{status:400});
+  const body=parsed.body;
+  if(body.vendedor_padrao_id&&!(await db.query("SELECT id FROM vendedores WHERE id=$1",[body.vendedor_padrao_id])).rowCount)return Response.json({ok:false,erro:"Vendedor não encontrado."},{status:400});
 
   if (!body?.nome?.trim()) {
     return Response.json({ ok: false, erro: "Nome é obrigatório." }, { status: 400 });
   }
 
-  await db.query(
+  const result=await db.query(
     `UPDATE clientes SET
       tipo_pessoa=$1, nome=$2, cpf_cnpj=$3, email=$4, telefone=$5, whatsapp=$6,
       equipe_empresa=$7, vendedor_padrao_id=$8, endereco_tipo=$9, cep=$10,
       logradouro=$11, numero=$12, complemento=$13, bairro=$14, cidade=$15,
       uf=$16, observacoes=$17, foto_url=$18, recebe_campanhas=$19, ativo=$20, atualizado_em=now()
-      WHERE id=$21`,
+      WHERE id=$21 RETURNING id`,
     [
       body.tipo_pessoa || null,
       normalizarNomeCadastro(body.nome),
@@ -50,6 +55,7 @@ export async function PUT(
     ]
   );
 
+  if(!result.rowCount)return Response.json({ok:false,erro:"Cliente não encontrado."},{status:404});
   return Response.json({ ok: true });
 }
 
@@ -61,12 +67,17 @@ export async function PATCH(
   if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await ensureClientPhotoSchema();
   const { id } = await context.params;
-  const body = await request.json().catch(() => ({}));
+  if(!clienteIdValido(id))return Response.json({ok:false,erro:"Identificador de cliente inválido."},{status:400});
+
 
   const atual = await db.query("SELECT id FROM clientes WHERE id=$1 LIMIT 1",[id]);
   if(!atual.rowCount){
     return Response.json({ok:false,erro:"Cliente não encontrado."},{status:404});
   }
+  const parsed=validarPatchCliente(await request.json().catch(()=>null));
+  if(!parsed.ok)return Response.json({ok:false,erro:parsed.erro},{status:400});
+  const body=parsed.body;
+  if(body.vendedor_padrao_id&&!(await db.query("SELECT id FROM vendedores WHERE id=$1",[body.vendedor_padrao_id])).rowCount)return Response.json({ok:false,erro:"Vendedor não encontrado."},{status:400});
 
   if(Object.prototype.hasOwnProperty.call(body,"vendedor_padrao_id")){
     await db.query(
@@ -91,6 +102,7 @@ export async function DELETE(
 ) {
   if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   const { id } = await context.params;
+  if(!clienteIdValido(id))return Response.json({ok:false,erro:"Identificador de cliente inválido."},{status:400});
 
   const linked = await db.query(
     "SELECT count(*)::int AS total FROM processos WHERE cliente_id=$1",
@@ -104,6 +116,7 @@ export async function DELETE(
     );
   }
 
-  await db.query("DELETE FROM clientes WHERE id=$1", [id]);
+  const removed=await db.query("DELETE FROM clientes WHERE id=$1 RETURNING id", [id]);
+  if(!removed.rowCount)return Response.json({ok:false,erro:"Cliente não encontrado."},{status:404});
   return Response.json({ ok: true });
 }

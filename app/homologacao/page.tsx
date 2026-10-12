@@ -2,6 +2,7 @@
 import {useState} from "react";
 type Report={ok?:boolean;erro?:string;total?:number;aprovados?:number;testes?:Array<{nome:string;passou:boolean}>;etapas?:Array<{nome:string;passou:boolean}>;limite?:string;openAiConfigurada?:boolean;openAiExecutada?:boolean;[key:string]:any};
 const suites=[
+ {id:"clientes-validacao",titulo:"97. Clientes — tipos e identificadores",explicacao:"HTTP real rejeita corpos e campos inválidos, IDs malformados, clientes e vendedores inexistentes sem alterar cadastro fictício. Confere casos válidos e limpeza; sem mensagens."},
  {id:"clientes-crud",titulo:"96. Clientes — cadastro e edição reais",explicacao:"Confere esquema e CRUD HTTP de cliente fictício próprio: nome com números, observações, ativação/inativação e limpeza. Sem contatos, pedidos, pagamentos ou mensagens."},
  {id:"vendas-edicao-status-concorrencia",titulo:"95. Vendas — conflito no editor do pedido",explicacao:"PATCHs reais com status anterior: disputa, rejeição de editor desatualizado e preservação de cliente, itens e valores. Somente fixtures próprias; sem produção ou pagamentos."},
  {id:"producao-status-concorrencia",titulo:"93. Produção — conflito de status",explicacao:"POSTs reais concorrentes com status anterior, rejeição de tela desatualizada, histórico único da disputa e atualização após nova leitura. Fixtures próprias sem pagamentos ou início de produção; limpeza exclusiva."},

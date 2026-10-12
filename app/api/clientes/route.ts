@@ -1,3 +1,4 @@
+import {validarCadastroCliente} from "@/lib/client-validation";
 import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { ensureClientPhotoSchema } from "@/lib/ensure-client-photo-schema";
@@ -32,7 +33,10 @@ export async function GET() {
 export async function POST(request: Request) {
   if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await ensureClientPhotoSchema();
-  const body = await request.json().catch(() => null);
+  const parsed=validarCadastroCliente(await request.json().catch(()=>null));
+  if(!parsed.ok)return Response.json({ok:false,erro:parsed.erro},{status:400});
+  const body=parsed.body;
+  if(body.vendedor_padrao_id&&!(await db.query("SELECT id FROM vendedores WHERE id=$1",[body.vendedor_padrao_id])).rowCount)return Response.json({ok:false,erro:"Vendedor não encontrado."},{status:400});
 
   if (!body?.nome?.trim()) {
     return Response.json({ ok: false, erro: "Nome é obrigatório." }, { status: 400 });
