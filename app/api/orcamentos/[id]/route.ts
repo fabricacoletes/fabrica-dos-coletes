@@ -179,7 +179,7 @@ export async function PATCH(
 
   const {id}=await context.params;
   if(!clienteIdValido(id))return Response.json({ok:false,erro:"Identificador de orçamento inválido."},{status:400});
-  let body:unknown;
+  let body:any;
   try{body=await readQuoteBody(request)}catch(e){return Response.json({ok:false,erro:e instanceof QuoteBodyTooLarge?e.message:"Dados do orçamento inválidos."},{status:e instanceof QuoteBodyTooLarge?413:400})}
 
   if(!body||typeof body!=="object"||Array.isArray(body))return Response.json({ok:false,erro:"Dados do orçamento inválidos."},{status:400});
