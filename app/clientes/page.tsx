@@ -243,7 +243,7 @@ export default function ClientesPage() {
       </div>
 
       {(modal === "novo" || modal === "editar") && (
-        <div className="modal-backdrop" onMouseDown={() => setModal(null)}>
+        <div className="modal-backdrop" style={{zIndex:10000}} onMouseDown={() => setModal(null)}>
           <div className="modal large" onMouseDown={(e) => e.stopPropagation()}>
             <div className="modal-head">
               <h2>{modal === "novo" ? "Cadastrar cliente" : "Editar cliente"}</h2>
@@ -337,7 +337,7 @@ export default function ClientesPage() {
       )}
 
       {modal === "visualizar" && selecionado && (
-        <div className="modal-backdrop" onMouseDown={() => setModal(null)}>
+        <div className="modal-backdrop" style={{zIndex:10000}} onMouseDown={() => setModal(null)}>
           <div className="modal" onMouseDown={(e) => e.stopPropagation()}>
             <div className="modal-head">
               <h2>{selecionado.nome}</h2>
