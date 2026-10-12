@@ -1,0 +1,1 @@
+{"checks":6,"passed":6,"scope":"Mock de conexão: ordem transacional, rollback/release, passagem de parâmetros e respostas sem SQL. Não executa PostgreSQL ou HTTP."}

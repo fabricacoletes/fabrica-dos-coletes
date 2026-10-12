@@ -1,3 +1,4 @@
+import {escreverCliente,erroGravacaoCliente} from "@/lib/client-write";
 import {clienteIdValido,validarCadastroCliente,validarPatchCliente} from "@/lib/client-validation";
 import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -23,7 +24,8 @@ export async function PUT(
     return Response.json({ ok: false, erro: "Nome é obrigatório." }, { status: 400 });
   }
 
-  const result=await db.query(
+  let result;
+  try{result=await escreverCliente(
     `UPDATE clientes SET
       tipo_pessoa=$1, nome=$2, cpf_cnpj=$3, email=$4, telefone=$5, whatsapp=$6,
       equipe_empresa=$7, vendedor_padrao_id=$8, endereco_tipo=$9, cep=$10,
@@ -55,6 +57,7 @@ export async function PUT(
     ]
   );
 
+  }catch(e){return erroGravacaoCliente(e)}
   if(!result.rowCount)return Response.json({ok:false,erro:"Cliente não encontrado."},{status:404});
   return Response.json({ ok: true });
 }
@@ -79,19 +82,13 @@ export async function PATCH(
   const body=parsed.body;
   if(body.vendedor_padrao_id&&!(await db.query("SELECT id FROM vendedores WHERE id=$1",[body.vendedor_padrao_id])).rowCount)return Response.json({ok:false,erro:"Vendedor não encontrado."},{status:400});
 
-  if(Object.prototype.hasOwnProperty.call(body,"vendedor_padrao_id")){
-    await db.query(
-      "UPDATE clientes SET vendedor_padrao_id=$1,atualizado_em=now() WHERE id=$2",
-      [body.vendedor_padrao_id || null,id]
+  try{
+    const result=await escreverCliente(
+      "UPDATE clientes SET vendedor_padrao_id=CASE WHEN $1 THEN $2::uuid ELSE vendedor_padrao_id END, ativo=CASE WHEN $3 THEN $4::boolean ELSE ativo END, recebe_campanhas=CASE WHEN $3 THEN $4::boolean ELSE recebe_campanhas END, atualizado_em=now() WHERE id=$5 RETURNING id",
+      [Object.prototype.hasOwnProperty.call(body,"vendedor_padrao_id"),body.vendedor_padrao_id||null,Object.prototype.hasOwnProperty.call(body,"ativo"),body.ativo===true,id]
     );
-  }
-
-  if(Object.prototype.hasOwnProperty.call(body,"ativo")){
-    await db.query(
-      "UPDATE clientes SET ativo=$1,recebe_campanhas=$1,atualizado_em=now() WHERE id=$2",
-      [body.ativo===true,id]
-    );
-  }
+    if(!result.rowCount)return Response.json({ok:false,erro:"Cliente não encontrado."},{status:404});
+  }catch(e){return erroGravacaoCliente(e)}
 
   return Response.json({ok:true});
 }
@@ -107,7 +104,7 @@ export async function DELETE(
   // A condição de ausência de vínculos participa do próprio DELETE.
   // A FK de processos protege contra inserções concorrentes no PostgreSQL.
   try {
-    const removed=await db.query(
+    const removed=await escreverCliente(
       `DELETE FROM clientes AS c WHERE c.id=$1
        AND NOT EXISTS (SELECT 1 FROM processos WHERE cliente_id=c.id)
        RETURNING c.id`,[id]
@@ -118,6 +115,6 @@ export async function DELETE(
     return Response.json({ok:false,erro:"Este cliente possui orçamento ou venda vinculada e não pode ser excluído."},{status:409});
   }catch(error:unknown){
     if((error as {code?:string})?.code==="23503")return Response.json({ok:false,erro:"Este cliente possui vínculos e não pode ser excluído."},{status:409});
-    throw error;
+    return erroGravacaoCliente(error);
   }
 }

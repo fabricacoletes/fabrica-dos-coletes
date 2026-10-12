@@ -2,6 +2,7 @@
 import {useState} from "react";
 type Report={ok?:boolean;erro?:string;total?:number;aprovados?:number;testes?:Array<{nome:string;passou:boolean}>;etapas?:Array<{nome:string;passou:boolean}>;limite?:string;openAiConfigurada?:boolean;openAiExecutada?:boolean;[key:string]:any};
 const suites=[
+ {id:"clientes-bloqueio-recuperacao",titulo:"100. Clientes — bloqueios e recuperação",explicacao:"PUT/PATCH/DELETE HTTP com bloqueio real da fixture e recuperação após rollback. Confere PATCH durante exclusão não confirmada com espera observada no PostgreSQL, atomicidade dos campos e limpeza. Sem pagamentos ou mensagens."},
  {id:"orcamento-cliente-concorrencia",titulo:"99. Orçamento versus exclusão de cliente",explicacao:"Seis corridas entre POST de orçamento e DELETE de cliente HTTP reais. Confere resultados compatíveis, vínculo, atomicidade de itens/histórico e limpeza própria. O escalonamento decide o vencedor; não garante ambas as ordens de commit. Sem pagamentos ou mensagens."},
  {id:"clientes-vinculos-concorrencia",titulo:"98. Clientes — vínculos e exclusões concorrentes",explicacao:"10 verificações HTTP reais com cliente e orçamento fictícios, incluindo seis exclusões concorrentes, integridade do vínculo e limpeza isolada. Não simula ainda a corrida exata de inserção de vínculo."},
  {id:"clientes-validacao",titulo:"97. Clientes — tipos e identificadores",explicacao:"HTTP real rejeita corpos e campos inválidos, IDs malformados, clientes e vendedores inexistentes sem alterar cadastro fictício. Confere casos válidos e limpeza; sem mensagens."},
@@ -141,6 +142,7 @@ export default function HomologacaoPage(){
     {resultados[s.id].erro&&<p style={{color:"#b91c1c"}}>{resultados[s.id].erro}</p>}
     {(resultados[s.id].testes||resultados[s.id].etapas||[]).map((t,i)=><p key={i} style={{margin:"5px 0"}}>{t.passou?"✓":"⚠"} {t.nome}{(t as any).detalhe&&<small style={{display:"block",whiteSpace:"pre-wrap",color:"#575757",marginLeft:20}}>{String((t as any).detalhe)}</small>}</p>)}
     <p><small>{resultados[s.id].limite}</small></p>
+    {(s.id==="orcamento-cliente-concorrencia"||s.id==="clientes-bloqueio-recuperacao")&&<details><summary>Evidências HTTP</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(resultados[s.id].resultados||resultados[s.id].evidencias,null,2)}</pre></details>}
     {s.id==="ia"&&<p><small>OpenAI executada: {resultados[s.id].openAiExecutada?"sim":"não"}; configurada: {resultados[s.id].openAiConfigurada?"sim":"não"}</small></p>}
    </div>}
   </section>)}

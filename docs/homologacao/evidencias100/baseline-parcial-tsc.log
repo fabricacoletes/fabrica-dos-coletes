@@ -1,0 +1,157 @@
+app/api/configuracoes/caixa/route.ts(3,35): error TS2307: Cannot find module '@/lib/ensure-caixa-schema' or its corresponding type declarations.
+app/api/configuracoes/empresa/route.ts(3,37): error TS2307: Cannot find module '@/lib/ensure-company-schema' or its corresponding type declarations.
+app/api/fiscal/[id]/route.ts(3,36): error TS2307: Cannot find module '@/lib/ensure-fiscal-schema' or its corresponding type declarations.
+app/api/fiscal/[id]/transmitir/route.ts(3,36): error TS2307: Cannot find module '@/lib/ensure-fiscal-schema' or its corresponding type declarations.
+app/api/fiscal/[id]/transmitir/route.ts(4,37): error TS2307: Cannot find module '@/lib/ensure-company-schema' or its corresponding type declarations.
+app/api/fiscal/[id]/transmitir/route.ts(5,35): error TS2307: Cannot find module '@/lib/fiscal/provider' or its corresponding type declarations.
+app/api/fiscal/compras-xml/[id]/confirmar/route.ts(3,41): error TS2307: Cannot find module '@/lib/ensure-purchase-xml-schema' or its corresponding type declarations.
+app/api/fiscal/compras-xml/[id]/route.ts(3,41): error TS2307: Cannot find module '@/lib/ensure-purchase-xml-schema' or its corresponding type declarations.
+app/api/fiscal/compras-xml/route.ts(8,41): error TS2307: Cannot find module '@/lib/ensure-purchase-xml-schema' or its corresponding type declarations.
+app/api/fiscal/compras-xml/route.ts(9,43): error TS2307: Cannot find module '@/lib/xml-nfe' or its corresponding type declarations.
+app/api/fiscal/configuracao/route.ts(3,36): error TS2307: Cannot find module '@/lib/ensure-fiscal-schema' or its corresponding type declarations.
+app/api/fiscal/route.ts(3,36): error TS2307: Cannot find module '@/lib/ensure-fiscal-schema' or its corresponding type declarations.
+app/api/fornecedores/[id]/route.ts(2,39): error TS2307: Cannot find module '@/lib/ensure-purchase-xml-schema' or its corresponding type declarations.
+app/api/health/route.ts(2,36): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/teste-ponta-a-ponta/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/teste-ponta-a-ponta/route.ts(4,73): error TS2307: Cannot find module '@/lib/whatsapp-customer-flow' or its corresponding type declarations.
+app/api/homologacao/teste-ponta-a-ponta/route.ts(5,43): error TS2307: Cannot find module '@/lib/whatsapp-ai-authorization' or its corresponding type declarations.
+app/api/homologacao/teste-ponta-a-ponta/route.ts(6,38): error TS2307: Cannot find module '@/lib/orcamento-pdf-renderer' or its corresponding type declarations.
+app/api/homologacao/testes/30-conversas-locais/route.ts(2,40): error TS2307: Cannot find module '@/lib/whatsapp-flow-conversation-tests' or its corresponding type declarations.
+app/api/homologacao/testes/api-edicao-venda/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/api-pagamento/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/api-status/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/atendimento-ia/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/atendimento-ia/route.ts(5,58): error TS2307: Cannot find module '@/lib/meta-whatsapp' or its corresponding type declarations.
+app/api/homologacao/testes/auditoria-final/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/auditoria-operacional/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/auditoria-operacional/route.ts(4,58): error TS2307: Cannot find module '@/lib/meta-whatsapp' or its corresponding type declarations.
+app/api/homologacao/testes/ciclo-financeiro/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/comprovante-fluxo/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/comprovante-fluxo/route.ts(4,42): error TS2307: Cannot find module '@/lib/whatsapp-automation' or its corresponding type declarations.
+app/api/homologacao/testes/comprovantes-etiquetas/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/comprovantes-etiquetas/route.ts(4,42): error TS2307: Cannot find module '@/lib/whatsapp-automation' or its corresponding type declarations.
+app/api/homologacao/testes/entrada-acordada/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/erp-integracao/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/erp-integracao/route.ts(4,73): error TS2307: Cannot find module '@/lib/whatsapp-customer-flow' or its corresponding type declarations.
+app/api/homologacao/testes/erp-integracao/route.ts(5,43): error TS2307: Cannot find module '@/lib/whatsapp-ai-authorization' or its corresponding type declarations.
+app/api/homologacao/testes/erp-integracao/route.ts(6,38): error TS2307: Cannot find module '@/lib/orcamento-pdf-renderer' or its corresponding type declarations.
+app/api/homologacao/testes/erp-operacional/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/erp-operacional/route.ts(5,43): error TS2307: Cannot find module '@/lib/whatsapp-ai-authorization' or its corresponding type declarations.
+app/api/homologacao/testes/estabilidade/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/financeiro-centavos/route.ts(7,39): error TS2307: Cannot find module '@/lib/ensure-purchase-xml-schema' or its corresponding type declarations.
+app/api/homologacao/testes/financeiro-concorrencia/route.ts(7,39): error TS2307: Cannot find module '@/lib/ensure-purchase-xml-schema' or its corresponding type declarations.
+app/api/homologacao/testes/financeiro-idempotencia/route.ts(7,39): error TS2307: Cannot find module '@/lib/ensure-purchase-xml-schema' or its corresponding type declarations.
+app/api/homologacao/testes/financeiro-razao/route.ts(7,39): error TS2307: Cannot find module '@/lib/ensure-purchase-xml-schema' or its corresponding type declarations.
+app/api/homologacao/testes/fluxo-ia-real/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/followups/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/followups/route.ts(4,79): error TS2307: Cannot find module '@/lib/whatsapp-followups-simulation' or its corresponding type declarations.
+app/api/homologacao/testes/fornecedores-crud/route.ts(7,39): error TS2307: Cannot find module '@/lib/ensure-purchase-xml-schema' or its corresponding type declarations.
+app/api/homologacao/testes/fornecedores-vinculos/route.ts(7,39): error TS2307: Cannot find module '@/lib/ensure-purchase-xml-schema' or its corresponding type declarations.
+app/api/homologacao/testes/ia-30/route.ts(2,43): error TS2307: Cannot find module '@/lib/whatsapp-ai-authorization' or its corresponding type declarations.
+app/api/homologacao/testes/ia-erp-real/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/ia-erp-real/route.ts(5,73): error TS2307: Cannot find module '@/lib/whatsapp-customer-flow' or its corresponding type declarations.
+app/api/homologacao/testes/ia-erp-real/route.ts(6,38): error TS2307: Cannot find module '@/lib/orcamento-pdf-renderer' or its corresponding type declarations.
+app/api/homologacao/testes/ia-erp-real/route.ts(7,43): error TS2307: Cannot find module '@/lib/whatsapp-ai-authorization' or its corresponding type declarations.
+app/api/homologacao/testes/ia-fluxo-real/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/ia-multiturn/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/ia-multiturn/route.ts(5,43): error TS2307: Cannot find module '@/lib/whatsapp-ai-authorization' or its corresponding type declarations.
+app/api/homologacao/testes/ia/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/ia/route.ts(4,43): error TS2307: Cannot find module '@/lib/whatsapp-ai-authorization' or its corresponding type declarations.
+app/api/homologacao/testes/ia/route.ts(5,52): error TS2307: Cannot find module '@/lib/whatsapp-customer-flow' or its corresponding type declarations.
+app/api/homologacao/testes/integracao-producao/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/meta-conexao/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/operacao-integrada/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/pipeline-whatsapp/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/pipeline-whatsapp/route.ts(4,43): error TS2307: Cannot find module '@/lib/whatsapp-ai-authorization' or its corresponding type declarations.
+app/api/homologacao/testes/recuperacao/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/roteiros/route.ts(2,24): error TS2307: Cannot find module '@/lib/homologacao-roteiros-ia' or its corresponding type declarations.
+app/api/homologacao/testes/roteiros/route.ts(6,77): error TS7006: Parameter 'c' implicitly has an 'any' type.
+app/api/homologacao/testes/roteiros/route.ts(6,79): error TS7006: Parameter 'i' implicitly has an 'any' type.
+app/api/homologacao/testes/transicao-producao/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/troca-etiquetas/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/webhook-http/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/webhook/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/homologacao/testes/workers/route.ts(3,34): error TS2307: Cannot find module '@/lib/homologacao-init' or its corresponding type declarations.
+app/api/orcamentos/[id]/compartilhar-whatsapp/route.ts(3,41): error TS2307: Cannot find module '@/lib/meta-whatsapp' or its corresponding type declarations.
+app/api/orcamentos/[id]/pdf/route.ts(3,40): error TS2307: Cannot find module '@/lib/orcamento-pdf-renderer' or its corresponding type declarations.
+app/api/produtos/[id]/automacao/route.ts(3,47): error TS2307: Cannot find module '@/lib/ensure-produto-automacoes-schema' or its corresponding type declarations.
+app/api/produtos/route.ts(3,48): error TS2307: Cannot find module '@/lib/migrate-product-catalog-20261005' or its corresponding type declarations.
+app/api/produtos/route.ts(4,47): error TS2307: Cannot find module '@/lib/ensure-produto-automacoes-schema' or its corresponding type declarations.
+app/api/relatorios/route.ts(4,36): error TS2307: Cannot find module '@/lib/ensure-fiscal-schema' or its corresponding type declarations.
+app/api/whatsapp/aprendizado/route.ts(3,66): error TS2307: Cannot find module '@/lib/whatsapp-learning' or its corresponding type declarations.
+app/api/whatsapp/aprendizado/testes/route.ts(4,36): error TS2307: Cannot find module '@/lib/whatsapp-learning-tests' or its corresponding type declarations.
+app/api/whatsapp/aprendizado/testes/route.ts(15,49): error TS7006: Parameter 'x' implicitly has an 'any' type.
+app/api/whatsapp/catalogo/enviar/route.ts(6,37): error TS2307: Cannot find module '@/lib/meta-whatsapp' or its corresponding type declarations.
+app/api/whatsapp/configuracao/route.ts(3,38): error TS2307: Cannot find module '@/lib/ensure-whatsapp-schema' or its corresponding type declarations.
+app/api/whatsapp/configuracao/route.ts(4,45): error TS2307: Cannot find module '@/lib/whatsapp-hours' or its corresponding type declarations.
+app/api/whatsapp/conversas/[id]/gerar-orcamento/route.ts(4,76): error TS2307: Cannot find module '@/lib/whatsapp-customer-flow' or its corresponding type declarations.
+app/api/whatsapp/conversas/[id]/mensagens/route.ts(5,83): error TS2307: Cannot find module '@/lib/meta-whatsapp' or its corresponding type declarations.
+app/api/whatsapp/conversas/[id]/mensagens/route.ts(6,42): error TS2307: Cannot find module '@/lib/whatsapp-auto-reply' or its corresponding type declarations.
+app/api/whatsapp/conversas/[id]/route.ts(5,41): error TS2307: Cannot find module '@/lib/whatsapp-customer-flow' or its corresponding type declarations.
+app/api/whatsapp/fluxo/reparar/route.ts(3,42): error TS2307: Cannot find module '@/lib/whatsapp-flow-repair' or its corresponding type declarations.
+app/api/whatsapp/fluxo/route.ts(3,42): error TS2307: Cannot find module '@/lib/ensure-whatsapp-flow-schema' or its corresponding type declarations.
+app/api/whatsapp/fluxo/testes/autorizacao/route.ts(2,45): error TS2307: Cannot find module '@/lib/whatsapp-ai-authorization' or its corresponding type declarations.
+app/api/whatsapp/fluxo/testes/catalogo/route.ts(3,54): error TS2307: Cannot find module '@/lib/whatsapp-customer-flow' or its corresponding type declarations.
+app/api/whatsapp/fluxo/testes/catalogo/route.ts(37,33): error TS7006: Parameter 'x' implicitly has an 'any' type.
+app/api/whatsapp/fluxo/testes/catalogo/route.ts(37,47): error TS7006: Parameter 'x' implicitly has an 'any' type.
+app/api/whatsapp/fluxo/testes/diagnostico/route.ts(3,45): error TS2307: Cannot find module '@/lib/whatsapp-ai-authorization' or its corresponding type declarations.
+app/api/whatsapp/fluxo/testes/diagnostico/route.ts(4,54): error TS2307: Cannot find module '@/lib/whatsapp-customer-flow' or its corresponding type declarations.
+app/api/whatsapp/fluxo/testes/followups/route.ts(2,83): error TS2307: Cannot find module '@/lib/whatsapp-followups-simulation' or its corresponding type declarations.
+app/api/whatsapp/fluxo/testes/integracao/route.ts(3,45): error TS2307: Cannot find module '@/lib/whatsapp-ai-authorization' or its corresponding type declarations.
+app/api/whatsapp/fluxo/testes/integracao/route.ts(4,54): error TS2307: Cannot find module '@/lib/whatsapp-customer-flow' or its corresponding type declarations.
+app/api/whatsapp/fluxo/testes/integracao/route.ts(5,40): error TS2307: Cannot find module '@/lib/orcamento-pdf-renderer' or its corresponding type declarations.
+app/api/whatsapp/fluxo/testes/pdf/route.ts(2,40): error TS2307: Cannot find module '@/lib/orcamento-pdf-renderer' or its corresponding type declarations.
+app/api/whatsapp/fluxo/testes/route.ts(1,42): error TS2307: Cannot find module '@/lib/whatsapp-flow-conversation-tests' or its corresponding type declarations.
+app/api/whatsapp/fluxo/testes/route.ts(2,30): error TS2307: Cannot find module '@/lib/whatsapp-flow-decision-dryrun' or its corresponding type declarations.
+app/api/whatsapp/fluxo/testes/route.ts(5,42): error TS2307: Cannot find module '@/lib/ensure-whatsapp-flow-schema' or its corresponding type declarations.
+app/api/whatsapp/fluxo/testes/semantica/route.ts(2,26): error TS2307: Cannot find module '@/lib/whatsapp-flow-conversation-tests' or its corresponding type declarations.
+app/api/whatsapp/fluxo/testes/semantica/route.ts(25,32): error TS7006: Parameter 'r' implicitly has an 'any' type.
+app/api/whatsapp/fluxo/testes/semantica/route.ts(25,34): error TS7006: Parameter 'i' implicitly has an 'any' type.
+app/api/whatsapp/fluxo/testes/semantica/route.ts(25,52): error TS7006: Parameter 't' implicitly has an 'any' type.
+app/api/whatsapp/fluxo/testes/semantica/route.ts(25,54): error TS7006: Parameter 'j' implicitly has an 'any' type.
+app/api/whatsapp/fluxo/testes/semantica/route.ts(29,37): error TS7006: Parameter 'p' implicitly has an 'any' type.
+app/api/whatsapp/fluxo/testes/semantica/route.ts(63,18): error TS7006: Parameter 'c' implicitly has an 'any' type.
+app/api/whatsapp/fluxo/testes/semantica/route.ts(65,30): error TS7006: Parameter 'r' implicitly has an 'any' type.
+app/api/whatsapp/fluxo/testes/semantica/route.ts(65,32): error TS7006: Parameter 'i' implicitly has an 'any' type.
+app/api/whatsapp/fluxo/testes/semantica/route.ts(66,31): error TS7006: Parameter 't' implicitly has an 'any' type.
+app/api/whatsapp/fluxo/testes/semantica/route.ts(66,33): error TS7006: Parameter 'j' implicitly has an 'any' type.
+app/api/whatsapp/fluxo/testes/semantica/route.ts(70,57): error TS7006: Parameter 't' implicitly has an 'any' type.
+app/api/whatsapp/fluxo/testes/semantica/route.ts(74,36): error TS7006: Parameter 't' implicitly has an 'any' type.
+app/api/whatsapp/fluxo/testes/semantica/route.ts(74,89): error TS7006: Parameter 't' implicitly has an 'any' type.
+app/api/whatsapp/fluxo/testes/semantica/route.ts(74,109): error TS7006: Parameter 't' implicitly has an 'any' type.
+app/api/whatsapp/followups/run/route.ts(1,43): error TS2307: Cannot find module '@/lib/whatsapp-followups' or its corresponding type declarations.
+app/api/whatsapp/mensagens/[id]/pagamento/route.ts(6,37): error TS2307: Cannot find module '@/lib/meta-whatsapp-media' or its corresponding type declarations.
+app/api/whatsapp/midia/[id]/route.ts(5,37): error TS2307: Cannot find module '@/lib/meta-whatsapp-media' or its corresponding type declarations.
+app/api/whatsapp/perfil/foto/[waId]/route.ts(2,41): error TS2307: Cannot find module '@/lib/whatsapp-profile-local' or its corresponding type declarations.
+app/api/whatsapp/perfil/parear/route.ts(2,71): error TS2307: Cannot find module '@/lib/whatsapp-profile-local' or its corresponding type declarations.
+app/api/whatsapp/perfil/qr/route.ts(2,64): error TS2307: Cannot find module '@/lib/whatsapp-profile-local' or its corresponding type declarations.
+app/api/whatsapp/perfil/status/route.ts(2,42): error TS2307: Cannot find module '@/lib/whatsapp-profile-local' or its corresponding type declarations.
+app/api/whatsapp/perfil/tela/route.ts(2,42): error TS2307: Cannot find module '@/lib/whatsapp-profile-local' or its corresponding type declarations.
+app/api/whatsapp/webhook/route.ts(5,86): error TS2307: Cannot find module '@/lib/whatsapp-auto-reply' or its corresponding type declarations.
+app/api/whatsapp/webhook/route.ts(6,107): error TS2307: Cannot find module '@/lib/meta-whatsapp' or its corresponding type declarations.
+app/api/whatsapp/webhook/route.ts(7,37): error TS2307: Cannot find module '@/lib/meta-whatsapp-media' or its corresponding type declarations.
+app/api/whatsapp/webhook/route.ts(8,42): error TS2307: Cannot find module '@/lib/whatsapp-audio' or its corresponding type declarations.
+app/api/whatsapp/webhook/route.ts(9,39): error TS2307: Cannot find module '@/lib/whatsapp-media-understanding' or its corresponding type declarations.
+app/api/whatsapp/webhook/route.ts(10,69): error TS2307: Cannot find module '@/lib/whatsapp-process-resolver' or its corresponding type declarations.
+app/api/whatsapp/webhook/route.ts(11,42): error TS2307: Cannot find module '@/lib/whatsapp-file-router' or its corresponding type declarations.
+app/api/whatsapp/webhook/route.ts(13,68): error TS2307: Cannot find module '@/lib/whatsapp-learning' or its corresponding type declarations.
+app/api/whatsapp/webhook/route.ts(14,45): error TS2307: Cannot find module '@/lib/whatsapp-hours' or its corresponding type declarations.
+app/api/whatsapp/webhook/route.ts(15,44): error TS2307: Cannot find module '@/lib/whatsapp-automation' or its corresponding type declarations.
+app/api/whatsapp/webhook/route.ts(18,76): error TS2307: Cannot find module '@/lib/whatsapp-customer-flow' or its corresponding type declarations.
+app/api/whatsapp/webhook/route.ts(31,8): error TS2307: Cannot find module '@/lib/whatsapp-catalog-flow' or its corresponding type declarations.
+app/configuracoes/armazenamento/page.tsx(1,25): error TS2307: Cannot find module '@/app/sistema/armazenamento/page' or its corresponding type declarations.
+app/fiscal/page.tsx(6,21): error TS2307: Cannot find module '@/components/ui/KpiCard' or its corresponding type declarations.
+app/login/page.tsx(4,25): error TS2307: Cannot find module '@/components/ui/CompanyLogo' or its corresponding type declarations.
+app/relatorios/page.tsx(6,21): error TS2307: Cannot find module '@/components/ui/KpiCard' or its corresponding type declarations.
+lib/material-em-loja-notification.ts(2,37): error TS2307: Cannot find module '@/lib/ensure-company-schema' or its corresponding type declarations.
+lib/material-em-loja-notification.ts(4,38): error TS2307: Cannot find module '@/lib/ensure-whatsapp-schema' or its corresponding type declarations.
+lib/material-em-loja-notification.ts(5,37): error TS2307: Cannot find module '@/lib/meta-whatsapp' or its corresponding type declarations.
+lib/whatsapp-ai.ts(3,43): error TS2307: Cannot find module '@/lib/whatsapp-flow-runtime' or its corresponding type declarations.
+lib/whatsapp-ai.ts(4,37): error TS2307: Cannot find module '@/lib/whatsapp-auto-reply' or its corresponding type declarations.
+lib/whatsapp-ai.ts(5,45): error TS2307: Cannot find module '@/lib/whatsapp-ai-authorization' or its corresponding type declarations.
+lib/whatsapp-reconcile.ts(2,37): error TS2307: Cannot find module '@/lib/meta-whatsapp-media' or its corresponding type declarations.
+lib/whatsapp-reconcile.ts(3,44): error TS2307: Cannot find module '@/lib/whatsapp-automation' or its corresponding type declarations.
+lib/whatsapp-reconcile.ts(160,68): error TS2322: Type 'string | null' is not assignable to type 'string'.
+  Type 'null' is not assignable to type 'string'.
+lib/whatsapp-recovery.ts(3,61): error TS2307: Cannot find module '@/lib/meta-whatsapp' or its corresponding type declarations.
+lib/whatsapp-recovery.ts(5,51): error TS2307: Cannot find module '@/lib/whatsapp-auto-reply' or its corresponding type declarations.
