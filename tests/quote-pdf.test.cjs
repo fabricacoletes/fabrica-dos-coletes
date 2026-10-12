@@ -6,3 +6,5 @@ test('HTML do PDF tem total líquido e desconto efetivo uma vez',()=>{const s=re
 test('HTML de legado tem o mesmo total sem mudar objeto',()=>{assert.equal(render(18),render(15))});
 test('descrição manual aparece escapada no PDF',()=>{assert.ok(render(15).includes('ITEM &lt;FICTICIO&gt;'));assert.ok(!render(15).includes('ITEM <FICTICIO>'))});
 test('divergência financeira impede renderização',()=>assert.throws(()=>render(16)));
+test('PDF define título identificável',()=>assert.ok(render(15).includes('<title>Orçamento Nº 104 - Fábrica dos Coletes</title>')));
+test('título escapa identificador sem criar HTML',()=>{const s=exportsPdf.renderizarOrcamentoHtml({numero:'<script>&"',valor_total:0,desconto_total:0},{rows:[]},{rows:[]},{rows:[]});assert.ok(s.includes('<title>Orçamento Nº &lt;script&gt;&amp;&quot; - Fábrica dos Coletes</title>'));assert.ok(!s.includes('<script>'))});

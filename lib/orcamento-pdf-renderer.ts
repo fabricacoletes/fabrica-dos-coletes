@@ -115,6 +115,7 @@ export function montarOrcamentoHtml(o:any,itens:{rows:any[]},empresa:any,whatsap
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"/>
+<title>Orçamento Nº ${esc(o.numero)} - Fábrica dos Coletes</title>
 <style>
   *{box-sizing:border-box}
   @page{size:A4;margin:8mm}
