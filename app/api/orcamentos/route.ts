@@ -11,7 +11,7 @@ export async function GET() {
   const [orcamentos, clientes, vendedores, produtos] = await Promise.all([
     db.query(`
       SELECT
-        p.id, p.numero, p.data_criacao, p.prazo_dias_uteis, p.status,
+        p.id, p.numero, p.data_criacao, p.prazo_dias_uteis, p.status, md5(to_jsonb(p)::text) AS versao,
         CASE WHEN p.desconto_total>0 AND p.valor_total=(SELECT COALESCE(SUM(subtotal),0) FROM processo_itens WHERE processo_id=p.id)
           THEN GREATEST(0,p.valor_total-p.desconto_total) ELSE p.valor_total END AS valor_total, p.desconto_total, p.equipe_empresa, p.vendedor_id,
         c.nome AS cliente_nome, c.whatsapp AS cliente_whatsapp, c.cpf_cnpj AS cliente_cpf_cnpj,
