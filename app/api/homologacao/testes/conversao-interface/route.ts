@@ -37,6 +37,10 @@ export async function POST(request:Request){
   add("Uma conversão manual registrada no histórico",h.filter(x=>x.tipo_evento==="CONVERSAO").length===1);
   add("Automações permanecem desligadas",off);
   if(pagos)throw Error("Fixture tem pagamentos inesperados; preservada para investigação");
+  if(testes.some(t=>!t.passou)){
+   await client.query("ROLLBACK");tx=false;
+   return Response.json({ok:false,total:8,aprovados:testes.filter(t=>t.passou).length,testes,erro:"Verificação reprovada: fixture preservada para investigação; nenhuma limpeza executada.",limite:"Nenhuma exclusão realizada. Corrija a causa e execute a verificação novamente."},{status:409,headers:{"Cache-Control":"no-store"}});
+  }
   await client.query("DELETE FROM processo_historico WHERE processo_id=$1",[row.id]);
   await client.query("DELETE FROM processo_itens WHERE processo_id=$1",[row.id]);
   await client.query("DELETE FROM processos WHERE id=$1 AND origem=$2",[row.id,tag]);
