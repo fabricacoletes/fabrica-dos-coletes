@@ -1,0 +1,20 @@
+{
+  "scope": "deployment",
+  "deploymentId": "de432821-a00f-4421-a091-3b9ecbb94473",
+  "serviceId": "36d533d8-792e-40ad-87f0-d8e4810624e6",
+  "environmentId": "f7b83f65-2649-4cec-b65e-c22f9979fb47",
+  "status": "SUCCESS",
+  "deploy": [
+    {
+      "timestamp": "2026-10-12T13:20:51.057195989Z",
+      "severity": "info",
+      "message": "HOMOLOG_RESULT108 {\"executado_em\":\"2026-10-12T13:20:50.642Z\",\"resultado\":{\"ok\":true,\"total\":8,\"aprovados\":8,\"testes\":[{\"nome\":\"Automações desligadas no início\",\"passou\":true},{\"nome\":\"Erro original preservado após rollback simulado falho\",\"passou\":true},{\"nome\":\"Conexão PostgreSQL real descartada\",\"passou\":true},{\"nome\":\"Leitura real recupera em outra conexão\",\"passou\":true},{\"nome\":\"Conexão descartada não permanece em transação\",\"passou\":true},{\"nome\":\"Rollback real preserva erro original\",\"passou\":true},{\"nome\":\"Pool continua disponível após rollback real\",\"passou\":true},{\"nome\":\"Automações continuam desligadas\",\"passou\":true}],\"evidencias\":[{\"pidDescartado\":19219,\"pidRecuperado\":19220}],\"limite\":\"PostgreSQL real e descarte real de conexão própria; falha de transporte no ROLLBACK injetada por wrapper, não interrupção real da rede. Somente SELECT e transações de leitura; sem fixtures persistentes, mensagens ou pagamentos.\"}}",
+      "attributes": [
+        {
+          "key": "level",
+          "value": "\"info\""
+        }
+      ]
+    }
+  ]
+}
