@@ -119,7 +119,7 @@ export function montarOrcamentoHtml(o:any,itens:{rows:any[]},empresa:any,whatsap
 <style>
   *{box-sizing:border-box}
   @page{size:A4;margin:8mm}
-  body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0;background:#fff;font-size:10px}
+  body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0;background:#fff;font-size:10px;overflow-wrap:anywhere}
   .sheet{width:100%;padding:0}
   .header{
     display:grid;
@@ -180,6 +180,9 @@ export function montarOrcamentoHtml(o:any,itens:{rows:any[]},empresa:any,whatsap
   .client-table td:nth-child(2){width:40%}
   .client-table td:nth-child(3){width:16%;text-align:left}
   .client-table td:nth-child(4){width:34%;text-align:left}
+  .products{table-layout:fixed}
+  .products thead{display:table-header-group}
+  .products tr{break-inside:avoid}
   .products th{font-size:9.5px}
   .products td{font-size:9.5px}
   .products .name{width:40%}
