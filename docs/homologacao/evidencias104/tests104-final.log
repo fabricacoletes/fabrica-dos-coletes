@@ -1,0 +1,66 @@
+(node:13) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/5aec85dde018/candidato104/lib/whatsapp-ai-authorization.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/5aec85dde018/candidato104/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ contextual yes allows quote (1.411724ms)
+✔ isolated yes denies quote (0.280334ms)
+✔ product confirmation denies quote (0.166852ms)
+✔ negative denies quote (0.172181ms)
+(node:14) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/5aec85dde018/candidato104/lib/whatsapp-ai-authorization.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/5aec85dde018/candidato104/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ change request denied (2.0574ms)
+✔ GET app/api/processos/[id]/pagamentos/route.ts: sem sessão retorna 401 antes de acessar banco (146.085466ms)
+✔ POST app/api/processos/[id]/pagamentos/route.ts: sem sessão retorna 401 antes de acessar banco (36.650546ms)
+✔ GET app/api/processos/[id]/pagamentos/[pagamentoId]/comprovante/route.ts: sem sessão retorna 401 antes de acessar banco (19.2395ms)
+(node:21) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/5aec85dde018/candidato104/lib/whatsapp-payment-vision.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/5aec85dde018/candidato104/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ preserva centavos de JSON e moeda brasileira (3.25739ms)
+✔ rejeita booleano textual e confiança inválida (0.607268ms)
+✔ não extrai valor de documento negativo ou ilegível (0.402769ms)
+✔ imagem nunca confirma recebimento e exige conferência (0.181495ms)
+(node:32) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/5aec85dde018/candidato104/lib/quote-input.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/5aec85dde018/candidato104/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ corpo deve ser objeto (1.616534ms)
+✔ referências exigem UUID textual (0.524473ms)
+✔ itens exigem lista não vazia e objetos (0.327094ms)
+✔ quantidade exige número positivo representável (0.435919ms)
+✔ preço exige tipo numérico e centavos (5.20576ms)
+✔ desconto exige tipo numérico e centavos (0.279463ms)
+✔ produto exige UUID ou descrição textual (2.988167ms)
+✔ metadados não coagem objetos e booleanos (0.379464ms)
+✔ prazo deve caber no inteiro do banco (0.382698ms)
+✔ valores zero são explícitos e permitidos (1.580249ms)
+✔ valores monetários válidos mantêm centavos (3.801988ms)
+✔ subtotal e total respeitam limite NUMERIC12,2 (0.248646ms)
+✔ total soma subtotais arredondados por item (2.950971ms)
+✔ meio centavo arredonda igualmente no helper da interface (0.122606ms)
+✔ desconto por item conserva piso zero existente (0.163397ms)
+✔ parser preserva entrada e quantidade fracionária (0.351141ms)
+✔ HTML do PDF tem total líquido e desconto efetivo uma vez (30.096723ms)
+✔ HTML de legado tem o mesmo total sem mudar objeto (1.256569ms)
+✔ descrição manual aparece escapada no PDF (0.81387ms)
+✔ divergência financeira impede renderização (0.279843ms)
+(node:34) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/5aec85dde018/candidato104/lib/quote-total.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/5aec85dde018/candidato104/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ desconto geral é aplicado uma vez após desconto do item (2.306687ms)
+✔ desconto integral permite zero e excesso é rejeitado (0.612726ms)
+✔ desconto geral preserva centavos (0.276478ms)
+✔ leitura legado identifica soma anterior ao desconto (1.361288ms)
+✔ novo total líquido não é descontado novamente (0.324841ms)
+✔ leitura rejeita divergências e descontos maiores que itens (0.404281ms)
+ℹ tests 38
+ℹ suites 0
+ℹ pass 38
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 742.698428

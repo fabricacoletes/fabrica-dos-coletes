@@ -16,7 +16,7 @@ export async function GET(
   if(!clienteIdValido(id))return Response.json({ok:false,erro:"Identificador de orçamento inválido."},{status:400});
   const [p,itens]=await Promise.all([
     db.query(`
-      SELECT p.id,p.numero,p.fase,p.cliente_id,p.vendedor_id,p.equipe_empresa,
+      SELECT md5(to_jsonb(p)::text) AS versao,p.id,p.numero,p.fase,p.cliente_id,p.vendedor_id,p.equipe_empresa,
              p.prazo_dias_uteis,p.status,p.observacoes,p.valor_total,p.desconto_total,
              c.nome AS cliente_nome,c.whatsapp AS cliente_whatsapp,
              v.nome AS vendedor_nome
@@ -77,18 +77,22 @@ export async function PUT(
   let parsed;
   try{parsed=parseQuoteInput(body)}catch(e){return Response.json({ok:false,erro:(e as Error).message},{status:400})}
 
+  if(body.versao!==undefined&&(typeof body.versao!=="string"||! /^[a-f0-9]{32}$/.test(body.versao)))return Response.json({ok:false,erro:"Versão do orçamento inválida."},{status:400});
   const client=await db.connect();
   try{
     await client.query("BEGIN");
     await client.query("SET LOCAL lock_timeout='3s'");
 
     const atual=await client.query(
-      "SELECT fase,status,numero FROM processos WHERE id=$1 AND ativo=true FOR UPDATE",
+      "SELECT fase,status,numero,md5(to_jsonb(processos)::text) AS versao FROM processos WHERE id=$1 AND ativo=true FOR UPDATE",
       [id]
     );
     if(!atual.rows[0]){await client.query("ROLLBACK");return Response.json({ok:false,erro:"Orçamento não encontrado."},{status:404});}
     if(atual.rows[0].fase!=="ORCAMENTO"){await client.query("ROLLBACK");return Response.json({ok:false,erro:"Este registro já é uma venda. Atualize a lista e use o editor de Vendas."},{status:409});}
 
+    if(body.versao!==undefined&&body.versao!==atual.rows[0].versao){
+      await client.query("ROLLBACK");return Response.json({ok:false,erro:"Este orçamento foi alterado por outro operador. Feche e reabra a edição para carregar os dados atuais."},{status:409});
+    }
     const total=parsed.total,normalizados=parsed.itens;
 
     const status=String(body.status||atual.rows[0].status).toUpperCase();

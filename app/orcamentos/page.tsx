@@ -200,6 +200,7 @@ export default function OrcamentosPage(){
     if(!r.ok){alert(d.erro??"Não foi possível carregar o orçamento.");return}
     const x=d.orcamento;
     setForm({
+      versao:x.versao,
       fase:x.fase||"ORCAMENTO",
       status:x.status||"EM_ABERTO",
       cliente_id:x.cliente_id||"",

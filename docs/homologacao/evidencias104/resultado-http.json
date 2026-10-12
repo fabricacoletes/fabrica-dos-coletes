@@ -1,0 +1,189 @@
+{
+  "etapa": 104,
+  "tag": "HOMOLOG_API104:d499dfed-e0f2-4e47-90ef-2e8ec48fca93",
+  "executado_em": "2026-10-12T12:48:39.656Z",
+  "resultado": {
+    "ok": true,
+    "total": 31,
+    "aprovados": 31,
+    "testes": [
+      {
+        "nome": "Automações desligadas no início",
+        "passou": true
+      },
+      {
+        "nome": "POST rejeita desconto -1",
+        "passou": true
+      },
+      {
+        "nome": "POST inválido sem gravação -1",
+        "passou": true
+      },
+      {
+        "nome": "POST rejeita desconto 0.001",
+        "passou": true
+      },
+      {
+        "nome": "POST inválido sem gravação 0.001",
+        "passou": true
+      },
+      {
+        "nome": "POST rejeita desconto true",
+        "passou": true
+      },
+      {
+        "nome": "POST inválido sem gravação true",
+        "passou": true
+      },
+      {
+        "nome": "POST rejeita desconto 19",
+        "passou": true
+      },
+      {
+        "nome": "POST inválido sem gravação 19",
+        "passou": true
+      },
+      {
+        "nome": "POST com desconto cria orçamento",
+        "passou": true
+      },
+      {
+        "nome": "Total líquido15 e soma18 persistidos",
+        "passou": true
+      },
+      {
+        "nome": "GET retorna total líquido sem repetir desconto",
+        "passou": true
+      },
+      {
+        "nome": "Lista retorna total líquido15",
+        "passou": true
+      },
+      {
+        "nome": "HTML do PDF mostra15 sem desconto duplicado",
+        "passou": true
+      },
+      {
+        "nome": "HTML mostra desconto efetivo5 e descrição da fixture",
+        "passou": true
+      },
+      {
+        "nome": "PDF HTTP real200 com cabeçalho e assinaturaPDF",
+        "passou": true
+      },
+      {
+        "nome": "PUT rejeita desconto maior que soma",
+        "passou": true
+      },
+      {
+        "nome": "PUT inválido preserva total e desconto",
+        "passou": true
+      },
+      {
+        "nome": "Desconto integral salva totalzero",
+        "passou": true
+      },
+      {
+        "nome": "PUT válido recupera líquido15",
+        "passou": true
+      },
+      {
+        "nome": "GET legado calcula15 sem gravar",
+        "passou": true
+      },
+      {
+        "nome": "Lista legado calcula líquido15",
+        "passou": true
+      },
+      {
+        "nome": "HTML legado mantém líquido15",
+        "passou": true
+      },
+      {
+        "nome": "Aprovação legado exige salvar antes",
+        "passou": true
+      },
+      {
+        "nome": "Salvar legado grava líquido15",
+        "passou": true
+      },
+      {
+        "nome": "Conversão preserva líquido15 e desconto3",
+        "passou": true
+      },
+      {
+        "nome": "Uma conversão no histórico",
+        "passou": true
+      },
+      {
+        "nome": "Sem pagamentos,produção,estoque ou calendário",
+        "passou": true
+      },
+      {
+        "nome": "Orçamentos próprios removidos",
+        "passou": true
+      },
+      {
+        "nome": "Cliente próprio removido",
+        "passou": true
+      },
+      {
+        "nome": "Automações continuam desligadas",
+        "passou": true
+      }
+    ],
+    "evidencias": [
+      {
+        "caso": "POST desconto inválido",
+        "discount": -1,
+        "status": 400,
+        "data": {
+          "ok": false,
+          "erro": "Desconto total inválido."
+        }
+      },
+      {
+        "caso": "POST desconto inválido",
+        "discount": 0.001,
+        "status": 400,
+        "data": {
+          "ok": false,
+          "erro": "Desconto total precisa ter no máximo duas casas decimais."
+        }
+      },
+      {
+        "caso": "POST desconto inválido",
+        "discount": true,
+        "status": 400,
+        "data": {
+          "ok": false,
+          "erro": "Desconto total inválido."
+        }
+      },
+      {
+        "caso": "POST desconto inválido",
+        "discount": 19,
+        "status": 400,
+        "data": {
+          "ok": false,
+          "erro": "Desconto geral não pode superar o total dos itens."
+        }
+      },
+      {
+        "caso": "PDF real",
+        "status": 200,
+        "contentType": "application/pdf",
+        "bytes": 103133
+      },
+      {
+        "caso": "aprovar legado",
+        "status": 400,
+        "data": {
+          "ok": false,
+          "erro": "Abra a edição e salve o orçamento para aplicar o desconto geral antes de aprovar."
+        }
+      }
+    ],
+    "limite": "POST/PUT/GET/lista/conversão e PDF HTTP reais; HTML gerador conferido. AssinaturaPDF não certifica conteúdo visual ou texto extraído. Compatibilidade de orçamento legado sem mutação; vendas antigas e corridas de PDF ainda pendentes. Fixtures próprias e automações desligadas."
+  }
+}
