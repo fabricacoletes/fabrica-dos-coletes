@@ -12,7 +12,7 @@ export async function PUT(
   context: { params: Promise<{ id: string }> }
 ) {
   if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
-  await Promise.all([ensureClientPhotoSchema(),ensureCommercialNamesNormalized()]);
+  try{await Promise.all([ensureClientPhotoSchema(),ensureCommercialNamesNormalized()])}catch(e){return erroGravacaoCliente(e)}
   const { id } = await context.params;
   if(!clienteIdValido(id))return Response.json({ok:false,erro:"Identificador de cliente inválido."},{status:400});
   const parsed=validarCadastroCliente(await request.json().catch(()=>null));
@@ -68,7 +68,7 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
-  await ensureClientPhotoSchema();
+  try{await ensureClientPhotoSchema()}catch(e){return erroGravacaoCliente(e)}
   const { id } = await context.params;
   if(!clienteIdValido(id))return Response.json({ok:false,erro:"Identificador de cliente inválido."},{status:400});
 

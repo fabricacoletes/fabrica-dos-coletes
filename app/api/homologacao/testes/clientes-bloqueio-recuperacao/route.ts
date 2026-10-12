@@ -11,7 +11,7 @@ export async function POST(){
  const testes:{nome:string;passou:boolean}[]=[],evidencias:unknown[]=[];
  const add=(nome:string,passou:boolean)=>testes.push({nome,passou});
  const off=async()=>Boolean((await db.query("SELECT id FROM whatsapp_configuracao WHERE id=1 AND automacao_ativa=false AND fluxo_ia_ativo=false AND followups_ativos=false")).rowCount);
- const cleanup=async()=>{for(const id of ids)await db.query("DELETE FROM clientes c WHERE c.id=$1 AND observacoes=$2 AND nome LIKE 'CLIENTE FICTICIO API100%' AND NOT EXISTS(SELECT 1 FROM processos WHERE cliente_id=c.id)",[id,tag])};
+ const cleanup=async()=>{for(const id of ids)await db.query("DELETE FROM clientes c WHERE c.id=$1 AND observacoes=$2 AND nome LIKE 'Cliente Ficticio API100%' AND NOT EXISTS(SELECT 1 FROM processos WHERE cliente_id=c.id)",[id,tag])};
  let erro:string|undefined;
  try{
   if(!await off())return Response.json({ok:false,erro:"Automações ligadas"},{status:409});
@@ -22,7 +22,7 @@ export async function POST(){
    const r=await fetch("http://127.0.0.1:"+port+"/api/clientes/"+id,{method,headers:{"Content-Type":"application/json",Cookie:"fdc_session="+auth},body:body===undefined?undefined:JSON.stringify(body),redirect:"error",cache:"no-store",signal:AbortSignal.timeout(15000)});
    return {status:r.status,data:await r.json().catch(()=>({}))};
   };
-  const create=async()=>{const r=await db.query("INSERT INTO clientes(nome,observacoes,ativo,recebe_campanhas) VALUES('CLIENTE FICTICIO API100',$1,false,false) RETURNING id",[tag]);ids.push(r.rows[0].id);return r.rows[0].id as string};
+  const create=async()=>{const r=await db.query("INSERT INTO clientes(nome,observacoes,ativo,recebe_campanhas) VALUES('Cliente Ficticio API100',$1,false,false) RETURNING id",[tag]);ids.push(r.rows[0].id);return r.rows[0].id as string};
   const id=await create();
   const snapshot=async()=>(await db.query("SELECT nome,observacoes,ativo,recebe_campanhas,vendedor_padrao_id FROM clientes WHERE id=$1",[id])).rows[0];
   const initial=await snapshot();
@@ -40,7 +40,7 @@ export async function POST(){
    add("Operações bloqueadas preservam todos os campos",JSON.stringify(await snapshot())===JSON.stringify(initial));
   }finally{try{await holder.query("ROLLBACK")}finally{holder.release()}}
   const put=await call("PUT",id,{nome:"CLIENTE FICTICIO API100 EDITADO",observacoes:tag,ativo:false});
-  add("PUT recupera após liberação do bloqueio",put.status===200&&(await snapshot()).nome==="CLIENTE FICTICIO API100 EDITADO");
+  add("PUT recupera após liberação do bloqueio",put.status===200&&(await snapshot()).nome==="Cliente Ficticio API100 Editado");
   const patch=await call("PATCH",id,{ativo:true,vendedor_padrao_id:null});
   const edited=await snapshot();add("PATCH combinado recupera e grava campos atomicamente",patch.status===200&&edited.ativo===true&&edited.recebe_campanhas===true&&edited.vendedor_padrao_id===null);
   add("DELETE recupera após liberação do bloqueio",(await call("DELETE",id)).status===200);

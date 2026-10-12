@@ -1,0 +1,9 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),ts=require('typescript');
+const src=ts.transpileModule(fs.readFileSync('lib/ensure-client-photo-schema.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+function load(present,fail){const calls=[];let failed=false;const db={query:async(sql,values)=>{calls.push(sql);return {rows:present.map(column_name=>({column_name}))}},connect:async()=>({query:async sql=>{calls.push(sql);if(fail&&!failed&&sql.startsWith('ALTER')){failed=true;throw {code:'55P03'}}return {rows:[]}},release:()=>calls.push('RELEASE')})};const exports={};vm.runInNewContext(src,{exports,require:()=>({db})});return {api:exports,calls}}
+(async()=>{let passed=0;const fields=['observacoes','endereco_tipo','foto_url','foto_path','foto_mime'];
+ const ready=load(fields);await Promise.all([ready.api.ensureClientPhotoSchema(),ready.api.ensureClientPhotoSchema()]);assert.equal(ready.calls.length,1);assert.ok(ready.calls[0].startsWith('SELECT'));passed++;
+ const missing=load(fields.slice(0,4));await missing.api.ensureClientPhotoSchema();assert.deepEqual(missing.calls.slice(1),['BEGIN',"SET LOCAL lock_timeout='3s'",'ALTER TABLE clientes ADD COLUMN IF NOT EXISTS "foto_mime" TEXT','COMMIT','RELEASE']);passed++;
+ const failing=load([],true);await assert.rejects(failing.api.ensureClientPhotoSchema(),e=>e.code==='55P03');assert.deepEqual(failing.calls.slice(-2),['ROLLBACK','RELEASE']);passed++;await failing.api.ensureClientPhotoSchema();assert.ok(failing.calls.includes('COMMIT'));passed++;
+ console.log(JSON.stringify({passed,scope:'Mock do helper de esquema: sem DDL quando atualizado, inicialização compartilhada, migração limitada, rollback/release e nova tentativa. Não executa PostgreSQL.'}));
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -16,6 +16,7 @@ export async function ensureCommercialNamesNormalized(){
     const client=await db.connect();
     try{
       await client.query("BEGIN");
+      await client.query("SET LOCAL lock_timeout='3s'");
 
       for(const c of clientes.rows){
         const nome=normalizarNomeCadastro(c.nome);
