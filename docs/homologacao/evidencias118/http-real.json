@@ -1,0 +1,484 @@
+{
+  "ok": true,
+  "total": 36,
+  "aprovados": 36,
+  "testes": [
+    {
+      "nome": "Automações desligadas no início",
+      "passou": true
+    },
+    {
+      "nome": "Identidade da tabela fixture própria validada",
+      "passou": true
+    },
+    {
+      "nome": "GET HTTP sem sessão rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "PUT HTTP sem sessão rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "Rejeições de sessão preservam todos os campos",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita versão inválida undefined",
+      "passou": true
+    },
+    {
+      "nome": "Versão inválida não grava undefined",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita versão inválida null",
+      "passou": true
+    },
+    {
+      "nome": "Versão inválida não grava null",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita versão inválida true",
+      "passou": true
+    },
+    {
+      "nome": "Versão inválida não grava true",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita versão inválida bad",
+      "passou": true
+    },
+    {
+      "nome": "Versão inválida não grava bad",
+      "passou": true
+    },
+    {
+      "nome": "Rodada0:GET HTTP expõe fixture e versão",
+      "passou": true
+    },
+    {
+      "nome": "Rodada0:um PUT200 e um409",
+      "passou": true
+    },
+    {
+      "nome": "Rodada0:vencedor e campos omitidos preservados",
+      "passou": true
+    },
+    {
+      "nome": "Rodada0:editor antigo409",
+      "passou": true
+    },
+    {
+      "nome": "Rodada0:rejeição obsoleta não grava",
+      "passou": true
+    },
+    {
+      "nome": "Rodada1:GET HTTP expõe fixture e versão",
+      "passou": true
+    },
+    {
+      "nome": "Rodada1:um PUT200 e um409",
+      "passou": true
+    },
+    {
+      "nome": "Rodada1:vencedor e campos omitidos preservados",
+      "passou": true
+    },
+    {
+      "nome": "Rodada1:editor antigo409",
+      "passou": true
+    },
+    {
+      "nome": "Rodada1:rejeição obsoleta não grava",
+      "passou": true
+    },
+    {
+      "nome": "Rodada2:GET HTTP expõe fixture e versão",
+      "passou": true
+    },
+    {
+      "nome": "Rodada2:um PUT200 e um409",
+      "passou": true
+    },
+    {
+      "nome": "Rodada2:vencedor e campos omitidos preservados",
+      "passou": true
+    },
+    {
+      "nome": "Rodada2:editor antigo409",
+      "passou": true
+    },
+    {
+      "nome": "Rodada2:rejeição obsoleta não grava",
+      "passou": true
+    },
+    {
+      "nome": "PUT HTTP bloqueado retorna503 recuperável",
+      "passou": true
+    },
+    {
+      "nome": "PUT bloqueado preserva todos os campos",
+      "passou": true
+    },
+    {
+      "nome": "PUT HTTP recupera após liberar bloqueio",
+      "passou": true
+    },
+    {
+      "nome": "PUT HTTP de registro removido retorna404",
+      "passou": true
+    },
+    {
+      "nome": "PUT não recria registro excluído",
+      "passou": true
+    },
+    {
+      "nome": "Fixture restaurada para teste das abas",
+      "passou": true
+    },
+    {
+      "nome": "Cadastro compartilhado preservado integralmente",
+      "passou": true
+    },
+    {
+      "nome": "Automações continuam desligadas",
+      "passou": true
+    }
+  ],
+  "evidencias": [
+    {
+      "method": "GET",
+      "authenticated": false,
+      "status": 401,
+      "data": {
+        "ok": false,
+        "erro": "Não autorizado."
+      }
+    },
+    {
+      "method": "PUT",
+      "body": {
+        "nome_fantasia": "NAO AUTORIZADO",
+        "versao": "634a24a8faa0122c5f232b76ad4b9a67"
+      },
+      "authenticated": false,
+      "status": 401,
+      "data": {
+        "ok": false,
+        "erro": "Não autorizado."
+      }
+    },
+    {
+      "method": "PUT",
+      "body": {
+        "nome_fantasia": "INVALIDO118"
+      },
+      "authenticated": true,
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Recarregue os dados da empresa antes de salvar."
+      }
+    },
+    {
+      "method": "PUT",
+      "body": {
+        "nome_fantasia": "INVALIDO118",
+        "versao": null
+      },
+      "authenticated": true,
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Recarregue os dados da empresa antes de salvar."
+      }
+    },
+    {
+      "method": "PUT",
+      "body": {
+        "nome_fantasia": "INVALIDO118",
+        "versao": true
+      },
+      "authenticated": true,
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Recarregue os dados da empresa antes de salvar."
+      }
+    },
+    {
+      "method": "PUT",
+      "body": {
+        "nome_fantasia": "INVALIDO118",
+        "versao": "bad"
+      },
+      "authenticated": true,
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Recarregue os dados da empresa antes de salvar."
+      }
+    },
+    {
+      "method": "GET",
+      "authenticated": true,
+      "status": 200,
+      "data": {
+        "id": 1,
+        "nome_fantasia": "FICTICIO UI118",
+        "razao_social": "RAZAO UI118",
+        "cnpj": "00000000000000",
+        "logradouro": null,
+        "numero": null,
+        "complemento": null,
+        "bairro": null,
+        "cidade": null,
+        "uf": null,
+        "cep": null,
+        "telefone": null,
+        "email": "ficticio@example.invalid",
+        "whatsapp": null,
+        "atualizado_por": null,
+        "atualizado_em": "2000-01-01T00:00:00.000Z",
+        "versao": "634a24a8faa0122c5f232b76ad4b9a67",
+        "ficticio": true
+      }
+    },
+    {
+      "method": "PUT",
+      "body": {
+        "nome_fantasia": "HOMOLOG_HTTP118_A_0",
+        "versao": "634a24a8faa0122c5f232b76ad4b9a67"
+      },
+      "authenticated": true,
+      "status": 200,
+      "data": {
+        "ok": true
+      }
+    },
+    {
+      "method": "PUT",
+      "body": {
+        "nome_fantasia": "HOMOLOG_HTTP118_B_0",
+        "versao": "634a24a8faa0122c5f232b76ad4b9a67"
+      },
+      "authenticated": true,
+      "status": 409,
+      "data": {
+        "ok": false,
+        "erro": "Os dados da empresa foram alterados por outro operador. Recarregue antes de salvar."
+      }
+    },
+    {
+      "method": "PUT",
+      "body": {
+        "nome_fantasia": "OBSOLETO118",
+        "versao": "634a24a8faa0122c5f232b76ad4b9a67"
+      },
+      "authenticated": true,
+      "status": 409,
+      "data": {
+        "ok": false,
+        "erro": "Os dados da empresa foram alterados por outro operador. Recarregue antes de salvar."
+      }
+    },
+    {
+      "method": "GET",
+      "authenticated": true,
+      "status": 200,
+      "data": {
+        "id": 1,
+        "nome_fantasia": "HOMOLOG_HTTP118_A_0",
+        "razao_social": "RAZAO UI118",
+        "cnpj": "00000000000000",
+        "logradouro": null,
+        "numero": null,
+        "complemento": null,
+        "bairro": null,
+        "cidade": null,
+        "uf": null,
+        "cep": null,
+        "telefone": null,
+        "email": "ficticio@example.invalid",
+        "whatsapp": null,
+        "atualizado_por": "614bcf9c-c775-43c9-8d13-23711eff8085",
+        "atualizado_em": "2026-10-12T20:28:46.284Z",
+        "versao": "b3551477babd220f20e1434c5b1cde1b",
+        "ficticio": true
+      }
+    },
+    {
+      "method": "PUT",
+      "body": {
+        "nome_fantasia": "HOMOLOG_HTTP118_A_1",
+        "versao": "b3551477babd220f20e1434c5b1cde1b"
+      },
+      "authenticated": true,
+      "status": 200,
+      "data": {
+        "ok": true
+      }
+    },
+    {
+      "method": "PUT",
+      "body": {
+        "nome_fantasia": "HOMOLOG_HTTP118_B_1",
+        "versao": "b3551477babd220f20e1434c5b1cde1b"
+      },
+      "authenticated": true,
+      "status": 409,
+      "data": {
+        "ok": false,
+        "erro": "Os dados da empresa foram alterados por outro operador. Recarregue antes de salvar."
+      }
+    },
+    {
+      "method": "PUT",
+      "body": {
+        "nome_fantasia": "OBSOLETO118",
+        "versao": "b3551477babd220f20e1434c5b1cde1b"
+      },
+      "authenticated": true,
+      "status": 409,
+      "data": {
+        "ok": false,
+        "erro": "Os dados da empresa foram alterados por outro operador. Recarregue antes de salvar."
+      }
+    },
+    {
+      "method": "GET",
+      "authenticated": true,
+      "status": 200,
+      "data": {
+        "id": 1,
+        "nome_fantasia": "HOMOLOG_HTTP118_A_1",
+        "razao_social": "RAZAO UI118",
+        "cnpj": "00000000000000",
+        "logradouro": null,
+        "numero": null,
+        "complemento": null,
+        "bairro": null,
+        "cidade": null,
+        "uf": null,
+        "cep": null,
+        "telefone": null,
+        "email": "ficticio@example.invalid",
+        "whatsapp": null,
+        "atualizado_por": "614bcf9c-c775-43c9-8d13-23711eff8085",
+        "atualizado_em": "2026-10-12T20:28:46.378Z",
+        "versao": "79907113e177b90a9859015c64cf6a3f",
+        "ficticio": true
+      }
+    },
+    {
+      "method": "PUT",
+      "body": {
+        "nome_fantasia": "HOMOLOG_HTTP118_A_2",
+        "versao": "79907113e177b90a9859015c64cf6a3f"
+      },
+      "authenticated": true,
+      "status": 200,
+      "data": {
+        "ok": true
+      }
+    },
+    {
+      "method": "PUT",
+      "body": {
+        "nome_fantasia": "HOMOLOG_HTTP118_B_2",
+        "versao": "79907113e177b90a9859015c64cf6a3f"
+      },
+      "authenticated": true,
+      "status": 409,
+      "data": {
+        "ok": false,
+        "erro": "Os dados da empresa foram alterados por outro operador. Recarregue antes de salvar."
+      }
+    },
+    {
+      "method": "PUT",
+      "body": {
+        "nome_fantasia": "OBSOLETO118",
+        "versao": "79907113e177b90a9859015c64cf6a3f"
+      },
+      "authenticated": true,
+      "status": 409,
+      "data": {
+        "ok": false,
+        "erro": "Os dados da empresa foram alterados por outro operador. Recarregue antes de salvar."
+      }
+    },
+    {
+      "method": "PUT",
+      "body": {
+        "nome_fantasia": "BLOQUEADO118",
+        "versao": "1ae235f77e7f9b01b226cee599be414e"
+      },
+      "authenticated": true,
+      "status": 503,
+      "data": {
+        "ok": false,
+        "erro": "Não foi possível salvar os dados da empresa. Recarregue para conferir os dados antes de tentar novamente."
+      }
+    },
+    {
+      "method": "PUT",
+      "body": {
+        "nome_fantasia": "RECUPERADO HTTP118",
+        "versao": "1ae235f77e7f9b01b226cee599be414e"
+      },
+      "authenticated": true,
+      "status": 200,
+      "data": {
+        "ok": true
+      }
+    },
+    {
+      "method": "PUT",
+      "body": {
+        "nome_fantasia": "AUSENTE118",
+        "versao": "59e1a6f51c98396b36af0629b2ef2928"
+      },
+      "authenticated": true,
+      "status": 404,
+      "data": {
+        "ok": false,
+        "erro": "Dados da empresa não encontrados."
+      }
+    },
+    {
+      "method": "GET",
+      "authenticated": true,
+      "status": 200,
+      "data": {
+        "id": 1,
+        "nome_fantasia": "FICTICIO UI118",
+        "razao_social": "RAZAO UI118",
+        "cnpj": "00000000000000",
+        "logradouro": null,
+        "numero": null,
+        "complemento": null,
+        "bairro": null,
+        "cidade": null,
+        "uf": null,
+        "cep": null,
+        "telefone": null,
+        "email": "ficticio@example.invalid",
+        "whatsapp": null,
+        "atualizado_por": null,
+        "atualizado_em": "2000-01-01T00:00:00.000Z",
+        "versao": "634a24a8faa0122c5f232b76ad4b9a67",
+        "ficticio": true
+      }
+    }
+  ],
+  "fixture": "homolog_empresa_118_489c124036344b9d895b4b30bd6f2bc7",
+  "limite": "HandlersGET/PUT HTTP reais, somente queryparam UI118 com tabela própria e marcador de dono. Três corridas, bloqueio, recuperação e ausente; fixture restaurada e mantida para duas abas. Cadastro compartilhado/produção intactos.",
+  "httpStatus": 200,
+  "recebido_em": "2026-10-12T20:28:50.011Z",
+  "contentType": "application/json",
+  "respostaBruta": "{\"ok\":true,\"total\":36,\"aprovados\":36,\"testes\":[{\"nome\":\"Automações desligadas no início\",\"passou\":true},{\"nome\":\"Identidade da tabela fixture própria validada\",\"passou\":true},{\"nome\":\"GET HTTP sem sessão rejeitado\",\"passou\":true},{\"nome\":\"PUT HTTP sem sessão rejeitado\",\"passou\":true},{\"nome\":\"Rejeições de sessão preservam todos os campos\",\"passou\":true},{\"nome\":\"PUT rejeita versão inválida undefined\",\"passou\":true},{\"nome\":\"Versão inválida não grava undefined\",\"passou\":true},{\"nome\":\"PUT rejeita versão inválida null\",\"passou\":true},{\"nome\":\"Versão inválida não grava null\",\"passou\":true},{\"nome\":\"PUT rejeita versão inválida true\",\"passou\":true},{\"nome\":\"Versão inválida não grava true\",\"passou\":true},{\"nome\":\"PUT rejeita versão inválida bad\",\"passou\":true},{\"nome\":\"Versão inválida não grava bad\",\"passou\":true},{\"nome\":\"Rodada0:GET HTTP expõe fixture e versão\",\"passou\":true},{\"nome\":\"Rodada0:um PUT200 e um409\",\"passou\":true},{\"nome\":\"Rodada0:vencedor e campos omitidos preservados\",\"passou\":true},{\"nome\":\"Rodada0:editor antigo409\",\"passou\":true},{\"nome\":\"Rodada0:rejeição obsoleta não grava\",\"passou\":true},{\"nome\":\"Rodada1:GET HTTP expõe fixture e versão\",\"passou\":true},{\"nome\":\"Rodada1:um PUT200 e um409\",\"passou\":true},{\"nome\":\"Rodada1:vencedor e campos omitidos preservados\",\"passou\":true},{\"nome\":\"Rodada1:editor antigo409\",\"passou\":true},{\"nome\":\"Rodada1:rejeição obsoleta não grava\",\"passou\":true},{\"nome\":\"Rodada2:GET HTTP expõe fixture e versão\",\"passou\":true},{\"nome\":\"Rodada2:um PUT200 e um409\",\"passou\":true},{\"nome\":\"Rodada2:vencedor e campos omitidos preservados\",\"passou\":true},{\"nome\":\"Rodada2:editor antigo409\",\"passou\":true},{\"nome\":\"Rodada2:rejeição obsoleta não grava\",\"passou\":true},{\"nome\":\"PUT HTTP bloqueado retorna503 recuperável\",\"passou\":true},{\"nome\":\"PUT bloqueado preserva todos os campos\",\"passou\":true},{\"nome\":\"PUT HTTP recupera após liberar bloqueio\",\"passou\":true},{\"nome\":\"PUT HTTP de registro removido retorna404\",\"passou\":true},{\"nome\":\"PUT não recria registro excluído\",\"passou\":true},{\"nome\":\"Fixture restaurada para teste das abas\",\"passou\":true},{\"nome\":\"Cadastro compartilhado preservado integralmente\",\"passou\":true},{\"nome\":\"Automações continuam desligadas\",\"passou\":true}],\"evidencias\":[{\"method\":\"GET\",\"authenticated\":false,\"status\":401,\"data\":{\"ok\":false,\"erro\":\"Não autorizado.\"}},{\"method\":\"PUT\",\"body\":{\"nome_fantasia\":\"NAO AUTORIZADO\",\"versao\":\"634a24a8faa0122c5f232b76ad4b9a67\"},\"authenticated\":false,\"status\":401,\"data\":{\"ok\":false,\"erro\":\"Não autorizado.\"}},{\"method\":\"PUT\",\"body\":{\"nome_fantasia\":\"INVALIDO118\"},\"authenticated\":true,\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Recarregue os dados da empresa antes de salvar.\"}},{\"method\":\"PUT\",\"body\":{\"nome_fantasia\":\"INVALIDO118\",\"versao\":null},\"authenticated\":true,\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Recarregue os dados da empresa antes de salvar.\"}},{\"method\":\"PUT\",\"body\":{\"nome_fantasia\":\"INVALIDO118\",\"versao\":true},\"authenticated\":true,\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Recarregue os dados da empresa antes de salvar.\"}},{\"method\":\"PUT\",\"body\":{\"nome_fantasia\":\"INVALIDO118\",\"versao\":\"bad\"},\"authenticated\":true,\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Recarregue os dados da empresa antes de salvar.\"}},{\"method\":\"GET\",\"authenticated\":true,\"status\":200,\"data\":{\"id\":1,\"nome_fantasia\":\"FICTICIO UI118\",\"razao_social\":\"RAZAO UI118\",\"cnpj\":\"00000000000000\",\"logradouro\":null,\"numero\":null,\"complemento\":null,\"bairro\":null,\"cidade\":null,\"uf\":null,\"cep\":null,\"telefone\":null,\"email\":\"ficticio@example.invalid\",\"whatsapp\":null,\"atualizado_por\":null,\"atualizado_em\":\"2000-01-01T00:00:00.000Z\",\"versao\":\"634a24a8faa0122c5f232b76ad4b9a67\",\"ficticio\":true}},{\"method\":\"PUT\",\"body\":{\"nome_fantasia\":\"HOMOLOG_HTTP118_A_0\",\"versao\":\"634a24a8faa0122c5f232b76ad4b9a67\"},\"authenticated\":true,\"status\":200,\"data\":{\"ok\":true}},{\"method\":\"PUT\",\"body\":{\"nome_fantasia\":\"HOMOLOG_HTTP118_B_0\",\"versao\":\"634a24a8faa0122c5f232b76ad4b9a67\"},\"authenticated\":true,\"status\":409,\"data\":{\"ok\":false,\"erro\":\"Os dados da empresa foram alterados por outro operador. Recarregue antes de salvar.\"}},{\"method\":\"PUT\",\"body\":{\"nome_fantasia\":\"OBSOLETO118\",\"versao\":\"634a24a8faa0122c5f232b76ad4b9a67\"},\"authenticated\":true,\"status\":409,\"data\":{\"ok\":false,\"erro\":\"Os dados da empresa foram alterados por outro operador. Recarregue antes de salvar.\"}},{\"method\":\"GET\",\"authenticated\":true,\"status\":200,\"data\":{\"id\":1,\"nome_fantasia\":\"HOMOLOG_HTTP118_A_0\",\"razao_social\":\"RAZAO UI118\",\"cnpj\":\"00000000000000\",\"logradouro\":null,\"numero\":null,\"complemento\":null,\"bairro\":null,\"cidade\":null,\"uf\":null,\"cep\":null,\"telefone\":null,\"email\":\"ficticio@example.invalid\",\"whatsapp\":null,\"atualizado_por\":\"614bcf9c-c775-43c9-8d13-23711eff8085\",\"atualizado_em\":\"2026-10-12T20:28:46.284Z\",\"versao\":\"b3551477babd220f20e1434c5b1cde1b\",\"ficticio\":true}},{\"method\":\"PUT\",\"body\":{\"nome_fantasia\":\"HOMOLOG_HTTP118_A_1\",\"versao\":\"b3551477babd220f20e1434c5b1cde1b\"},\"authenticated\":true,\"status\":200,\"data\":{\"ok\":true}},{\"method\":\"PUT\",\"body\":{\"nome_fantasia\":\"HOMOLOG_HTTP118_B_1\",\"versao\":\"b3551477babd220f20e1434c5b1cde1b\"},\"authenticated\":true,\"status\":409,\"data\":{\"ok\":false,\"erro\":\"Os dados da empresa foram alterados por outro operador. Recarregue antes de salvar.\"}},{\"method\":\"PUT\",\"body\":{\"nome_fantasia\":\"OBSOLETO118\",\"versao\":\"b3551477babd220f20e1434c5b1cde1b\"},\"authenticated\":true,\"status\":409,\"data\":{\"ok\":false,\"erro\":\"Os dados da empresa foram alterados por outro operador. Recarregue antes de salvar.\"}},{\"method\":\"GET\",\"authenticated\":true,\"status\":200,\"data\":{\"id\":1,\"nome_fantasia\":\"HOMOLOG_HTTP118_A_1\",\"razao_social\":\"RAZAO UI118\",\"cnpj\":\"00000000000000\",\"logradouro\":null,\"numero\":null,\"complemento\":null,\"bairro\":null,\"cidade\":null,\"uf\":null,\"cep\":null,\"telefone\":null,\"email\":\"ficticio@example.invalid\",\"whatsapp\":null,\"atualizado_por\":\"614bcf9c-c775-43c9-8d13-23711eff8085\",\"atualizado_em\":\"2026-10-12T20:28:46.378Z\",\"versao\":\"79907113e177b90a9859015c64cf6a3f\",\"ficticio\":true}},{\"method\":\"PUT\",\"body\":{\"nome_fantasia\":\"HOMOLOG_HTTP118_A_2\",\"versao\":\"79907113e177b90a9859015c64cf6a3f\"},\"authenticated\":true,\"status\":200,\"data\":{\"ok\":true}},{\"method\":\"PUT\",\"body\":{\"nome_fantasia\":\"HOMOLOG_HTTP118_B_2\",\"versao\":\"79907113e177b90a9859015c64cf6a3f\"},\"authenticated\":true,\"status\":409,\"data\":{\"ok\":false,\"erro\":\"Os dados da empresa foram alterados por outro operador. Recarregue antes de salvar.\"}},{\"method\":\"PUT\",\"body\":{\"nome_fantasia\":\"OBSOLETO118\",\"versao\":\"79907113e177b90a9859015c64cf6a3f\"},\"authenticated\":true,\"status\":409,\"data\":{\"ok\":false,\"erro\":\"Os dados da empresa foram alterados por outro operador. Recarregue antes de salvar.\"}},{\"method\":\"PUT\",\"body\":{\"nome_fantasia\":\"BLOQUEADO118\",\"versao\":\"1ae235f77e7f9b01b226cee599be414e\"},\"authenticated\":true,\"status\":503,\"data\":{\"ok\":false,\"erro\":\"Não foi possível salvar os dados da empresa. Recarregue para conferir os dados antes de tentar novamente.\"}},{\"method\":\"PUT\",\"body\":{\"nome_fantasia\":\"RECUPERADO HTTP118\",\"versao\":\"1ae235f77e7f9b01b226cee599be414e\"},\"authenticated\":true,\"status\":200,\"data\":{\"ok\":true}},{\"method\":\"PUT\",\"body\":{\"nome_fantasia\":\"AUSENTE118\",\"versao\":\"59e1a6f51c98396b36af0629b2ef2928\"},\"authenticated\":true,\"status\":404,\"data\":{\"ok\":false,\"erro\":\"Dados da empresa não encontrados.\"}},{\"method\":\"GET\",\"authenticated\":true,\"status\":200,\"data\":{\"id\":1,\"nome_fantasia\":\"FICTICIO UI118\",\"razao_social\":\"RAZAO UI118\",\"cnpj\":\"00000000000000\",\"logradouro\":null,\"numero\":null,\"complemento\":null,\"bairro\":null,\"cidade\":null,\"uf\":null,\"cep\":null,\"telefone\":null,\"email\":\"ficticio@example.invalid\",\"whatsapp\":null,\"atualizado_por\":null,\"atualizado_em\":\"2000-01-01T00:00:00.000Z\",\"versao\":\"634a24a8faa0122c5f232b76ad4b9a67\",\"ficticio\":true}}],\"fixture\":\"homolog_empresa_118_489c124036344b9d895b4b30bd6f2bc7\",\"limite\":\"HandlersGET/PUT HTTP reais, somente queryparam UI118 com tabela própria e marcador de dono. Três corridas, bloqueio, recuperação e ausente; fixture restaurada e mantida para duas abas. Cadastro compartilhado/produção intactos.\"}"
+}

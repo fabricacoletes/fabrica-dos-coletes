@@ -1,0 +1,151 @@
+(node:11) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/5aec85dde018/candidato104/lib/whatsapp-ai-authorization.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/5aec85dde018/candidato104/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ contextual yes allows quote (3.732ms)
+✔ isolated yes denies quote (0.6ms)
+✔ product confirmation denies quote (0.327144ms)
+✔ negative denies quote (0.325638ms)
+✔ consulta normal não acessa controle de fixture (228.922941ms)
+✔ modo desconhecido não recai em cadastro compartilhado (74.904206ms)
+✔ modo vazio não recai em cadastro compartilhado (45.575978ms)
+✔ fixture fora da homologação é bloqueada antes do banco (20.899276ms)
+✔ controle ausente não recai no cadastro compartilhado (32.614307ms)
+✔ nome de tabela malicioso é rejeitado sem resolver relação (35.933672ms)
+✔ fixture de outro dono não é acessada (13.979193ms)
+✔ fixture válida exige identidade e marcador do operador (18.478929ms)
+✔ adaptador troca somente tabela e preserva parâmetros (36.335816ms)
+✔ adaptador sem fixture conserva SQL original (36.864153ms)
+✔ adaptador rejeita identificador fora da faixa (17.661775ms)
+(node:18) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/5aec85dde018/candidato104/lib/company-input.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/5aec85dde018/candidato104/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ corpos inválidos não representam edição da empresa (2.768153ms)
+✔ campos da empresa rejeitam coerções de tipos (1.060154ms)
+✔ texto e limpeza explícita permanecem válidos (2.765253ms)
+✔ QA de empresa não acessa banco sem sessão (282.903377ms)
+✔ QA de empresa não acessa banco fora da homologação (48.204971ms)
+✔ PUT empresa sem sessão não acessa esquema ou banco (218.940471ms)
+✔ PUT empresa rejeita JSON inválido e tipos antes do banco (82.742089ms)
+✔ PUT empresa válido conserva caminho de gravação (95.850659ms)
+✔ PUT empresa não responde sucesso quando registro desapareceu (55.057034ms)
+✔ PUT empresa exige versão antes de acessar banco (83.614185ms)
+✔ PUT empresa rejeita versão antiga e reverte sem sucesso (38.706184ms)
+✔ PUT empresa usa versão na condição atômica e espera limitada (22.593624ms)
+✔ PUT empresa falha recuperável não expõe SQL (41.626285ms)
+✔ PUT empresa descarta conexão se rollback falhar (85.727053ms)
+✔ PUT empresa falha após COMMIT exige conferir gravação (70.09399ms)
+✔ esquema existente evitaALTER e reúne chamadas concorrentes (127.278439ms)
+✔ esquema incompleto adiciona somente auditoria ausente (40.419468ms)
+✔ falha de preparação reverte e permite nova tentativa (37.975729ms)
+✔ rollback falho descarta conexão preservando erro original (20.159976ms)
+✔ controle de fixtureUI exige sessão (329.905159ms)
+✔ controle de fixtureUI exige ambiente isolado (57.391637ms)
+✔ controle de fixtureUI não usa operador inválido (49.490072ms)
+(node:67) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/5aec85dde018/candidato104/lib/whatsapp-ai-authorization.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/5aec85dde018/candidato104/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ change request denied (7.218693ms)
+(node:68) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/5aec85dde018/candidato104/lib/homolog-report.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/5aec85dde018/candidato104/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 502 vazio mantém status e não inventa testes aprovados (2.36822ms)
+✔ HTML de falha mantém resposta integral (0.899602ms)
+✔ HTTP500 não aprova corpo que diz sucesso (0.275561ms)
+✔ relatório válido preserva verificações e data de recebimento (0.36871ms)
+✔ contagem impossível fica reprovada e preserva origem (2.039417ms)
+✔ listas inválidas não quebram renderização nem aprovam (2.012984ms)
+✔ resultado parcial ou verificação falha não aprova (0.456948ms)
+✔ histórico conserva falha e aprovação após leitura nova (0.612322ms)
+✔ histórico ilegível não é sobrescrito (4.177312ms)
+✔ falha de armazenamento é explícita e não apaga histórico (1.805717ms)
+✔ resposta de transporte simulada exige sessão (181.278677ms)
+✔ resposta de transporte simulada exige ambiente isolado (40.24875ms)
+✔ resposta de transporte não fabrica relatório ou contagem (27.924704ms)
+✔ GET app/api/processos/[id]/pagamentos/route.ts: sem sessão retorna 401 antes de acessar banco (253.246223ms)
+✔ POST app/api/processos/[id]/pagamentos/route.ts: sem sessão retorna 401 antes de acessar banco (98.607455ms)
+✔ GET app/api/processos/[id]/pagamentos/[pagamentoId]/comprovante/route.ts: sem sessão retorna 401 antes de acessar banco (15.652005ms)
+(node:99) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/5aec85dde018/candidato104/lib/whatsapp-payment-vision.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/5aec85dde018/candidato104/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ preserva centavos de JSON e moeda brasileira (2.808276ms)
+✔ rejeita booleano textual e confiança inválida (0.52265ms)
+✔ não extrai valor de documento negativo ou ilegível (1.198588ms)
+✔ imagem nunca confirma recebimento e exige conferência (0.509796ms)
+✔ PDF QA não renderiza sem sessão (167.561112ms)
+✔ PDF QA não renderiza fora do ambiente isolado (21.898348ms)
+✔ PDF QA rejeita cenário desconhecido (17.92958ms)
+✔ PDF QA permite baixar como anexo com nome fixo (13.19861ms)
+✔ PDF QA 80 usa apenas dados sintéticos e total coerente (11.965949ms)
+✔ PDF QA 500 usa apenas dados sintéticos e total coerente (10.020123ms)
+✔ PDF QA texto usa apenas dados sintéticos e total coerente (11.271291ms)
+(node:115) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/5aec85dde018/candidato104/lib/quote-body.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/5aec85dde018/candidato104/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ JSON válido lido sem confiar emcontent-length (13.803248ms)
+✔ JSONmalformado eUTF8inválido retornamnull (1.514787ms)
+✔ limiteexato debytes é aceito (10.327088ms)
+✔ corpo maior que1MB semcabeçalho é rejeitado (5.036437ms)
+✔ stream fragmentado com cabeçalho falso também é limitado (3.285755ms)
+✔ UTF8 é contado porbytes (11.780227ms)
+✔ limite500itens aceito,501 rejeitado (2.300483ms)
+✔ campos textuais têm limites explícitos (0.790187ms)
+(node:116) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/5aec85dde018/candidato104/lib/quote-input.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/5aec85dde018/candidato104/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ corpo deve ser objeto (1.744355ms)
+✔ referências exigem UUID textual (0.560461ms)
+✔ itens exigem lista não vazia e objetos (0.399652ms)
+✔ quantidade exige número positivo representável (0.537616ms)
+✔ preço exige tipo numérico e centavos (2.03613ms)
+✔ desconto exige tipo numérico e centavos (0.38378ms)
+✔ produto exige UUID ou descrição textual (5.875074ms)
+✔ metadados não coagem objetos e booleanos (0.601192ms)
+✔ prazo deve caber no inteiro do banco (0.647408ms)
+✔ valores zero são explícitos e permitidos (3.352831ms)
+✔ valores monetários válidos mantêm centavos (0.561073ms)
+✔ subtotal e total respeitam limite NUMERIC12,2 (4.822298ms)
+✔ total soma subtotais arredondados por item (1.087875ms)
+✔ meio centavo arredonda igualmente no helper da interface (0.26367ms)
+✔ desconto por item conserva piso zero existente (0.104927ms)
+✔ parser preserva entrada e quantidade fracionária (0.181449ms)
+✔ HTML do PDF tem total líquido e desconto efetivo uma vez (22.503403ms)
+✔ HTML de legado tem o mesmo total sem mudar objeto (2.100011ms)
+✔ descrição manual aparece escapada no PDF (2.742121ms)
+✔ divergência financeira impede renderização (0.465482ms)
+✔ PDF define título identificável (1.264212ms)
+✔ título escapa identificador sem criar HTML (1.978017ms)
+(node:139) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/5aec85dde018/candidato104/lib/quote-snapshot.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/5aec85dde018/candidato104/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ leituras relacionadas usam mesma conexão entreBEGIN eCOMMIT (2.414396ms)
+✔ falha de leitura reverte e libera conexão (0.943926ms)
+✔ falha deCOMMIT libera conexão e preserva erro (0.492053ms)
+✔ rollback falho descarta conexão e preserva erro original (1.403307ms)
+✔ rollback bem sucedido permite reutilização da conexão (0.626602ms)
+✔ falha na aquisição não tenta liberar cliente inexistente (0.639693ms)
+(node:145) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/5aec85dde018/candidato104/lib/quote-total.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/5aec85dde018/candidato104/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ desconto geral é aplicado uma vez após desconto do item (2.744095ms)
+✔ desconto integral permite zero e excesso é rejeitado (0.378326ms)
+✔ desconto geral preserva centavos (0.449157ms)
+✔ leitura legado identifica soma anterior ao desconto (0.762473ms)
+✔ novo total líquido não é descontado novamente (0.191791ms)
+✔ leitura rejeita divergências e descontos maiores que itens (0.471558ms)
+ℹ tests 107
+ℹ suites 0
+ℹ pass 107
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2075.299084

@@ -6,7 +6,7 @@ const labels:Record<string,string>={razao_social:"Razão social",nome_fantasia:"
 type CompanyForm=Record<string,string>;
 export default function CompanyPage(){
  const [form,setForm]=useState<CompanyForm>({}),[version,setVersion]=useState(""),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState(""),[fixture,setFixture]=useState(false);
- const endpoint=()=>"/api/configuracoes/empresa"+(new URLSearchParams(window.location.search).get("fixture")==="UI118"?"?homologacao=UI118":"");
+ const endpoint=()=>{const mode=new URLSearchParams(window.location.search).get("fixture");return "/api/configuracoes/empresa"+(mode===null?"":"?homologacao="+encodeURIComponent(mode))};
  async function load(){
   setLoading(true);setError("");setMessage("");setVersion("");
   try{const r=await fetch(endpoint(),{cache:"no-store"});const d=await r.json().catch(()=>null);

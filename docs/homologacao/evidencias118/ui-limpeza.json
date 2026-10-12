@@ -1,0 +1,54 @@
+{
+  "ok": true,
+  "total": 10,
+  "aprovados": 10,
+  "testes": [
+    {
+      "nome": "Automações desligadas no início",
+      "passou": true
+    },
+    {
+      "nome": "Identidade da tabela fixture própria validada",
+      "passou": true
+    },
+    {
+      "nome": "Observação visual restaurada e salva pela interface",
+      "passou": true
+    },
+    {
+      "nome": "Somente duas gravações válidas da interface",
+      "passou": true
+    },
+    {
+      "nome": "Campos não editados preservados",
+      "passou": true
+    },
+    {
+      "nome": "Auditoria da fixture identifica o operador",
+      "passou": true
+    },
+    {
+      "nome": "Cadastro compartilhado permanece intacto",
+      "passou": true
+    },
+    {
+      "nome": "Fixture e vínculo de controle próprios removidos",
+      "passou": true
+    },
+    {
+      "nome": "Cadastro compartilhado preservado integralmente",
+      "passou": true
+    },
+    {
+      "nome": "Automações continuam desligadas",
+      "passou": true
+    }
+  ],
+  "evidencias": [],
+  "fixture": "homolog_empresa_118_489c124036344b9d895b4b30bd6f2bc7",
+  "limite": "Verificação das duas gravações válidas, campos e auditoria em fixture própria. Evidência visual da rejeição/reabertura deve ser registrada; limpeza exclusiva. Sem mensagens ou pagamentos.",
+  "httpStatus": 200,
+  "recebido_em": "2026-10-12T20:33:14.587Z",
+  "contentType": "application/json",
+  "respostaBruta": "{\"ok\":true,\"total\":10,\"aprovados\":10,\"testes\":[{\"nome\":\"Automações desligadas no início\",\"passou\":true},{\"nome\":\"Identidade da tabela fixture própria validada\",\"passou\":true},{\"nome\":\"Observação visual restaurada e salva pela interface\",\"passou\":true},{\"nome\":\"Somente duas gravações válidas da interface\",\"passou\":true},{\"nome\":\"Campos não editados preservados\",\"passou\":true},{\"nome\":\"Auditoria da fixture identifica o operador\",\"passou\":true},{\"nome\":\"Cadastro compartilhado permanece intacto\",\"passou\":true},{\"nome\":\"Fixture e vínculo de controle próprios removidos\",\"passou\":true},{\"nome\":\"Cadastro compartilhado preservado integralmente\",\"passou\":true},{\"nome\":\"Automações continuam desligadas\",\"passou\":true}],\"evidencias\":[],\"fixture\":\"homolog_empresa_118_489c124036344b9d895b4b30bd6f2bc7\",\"limite\":\"Verificação das duas gravações válidas, campos e auditoria em fixture própria. Evidência visual da rejeição/reabertura deve ser registrada; limpeza exclusiva. Sem mensagens ou pagamentos.\"}"
+}

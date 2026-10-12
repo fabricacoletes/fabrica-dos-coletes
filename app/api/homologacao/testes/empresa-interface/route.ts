@@ -75,7 +75,7 @@ export async function POST(request:Request){
   }else{
    await begin();await cx.query("SELECT pg_advisory_xact_lock(hashtext($1))",[tag]);
    const row=await snapshot(),writes=(await cx.query("SELECT gravacoes FROM public.homolog_empresa_ui118 WHERE usuario_id=$1 AND tabela=$2 FOR UPDATE",[session.userId,table])).rows[0]?.gravacoes;
-   add("Observação visual restaurada e salva pela interface",row.nome_fantasia==="HOMOLOG_UI118_RECUPERADO");
+   add("Nome fantasia recuperado e salvo pela interface",row.nome_fantasia==="HOMOLOG_UI118_RECUPERADO");
    add("Somente duas gravações válidas da interface",writes===2);
    add("Campos não editados preservados",row.razao_social==="RAZAO UI118"&&row.cnpj==="00000000000000"&&row.email==="ficticio@example.invalid");
    add("Auditoria da fixture identifica o operador",row.atualizado_por===session.userId);
