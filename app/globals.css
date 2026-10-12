@@ -2403,6 +2403,22 @@ body{
   overflow-y:auto;
   overscroll-behavior:contain;
 }
+
+/* Approved sidebar text replaces the old logo panel. */
+.app-sidebar .sidebar-brand:has(.sidebar-brand-text){
+  height:72px!important;
+  min-height:72px!important;
+  padding:0 12px!important;
+  overflow:visible!important;
+}
+.sidebar-brand .sidebar-brand-text{
+  font-size:20px!important;
+  font-weight:800;
+  color:#111827;
+  line-height:1.2;
+  white-space:normal;
+}
+
 .modal{
   overscroll-behavior:contain;
   scrollbar-gutter:stable;

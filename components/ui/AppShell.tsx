@@ -21,7 +21,6 @@ const menu:{label:string;href:string;icon:IconName}[] = [
   {label:"Financeiro",href:"/financeiro",icon:"money"},
   {label:"Fiscal",href:"/fiscal",icon:"file"},
   {label:"Relatórios",href:"/relatorios",icon:"chart"},
-  {label:"Vendedores",href:"/vendedores",icon:"seller"},
   {label:"Configurações",href:"/configuracoes",icon:"settings"},
 ];
 
@@ -59,7 +58,7 @@ export default function AppShell({children,title}:{children:ReactNode;title?:str
       </div>
 
       <div className="sidebar-brand">
-        <img className="sidebar-brand-logo" src="/sidebar-logo.svg" alt="Fábrica dos Coletes"/>
+        <div className="sidebar-brand-text">Fábrica dos Coletes</div>
       </div>
 
       <nav className="sidebar-nav">

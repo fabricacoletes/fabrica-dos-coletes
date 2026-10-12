@@ -264,9 +264,6 @@ export default function ClientesPage() {
                 <label>CPF / CNPJ
                   <input value={form.cpf_cnpj} onChange={(e)=>setForm({...form,cpf_cnpj:e.target.value})}/>
                 </label>
-                <label>E-mail
-                  <input type="email" value={form.email} onChange={(e)=>setForm({...form,email:e.target.value})}/>
-                </label>
                 <label>Telefone
                   <input inputMode="tel" value={form.telefone} onChange={(e)=>setForm({...form,telefone:formatPhoneInput(e.target.value)})}/>
                 </label>

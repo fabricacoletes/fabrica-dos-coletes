@@ -1,0 +1,20 @@
+{
+  "scope": "deployment",
+  "deploymentId": "30ec0d57-f45d-4d30-8141-7760e538fa2a",
+  "serviceId": "36d533d8-792e-40ad-87f0-d8e4810624e6",
+  "environmentId": "f7b83f65-2649-4cec-b65e-c22f9979fb47",
+  "status": "SUCCESS",
+  "deploy": [
+    {
+      "timestamp": "2026-10-12T14:05:25.304233442Z",
+      "severity": "info",
+      "message": "HOMOLOG_RESULT112 {\"executado_em\":\"2026-10-12T14:05:25.273Z\",\"resultado\":{\"ok\":true,\"total\":12,\"aprovados\":12,\"testes\":[{\"nome\":\"Automações desligadas no início\",\"passou\":true},{\"nome\":\"Preparação do esquema preserva dados existentes\",\"passou\":true},{\"nome\":\"Escrita direcionada exclusivamente à tabela temporária própria\",\"passou\":true},{\"nome\":\"Atualização parcial real encontra registro\",\"passou\":true},{\"nome\":\"Campo fornecido atualizado\",\"passou\":true},{\"nome\":\"Campos omitidos preservados\",\"passou\":true},{\"nome\":\"Auditoria atualizada na mesma gravação\",\"passou\":true},{\"nome\":\"Limpeza explícita preserva demais campos\",\"passou\":true},{\"nome\":\"Tipo inválido não altera tabela temporária\",\"passou\":true},{\"nome\":\"Registro ausente não gera falso sucesso\",\"passou\":true},{\"nome\":\"Cadastro compartilhado preservado integralmente\",\"passou\":true},{\"nome\":\"Automações continuam desligadas\",\"passou\":true}],\"limite\":\"Função SQL real usada peloPUT executada em tabela temporária própria, resolvida e verificada em pg_temp antes de gravar. Transação revertida. Não executaPUT válido no cadastro compartilhado nem certifica concorrência entre operadores.\"}}",
+      "attributes": [
+        {
+          "key": "level",
+          "value": "\"info\""
+        }
+      ]
+    }
+  ]
+}

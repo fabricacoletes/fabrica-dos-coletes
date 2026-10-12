@@ -1,0 +1,5 @@
+# Etapa113 — candidata, interface conforme decisões aprovadas
+
+Lateralexibe texto Fábrica dos Coletes20px,nãoa imagem;menuVendedoresretirado;campoE-maildo modalClientesretirado. Backend/emailsalvosnãoexcluídos. RotasVendedorespreservadas. Ordem dos14menusseguedecisãoaprovada. Ajuste específicaaltura72px,preservandodemaisCSS. Inspeçãoimplantadapendente.
+
+Build113-final ebuild113-limpofalharamENOTEMPTYnolixo.next/export;compilação/types/páginasavançaram,masnãoforamconsideradosbuildaprovado. Build113-retry-cleanup terminouexit0compreloadlocalsomenteadicionando maxRetries10/retryDelay200ms àremoção do caminho exato.next/export. Nãoalteraapp,validações oudependências;nãopublicado. Logsdefalhapreservados. BuildRailwaypadrãoaindapendente apóscommit. Semasserçõesdebaterias somadas ao2090.
