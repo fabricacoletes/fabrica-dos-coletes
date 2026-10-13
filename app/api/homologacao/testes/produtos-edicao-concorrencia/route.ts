@@ -38,7 +38,7 @@ export async function POST(){
   const suggested=await call("GET","?suggest=1"),code=suggested.data.codigo;
   if(suggested.status!==200||!/^[0-9]{4}$/.test(code))throw Error("Código indisponível.");
   const versionOf=async(key:string)=>{const r=await call("GET","?inativos=1"),v=r.data.produtos?.find((p:any)=>p.id===key)?.versao;if(r.status!==200||typeof v!=="string"||!/^[0-9a-f]{32}$/.test(v))throw Error("Versão atual indisponível.");return v};
-  const base={nome:tag,codigo:code,preco:0,ativo:false,tamanho:"XG",unidade:"m²",ncm:"FICTICIO",dados_fiscais:{fixture:tag}};
+  const base={nome:tag,codigo:code,preco:0,ativo:false,tamanho:"XG",unidade:"M²",ncm:"FICTICIO",dados_fiscais:{fixture:tag}};
   const created=await call("POST","",JSON.stringify(base));id=created.data.id;
   add("Fixture exclusiva criada201",created.status===201&&typeof id==="string");
   if(typeof id!=="string")throw Error("Fixture não criada.");
@@ -59,7 +59,7 @@ export async function POST(){
    add("Disputa "+n+": exatamente um200 e um409",wins.length===1&&losses.length===1);
    const current=await row(),winner=wins.length===1?proposals[wins[0].i]:undefined;
    add("Disputa "+n+": vencedor preservado sem mistura",!!winner&&current.data.nome===winner.nome&&Number(current.data.preco)===winner.preco);
-   add("Disputa "+n+": campos omitidos e fiscais preservados",current.data.ativo===false&&current.data.tamanho==="XG"&&current.data.unidade==="m²"&&current.data.ncm==="FICTICIO"&&current.data.dados_fiscais.fixture===tag);
+   add("Disputa "+n+": campos omitidos e fiscais preservados",current.data.ativo===false&&current.data.tamanho==="XG"&&current.data.unidade==="M²"&&current.data.ncm==="FICTICIO"&&current.data.dados_fiscais.fixture===tag);
    const stale=await call("PUT","/"+id,JSON.stringify({...proposals[0],nome:tag+" OBSOLETO"}));
    add("Disputa "+n+": versão antiga permanece409",stale.status===409&&stale.data.codigo==="PRODUTO_EDICAO_CONFLITO");
    add("Disputa "+n+": nova tentativa obsoleta não altera hash",(await row()).hash===current.hash);
