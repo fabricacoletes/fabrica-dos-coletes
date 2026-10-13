@@ -1,0 +1,167 @@
+{
+  "ok": true,
+  "total": 19,
+  "aprovados": 19,
+  "testes": [
+    {
+      "nome": "Automações desligadas no início",
+      "passou": true
+    },
+    {
+      "nome": "Quatro tabelas privadas temporárias confirmadas",
+      "passou": true
+    },
+    {
+      "nome": "Entradas exatas dia selecionado e centavos",
+      "passou": true
+    },
+    {
+      "nome": "Saídas exatas dia selecionado e centavos",
+      "passou": true
+    },
+    {
+      "nome": "Entradas exatas dia anterior",
+      "passou": true
+    },
+    {
+      "nome": "Saídas exatas dia anterior",
+      "passou": true
+    },
+    {
+      "nome": "Entradas exatas dia posterior",
+      "passou": true
+    },
+    {
+      "nome": "Saídas exatas dia posterior",
+      "passou": true
+    },
+    {
+      "nome": "Entradas exatas período vazio",
+      "passou": true
+    },
+    {
+      "nome": "Saídas exatas período vazio",
+      "passou": true
+    },
+    {
+      "nome": "Entradas exatas sem filtros",
+      "passou": true
+    },
+    {
+      "nome": "Saídas exatas sem filtros",
+      "passou": true
+    },
+    {
+      "nome": "Entradas exatas somente início",
+      "passou": true
+    },
+    {
+      "nome": "Saídas exatas somente início",
+      "passou": true
+    },
+    {
+      "nome": "Entradas exatas somente fim",
+      "passou": true
+    },
+    {
+      "nome": "Saídas exatas somente fim",
+      "passou": true
+    },
+    {
+      "nome": "Rollback remove tabelas e lançamentos temporários",
+      "passou": true
+    },
+    {
+      "nome": "Quatro razões financeiras compartilhadas intactas",
+      "passou": true
+    },
+    {
+      "nome": "Automações permanecem desligadas",
+      "passou": true
+    }
+  ],
+  "evidencias": [
+    {
+      "caso": "dia selecionado e centavos",
+      "resultado": {
+        "entradas": "3.14",
+        "saidas": "0.04"
+      },
+      "esperado": {
+        "entradas": 3.14,
+        "saidas": 0.04
+      }
+    },
+    {
+      "caso": "dia anterior",
+      "resultado": {
+        "entradas": "14.00",
+        "saidas": "4.00"
+      },
+      "esperado": {
+        "entradas": 14,
+        "saidas": 4
+      }
+    },
+    {
+      "caso": "dia posterior",
+      "resultado": {
+        "entradas": "140.00",
+        "saidas": "40.00"
+      },
+      "esperado": {
+        "entradas": 140,
+        "saidas": 40
+      }
+    },
+    {
+      "caso": "período vazio",
+      "resultado": {
+        "entradas": "0",
+        "saidas": "0"
+      },
+      "esperado": {
+        "entradas": 0,
+        "saidas": 0
+      }
+    },
+    {
+      "caso": "sem filtros",
+      "resultado": {
+        "entradas": "157.14",
+        "saidas": "44.04"
+      },
+      "esperado": {
+        "entradas": 157.14,
+        "saidas": 44.04
+      }
+    },
+    {
+      "caso": "somente início",
+      "resultado": {
+        "entradas": "140.00",
+        "saidas": "40.00"
+      },
+      "esperado": {
+        "entradas": 140,
+        "saidas": 40
+      }
+    },
+    {
+      "caso": "somente fim",
+      "resultado": {
+        "entradas": "14.00",
+        "saidas": "4.00"
+      },
+      "esperado": {
+        "entradas": 14,
+        "saidas": 4
+      }
+    }
+  ],
+  "limite": "SQL real da função usada pelaAPI em tabelas TEMP de uma conexão. PIX e recebimentos, cartão líquido/separado e legado, períodos e centavos; rollback integral e hashes públicos. Não chama endpoints de pagamento, bancos, provedores ou mensagens. Não certifica oGET HTTP com esses dados temporários nem a interface do caixa.",
+  "httpStatus": 200,
+  "recebido_em": "2026-10-13T14:52:11.394Z",
+  "contentType": "application/json",
+  "respostaBruta": "{\"ok\":true,\"total\":19,\"aprovados\":19,\"testes\":[{\"nome\":\"Automações desligadas no início\",\"passou\":true},{\"nome\":\"Quatro tabelas privadas temporárias confirmadas\",\"passou\":true},{\"nome\":\"Entradas exatas dia selecionado e centavos\",\"passou\":true},{\"nome\":\"Saídas exatas dia selecionado e centavos\",\"passou\":true},{\"nome\":\"Entradas exatas dia anterior\",\"passou\":true},{\"nome\":\"Saídas exatas dia anterior\",\"passou\":true},{\"nome\":\"Entradas exatas dia posterior\",\"passou\":true},{\"nome\":\"Saídas exatas dia posterior\",\"passou\":true},{\"nome\":\"Entradas exatas período vazio\",\"passou\":true},{\"nome\":\"Saídas exatas período vazio\",\"passou\":true},{\"nome\":\"Entradas exatas sem filtros\",\"passou\":true},{\"nome\":\"Saídas exatas sem filtros\",\"passou\":true},{\"nome\":\"Entradas exatas somente início\",\"passou\":true},{\"nome\":\"Saídas exatas somente início\",\"passou\":true},{\"nome\":\"Entradas exatas somente fim\",\"passou\":true},{\"nome\":\"Saídas exatas somente fim\",\"passou\":true},{\"nome\":\"Rollback remove tabelas e lançamentos temporários\",\"passou\":true},{\"nome\":\"Quatro razões financeiras compartilhadas intactas\",\"passou\":true},{\"nome\":\"Automações permanecem desligadas\",\"passou\":true}],\"evidencias\":[{\"caso\":\"dia selecionado e centavos\",\"resultado\":{\"entradas\":\"3.14\",\"saidas\":\"0.04\"},\"esperado\":{\"entradas\":3.14,\"saidas\":0.04}},{\"caso\":\"dia anterior\",\"resultado\":{\"entradas\":\"14.00\",\"saidas\":\"4.00\"},\"esperado\":{\"entradas\":14,\"saidas\":4}},{\"caso\":\"dia posterior\",\"resultado\":{\"entradas\":\"140.00\",\"saidas\":\"40.00\"},\"esperado\":{\"entradas\":140,\"saidas\":40}},{\"caso\":\"período vazio\",\"resultado\":{\"entradas\":\"0\",\"saidas\":\"0\"},\"esperado\":{\"entradas\":0,\"saidas\":0}},{\"caso\":\"sem filtros\",\"resultado\":{\"entradas\":\"157.14\",\"saidas\":\"44.04\"},\"esperado\":{\"entradas\":157.14,\"saidas\":44.04}},{\"caso\":\"somente início\",\"resultado\":{\"entradas\":\"140.00\",\"saidas\":\"40.00\"},\"esperado\":{\"entradas\":140,\"saidas\":40}},{\"caso\":\"somente fim\",\"resultado\":{\"entradas\":\"14.00\",\"saidas\":\"4.00\"},\"esperado\":{\"entradas\":14,\"saidas\":4}}],\"limite\":\"SQL real da função usada pelaAPI em tabelas TEMP de uma conexão. PIX e recebimentos, cartão líquido/separado e legado, períodos e centavos; rollback integral e hashes públicos. Não chama endpoints de pagamento, bancos, provedores ou mensagens. Não certifica oGET HTTP com esses dados temporários nem a interface do caixa.\"}"
+}

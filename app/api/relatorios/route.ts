@@ -1,3 +1,4 @@
+import {queryReportFiscal} from "@/lib/report-fiscal-query";
 import {queryReportFinance} from "@/lib/report-finance-query";
 import {parseReportBounds} from "@/lib/report-period";
 import { db } from "@/lib/db";
@@ -65,14 +66,7 @@ export async function GET(request: Request) {
       ORDER BY p.nome
     `),
     queryReportFinance(db,bounds),
-    db.query(`
-      SELECT
-        COUNT(*)::int AS total,
-        COUNT(*) FILTER (WHERE status='RASCUNHO')::int AS rascunhos,
-        COUNT(*) FILTER (WHERE status='AUTORIZADA')::int AS autorizadas,
-        COUNT(*) FILTER (WHERE status IN ('ERRO','REJEITADA'))::int AS erros
-      FROM fiscal_documentos
-    `),
+    queryReportFiscal(db,bounds),
     db.query(`
       SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE ativo=true)::int AS ativos
       FROM clientes

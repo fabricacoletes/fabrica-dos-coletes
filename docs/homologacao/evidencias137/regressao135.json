@@ -1,0 +1,250 @@
+{
+  "ok": true,
+  "total": 31,
+  "aprovados": 31,
+  "testes": [
+    {
+      "nome": "Automações desligadas no início",
+      "passou": true
+    },
+    {
+      "nome": "GET sem sessão rejeitado401",
+      "passou": true
+    },
+    {
+      "nome": "GET token inválido rejeitado401",
+      "passou": true
+    },
+    {
+      "nome": "Período inválido início vazio retorna400",
+      "passou": true
+    },
+    {
+      "nome": "Período inválido início vazio preserva dados",
+      "passou": true
+    },
+    {
+      "nome": "Período inválido fim vazio retorna400",
+      "passou": true
+    },
+    {
+      "nome": "Período inválido fim vazio preserva dados",
+      "passou": true
+    },
+    {
+      "nome": "Período inválido texto inválido retorna400",
+      "passou": true
+    },
+    {
+      "nome": "Período inválido texto inválido preserva dados",
+      "passou": true
+    },
+    {
+      "nome": "Período inválido dia inexistente retorna400",
+      "passou": true
+    },
+    {
+      "nome": "Período inválido dia inexistente preserva dados",
+      "passou": true
+    },
+    {
+      "nome": "Período inválido bissexto inválido retorna400",
+      "passou": true
+    },
+    {
+      "nome": "Período inválido bissexto inválido preserva dados",
+      "passou": true
+    },
+    {
+      "nome": "Período inválido sem fuso retorna400",
+      "passou": true
+    },
+    {
+      "nome": "Período inválido sem fuso preserva dados",
+      "passou": true
+    },
+    {
+      "nome": "Período inválido hora24 retorna400",
+      "passou": true
+    },
+    {
+      "nome": "Período inválido hora24 preserva dados",
+      "passou": true
+    },
+    {
+      "nome": "Período inválido minuto60 retorna400",
+      "passou": true
+    },
+    {
+      "nome": "Período inválido minuto60 preserva dados",
+      "passou": true
+    },
+    {
+      "nome": "Período inválido offset inválido retorna400",
+      "passou": true
+    },
+    {
+      "nome": "Período inválido offset inválido preserva dados",
+      "passou": true
+    },
+    {
+      "nome": "Período inválido período igual retorna400",
+      "passou": true
+    },
+    {
+      "nome": "Período inválido período igual preserva dados",
+      "passou": true
+    },
+    {
+      "nome": "Período inválido período invertido retorna400",
+      "passou": true
+    },
+    {
+      "nome": "Período inválido período invertido preserva dados",
+      "passou": true
+    },
+    {
+      "nome": "Período inválido início duplicado retorna400",
+      "passou": true
+    },
+    {
+      "nome": "Período inválido início duplicado preserva dados",
+      "passou": true
+    },
+    {
+      "nome": "GET autenticado sem filtros disponível",
+      "passou": true
+    },
+    {
+      "nome": "GET autenticado período comercial disponível",
+      "passou": true
+    },
+    {
+      "nome": "Leituras válidas preservam processos/itens/histórico/pagamentos",
+      "passou": true
+    },
+    {
+      "nome": "Automações permanecem desligadas",
+      "passou": true
+    }
+  ],
+  "evidencias": [
+    {
+      "caso": "sem sessão",
+      "status": 401
+    },
+    {
+      "caso": "token inválido",
+      "status": 401
+    },
+    {
+      "caso": "início vazio",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Início do período inválido."
+      }
+    },
+    {
+      "caso": "fim vazio",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Fim do período inválido."
+      }
+    },
+    {
+      "caso": "texto inválido",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Início do período inválido."
+      }
+    },
+    {
+      "caso": "dia inexistente",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Início do período inválido."
+      }
+    },
+    {
+      "caso": "bissexto inválido",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Início do período inválido."
+      }
+    },
+    {
+      "caso": "sem fuso",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Início do período inválido."
+      }
+    },
+    {
+      "caso": "hora24",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Início do período inválido."
+      }
+    },
+    {
+      "caso": "minuto60",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Início do período inválido."
+      }
+    },
+    {
+      "caso": "offset inválido",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Início do período inválido."
+      }
+    },
+    {
+      "caso": "período igual",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "O fim do período deve ser posterior ao início."
+      }
+    },
+    {
+      "caso": "período invertido",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "O fim do período deve ser posterior ao início."
+      }
+    },
+    {
+      "caso": "início duplicado",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Informe um único início e fim para o período."
+      }
+    },
+    {
+      "caso": "sem filtros",
+      "status": 200
+    },
+    {
+      "caso": "período comercial",
+      "status": 200
+    }
+  ],
+  "limite": "GETs HTTP internos autenticados; períodos inválidos não alteram hashes de processos,itens,histórico,pagamentos. Nenhuma fixture ou operação comercial criada. Não certifica precisão de todos os agregados, filtros de produtos/financeiro/fiscal, permissões por cargo ou falha real de rede.",
+  "httpStatus": 200,
+  "recebido_em": "2026-10-13T14:54:04.702Z",
+  "contentType": "application/json",
+  "respostaBruta": "{\"ok\":true,\"total\":31,\"aprovados\":31,\"testes\":[{\"nome\":\"Automações desligadas no início\",\"passou\":true},{\"nome\":\"GET sem sessão rejeitado401\",\"passou\":true},{\"nome\":\"GET token inválido rejeitado401\",\"passou\":true},{\"nome\":\"Período inválido início vazio retorna400\",\"passou\":true},{\"nome\":\"Período inválido início vazio preserva dados\",\"passou\":true},{\"nome\":\"Período inválido fim vazio retorna400\",\"passou\":true},{\"nome\":\"Período inválido fim vazio preserva dados\",\"passou\":true},{\"nome\":\"Período inválido texto inválido retorna400\",\"passou\":true},{\"nome\":\"Período inválido texto inválido preserva dados\",\"passou\":true},{\"nome\":\"Período inválido dia inexistente retorna400\",\"passou\":true},{\"nome\":\"Período inválido dia inexistente preserva dados\",\"passou\":true},{\"nome\":\"Período inválido bissexto inválido retorna400\",\"passou\":true},{\"nome\":\"Período inválido bissexto inválido preserva dados\",\"passou\":true},{\"nome\":\"Período inválido sem fuso retorna400\",\"passou\":true},{\"nome\":\"Período inválido sem fuso preserva dados\",\"passou\":true},{\"nome\":\"Período inválido hora24 retorna400\",\"passou\":true},{\"nome\":\"Período inválido hora24 preserva dados\",\"passou\":true},{\"nome\":\"Período inválido minuto60 retorna400\",\"passou\":true},{\"nome\":\"Período inválido minuto60 preserva dados\",\"passou\":true},{\"nome\":\"Período inválido offset inválido retorna400\",\"passou\":true},{\"nome\":\"Período inválido offset inválido preserva dados\",\"passou\":true},{\"nome\":\"Período inválido período igual retorna400\",\"passou\":true},{\"nome\":\"Período inválido período igual preserva dados\",\"passou\":true},{\"nome\":\"Período inválido período invertido retorna400\",\"passou\":true},{\"nome\":\"Período inválido período invertido preserva dados\",\"passou\":true},{\"nome\":\"Período inválido início duplicado retorna400\",\"passou\":true},{\"nome\":\"Período inválido início duplicado preserva dados\",\"passou\":true},{\"nome\":\"GET autenticado sem filtros disponível\",\"passou\":true},{\"nome\":\"GET autenticado período comercial disponível\",\"passou\":true},{\"nome\":\"Leituras válidas preservam processos/itens/histórico/pagamentos\",\"passou\":true},{\"nome\":\"Automações permanecem desligadas\",\"passou\":true}],\"evidencias\":[{\"caso\":\"sem sessão\",\"status\":401},{\"caso\":\"token inválido\",\"status\":401},{\"caso\":\"início vazio\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Início do período inválido.\"}},{\"caso\":\"fim vazio\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Fim do período inválido.\"}},{\"caso\":\"texto inválido\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Início do período inválido.\"}},{\"caso\":\"dia inexistente\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Início do período inválido.\"}},{\"caso\":\"bissexto inválido\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Início do período inválido.\"}},{\"caso\":\"sem fuso\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Início do período inválido.\"}},{\"caso\":\"hora24\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Início do período inválido.\"}},{\"caso\":\"minuto60\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Início do período inválido.\"}},{\"caso\":\"offset inválido\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Início do período inválido.\"}},{\"caso\":\"período igual\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"O fim do período deve ser posterior ao início.\"}},{\"caso\":\"período invertido\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"O fim do período deve ser posterior ao início.\"}},{\"caso\":\"início duplicado\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Informe um único início e fim para o período.\"}},{\"caso\":\"sem filtros\",\"status\":200},{\"caso\":\"período comercial\",\"status\":200}],\"limite\":\"GETs HTTP internos autenticados; períodos inválidos não alteram hashes de processos,itens,histórico,pagamentos. Nenhuma fixture ou operação comercial criada. Não certifica precisão de todos os agregados, filtros de produtos/financeiro/fiscal, permissões por cargo ou falha real de rede.\"}"
+}

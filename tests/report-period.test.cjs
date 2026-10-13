@@ -3,10 +3,11 @@ const ts=require(process.env.FDC_TEST_TYPESCRIPT||"typescript");
 function compile(path){return ts.transpileModule(fs.readFileSync(path,"utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText}
 function helper(){const exports={};vm.runInNewContext(compile("lib/report-period.ts"),{exports,Date,Intl});return exports}
 function load(session,options={}){
- const period=helper(),finance={};vm.runInNewContext(compile("lib/report-finance-query.ts"),{exports:finance});let schemas=0,queries=0;const params=[],exports={};
+ const period=helper(),finance={},fiscal={};vm.runInNewContext(compile("lib/report-finance-query.ts"),{exports:finance});vm.runInNewContext(compile("lib/report-fiscal-query.ts"),{exports:fiscal});let schemas=0,queries=0;const params=[],exports={};
  vm.runInNewContext(compile("app/api/relatorios/route.ts"),{exports,Request,Response,URL,require(name){
  if(name==="@/lib/report-period")return period;
  if(name==="@/lib/report-finance-query")return finance;
+ if(name==="@/lib/report-fiscal-query")return fiscal;
  if(name==="@/lib/auth")return {getSession:async()=>session};
  if(name.includes("ensure-"))return {ensureFinanceSchema:async()=>{schemas++;if(options.schemaError)throw Error("private schema")},ensureFiscalSchema:async()=>{schemas++}};
  if(name==="@/lib/db")return {db:{query:async(sql,values)=>{queries++;params.push(values);if(options.queryError)throw Error("private SQL");return {rows:[]}}}};
