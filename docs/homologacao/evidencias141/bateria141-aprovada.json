@@ -1,0 +1,175 @@
+{
+  "ok": true,
+  "total": 21,
+  "aprovados": 21,
+  "testes": [
+    {
+      "nome": "Automações desligadas no início",
+      "passou": true
+    },
+    {
+      "nome": "Fixture da primeira execução141 recuperada com identidade exata",
+      "passou": true
+    },
+    {
+      "nome": "Produto fictício próprio criado201",
+      "passou": true
+    },
+    {
+      "nome": "Item próprio vinculado sem valor financeiro",
+      "passou": true
+    },
+    {
+      "nome": "Produto vinculado retorna409",
+      "passou": true
+    },
+    {
+      "nome": "Produto e vínculo preservados",
+      "passou": true
+    },
+    {
+      "nome": "Espera real PostgreSQL observada linha",
+      "passou": true
+    },
+    {
+      "nome": "Bloqueio responde503 limitado linha",
+      "passou": true
+    },
+    {
+      "nome": "Resposta não expõeSQL linha",
+      "passou": true
+    },
+    {
+      "nome": "Após liberar linha, vínculo ainda rejeita409",
+      "passou": true
+    },
+    {
+      "nome": "Item próprio removido",
+      "passou": true
+    },
+    {
+      "nome": "Espera real PostgreSQL observada FK",
+      "passou": true
+    },
+    {
+      "nome": "Bloqueio responde503 limitado FK",
+      "passou": true
+    },
+    {
+      "nome": "Resposta não expõeSQL FK",
+      "passou": true
+    },
+    {
+      "nome": "Rollback de vínculo remove item não confirmado",
+      "passou": true
+    },
+    {
+      "nome": "Produto preservado após duas rejeições503",
+      "passou": true
+    },
+    {
+      "nome": "Após liberarFK exclusão retorna200",
+      "passou": true
+    },
+    {
+      "nome": "Produto removido e nenhum item órfão",
+      "passou": true
+    },
+    {
+      "nome": "Limpeza exclusiva de processo/itens/produto",
+      "passou": true
+    },
+    {
+      "nome": "Produtos/processos compartilhados intactos",
+      "passou": true
+    },
+    {
+      "nome": "Automações permanecem desligadas",
+      "passou": true
+    }
+  ],
+  "evidencias": [
+    {
+      "caso": "recuperação pontual anterior",
+      "tag": "TESTE HOMOLOG_API141:f7a08819-cd74-4291-8ccc-cb25c8bf8ba0",
+      "processosEncontrados": 1,
+      "limpo": true
+    },
+    {
+      "method": "POST",
+      "path": "",
+      "status": 201,
+      "data": {
+        "ok": true,
+        "id": "072900ff-b2b2-44c1-bcc5-40b91cb2c295",
+        "codigo": "1000"
+      },
+      "ms": 30
+    },
+    {
+      "method": "DELETE",
+      "path": "/072900ff-b2b2-44c1-bcc5-40b91cb2c295",
+      "status": 409,
+      "data": {
+        "ok": false,
+        "erro": "Este produto possui processos ou movimentações vinculadas e não pode ser excluído."
+      },
+      "ms": 17
+    },
+    {
+      "method": "DELETE",
+      "path": "/072900ff-b2b2-44c1-bcc5-40b91cb2c295",
+      "status": 503,
+      "data": {
+        "ok": false,
+        "erro": "Não foi possível excluir o produto. Tente novamente."
+      },
+      "ms": 3015
+    },
+    {
+      "caso": "linha bloqueada",
+      "esperaPgObservada": true,
+      "ms": 3015
+    },
+    {
+      "method": "DELETE",
+      "path": "/072900ff-b2b2-44c1-bcc5-40b91cb2c295",
+      "status": 409,
+      "data": {
+        "ok": false,
+        "erro": "Este produto possui processos ou movimentações vinculadas e não pode ser excluído."
+      },
+      "ms": 16
+    },
+    {
+      "method": "DELETE",
+      "path": "/072900ff-b2b2-44c1-bcc5-40b91cb2c295",
+      "status": 503,
+      "data": {
+        "ok": false,
+        "erro": "Não foi possível excluir o produto. Tente novamente."
+      },
+      "ms": 3014
+    },
+    {
+      "caso": "FK não confirmada",
+      "esperaPgObservada": true,
+      "ms": 3014
+    },
+    {
+      "method": "DELETE",
+      "path": "/072900ff-b2b2-44c1-bcc5-40b91cb2c295",
+      "status": 200,
+      "data": {
+        "ok": true
+      },
+      "ms": 20
+    }
+  ],
+  "tag": "TESTE HOMOLOG_API141:5805783f-af86-473c-8b94-ba85747beda9",
+  "limite": "DELETE HTTP autenticado com produto/processo/item fictícios próprios. Vínculo confirmado409; bloqueio de linha eFK não confirmada observados empg_locks,503 limitado,rollback/recuperação e limpeza. Sem estoque,produção,pagamentos ou mensagens; não certifica corridas entre todos os endpoints consumidores nem perdas de edição.",
+  "httpStatus": 200,
+  "recebido_em": "2026-10-13T19:56:19.966Z",
+  "contentType": "application/json",
+  "respostaBruta": "{\"ok\":true,\"total\":21,\"aprovados\":21,\"testes\":[{\"nome\":\"Automações desligadas no início\",\"passou\":true},{\"nome\":\"Fixture da primeira execução141 recuperada com identidade exata\",\"passou\":true},{\"nome\":\"Produto fictício próprio criado201\",\"passou\":true},{\"nome\":\"Item próprio vinculado sem valor financeiro\",\"passou\":true},{\"nome\":\"Produto vinculado retorna409\",\"passou\":true},{\"nome\":\"Produto e vínculo preservados\",\"passou\":true},{\"nome\":\"Espera real PostgreSQL observada linha\",\"passou\":true},{\"nome\":\"Bloqueio responde503 limitado linha\",\"passou\":true},{\"nome\":\"Resposta não expõeSQL linha\",\"passou\":true},{\"nome\":\"Após liberar linha, vínculo ainda rejeita409\",\"passou\":true},{\"nome\":\"Item próprio removido\",\"passou\":true},{\"nome\":\"Espera real PostgreSQL observada FK\",\"passou\":true},{\"nome\":\"Bloqueio responde503 limitado FK\",\"passou\":true},{\"nome\":\"Resposta não expõeSQL FK\",\"passou\":true},{\"nome\":\"Rollback de vínculo remove item não confirmado\",\"passou\":true},{\"nome\":\"Produto preservado após duas rejeições503\",\"passou\":true},{\"nome\":\"Após liberarFK exclusão retorna200\",\"passou\":true},{\"nome\":\"Produto removido e nenhum item órfão\",\"passou\":true},{\"nome\":\"Limpeza exclusiva de processo/itens/produto\",\"passou\":true},{\"nome\":\"Produtos/processos compartilhados intactos\",\"passou\":true},{\"nome\":\"Automações permanecem desligadas\",\"passou\":true}],\"evidencias\":[{\"caso\":\"recuperação pontual anterior\",\"tag\":\"TESTE HOMOLOG_API141:f7a08819-cd74-4291-8ccc-cb25c8bf8ba0\",\"processosEncontrados\":1,\"limpo\":true},{\"method\":\"POST\",\"path\":\"\",\"status\":201,\"data\":{\"ok\":true,\"id\":\"072900ff-b2b2-44c1-bcc5-40b91cb2c295\",\"codigo\":\"1000\"},\"ms\":30},{\"method\":\"DELETE\",\"path\":\"/072900ff-b2b2-44c1-bcc5-40b91cb2c295\",\"status\":409,\"data\":{\"ok\":false,\"erro\":\"Este produto possui processos ou movimentações vinculadas e não pode ser excluído.\"},\"ms\":17},{\"method\":\"DELETE\",\"path\":\"/072900ff-b2b2-44c1-bcc5-40b91cb2c295\",\"status\":503,\"data\":{\"ok\":false,\"erro\":\"Não foi possível excluir o produto. Tente novamente.\"},\"ms\":3015},{\"caso\":\"linha bloqueada\",\"esperaPgObservada\":true,\"ms\":3015},{\"method\":\"DELETE\",\"path\":\"/072900ff-b2b2-44c1-bcc5-40b91cb2c295\",\"status\":409,\"data\":{\"ok\":false,\"erro\":\"Este produto possui processos ou movimentações vinculadas e não pode ser excluído.\"},\"ms\":16},{\"method\":\"DELETE\",\"path\":\"/072900ff-b2b2-44c1-bcc5-40b91cb2c295\",\"status\":503,\"data\":{\"ok\":false,\"erro\":\"Não foi possível excluir o produto. Tente novamente.\"},\"ms\":3014},{\"caso\":\"FK não confirmada\",\"esperaPgObservada\":true,\"ms\":3014},{\"method\":\"DELETE\",\"path\":\"/072900ff-b2b2-44c1-bcc5-40b91cb2c295\",\"status\":200,\"data\":{\"ok\":true},\"ms\":20}],\"tag\":\"TESTE HOMOLOG_API141:5805783f-af86-473c-8b94-ba85747beda9\",\"limite\":\"DELETE HTTP autenticado com produto/processo/item fictícios próprios. Vínculo confirmado409; bloqueio de linha eFK não confirmada observados empg_locks,503 limitado,rollback/recuperação e limpeza. Sem estoque,produção,pagamentos ou mensagens; não certifica corridas entre todos os endpoints consumidores nem perdas de edição.\"}"
+}

@@ -1,3 +1,4 @@
+import {readQuoteBody,QuoteBodyTooLarge} from "@/lib/quote-body";
 import {parseProductInput,productValues} from "@/lib/product-input";
 import {ensureHomologacaoProdutosSchema} from "@/lib/ensure-homologacao-produtos-schema";
 import { getSession } from "@/lib/auth";
@@ -19,11 +20,12 @@ async function proximoCodigo() {
 export async function GET(request: Request) {
   if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   try{
+  const url=new URL(request.url),includeInactive=url.searchParams.get("inativos")==="1";
   // A homologação usa somente o catálogo fictício, sem migrar catálogo operacional.
   if(process.env.HOMOLOGACAO_ISOLADA==="SIM"){
     if(process.env.RAILWAY_PROJECT_ID!=="0576e009-73a6-4963-8890-5be4b3d86885"||process.env.RAILWAY_ENVIRONMENT_ID!=="f7b83f65-2649-4cec-b65e-c22f9979fb47"||process.env.RAILWAY_SERVICE_ID!=="36d533d8-792e-40ad-87f0-d8e4810624e6")return Response.json({ok:false,erro:"Ambiente isolado obrigatório"},{status:403});
     await ensureHomologacaoProdutosSchema();
-    if(new URL(request.url).searchParams.get("suggest")==="1")return Response.json({codigo:await proximoCodigo()});
+    if(url.searchParams.get("suggest")==="1")return Response.json({codigo:await proximoCodigo()});
     const produtos=await db.query(`SELECT
         p.*,
         (pa.produto_id IS NOT NULL) AS automacao_configurada,
@@ -43,16 +45,15 @@ export async function GET(request: Request) {
         END AS automacao_status
        FROM produtos p
        LEFT JOIN produto_automacoes pa ON pa.produto_id=p.id
-      WHERE (p.codigo LIKE 'TEST-%' OR p.codigo ~ '^[0-9]{4}$')
+      WHERE (p.codigo LIKE 'TEST-%' OR p.codigo ~ '^[0-9]{4}$') AND (p.ativo=true OR $1::boolean)
       ORDER BY
         CASE WHEN p.codigo ~ '^[0-9]{4}$' THEN p.codigo::int ELSE 99999 END,
-        p.nome ASC`);
+        p.nome ASC`,[includeInactive]);
     return Response.json({produtos:produtos.rows});
   }
 
   await migrarCatalogoProdutos20261005();
   await ensureProdutoAutomacoesSchema();
-  const url = new URL(request.url);
 
   if (url.searchParams.get("suggest") === "1") {
     return Response.json({ codigo: await proximoCodigo() });
@@ -78,10 +79,10 @@ export async function GET(request: Request) {
         END AS automacao_status
        FROM produtos p
        LEFT JOIN produto_automacoes pa ON pa.produto_id=p.id
-      WHERE p.ativo=true
+      WHERE (p.ativo=true OR $1::boolean)
       ORDER BY
         CASE WHEN p.codigo ~ '^[0-9]{4}$' THEN p.codigo::int ELSE 99999 END,
-        p.nome ASC`
+        p.nome ASC`, [includeInactive]
   );
 
   return Response.json({ produtos: result.rows });
@@ -94,7 +95,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   let p;
-  try{p=parseProductInput(await request.json())}catch(e){return Response.json({ok:false,erro:(e as Error).message},{status:400})}
+  try{p=parseProductInput(await readQuoteBody(request))}catch(e){return Response.json({ok:false,erro:e instanceof QuoteBodyTooLarge?"Dados do produto excedem o limite de 1 MB.":(e as Error).message},{status:e instanceof QuoteBodyTooLarge?413:400})}
   try{
    await ensureHomologacaoProdutosSchema();
    const codigo=p.codigo||await proximoCodigo();

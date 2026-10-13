@@ -1,3 +1,4 @@
+import {readQuoteBody,QuoteBodyTooLarge} from "@/lib/quote-body";
 import {getSession} from "@/lib/auth";
 import {db} from "@/lib/db";
 import {productIdValid,parseProductInput,productValues} from "@/lib/product-input";
@@ -7,7 +8,7 @@ export async function PUT(request:Request,context:Context){
  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
  const {id}=await context.params;
  if(!productIdValid(id))return Response.json({ok:false,erro:"Identificador de produto inválido."},{status:400});
- let p;try{p=parseProductInput(await request.json(),true)}catch(e){return Response.json({ok:false,erro:(e as Error).message},{status:400})}
+ let p;try{p=parseProductInput(await readQuoteBody(request),true)}catch(e){return Response.json({ok:false,erro:e instanceof QuoteBodyTooLarge?"Dados do produto excedem o limite de 1 MB.":(e as Error).message},{status:e instanceof QuoteBodyTooLarge?413:400})}
  try{
   await ensureHomologacaoProdutosSchema();
   const r=await db.query(`UPDATE produtos SET codigo=$1,nome=$2,tipo=CASE WHEN $16::jsonb ? 'tipo' THEN $3 ELSE tipo END,tecido=CASE WHEN $16::jsonb ? 'tecido' THEN $4 ELSE tecido END,publico=CASE WHEN $16::jsonb ? 'publico' THEN $5 ELSE publico END,manga=CASE WHEN $16::jsonb ? 'manga' THEN $6 ELSE manga END,tamanho=CASE WHEN $16::jsonb ? 'tamanho' THEN $7 ELSE tamanho END,preco=CASE WHEN $16::jsonb ? 'preco' THEN $8 ELSE preco END,unidade=CASE WHEN $16::jsonb ? 'unidade' THEN $9 ELSE unidade END,ncm=CASE WHEN $16::jsonb ? 'ncm' THEN $10 ELSE ncm END,cfop_padrao=CASE WHEN $16::jsonb ? 'cfop_padrao' THEN $11 ELSE cfop_padrao END,cst_csosn=CASE WHEN $16::jsonb ? 'cst_csosn' THEN $12 ELSE cst_csosn END,dados_fiscais=CASE WHEN $16::jsonb ? 'dados_fiscais' THEN $13 ELSE dados_fiscais END,ativo=CASE WHEN $16::jsonb ? 'ativo' THEN $14 ELSE ativo END,atualizado_em=now() WHERE id=$15 RETURNING id`,[...productValues(p,p.codigo!),id,JSON.stringify(p.provided)]);

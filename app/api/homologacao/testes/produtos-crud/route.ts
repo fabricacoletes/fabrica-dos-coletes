@@ -49,7 +49,8 @@ export async function POST(){
   const row=async()=>JSON.stringify((await db.query("SELECT * FROM produtos WHERE id=$1",[id])).rows[0]);
   let current=(await db.query("SELECT * FROM produtos WHERE id=$1",[id])).rows[0];
   add("Código/preço/metro quadrado/inatividade persistem",current?.codigo===code&&current?.nome===tag&&Number(current?.preco)===0.30&&current?.unidade==="M²"&&current?.ativo===false);
-  const read=await call("GET");add("GET lista fixture inativa uma única vez",read.status===200&&read.data.produtos?.filter((p:any)=>p.id===id).length===1);
+  const activeOnly=await call("GET");add("GET padrão exclui produto inativo",activeOnly.status===200&&!activeOnly.data.produtos?.some((p:any)=>p.id===id));
+  const read=await call("GET","?inativos=1");add("GET lista fixture inativa uma única vez",read.status===200&&read.data.produtos?.filter((p:any)=>p.id===id).length===1);
   const dupe=await call("POST","",body);add("Código duplicado rejeitado409",dupe.status===409);
   add("Duplicidade não cria registro extra",Number((await db.query("SELECT count(*)::int AS n FROM produtos WHERE nome=$1",[tag])).rows[0]?.n)===1);
   const invalid=[null,[],{nome:[]},{preco:true},{preco:[]},{preco:-1},{preco:0.001},{preco:"0.001"},{ativo:"false"},{unidade:"KG"},{campo_oculto:true},{dados_fiscais:[]}];

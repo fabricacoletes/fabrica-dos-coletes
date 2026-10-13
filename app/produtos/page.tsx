@@ -114,7 +114,7 @@ export default function ProdutosPage(){
   const [salvando,setSalvando]=useState(false);
 
   async function carregar(){
-    const r=await fetch("/api/produtos",{cache:"no-store"});
+    const r=await fetch("/api/produtos?inativos=1",{cache:"no-store"});
     const d=await r.json();
     setItens(d.produtos??[]);
   }
