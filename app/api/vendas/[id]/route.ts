@@ -175,7 +175,7 @@ export async function PATCH(
   try{
     await client.query("BEGIN");
     const atual=await client.query(
-      "SELECT id,vendedor_id,equipe_empresa,status,numero,cliente_id,valor_total,valor_pago,forma_pagamento,reposicao,valor_entrada_acordado,observacoes,data_prevista_entrega FROM processos WHERE id=$1 AND fase='VENDA' AND ativo=true FOR UPDATE",
+      "SELECT id,vendedor_id,equipe_empresa,status,numero,cliente_id,valor_total,valor_pago,forma_pagamento,reposicao,valor_entrada_acordado,observacoes,data_prevista_entrega,estoque_baixado_em FROM processos WHERE id=$1 AND fase='VENDA' AND ativo=true FOR UPDATE",
       [id]
     );
     if(!atual.rowCount){
@@ -245,6 +245,7 @@ export async function PATCH(
     }
 
     if(temItens){
+      if(atual.rows[0].estoque_baixado_em)throw new Error("Itens não podem ser alterados após baixa de estoque. Faça o ajuste por movimentação controlada.");
       const itens=body.itens as any[];
       await client.query("DELETE FROM processo_itens WHERE processo_id=$1",[id]);
       for(const item of itens){
@@ -290,6 +291,7 @@ export async function PATCH(
       await client.query(`
         UPDATE eventos_calendario
            SET data_inicio=CASE WHEN $1::date IS NULL THEN data_inicio ELSE ($1::date + time '12:00') AT TIME ZONE 'America/Bahia' END,
+               ativo=($1::date IS NOT NULL),
                origem=CASE WHEN $1::date IS NULL THEN origem ELSE 'ENTREGA_AJUSTADA' END,
                atualizado_em=now()
          WHERE processo_id=$2
