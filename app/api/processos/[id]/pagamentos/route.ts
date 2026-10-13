@@ -142,7 +142,18 @@ export async function POST(
     const processo = processoResult.rows[0];
     const total = Number(processo.valor_total ?? 0);
     const pagoAtual = Number(processo.valor_pago ?? 0);
-    const saldo = Math.max(0, total - pagoAtual);
+    // The process row lock ensures that the ledger and cached balance are checked atomically.
+    const ledger = await client.query(
+      "SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",
+      [id]
+    );
+    const registrado = Number(ledger.rows[0]?.total ?? 0);
+    if (!Number.isFinite(total) || !Number.isFinite(pagoAtual) ||
+        !Number.isFinite(registrado) || registrado < 0 ||
+        registrado > total + 0.005 || Math.abs(registrado - pagoAtual) > 0.005) {
+      throw new Error("Saldo divergente dos pagamentos registrados. Reconcilie o pedido antes de receber novos valores.");
+    }
+    const saldo = Math.max(0, total - registrado);
     // The process row lock serializes retries before any file write or payment insert.
     if(solicitacaoId){
       const prior=(await client.query("SELECT id,solicitacao_hash,registrado_por FROM pagamentos WHERE processo_id=$1 AND solicitacao_id=$2",[id,solicitacaoId])).rows[0];
