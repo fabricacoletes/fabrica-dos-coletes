@@ -1,3 +1,4 @@
+import {produtosUI144Read} from "@/lib/homologacao-produtos-leitura";
 import {readQuoteBody,QuoteBodyTooLarge} from "@/lib/quote-body";
 import {parseProductInput,productValues} from "@/lib/product-input";
 import {ensureHomologacaoProdutosSchema} from "@/lib/ensure-homologacao-produtos-schema";
@@ -18,7 +19,7 @@ async function proximoCodigo() {
 }
 
 export async function GET(request: Request) {
-  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
+  const session=await getSession();if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   try{
   const url=new URL(request.url),includeInactive=url.searchParams.get("inativos")==="1";
   // A homologação usa somente o catálogo fictício, sem migrar catálogo operacional.
@@ -49,6 +50,7 @@ export async function GET(request: Request) {
       ORDER BY
         CASE WHEN p.codigo ~ '^[0-9]{4}$' THEN p.codigo::int ELSE 99999 END,
         p.nome ASC`,[includeInactive]);
+    if(url.searchParams.get("fixture")==="UI144"){const step=await produtosUI144Read(session.userId);if(step===1)return Response.json({ok:false,erro:"Leitura fictícia temporariamente indisponível."},{status:503});if(step===2)return Response.json({});}
     return Response.json({produtos:produtos.rows});
   }
 

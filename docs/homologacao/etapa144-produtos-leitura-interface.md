@@ -1,0 +1,3 @@
+# Etapa144 — em homologação
+
+Tela Produtos distingue carregamento, erro e lista vazia saudável; não mostra totais/lista enquanto carregando/com erro. Valida resposta antes do editor, cancela leitura anterior e ignora respostas atrasadas. Atualizar lista permite recuperação. Novo Produto desabilitado até leitura válida. Marcador UI144 próprio/autenticado/exclusivo no ambiente isolado provoca503 e depois200 sem lista, terceira leitura recupera; hashes de Produtos/automação e limpeza do marcador conferidos. Nenhum cadastro comercial criado.7/7 testes locais e análise TypeScript parcial aprovados; deployment e testes funcionais ainda não confirmados.

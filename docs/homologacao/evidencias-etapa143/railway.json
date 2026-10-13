@@ -1,0 +1,2300 @@
+{
+  "environment": {
+    "environment": {
+      "id": "f7b83f65-2649-4cec-b65e-c22f9979fb47",
+      "name": "homologacao"
+    },
+    "services": [
+      {
+        "serviceId": "36d533d8-792e-40ad-87f0-d8e4810624e6",
+        "serviceName": "web-homologacao",
+        "state": "online",
+        "statusText": "Online",
+        "activeDeployments": [
+          {
+            "id": "0ad379f3-574f-4153-9f39-6dfdfe823835",
+            "status": "SUCCESS",
+            "createdAt": "2026-10-13T20:49:22.886Z",
+            "statusUpdatedAt": "2026-10-13T20:51:56.917Z"
+          }
+        ],
+        "replicaStatus": {
+          "running": 1,
+          "crashed": 0,
+          "total": 1
+        },
+        "cronJob": null,
+        "issues": {
+          "warningCount": 0,
+          "criticalCount": 0
+        },
+        "recentFailures": 2,
+        "recentFailedDeployments": [
+          {
+            "id": "b8b3b61c-40f1-4bdf-b23d-1cac6d28f036",
+            "status": "FAILED",
+            "createdAt": "2026-10-13T19:49:05.361Z"
+          },
+          {
+            "id": "10f9d223-7234-4b20-ba9d-733bb528f97c",
+            "status": "FAILED",
+            "createdAt": "2026-10-13T15:34:33.646Z"
+          }
+        ],
+        "hasIssues": true,
+        "isCronJob": false,
+        "hasVolume": true
+      },
+      {
+        "serviceId": "c3d7dcef-04ee-4ade-9e23-bf25b0f4dd3c",
+        "serviceName": "Postgres",
+        "state": "online",
+        "statusText": "Online",
+        "activeDeployments": [
+          {
+            "id": "1bd345ea-00ac-46cd-ae64-8c12f3b73042",
+            "status": "SUCCESS",
+            "createdAt": "2026-10-08T18:17:45.462Z",
+            "statusUpdatedAt": "2026-10-08T18:17:55.904Z"
+          }
+        ],
+        "replicaStatus": {
+          "running": 1,
+          "crashed": 0,
+          "total": 1
+        },
+        "cronJob": null,
+        "issues": {
+          "warningCount": 0,
+          "criticalCount": 0
+        },
+        "recentFailures": 0,
+        "recentFailedDeployments": [],
+        "hasIssues": false,
+        "isCronJob": false,
+        "hasVolume": true
+      }
+    ],
+    "pendingWork": [],
+    "summary": {
+      "totalServices": 2,
+      "servicesWithIssues": 1,
+      "totalFailures": 2
+    }
+  },
+  "logs": {
+    "scope": "deployment",
+    "deploymentId": "0ad379f3-574f-4153-9f39-6dfdfe823835",
+    "serviceId": "36d533d8-792e-40ad-87f0-d8e4810624e6",
+    "environmentId": "f7b83f65-2649-4cec-b65e-c22f9979fb47",
+    "status": "SUCCESS",
+    "build": [
+      {
+        "timestamp": "2026-10-13T20:49:28.613138190Z",
+        "severity": "info",
+        "message": "scheduling build on Metal builder \"builder-vliiae\"",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:29.856343190Z",
+        "severity": "info",
+        "message": "unpacking archive",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"railway.progress\""
+          },
+          {
+            "key": "status",
+            "value": "\"complete\""
+          },
+          {
+            "key": "size",
+            "value": "10158080"
+          },
+          {
+            "key": "duration_ms",
+            "value": "71"
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:29.936189901Z",
+        "severity": "info",
+        "message": "uploading snapshot",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"railway.progress\""
+          },
+          {
+            "key": "status",
+            "value": "\"complete\""
+          },
+          {
+            "key": "size",
+            "value": "3965734"
+          },
+          {
+            "key": "duration_ms",
+            "value": "16"
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:30.110647527Z",
+        "severity": "info",
+        "message": "[internal] load build definition from Dockerfile",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:2b2dac32ceedac7e001fc488b0d9c2030aabe6ffcf3beae23979603f10e47e2e\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:30.110695118Z",
+        "severity": "info",
+        "message": "[internal] load build definition from Dockerfile",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:2b2dac32ceedac7e001fc488b0d9c2030aabe6ffcf3beae23979603f10e47e2e\""
+          },
+          {
+            "key": "started",
+            "value": "\"2026-10-13T20:49:30.110325383Z\""
+          },
+          {
+            "key": "completed",
+            "value": "\"2026-10-13T20:49:30.110379124Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:30.110794047Z",
+        "severity": "info",
+        "message": "[internal] load build definition from Dockerfile",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:2b2dac32ceedac7e001fc488b0d9c2030aabe6ffcf3beae23979603f10e47e2e\""
+          },
+          {
+            "key": "started",
+            "value": "\"2026-10-13T20:49:30.110588368Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:32.089473985Z",
+        "severity": "info",
+        "message": "[internal] load build definition from Dockerfile",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:2b2dac32ceedac7e001fc488b0d9c2030aabe6ffcf3beae23979603f10e47e2e\""
+          },
+          {
+            "key": "started",
+            "value": "\"2026-10-13T20:49:30.110588368Z\""
+          },
+          {
+            "key": "completed",
+            "value": "\"2026-10-13T20:49:32.088968276Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:32.155818368Z",
+        "severity": "info",
+        "message": "[internal] load metadata for public.ecr.aws/docker/library/node:22-bookworm-slim",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:edb044ec020689eba2387264ab1cf7d71bd77aa138761657bb4c574f41876b15\""
+          },
+          {
+            "key": "started",
+            "value": "\"2026-10-13T20:49:32.155156815Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:32.628644442Z",
+        "severity": "info",
+        "message": "[internal] load metadata for public.ecr.aws/docker/library/node:22-bookworm-slim",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:edb044ec020689eba2387264ab1cf7d71bd77aa138761657bb4c574f41876b15\""
+          },
+          {
+            "key": "started",
+            "value": "\"2026-10-13T20:49:32.155156815Z\""
+          },
+          {
+            "key": "completed",
+            "value": "\"2026-10-13T20:49:32.628190181Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:32.629663712Z",
+        "severity": "info",
+        "message": "[internal] load .dockerignore",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:838c4c8d7d2ab323e99be2398ffad6a43223d6caed5f2f296a1847d76b25d02d\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:32.629679125Z",
+        "severity": "info",
+        "message": "[internal] load .dockerignore",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:838c4c8d7d2ab323e99be2398ffad6a43223d6caed5f2f296a1847d76b25d02d\""
+          },
+          {
+            "key": "started",
+            "value": "\"2026-10-13T20:49:32.629302841Z\""
+          },
+          {
+            "key": "completed",
+            "value": "\"2026-10-13T20:49:32.629343391Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:32.629695630Z",
+        "severity": "info",
+        "message": "[internal] load .dockerignore",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:838c4c8d7d2ab323e99be2398ffad6a43223d6caed5f2f296a1847d76b25d02d\""
+          },
+          {
+            "key": "started",
+            "value": "\"2026-10-13T20:49:32.629487738Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:34.683586254Z",
+        "severity": "info",
+        "message": "[internal] load .dockerignore",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:838c4c8d7d2ab323e99be2398ffad6a43223d6caed5f2f296a1847d76b25d02d\""
+          },
+          {
+            "key": "started",
+            "value": "\"2026-10-13T20:49:32.629487738Z\""
+          },
+          {
+            "key": "completed",
+            "value": "\"2026-10-13T20:49:34.683216379Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:34.772402653Z",
+        "severity": "warn",
+        "message": "SecretsUsedInArgOrEnv: Do not use ARG or ENV instructions for sensitive data (ENV \"WWEBJS_AUTH_PATH\") (line 8)(https://docs.docker.com/go/dockerfile/rule/secrets-used-in-arg-or-env/)\n details: Sensitive data should not be used in the ARG or ENV commands\n",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"warn\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"warn\""
+          },
+          {
+            "key": "vertex",
+            "value": "\"sha256:2b2dac32ceedac7e001fc488b0d9c2030aabe6ffcf3beae23979603f10e47e2e\""
+          },
+          {
+            "key": "range",
+            "value": "[{\"start\":{\"line\":8},\"end\":{\"line\":8}}]"
+          },
+          {
+            "key": "sourceInfo",
+            "value": "{\"filename\":\"Dockerfile\",\"data\":\"IyBGw6FicmljYSBkb3MgQ29sZXRlcyAtIGluY2x1aSBDaHJvbWl1bSBwYXJhIHdoYXRzYXBwLXdlYi5qcwpGUk9NIHB1YmxpYy5lY3IuYXdzL2RvY2tlci9saWJyYXJ5L25vZGU6MjItYm9va3dvcm0tc2xpbQoKRU5WIE5PREVfRU5WPXByb2R1Y3Rpb24KRU5WIFBVUFBFVEVFUl9TS0lQX0NIUk9NSVVNX0RPV05MT0FEPXRydWUKRU5WIFBVUFBFVEVFUl9TS0lQX0RPV05MT0FEPXRydWUKRU5WIENIUk9NRV9QQVRIPS91c3IvYmluL2Nocm9taXVtCkVOViBXV0VCSlNfQVVUSF9QQVRIPS9kYXRhL3VwbG9hZHMvLnd3ZWJqc19hdXRoCgpSVU4gYXB0LWdldCB1cGRhdGUgJiYgYXB0LWdldCBpbnN0YWxsIC15IC0tbm8taW5zdGFsbC1yZWNvbW1lbmRzIFwKICAgIGdpdCBcCiAgICBjaHJvbWl1bSBcCiAgICBjYS1jZXJ0aWZpY2F0ZXMgXAogICAgZm9udHMtbGliZXJhdGlvbiBcCiAgICBsaWJuc3MzIFwKICAgIGxpYmF0ay1icmlkZ2UyLjAtMCBcCiAgICBsaWJndGstMy0wIFwKICAgIGxpYmdibTEgXAogICAgbGliYXNvdW5kMiBcCiAgICB4ZGctdXRpbHMgXAogICAgJiYgcm0gLXJmIC92YXIvbGliL2FwdC9saXN0cy8qCgpXT1JLRElSIC9hcHAKCkNPUFkgcGFja2FnZSouanNvbiAuLwpSVU4gbnBtIGNpIC0taW5jbHVkZT1kZXYKCkNPUFkgLiAuClJVTiBucG0gcnVuIGJ1aWxkCgpFWFBPU0UgMzAwMApDTUQgWyJucG0iLCJzdGFydCJdCgo=\",\"definition\":{\"def\":[\"WgAaxQEKEmxvY2FsOi8vZG9ja2VyZmlsZRIUCgxsb2NhbC5kaWZmZXISBG5vbmUSSgoRbG9jYWwuZm9sbG93cGF0aHMSNVsiRG9ja2VyZmlsZSIsIkRvY2tlcmZpbGUuZG9ja2VyaWdub3JlIiwiZG9ja2VyZmlsZSJdEioKDWxvY2FsLnNlc3Npb24SGWd3bW4zaTl4aGU5anJ0eWRhYnFub2hrM3oSIQoTbG9jYWwuc2hhcmVka2V5aGludBIKZG9ja2VyZmlsZQ==\",\"CkkKR3NoYTI1NjoyYjJkYWMzMmNlZWRhYzdlMDAxZmM0ODhiMGQ5YzIwMzBhYWJlNmZmY2YzYmVhZTIzOTc5NjAzZjEwZTQ3ZTJl\"],\"metadata\":{\"sha256:2b2dac32ceedac7e001fc488b0d9c2030aabe6ffcf3beae23979603f10e47e2e\":{\"description\":{\"llb.customname\":\"[internal] load build definition from Dockerfile\"},\"caps\":{\"source.local\":true,\"source.local.followpaths\":true,\"source.local.sessionid\":true,\"source.local.sharedkeyhint\":true}},\"sha256:a5c44ca6e0e3d171b7dce83dcd26e79e8afb6e9e06f2062ef1a9091652a89f7e\":{\"caps\":{\"constraints\":true,\"meta.description\":true,\"platform\":true}}},\"Source\":{\"locations\":{\"sha256:2b2dac32ceedac7e001fc488b0d9c2030aabe6ffcf3beae23979603f10e47e2e\":{}}}},\"language\":\"Dockerfile\"}"
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:34.775117276Z",
+        "severity": "info",
+        "message": "[7/7] RUN npm run build",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:aaa0b71f93034d2ae708483353273d511d40711f114e403a2210556e070897a3\""
+          },
+          {
+            "key": "inputs",
+            "value": "[\"sha256:6285c4d9a6badee10587a69507594bc35c2b73f2fc88ff6594f1faa83e8af445\"]"
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:34.775120581Z",
+        "severity": "info",
+        "message": "[6/7] COPY . .",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:6285c4d9a6badee10587a69507594bc35c2b73f2fc88ff6594f1faa83e8af445\""
+          },
+          {
+            "key": "inputs",
+            "value": "[\"sha256:cb0744aab20c751b8a1481f0b7a6c1f6cc901fd904bc39534a4d36acf8043dbb\",\"sha256:30bdb7c026a0e96cf8b4e53f0b92f2967fbf278851ebd1167cf65042bd535cbb\"]"
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:34.775121923Z",
+        "severity": "info",
+        "message": "[5/7] RUN npm ci --include=dev",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:cb0744aab20c751b8a1481f0b7a6c1f6cc901fd904bc39534a4d36acf8043dbb\""
+          },
+          {
+            "key": "inputs",
+            "value": "[\"sha256:985579b491e122d6351116c5b6b2a05ab27fb18cea416cb11663ad8a08944139\"]"
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:34.775122805Z",
+        "severity": "info",
+        "message": "[4/7] COPY package*.json ./",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:985579b491e122d6351116c5b6b2a05ab27fb18cea416cb11663ad8a08944139\""
+          },
+          {
+            "key": "inputs",
+            "value": "[\"sha256:82d3b45f7adbc9a02e1958557fb9fecc24bb410eeadffc750c678ed346f6557d\",\"sha256:30bdb7c026a0e96cf8b4e53f0b92f2967fbf278851ebd1167cf65042bd535cbb\"]"
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:34.775123556Z",
+        "severity": "info",
+        "message": "[internal] load build context",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:30bdb7c026a0e96cf8b4e53f0b92f2967fbf278851ebd1167cf65042bd535cbb\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:34.775125178Z",
+        "severity": "info",
+        "message": "[3/7] WORKDIR /app",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:82d3b45f7adbc9a02e1958557fb9fecc24bb410eeadffc750c678ed346f6557d\""
+          },
+          {
+            "key": "inputs",
+            "value": "[\"sha256:65123190553de5bf5cd2ad9744a0f5eb92bb5619693bb9d8675e65c8ffb90d1c\"]"
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:34.775125779Z",
+        "severity": "info",
+        "message": "[2/7] RUN apt-get update && apt-get install -y --no-install-recommends     git     chromium     ca-certificates     fonts-liberation     libnss3     libatk-bridge2.0-0     libgtk-3-0     libgbm1     libasound2     xdg-utils     && rm -rf /var/lib/apt/lists/*",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:65123190553de5bf5cd2ad9744a0f5eb92bb5619693bb9d8675e65c8ffb90d1c\""
+          },
+          {
+            "key": "inputs",
+            "value": "[\"sha256:1509e457c4cea61537323875953e79f5afbab0a62512114dc46b993cd928efdd\"]"
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:34.775130696Z",
+        "severity": "info",
+        "message": "[1/7] FROM public.ecr.aws/docker/library/node:22-bookworm-slim@sha256:c3de60bf2f9dd0ac6370e6117950ff62d6e339527e7472301c9c78a017978392",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:1509e457c4cea61537323875953e79f5afbab0a62512114dc46b993cd928efdd\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:34.775237066Z",
+        "severity": "info",
+        "message": "[1/7] FROM public.ecr.aws/docker/library/node:22-bookworm-slim@sha256:c3de60bf2f9dd0ac6370e6117950ff62d6e339527e7472301c9c78a017978392",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:1509e457c4cea61537323875953e79f5afbab0a62512114dc46b993cd928efdd\""
+          },
+          {
+            "key": "started",
+            "value": "\"2026-10-13T20:49:34.774922234Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:34.775329194Z",
+        "severity": "info",
+        "message": "[internal] load build context",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:30bdb7c026a0e96cf8b4e53f0b92f2967fbf278851ebd1167cf65042bd535cbb\""
+          },
+          {
+            "key": "started",
+            "value": "\"2026-10-13T20:49:34.775112499Z\""
+          },
+          {
+            "key": "completed",
+            "value": "\"2026-10-13T20:49:34.775181613Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:35.255267781Z",
+        "severity": "info",
+        "message": "[1/7] FROM public.ecr.aws/docker/library/node:22-bookworm-slim@sha256:c3de60bf2f9dd0ac6370e6117950ff62d6e339527e7472301c9c78a017978392",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:1509e457c4cea61537323875953e79f5afbab0a62512114dc46b993cd928efdd\""
+          },
+          {
+            "key": "started",
+            "value": "\"2026-10-13T20:49:34.774922234Z\""
+          },
+          {
+            "key": "completed",
+            "value": "\"2026-10-13T20:49:35.25484091Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:35.255298888Z",
+        "severity": "info",
+        "message": "[1/7] FROM public.ecr.aws/docker/library/node:22-bookworm-slim@sha256:c3de60bf2f9dd0ac6370e6117950ff62d6e339527e7472301c9c78a017978392",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:1509e457c4cea61537323875953e79f5afbab0a62512114dc46b993cd928efdd\""
+          },
+          {
+            "key": "started",
+            "value": "\"2026-10-13T20:49:35.255128372Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:35.255621812Z",
+        "severity": "info",
+        "message": "[1/7] FROM public.ecr.aws/docker/library/node:22-bookworm-slim@sha256:c3de60bf2f9dd0ac6370e6117950ff62d6e339527e7472301c9c78a017978392",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:1509e457c4cea61537323875953e79f5afbab0a62512114dc46b993cd928efdd\""
+          },
+          {
+            "key": "started",
+            "value": "\"2026-10-13T20:49:35.255128372Z\""
+          },
+          {
+            "key": "completed",
+            "value": "\"2026-10-13T20:49:35.255282704Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:37.821841822Z",
+        "severity": "info",
+        "message": "[internal] load build context",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:30bdb7c026a0e96cf8b4e53f0b92f2967fbf278851ebd1167cf65042bd535cbb\""
+          },
+          {
+            "key": "started",
+            "value": "\"2026-10-13T20:49:37.821484696Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:38.766850787Z",
+        "severity": "info",
+        "message": "[internal] load build context",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:30bdb7c026a0e96cf8b4e53f0b92f2967fbf278851ebd1167cf65042bd535cbb\""
+          },
+          {
+            "key": "started",
+            "value": "\"2026-10-13T20:49:37.821484696Z\""
+          },
+          {
+            "key": "completed",
+            "value": "\"2026-10-13T20:49:38.766580261Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:39.525444005Z",
+        "severity": "info",
+        "message": "[2/7] RUN apt-get update && apt-get install -y --no-install-recommends     git     chromium     ca-certificates     fonts-liberation     libnss3     libatk-bridge2.0-0     libgtk-3-0     libgbm1     libasound2     xdg-utils     && rm -rf /var/lib/apt/lists/*",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:65123190553de5bf5cd2ad9744a0f5eb92bb5619693bb9d8675e65c8ffb90d1c\""
+          },
+          {
+            "key": "inputs",
+            "value": "[\"sha256:1509e457c4cea61537323875953e79f5afbab0a62512114dc46b993cd928efdd\"]"
+          },
+          {
+            "key": "started",
+            "value": "\"2026-10-13T20:49:39.525082583Z\""
+          },
+          {
+            "key": "completed",
+            "value": "\"2026-10-13T20:49:39.525082583Z\""
+          },
+          {
+            "key": "cached",
+            "value": "true"
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:39.525445808Z",
+        "severity": "info",
+        "message": "[3/7] WORKDIR /app",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:82d3b45f7adbc9a02e1958557fb9fecc24bb410eeadffc750c678ed346f6557d\""
+          },
+          {
+            "key": "inputs",
+            "value": "[\"sha256:65123190553de5bf5cd2ad9744a0f5eb92bb5619693bb9d8675e65c8ffb90d1c\"]"
+          },
+          {
+            "key": "started",
+            "value": "\"2026-10-13T20:49:39.525082583Z\""
+          },
+          {
+            "key": "completed",
+            "value": "\"2026-10-13T20:49:39.525082583Z\""
+          },
+          {
+            "key": "cached",
+            "value": "true"
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:39.525446659Z",
+        "severity": "info",
+        "message": "[4/7] COPY package*.json ./",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:985579b491e122d6351116c5b6b2a05ab27fb18cea416cb11663ad8a08944139\""
+          },
+          {
+            "key": "inputs",
+            "value": "[\"sha256:82d3b45f7adbc9a02e1958557fb9fecc24bb410eeadffc750c678ed346f6557d\",\"sha256:30bdb7c026a0e96cf8b4e53f0b92f2967fbf278851ebd1167cf65042bd535cbb\"]"
+          },
+          {
+            "key": "started",
+            "value": "\"2026-10-13T20:49:39.525082583Z\""
+          },
+          {
+            "key": "completed",
+            "value": "\"2026-10-13T20:49:39.525082583Z\""
+          },
+          {
+            "key": "cached",
+            "value": "true"
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:39.525447330Z",
+        "severity": "info",
+        "message": "[5/7] RUN npm ci --include=dev",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:cb0744aab20c751b8a1481f0b7a6c1f6cc901fd904bc39534a4d36acf8043dbb\""
+          },
+          {
+            "key": "inputs",
+            "value": "[\"sha256:985579b491e122d6351116c5b6b2a05ab27fb18cea416cb11663ad8a08944139\"]"
+          },
+          {
+            "key": "started",
+            "value": "\"2026-10-13T20:49:39.525082583Z\""
+          },
+          {
+            "key": "cached",
+            "value": "true"
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:39.736241034Z",
+        "severity": "info",
+        "message": "[5/7] RUN npm ci --include=dev",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:cb0744aab20c751b8a1481f0b7a6c1f6cc901fd904bc39534a4d36acf8043dbb\""
+          },
+          {
+            "key": "inputs",
+            "value": "[\"sha256:985579b491e122d6351116c5b6b2a05ab27fb18cea416cb11663ad8a08944139\"]"
+          },
+          {
+            "key": "started",
+            "value": "\"2026-10-13T20:49:39.525082583Z\""
+          },
+          {
+            "key": "completed",
+            "value": "\"2026-10-13T20:49:39.735856497Z\""
+          },
+          {
+            "key": "cached",
+            "value": "true"
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:39.736487414Z",
+        "severity": "info",
+        "message": "[6/7] COPY . .",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:6285c4d9a6badee10587a69507594bc35c2b73f2fc88ff6594f1faa83e8af445\""
+          },
+          {
+            "key": "inputs",
+            "value": "[\"sha256:cb0744aab20c751b8a1481f0b7a6c1f6cc901fd904bc39534a4d36acf8043dbb\",\"sha256:30bdb7c026a0e96cf8b4e53f0b92f2967fbf278851ebd1167cf65042bd535cbb\"]"
+          },
+          {
+            "key": "started",
+            "value": "\"2026-10-13T20:49:39.736272581Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:42.405520123Z",
+        "severity": "info",
+        "message": "[6/7] COPY . .",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:6285c4d9a6badee10587a69507594bc35c2b73f2fc88ff6594f1faa83e8af445\""
+          },
+          {
+            "key": "inputs",
+            "value": "[\"sha256:cb0744aab20c751b8a1481f0b7a6c1f6cc901fd904bc39534a4d36acf8043dbb\",\"sha256:30bdb7c026a0e96cf8b4e53f0b92f2967fbf278851ebd1167cf65042bd535cbb\"]"
+          },
+          {
+            "key": "started",
+            "value": "\"2026-10-13T20:49:39.736272581Z\""
+          },
+          {
+            "key": "completed",
+            "value": "\"2026-10-13T20:49:42.405161545Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:42.470322271Z",
+        "severity": "info",
+        "message": "[7/7] RUN npm run build",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:aaa0b71f93034d2ae708483353273d511d40711f114e403a2210556e070897a3\""
+          },
+          {
+            "key": "inputs",
+            "value": "[\"sha256:6285c4d9a6badee10587a69507594bc35c2b73f2fc88ff6594f1faa83e8af445\"]"
+          },
+          {
+            "key": "started",
+            "value": "\"2026-10-13T20:49:42.469784895Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:43.386883965Z",
+        "severity": "info",
+        "message": "\n> fabrica-dos-coletes@0.1.0 build\n> next build\n\n",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"log\""
+          },
+          {
+            "key": "vertex",
+            "value": "\"sha256:aaa0b71f93034d2ae708483353273d511d40711f114e403a2210556e070897a3\""
+          },
+          {
+            "key": "stream",
+            "value": "1"
+          },
+          {
+            "key": "data",
+            "value": "\"Cj4gZmFicmljYS1kb3MtY29sZXRlc0AwLjEuMCBidWlsZAo+IG5leHQgYnVpbGQKCg==\""
+          },
+          {
+            "key": "timestamp",
+            "value": "\"2026-10-13T20:49:43.386446698Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:44.134954445Z",
+        "severity": "info",
+        "message": "Attention: Next.js now collects completely anonymous telemetry regarding usage.\n",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"log\""
+          },
+          {
+            "key": "vertex",
+            "value": "\"sha256:aaa0b71f93034d2ae708483353273d511d40711f114e403a2210556e070897a3\""
+          },
+          {
+            "key": "stream",
+            "value": "1"
+          },
+          {
+            "key": "data",
+            "value": "\"QXR0ZW50aW9uOiBOZXh0LmpzIG5vdyBjb2xsZWN0cyBjb21wbGV0ZWx5IGFub255bW91cyB0ZWxlbWV0cnkgcmVnYXJkaW5nIHVzYWdlLgo=\""
+          },
+          {
+            "key": "timestamp",
+            "value": "\"2026-10-13T20:49:44.134483288Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:44.135128085Z",
+        "severity": "info",
+        "message": "This information is used to shape Next.js' roadmap and prioritize features.\nYou can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:\nhttps://nextjs.org/telemetry\n",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"log\""
+          },
+          {
+            "key": "vertex",
+            "value": "\"sha256:aaa0b71f93034d2ae708483353273d511d40711f114e403a2210556e070897a3\""
+          },
+          {
+            "key": "stream",
+            "value": "1"
+          },
+          {
+            "key": "data",
+            "value": "\"VGhpcyBpbmZvcm1hdGlvbiBpcyB1c2VkIHRvIHNoYXBlIE5leHQuanMnIHJvYWRtYXAgYW5kIHByaW9yaXRpemUgZmVhdHVyZXMuCllvdSBjYW4gbGVhcm4gbW9yZSwgaW5jbHVkaW5nIGhvdyB0byBvcHQtb3V0IGlmIHlvdSdkIG5vdCBsaWtlIHRvIHBhcnRpY2lwYXRlIGluIHRoaXMgYW5vbnltb3VzIHByb2dyYW0sIGJ5IHZpc2l0aW5nIHRoZSBmb2xsb3dpbmcgVVJMOgpodHRwczovL25leHRqcy5vcmcvdGVsZW1ldHJ5Cg==\""
+          },
+          {
+            "key": "timestamp",
+            "value": "\"2026-10-13T20:49:44.134727875Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:44.135129748Z",
+        "severity": "info",
+        "message": "",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"log\""
+          },
+          {
+            "key": "vertex",
+            "value": "\"sha256:aaa0b71f93034d2ae708483353273d511d40711f114e403a2210556e070897a3\""
+          },
+          {
+            "key": "stream",
+            "value": "1"
+          },
+          {
+            "key": "data",
+            "value": "\"Cg==\""
+          },
+          {
+            "key": "timestamp",
+            "value": "\"2026-10-13T20:49:44.134763748Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:44.237877660Z",
+        "severity": "info",
+        "message": "   ▲ Next.js 15.5.27\n\n",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"log\""
+          },
+          {
+            "key": "vertex",
+            "value": "\"sha256:aaa0b71f93034d2ae708483353273d511d40711f114e403a2210556e070897a3\""
+          },
+          {
+            "key": "stream",
+            "value": "1"
+          },
+          {
+            "key": "data",
+            "value": "\"ICAg4payIE5leHQuanMgMTUuNS4yNwoK\""
+          },
+          {
+            "key": "timestamp",
+            "value": "\"2026-10-13T20:49:44.2374648Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:49:44.335209847Z",
+        "severity": "info",
+        "message": "   Creating an optimized production build ...\n",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"log\""
+          },
+          {
+            "key": "vertex",
+            "value": "\"sha256:aaa0b71f93034d2ae708483353273d511d40711f114e403a2210556e070897a3\""
+          },
+          {
+            "key": "stream",
+            "value": "1"
+          },
+          {
+            "key": "data",
+            "value": "\"ICAgQ3JlYXRpbmcgYW4gb3B0aW1pemVkIHByb2R1Y3Rpb24gYnVpbGQgLi4uCg==\""
+          },
+          {
+            "key": "timestamp",
+            "value": "\"2026-10-13T20:49:44.334684087Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:50:22.593400525Z",
+        "severity": "info",
+        "message": " ⚠ Compiled with warnings in 1834ms\n\n./node_modules/jose/dist/webapi/lib/deflate.js\nA Node.js API is used (CompressionStream at line: 31) which is not supported in the Edge Runtime.\nLearn more: https://nextjs.org/docs/api-reference/edge-runtime\n\nImport trace for requested module:\n./node_modules/jose/dist/webapi/lib/deflate.js\n./node_modules/jose/dist/webapi/lib/jwe_encrypt.js\n./node_modules/jose/dist/webapi/jwt/encrypt.js\n./node_modules/jose/dist/webapi/index.js\n\n./node_modules/jose/dist/webapi/lib/deflate.js\nA Node.js API is used (DecompressionStream at line: 34) which is not supported in the Edge Runtime.\nLearn more: https://nextjs.org/docs/api-reference/edge-runtime\n\nImport trace for requested module:\n./node_modules/jose/dist/webapi/lib/deflate.js\n./node_modules/jose/dist/webapi/lib/jwe_encrypt.js\n./node_modules/jose/dist/webapi/jwt/encrypt.js\n./node_modules/jose/dist/webapi/index.js\n\n",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"log\""
+          },
+          {
+            "key": "vertex",
+            "value": "\"sha256:aaa0b71f93034d2ae708483353273d511d40711f114e403a2210556e070897a3\""
+          },
+          {
+            "key": "stream",
+            "value": "2"
+          },
+          {
+            "key": "data",
+            "value": "\"IOKaoCBDb21waWxlZCB3aXRoIHdhcm5pbmdzIGluIDE4MzRtcwoKLi9ub2RlX21vZHVsZXMvam9zZS9kaXN0L3dlYmFwaS9saWIvZGVmbGF0ZS5qcwpBIE5vZGUuanMgQVBJIGlzIHVzZWQgKENvbXByZXNzaW9uU3RyZWFtIGF0IGxpbmU6IDMxKSB3aGljaCBpcyBub3Qgc3VwcG9ydGVkIGluIHRoZSBFZGdlIFJ1bnRpbWUuCkxlYXJuIG1vcmU6IGh0dHBzOi8vbmV4dGpzLm9yZy9kb2NzL2FwaS1yZWZlcmVuY2UvZWRnZS1ydW50aW1lCgpJbXBvcnQgdHJhY2UgZm9yIHJlcXVlc3RlZCBtb2R1bGU6Ci4vbm9kZV9tb2R1bGVzL2pvc2UvZGlzdC93ZWJhcGkvbGliL2RlZmxhdGUuanMKLi9ub2RlX21vZHVsZXMvam9zZS9kaXN0L3dlYmFwaS9saWIvandlX2VuY3J5cHQuanMKLi9ub2RlX21vZHVsZXMvam9zZS9kaXN0L3dlYmFwaS9qd3QvZW5jcnlwdC5qcwouL25vZGVfbW9kdWxlcy9qb3NlL2Rpc3Qvd2ViYXBpL2luZGV4LmpzCgouL25vZGVfbW9kdWxlcy9qb3NlL2Rpc3Qvd2ViYXBpL2xpYi9kZWZsYXRlLmpzCkEgTm9kZS5qcyBBUEkgaXMgdXNlZCAoRGVjb21wcmVzc2lvblN0cmVhbSBhdCBsaW5lOiAzNCkgd2hpY2ggaXMgbm90IHN1cHBvcnRlZCBpbiB0aGUgRWRnZSBSdW50aW1lLgpMZWFybiBtb3JlOiBodHRwczovL25leHRqcy5vcmcvZG9jcy9hcGktcmVmZXJlbmNlL2VkZ2UtcnVudGltZQoKSW1wb3J0IHRyYWNlIGZvciByZXF1ZXN0ZWQgbW9kdWxlOgouL25vZGVfbW9kdWxlcy9qb3NlL2Rpc3Qvd2ViYXBpL2xpYi9kZWZsYXRlLmpzCi4vbm9kZV9tb2R1bGVzL2pvc2UvZGlzdC93ZWJhcGkvbGliL2p3ZV9lbmNyeXB0LmpzCi4vbm9kZV9tb2R1bGVzL2pvc2UvZGlzdC93ZWJhcGkvand0L2VuY3J5cHQuanMKLi9ub2RlX21vZHVsZXMvam9zZS9kaXN0L3dlYmFwaS9pbmRleC5qcwoK\""
+          },
+          {
+            "key": "timestamp",
+            "value": "\"2026-10-13T20:50:22.593137179Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:50:29.855892810Z",
+        "severity": "info",
+        "message": "<w> [webpack.cache.PackFileCacheStrategy] Skipped not serializable cache item 'Compilation/modules|/app/node_modules/next/dist/build/webpack/loaders/css-loader/src/index.js??ruleSet[1].rules[14].oneOf[10].use[2]!/app/node_modules/next/dist/build/webpack/loaders/postcss-loader/src/index.js??ruleSet[1].rules[14].oneOf[10].use[3]!/app/app/globals.css': No serializer registered for Warning\n<w> while serializing webpack/lib/cache/PackFileCacheStrategy.PackContentItems -> webpack/lib/NormalModule -> Array { 1 items } -> webpack/lib/ModuleWarning -> Warning\n",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"log\""
+          },
+          {
+            "key": "vertex",
+            "value": "\"sha256:aaa0b71f93034d2ae708483353273d511d40711f114e403a2210556e070897a3\""
+          },
+          {
+            "key": "stream",
+            "value": "2"
+          },
+          {
+            "key": "data",
+            "value": "\"PHc+IFt3ZWJwYWNrLmNhY2hlLlBhY2tGaWxlQ2FjaGVTdHJhdGVneV0gU2tpcHBlZCBub3Qgc2VyaWFsaXphYmxlIGNhY2hlIGl0ZW0gJ0NvbXBpbGF0aW9uL21vZHVsZXN8L2FwcC9ub2RlX21vZHVsZXMvbmV4dC9kaXN0L2J1aWxkL3dlYnBhY2svbG9hZGVycy9jc3MtbG9hZGVyL3NyYy9pbmRleC5qcz8/cnVsZVNldFsxXS5ydWxlc1sxNF0ub25lT2ZbMTBdLnVzZVsyXSEvYXBwL25vZGVfbW9kdWxlcy9uZXh0L2Rpc3QvYnVpbGQvd2VicGFjay9sb2FkZXJzL3Bvc3Rjc3MtbG9hZGVyL3NyYy9pbmRleC5qcz8/cnVsZVNldFsxXS5ydWxlc1sxNF0ub25lT2ZbMTBdLnVzZVszXSEvYXBwL2FwcC9nbG9iYWxzLmNzcyc6IE5vIHNlcmlhbGl6ZXIgcmVnaXN0ZXJlZCBmb3IgV2FybmluZwo8dz4gd2hpbGUgc2VyaWFsaXppbmcgd2VicGFjay9saWIvY2FjaGUvUGFja0ZpbGVDYWNoZVN0cmF0ZWd5LlBhY2tDb250ZW50SXRlbXMgLT4gd2VicGFjay9saWIvTm9ybWFsTW9kdWxlIC0+IEFycmF5IHsgMSBpdGVtcyB9IC0+IHdlYnBhY2svbGliL01vZHVsZVdhcm5pbmcgLT4gV2FybmluZwo=\""
+          },
+          {
+            "key": "timestamp",
+            "value": "\"2026-10-13T20:50:29.855641814Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:50:30.199644713Z",
+        "severity": "info",
+        "message": " ⚠ Compiled with warnings in 6.5s\n\n./app/globals.css.webpack[javascript/auto]!=!./node_modules/next/dist/build/webpack/loaders/css-loader/src/index.js??ruleSet[1].rules[14].oneOf[10].use[2]!./node_modules/next/dist/build/webpack/loaders/postcss-loader/src/index.js??ruleSet[1].rules[14].oneOf[10].use[3]!./app/globals.css\nWarning\n\n(439:32) autoprefixer: end value has mixed support, consider using flex-end instead\n\nImport trace for requested module:\n./app/globals.css.webpack[javascript/auto]!=!./node_modules/next/dist/build/webpack/loaders/css-loader/src/index.js??ruleSet[1].rules[14].oneOf[10].use[2]!./node_modules/next/dist/build/webpack/loaders/postcss-loader/src/index.js??ruleSet[1].rules[14].oneOf[10].use[3]!./app/globals.css\n./app/globals.css\n",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"log\""
+          },
+          {
+            "key": "vertex",
+            "value": "\"sha256:aaa0b71f93034d2ae708483353273d511d40711f114e403a2210556e070897a3\""
+          },
+          {
+            "key": "stream",
+            "value": "2"
+          },
+          {
+            "key": "data",
+            "value": "\"IOKaoCBDb21waWxlZCB3aXRoIHdhcm5pbmdzIGluIDYuNXMKCi4vYXBwL2dsb2JhbHMuY3NzLndlYnBhY2tbamF2YXNjcmlwdC9hdXRvXSE9IS4vbm9kZV9tb2R1bGVzL25leHQvZGlzdC9idWlsZC93ZWJwYWNrL2xvYWRlcnMvY3NzLWxvYWRlci9zcmMvaW5kZXguanM/P3J1bGVTZXRbMV0ucnVsZXNbMTRdLm9uZU9mWzEwXS51c2VbMl0hLi9ub2RlX21vZHVsZXMvbmV4dC9kaXN0L2J1aWxkL3dlYnBhY2svbG9hZGVycy9wb3N0Y3NzLWxvYWRlci9zcmMvaW5kZXguanM/P3J1bGVTZXRbMV0ucnVsZXNbMTRdLm9uZU9mWzEwXS51c2VbM10hLi9hcHAvZ2xvYmFscy5jc3MKV2FybmluZwoKKDQzOTozMikgYXV0b3ByZWZpeGVyOiBlbmQgdmFsdWUgaGFzIG1peGVkIHN1cHBvcnQsIGNvbnNpZGVyIHVzaW5nIGZsZXgtZW5kIGluc3RlYWQKCkltcG9ydCB0cmFjZSBmb3IgcmVxdWVzdGVkIG1vZHVsZToKLi9hcHAvZ2xvYmFscy5jc3Mud2VicGFja1tqYXZhc2NyaXB0L2F1dG9dIT0hLi9ub2RlX21vZHVsZXMvbmV4dC9kaXN0L2J1aWxkL3dlYnBhY2svbG9hZGVycy9jc3MtbG9hZGVyL3NyYy9pbmRleC5qcz8/cnVsZVNldFsxXS5ydWxlc1sxNF0ub25lT2ZbMTBdLnVzZVsyXSEuL25vZGVfbW9kdWxlcy9uZXh0L2Rpc3QvYnVpbGQvd2VicGFjay9sb2FkZXJzL3Bvc3Rjc3MtbG9hZGVyL3NyYy9pbmRleC5qcz8/cnVsZVNldFsxXS5ydWxlc1sxNF0ub25lT2ZbMTBdLnVzZVszXSEuL2FwcC9nbG9iYWxzLmNzcwouL2FwcC9nbG9iYWxzLmNzcwo=\""
+          },
+          {
+            "key": "timestamp",
+            "value": "\"2026-10-13T20:50:30.199344693Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:50:30.200705816Z",
+        "severity": "info",
+        "message": "",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"log\""
+          },
+          {
+            "key": "vertex",
+            "value": "\"sha256:aaa0b71f93034d2ae708483353273d511d40711f114e403a2210556e070897a3\""
+          },
+          {
+            "key": "stream",
+            "value": "2"
+          },
+          {
+            "key": "data",
+            "value": "\"Cg==\""
+          },
+          {
+            "key": "timestamp",
+            "value": "\"2026-10-13T20:50:30.2004824Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:50:30.256174781Z",
+        "severity": "info",
+        "message": " ✓ Compiled successfully in 42s\n",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"log\""
+          },
+          {
+            "key": "vertex",
+            "value": "\"sha256:aaa0b71f93034d2ae708483353273d511d40711f114e403a2210556e070897a3\""
+          },
+          {
+            "key": "stream",
+            "value": "1"
+          },
+          {
+            "key": "data",
+            "value": "\"IOKckyBDb21waWxlZCBzdWNjZXNzZnVsbHkgaW4gNDJzCg==\""
+          },
+          {
+            "key": "timestamp",
+            "value": "\"2026-10-13T20:50:30.255909853Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:50:30.262720071Z",
+        "severity": "info",
+        "message": "   Linting and checking validity of types ...\n",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"log\""
+          },
+          {
+            "key": "vertex",
+            "value": "\"sha256:aaa0b71f93034d2ae708483353273d511d40711f114e403a2210556e070897a3\""
+          },
+          {
+            "key": "stream",
+            "value": "1"
+          },
+          {
+            "key": "data",
+            "value": "\"ICAgTGludGluZyBhbmQgY2hlY2tpbmcgdmFsaWRpdHkgb2YgdHlwZXMgLi4uCg==\""
+          },
+          {
+            "key": "timestamp",
+            "value": "\"2026-10-13T20:50:30.262434673Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:50:48.439180503Z",
+        "severity": "info",
+        "message": "   Collecting page data ...\n",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"log\""
+          },
+          {
+            "key": "vertex",
+            "value": "\"sha256:aaa0b71f93034d2ae708483353273d511d40711f114e403a2210556e070897a3\""
+          },
+          {
+            "key": "stream",
+            "value": "1"
+          },
+          {
+            "key": "data",
+            "value": "\"ICAgQ29sbGVjdGluZyBwYWdlIGRhdGEgLi4uCg==\""
+          },
+          {
+            "key": "timestamp",
+            "value": "\"2026-10-13T20:50:48.438701935Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:50:54.693406823Z",
+        "severity": "info",
+        "message": "   Generating static pages (0/73) ...\n",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"log\""
+          },
+          {
+            "key": "vertex",
+            "value": "\"sha256:aaa0b71f93034d2ae708483353273d511d40711f114e403a2210556e070897a3\""
+          },
+          {
+            "key": "stream",
+            "value": "1"
+          },
+          {
+            "key": "data",
+            "value": "\"ICAgR2VuZXJhdGluZyBzdGF0aWMgcGFnZXMgKDAvNzMpIC4uLgo=\""
+          },
+          {
+            "key": "timestamp",
+            "value": "\"2026-10-13T20:50:54.69292474Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:50:55.597311296Z",
+        "severity": "info",
+        "message": "   Generating static pages (18/73) \r\n",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"log\""
+          },
+          {
+            "key": "vertex",
+            "value": "\"sha256:aaa0b71f93034d2ae708483353273d511d40711f114e403a2210556e070897a3\""
+          },
+          {
+            "key": "stream",
+            "value": "1"
+          },
+          {
+            "key": "data",
+            "value": "\"ICAgR2VuZXJhdGluZyBzdGF0aWMgcGFnZXMgKDE4LzczKSANCg==\""
+          },
+          {
+            "key": "timestamp",
+            "value": "\"2026-10-13T20:50:55.596788291Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:50:55.786023017Z",
+        "severity": "info",
+        "message": "   Generating static pages (36/73) \r\n",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"log\""
+          },
+          {
+            "key": "vertex",
+            "value": "\"sha256:aaa0b71f93034d2ae708483353273d511d40711f114e403a2210556e070897a3\""
+          },
+          {
+            "key": "stream",
+            "value": "1"
+          },
+          {
+            "key": "data",
+            "value": "\"ICAgR2VuZXJhdGluZyBzdGF0aWMgcGFnZXMgKDM2LzczKSANCg==\""
+          },
+          {
+            "key": "timestamp",
+            "value": "\"2026-10-13T20:50:55.785336728Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:50:55.786049758Z",
+        "severity": "info",
+        "message": "   Generating static pages (54/73) \r\n",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"log\""
+          },
+          {
+            "key": "vertex",
+            "value": "\"sha256:aaa0b71f93034d2ae708483353273d511d40711f114e403a2210556e070897a3\""
+          },
+          {
+            "key": "stream",
+            "value": "1"
+          },
+          {
+            "key": "data",
+            "value": "\"ICAgR2VuZXJhdGluZyBzdGF0aWMgcGFnZXMgKDU0LzczKSANCg==\""
+          },
+          {
+            "key": "timestamp",
+            "value": "\"2026-10-13T20:50:55.785446642Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:50:56.104112767Z",
+        "severity": "info",
+        "message": " ✓ Generating static pages (73/73)\n",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"log\""
+          },
+          {
+            "key": "vertex",
+            "value": "\"sha256:aaa0b71f93034d2ae708483353273d511d40711f114e403a2210556e070897a3\""
+          },
+          {
+            "key": "stream",
+            "value": "1"
+          },
+          {
+            "key": "data",
+            "value": "\"IOKckyBHZW5lcmF0aW5nIHN0YXRpYyBwYWdlcyAoNzMvNzMpCg==\""
+          },
+          {
+            "key": "timestamp",
+            "value": "\"2026-10-13T20:50:56.103678686Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:50:58.050628336Z",
+        "severity": "info",
+        "message": "   Finalizing page optimization ...\n   Collecting build traces ...\n",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"log\""
+          },
+          {
+            "key": "vertex",
+            "value": "\"sha256:aaa0b71f93034d2ae708483353273d511d40711f114e403a2210556e070897a3\""
+          },
+          {
+            "key": "stream",
+            "value": "1"
+          },
+          {
+            "key": "data",
+            "value": "\"ICAgRmluYWxpemluZyBwYWdlIG9wdGltaXphdGlvbiAuLi4KICAgQ29sbGVjdGluZyBidWlsZCB0cmFjZXMgLi4uCg==\""
+          },
+          {
+            "key": "timestamp",
+            "value": "\"2026-10-13T20:50:58.050163168Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:08.358707290Z",
+        "severity": "info",
+        "message": "",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"log\""
+          },
+          {
+            "key": "vertex",
+            "value": "\"sha256:aaa0b71f93034d2ae708483353273d511d40711f114e403a2210556e070897a3\""
+          },
+          {
+            "key": "stream",
+            "value": "1"
+          },
+          {
+            "key": "data",
+            "value": "\"Cg==\""
+          },
+          {
+            "key": "timestamp",
+            "value": "\"2026-10-13T20:51:08.358142603Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:08.386094872Z",
+        "severity": "info",
+        "message": "Route (app)                                                              Size  First Load JS\n┌ ƒ /                                                                 3.46 kB         106 kB\n├ ○ /_not-found                                                         996 B         103 kB\n├ ƒ /api/auth/login                                                     608 B         103 kB\n├ ƒ /api/auth/logout                                                    608 B         103 kB\n├ ƒ /api/calendario                                                     608 B         103 kB\n├ ƒ /api/calendario/[id]                                                608 B         103 kB\n├ ƒ /api/clientes                                                       608 B         103 kB\n├ ƒ /api/clientes/[id]                                                  608 B         103 kB\n├ ƒ /api/clientes/[id]/foto                                             608 B         103 kB\n├ ƒ /api/configuracoes/caixa                                            608 B         103 kB\n├ ƒ /api/configuracoes/empresa                                          608 B         103 kB\n├ ƒ /api/estoque                                                        608 B         103 kB\n├ ƒ /api/estoque/movimentar                                             608 B         103 kB\n├ ƒ /api/financeiro/cartao                                              608 B         103 kB\n├ ƒ /api/financeiro/fluxo-caixa                                         608 B         103 kB\n├ ƒ /api/financeiro/pagar                                               608 B         103 kB\n├ ƒ /api/financeiro/pagar/[id]                                          608 B         103 kB\n├ ƒ /api/financeiro/pagar/[id]/pagamento                                608 B         103 kB\n├ ƒ /api/financeiro/receber                                             608 B         103 kB\n├ ƒ /api/financeiro/receber/[id]                                        608 B         103 kB\n├ ƒ /api/financeiro/receber/[id]/pagamento                              608 B         103 kB\n├ ƒ /api/fiscal                                                         608 B         103 kB\n├ ƒ /api/fiscal/[id]                                                    608 B         103 kB\n├ ƒ /api/fiscal/[id]/transmitir                                         608 B         103 kB\n├ ƒ /api/fiscal/compras-xml                                             608 B         103 kB\n├ ƒ /api/fiscal/compras-xml/[id]                                        608 B         103 kB\n├ ƒ /api/fiscal/compras-xml/[id]/confirmar                              608 B         103 kB\n├ ƒ /api/fiscal/configuracao                                            608 B         103 kB\n├ ƒ /api/fornecedores                                                   608 B         103 kB\n├ ƒ /api/fornecedores/[id]                                              608 B         103 kB\n├ ƒ /api/health                                                         608 B         103 kB\n├ ƒ /api/homologacao/pdf-multipagina                                    608 B         103 kB\n├ ƒ /api/homologacao/teste-ponta-a-ponta                                608 B         103 kB\n├ ƒ /api/homologacao/testes/30-conversas-locais                         608 B         103 kB\n├ ƒ /api/homologacao/testes/anexos-limites                              608 B         103 kB\n├ ƒ /api/homologacao/testes/api-edicao-venda                            608 B         103 kB\n├ ƒ /api/homologacao/testes/api-pagamento                               608 B         103 kB\n├ ƒ /api/homologacao/testes/api-status                                  608 B         103 kB\n├ ƒ /api/homologacao/testes/atendimento-ia                              608 B         103 kB\n├ ƒ /api/homologacao/testes/auditoria-final                             608 B         103 kB\n├ ƒ /api/homologacao/testes/auditoria-operacional                       608 B         103 kB\n├ ƒ /api/homologacao/testes/bloqueios-interface                         608 B         103 kB\n├ ƒ /api/homologacao/testes/cadastros-autenticacao                      608 B         103 kB\n├ ƒ /api/homologacao/testes/calendario-autenticacao                     608 B         103 kB\n├ ƒ /api/homologacao/testes/carregamento-venda-interface                608 B         103 kB\n├ ƒ /api/homologacao/testes/chaves-pagamento-interface                  608 B         103 kB\n├ ƒ /api/homologacao/testes/ciclo-financeiro                            608 B         103 kB\n├ ƒ /api/homologacao/testes/ciclo-interface                             608 B         103 kB\n├ ƒ /api/homologacao/testes/clientes-autenticacao                       608 B         103 kB\n├ ƒ /api/homologacao/testes/clientes-bloqueio-recuperacao               608 B         103 kB\n├ ƒ /api/homologacao/testes/clientes-crud                               608 B         103 kB\n├ ƒ /api/homologacao/testes/clientes-validacao                          608 B         103 kB\n├ ƒ /api/homologacao/testes/clientes-vinculos-concorrencia              608 B         103 kB\n├ ƒ /api/homologacao/testes/comprovante-fluxo                           608 B         103 kB\n├ ƒ /api/homologacao/testes/comprovante-interface                       608 B         103 kB\n├ ƒ /api/homologacao/testes/comprovante-pagamento                       608 B         103 kB\n├ ƒ /api/homologacao/testes/comprovante-visao                           608 B         103 kB\n├ ƒ /api/homologacao/testes/comprovantes-etiquetas                      608 B         103 kB\n├ ƒ /api/homologacao/testes/comprovantes-formatos-interface             608 B         103 kB\n├ ƒ /api/homologacao/testes/controle-ia-interface                       608 B         103 kB\n├ ƒ /api/homologacao/testes/controle-ia-rota-legada                     608 B         103 kB\n├ ƒ /api/homologacao/testes/controle-ia-seguranca                       608 B         103 kB\n├ ƒ /api/homologacao/testes/controle-ia-troca-interface                 608 B         103 kB\n├ ƒ /api/homologacao/testes/conversao-interface                         608 B         103 kB\n├ ƒ /api/homologacao/testes/conversao-manual                            608 B         103 kB\n├ ƒ /api/homologacao/testes/edicao-interface                            608 B         103 kB\n├ ƒ /api/homologacao/testes/empresa-concorrencia                        608 B         103 kB\n├ ƒ /api/homologacao/testes/empresa-edicao-parcial                      608 B         103 kB\n├ ƒ /api/homologacao/testes/empresa-interface                           608 B         103 kB\n├ ƒ /api/homologacao/testes/empresa-rejeicao                            608 B         103 kB\n├ ƒ /api/homologacao/testes/entrada-acordada                            608 B         103 kB\n├ ƒ /api/homologacao/testes/erp-integracao                              608 B         103 kB\n├ ƒ /api/homologacao/testes/erp-operacional                             608 B         103 kB\n├ ƒ /api/homologacao/testes/estabilidade                                608 B         103 kB\n├ ƒ /api/homologacao/testes/financeiro-bloqueio-temporario              608 B         103 kB\n├ ƒ /api/homologacao/testes/financeiro-cadastro-conflito                608 B         103 kB\n├ ƒ /api/homologacao/testes/financeiro-cadastro-idempotencia            608 B         103 kB\n├ ƒ /api/homologacao/testes/financeiro-cadastro-interface               608 B         103 kB\n├ ƒ /api/homologacao/testes/financeiro-cadastro-recuperacao             608 B         103 kB\n├ ƒ /api/homologacao/testes/financeiro-cadastro-rejeicao                608 B         103 kB\n├ ƒ /api/homologacao/testes/financeiro-centavos                         608 B         103 kB\n├ ƒ /api/homologacao/testes/financeiro-concorrencia                     608 B         103 kB\n├ ƒ /api/homologacao/testes/financeiro-contas-centavos                  608 B         103 kB\n├ ƒ /api/homologacao/testes/financeiro-datas-vinculos                   608 B         103 kB\n├ ƒ /api/homologacao/testes/financeiro-edicao-concorrencia              608 B         103 kB\n├ ƒ /api/homologacao/testes/financeiro-idempotencia                     608 B         103 kB\n├ ƒ /api/homologacao/testes/financeiro-interface                        608 B         103 kB\n├ ƒ /api/homologacao/testes/financeiro-quitacao-interface               608 B         103 kB\n├ ƒ /api/homologacao/testes/financeiro-razao                            608 B         103 kB\n├ ƒ /api/homologacao/testes/financeiro-recuperacao                      608 B         103 kB\n├ ƒ /api/homologacao/testes/financeiro-vinculos-concorrencia            608 B         103 kB\n├ ƒ /api/homologacao/testes/fluxo-ia-real                               608 B         103 kB\n├ ƒ /api/homologacao/testes/followups                                   608 B         103 kB\n├ ƒ /api/homologacao/testes/fornecedores-crud                           608 B         103 kB\n├ ƒ /api/homologacao/testes/fornecedores-vinculos                       608 B         103 kB\n├ ƒ /api/homologacao/testes/ia                                          608 B         103 kB\n├ ƒ /api/homologacao/testes/ia-30                                       608 B         103 kB\n├ ƒ /api/homologacao/testes/ia-erp-real                                 608 B         103 kB\n├ ƒ /api/homologacao/testes/ia-fluxo-real                               608 B         103 kB\n├ ƒ /api/homologacao/testes/ia-multiturn                                608 B         103 kB\n├ ƒ /api/homologacao/testes/integracao-producao                         608 B         103 kB\n├ ƒ /api/homologacao/testes/layout-api                                  608 B         103 kB\n├ ƒ /api/homologacao/testes/layout-interface                            608 B         103 kB\n├ ƒ /api/homologacao/testes/meta-conexao                                608 B         103 kB\n├ ƒ /api/homologacao/testes/nomes-interface                             608 B         103 kB\n├ ƒ /api/homologacao/testes/openai-real                                 608 B         103 kB\n├ ƒ /api/homologacao/testes/operacao-autenticacao                       608 B         103 kB\n├ ƒ /api/homologacao/testes/operacao-integrada                          608 B         103 kB\n├ ƒ /api/homologacao/testes/orcamento-cliente-barreiras                 608 B         103 kB\n├ ƒ /api/homologacao/testes/orcamento-cliente-concorrencia              608 B         103 kB\n├ ƒ /api/homologacao/testes/orcamento-cliente-concorrencia/recuperar    608 B         103 kB\n├ ƒ /api/homologacao/testes/orcamento-conexao-recuperacao               608 B         103 kB\n├ ƒ /api/homologacao/testes/orcamento-desconto-pdf                      608 B         103 kB\n├ ƒ /api/homologacao/testes/orcamento-duas-abas                         608 B         103 kB\n├ ƒ /api/homologacao/testes/orcamento-edicao-concorrencia               608 B         103 kB\n├ ƒ /api/homologacao/testes/orcamento-itens-centavos                    608 B         103 kB\n├ ƒ /api/homologacao/testes/orcamento-leitura-snapshot                  608 B         103 kB\n├ ƒ /api/homologacao/testes/orcamento-limites-payload                   608 B         103 kB\n├ ƒ /api/homologacao/testes/orcamento-protecao-venda                    608 B         103 kB\n├ ƒ /api/homologacao/testes/pagamentos-centavos                         608 B         103 kB\n├ ƒ /api/homologacao/testes/pagamentos-concorrencia                     608 B         103 kB\n├ ƒ /api/homologacao/testes/pagamentos-idempotencia                     608 B         103 kB\n├ ƒ /api/homologacao/testes/pipeline-whatsapp                           608 B         103 kB\n├ ƒ /api/homologacao/testes/producao-datas-interface                    608 B         103 kB\n├ ƒ /api/homologacao/testes/producao-leitura-interface                  608 B         103 kB\n├ ƒ /api/homologacao/testes/producao-status-concorrencia                608 B         103 kB\n├ ƒ /api/homologacao/testes/producao-status-interface                   608 B         103 kB\n├ ƒ /api/homologacao/testes/produtos-crud                               608 B         103 kB\n├ ƒ /api/homologacao/testes/produtos-edicao-concorrencia                608 B         103 kB\n├ ƒ /api/homologacao/testes/produtos-limites-payload                    608 B         103 kB\n├ ƒ /api/homologacao/testes/produtos-vinculos-bloqueios                 608 B         103 kB\n├ ƒ /api/homologacao/testes/reconciliacao-producao                      608 B         103 kB\n├ ƒ /api/homologacao/testes/recuperacao                                 608 B         103 kB\n├ ƒ /api/homologacao/testes/recuperacao-leitura-interface               608 B         103 kB\n├ ƒ /api/homologacao/testes/relatorio-transporte                        608 B         103 kB\n├ ƒ /api/homologacao/testes/relatorios-financeiro-periodo               608 B         103 kB\n├ ƒ /api/homologacao/testes/relatorios-fiscal-periodo                   608 B         103 kB\n├ ƒ /api/homologacao/testes/relatorios-periodo                          608 B         103 kB\n├ ƒ /api/homologacao/testes/relatorios-produtos-periodo                 608 B         103 kB\n├ ƒ /api/homologacao/testes/relatorios-vendas-totais                    608 B         103 kB\n├ ƒ /api/homologacao/testes/resposta-edicao-interface                   608 B         103 kB\n├ ƒ /api/homologacao/testes/resposta-gravacao-interface                 608 B         103 kB\n├ ƒ /api/homologacao/testes/respostas-modal-interface                   608 B         103 kB\n├ ƒ /api/homologacao/testes/roteiros                                    608 B         103 kB\n├ ƒ /api/homologacao/testes/transicao-producao                          608 B         103 kB\n├ ƒ /api/homologacao/testes/troca-etiquetas                             608 B         103 kB\n├ ƒ /api/homologacao/testes/vendas-edicao-status-concorrencia           608 B         103 kB\n├ ƒ /api/homologacao/testes/visao-etiquetas                             608 B         103 kB\n├ ƒ /api/homologacao/testes/visao-limites                               608 B         103 kB\n├ ƒ /api/homologacao/testes/webhook                                     608 B         103 kB\n├ ƒ /api/homologacao/testes/webhook-http                                608 B         103 kB\n├ ƒ /api/homologacao/testes/workers                                     608 B         103 kB\n├ ƒ /api/homologacao/verificar-limpeza                                  608 B         103 kB\n├ ƒ /api/orcamentos                                                     608 B         103 kB\n├ ƒ /api/orcamentos/[id]                                                608 B         103 kB\n├ ƒ /api/orcamentos/[id]/aprovar                                        608 B         103 kB\n├ ƒ /api/orcamentos/[id]/compartilhar-whatsapp                          608 B         103 kB\n├ ƒ /api/orcamentos/[id]/pdf                                            608 B         103 kB\n├ ƒ /api/processos/[id]/aprovar-layout                                  608 B         103 kB\n├ ƒ /api/processos/[id]/arquivos                                        608 B         103 kB\n├ ƒ /api/processos/[id]/arquivos/[arquivoId]                            608 B         103 kB\n├ ƒ /api/processos/[id]/pagamentos                                      608 B         103 kB\n├ ƒ /api/processos/[id]/pagamentos/[pagamentoId]/comprovante            608 B         103 kB\n├ ƒ /api/processos/[id]/status                                          608 B         103 kB\n├ ƒ /api/producao                                                       608 B         103 kB\n├ ƒ /api/produtos                                                       608 B         103 kB\n├ ƒ /api/produtos/[id]                                                  608 B         103 kB\n├ ƒ /api/produtos/[id]/automacao                                        608 B         103 kB\n├ ƒ /api/relatorios                                                     608 B         103 kB\n├ ƒ /api/setup                                                          608 B         103 kB\n├ ƒ /api/sistema/armazenamento                                          608 B         103 kB\n├ ƒ /api/vendas                                                         608 B         103 kB\n├ ƒ /api/vendas/[id]                                                    608 B         103 kB\n├ ƒ /api/vendedores                                                     608 B         103 kB\n├ ƒ /api/vendedores/[id]                                                608 B         103 kB\n├ ƒ /api/whatsapp/aprendizado                                           608 B         103 kB\n├ ƒ /api/whatsapp/aprendizado/testes                                    608 B         103 kB\n├ ƒ /api/whatsapp/catalogo                                              608 B         103 kB\n├ ƒ /api/whatsapp/catalogo/[id]/arquivo                                 608 B         103 kB\n├ ƒ /api/whatsapp/catalogo/enviar                                       608 B         103 kB\n├ ƒ /api/whatsapp/configuracao                                          608 B         103 kB\n├ ƒ /api/whatsapp/conversas                                             608 B         103 kB\n├ ƒ /api/whatsapp/conversas/[id]                                        608 B         103 kB\n├ ƒ /api/whatsapp/conversas/[id]/gerar-orcamento                        608 B         103 kB\n├ ƒ /api/whatsapp/conversas/[id]/ia                                     608 B         103 kB\n├ ƒ /api/whatsapp/conversas/[id]/mensagens                              608 B         103 kB\n├ ƒ /api/whatsapp/diagnostico                                           608 B         103 kB\n├ ƒ /api/whatsapp/etiquetas                                             608 B         103 kB\n├ ƒ /api/whatsapp/fluxo                                                 608 B         103 kB\n├ ƒ /api/whatsapp/fluxo/reparar                                         608 B         103 kB\n├ ƒ /api/whatsapp/fluxo/testes                                          608 B         103 kB\n├ ƒ /api/whatsapp/fluxo/testes/autorizacao                              608 B         103 kB\n├ ƒ /api/whatsapp/fluxo/testes/catalogo                                 608 B         103 kB\n├ ƒ /api/whatsapp/fluxo/testes/concorrencia                             608 B         103 kB\n├ ƒ /api/whatsapp/fluxo/testes/diagnostico                              608 B         103 kB\n├ ƒ /api/whatsapp/fluxo/testes/followups                                608 B         103 kB\n├ ƒ /api/whatsapp/fluxo/testes/integracao                               608 B         103 kB\n├ ƒ /api/whatsapp/fluxo/testes/pdf                                      608 B         103 kB\n├ ƒ /api/whatsapp/fluxo/testes/semantica                                608 B         103 kB\n├ ƒ /api/whatsapp/followups/run                                         608 B         103 kB\n├ ƒ /api/whatsapp/mensagens/[id]                                        608 B         103 kB\n├ ƒ /api/whatsapp/mensagens/[id]/pagamento                              608 B         103 kB\n├ ƒ /api/whatsapp/midia/[id]                                            608 B         103 kB\n├ ƒ /api/whatsapp/perfil/foto/[waId]                                    608 B         103 kB\n├ ƒ /api/whatsapp/perfil/parear                                         608 B         103 kB\n├ ƒ /api/whatsapp/perfil/qr                                             608 B         103 kB\n├ ƒ /api/whatsapp/perfil/status                                         608 B         103 kB\n├ ƒ /api/whatsapp/perfil/tela                                           608 B         103 kB\n├ ƒ /api/whatsapp/respostas                                             608 B         103 kB\n├ ƒ /api/whatsapp/respostas/[id]                                        608 B         103 kB\n├ ƒ /api/whatsapp/respostas/[id]/arquivo                                608 B         103 kB\n├ ƒ /api/whatsapp/status                                                608 B         103 kB\n├ ƒ /api/whatsapp/webhook                                               608 B         103 kB\n├ ○ /calendario                                                       5.19 kB         108 kB\n├ ○ /clientes                                                         3.51 kB         109 kB\n├ ○ /configuracoes                                                    3.44 kB         106 kB\n├ ○ /configuracoes/armazenamento                                        160 B         106 kB\n├ ○ /configuracoes/empresa                                            3.66 kB         106 kB\n├ ○ /estoque                                                          2.36 kB         108 kB\n├ ○ /exclusao-de-dados                                                  608 B         103 kB\n├ ○ /financeiro                                                       2.55 kB         105 kB\n├ ○ /financeiro/cartao                                                 4.3 kB         107 kB\n├ ○ /financeiro/fluxo-caixa                                           3.23 kB         106 kB\n├ ○ /financeiro/pagar                                                 4.48 kB         110 kB\n├ ○ /financeiro/receber                                               4.33 kB         110 kB\n├ ○ /fiscal                                                           3.12 kB         109 kB\n├ ƒ /fiscal/[id]                                                      3.99 kB         106 kB\n├ ○ /fiscal/compras                                                   3.63 kB         106 kB\n├ ƒ /fiscal/compras/[id]                                              5.24 kB         108 kB\n├ ○ /fornecedores                                                     3.21 kB         109 kB\n├ ○ /homologacao                                                      14.1 kB         116 kB\n├ ○ /login                                                            2.88 kB         105 kB\n├ ○ /orcamentos                                                       5.66 kB         112 kB\n├ ○ /politica-de-privacidade                                            608 B         103 kB\n├ ○ /producao                                                         4.29 kB         107 kB\n├ ○ /produtos                                                         4.01 kB         110 kB\n├ ○ /relatorios                                                       5.24 kB         108 kB\n├ ○ /setup                                                              916 B         103 kB\n├ ○ /sistema/armazenamento                                              162 B         106 kB\n├ ○ /termos-de-uso                                                      608 B         103 kB\n├ ○ /vendas                                                           8.43 kB         114 kB\n├ ○ /vendedores                                                       2.21 kB         108 kB\n├ ○ /whatsapp                                                         18.2 kB         121 kB\n├ ○ /whatsapp/aprendizado                                             4.41 kB         107 kB\n└ ○ /whatsapp/fluxo                                                   16.3 kB         119 kB\n+ First Load JS shared by all                                          102 kB\n  ├ chunks/1255-8bd3e7579d835809.js                                   46.2 kB\n  ├ chunks/4bd1b696-f6bedae49f0827a5.js                               54.2 kB\n  └ other shared chunks (total)                                       1.87 kB\n\n\nƒ Middleware                                                          39.7 kB\n\n",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"log\""
+          },
+          {
+            "key": "vertex",
+            "value": "\"sha256:aaa0b71f93034d2ae708483353273d511d40711f114e403a2210556e070897a3\""
+          },
+          {
+            "key": "stream",
+            "value": "1"
+          },
+          {
+            "key": "data",
+            "value": "\"Um91dGUgKGFwcCkgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIFNpemUgIEZpcnN0IExvYWQgSlMK4pSMIMaSIC8gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDMuNDYga0IgICAgICAgICAxMDYga0IK4pScIOKXiyAvX25vdC1mb3VuZCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDk5NiBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2F1dGgvbG9naW4gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2F1dGgvbG9nb3V0ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2NhbGVuZGFyaW8gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2NhbGVuZGFyaW8vW2lkXSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2NsaWVudGVzICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2NsaWVudGVzL1tpZF0gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2NsaWVudGVzL1tpZF0vZm90byAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2NvbmZpZ3VyYWNvZXMvY2FpeGEgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2NvbmZpZ3VyYWNvZXMvZW1wcmVzYSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2VzdG9xdWUgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2VzdG9xdWUvbW92aW1lbnRhciAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2ZpbmFuY2Vpcm8vY2FydGFvICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2ZpbmFuY2Vpcm8vZmx1eG8tY2FpeGEgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2ZpbmFuY2Vpcm8vcGFnYXIgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2ZpbmFuY2Vpcm8vcGFnYXIvW2lkXSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2ZpbmFuY2Vpcm8vcGFnYXIvW2lkXS9wYWdhbWVudG8gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2ZpbmFuY2Vpcm8vcmVjZWJlciAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2ZpbmFuY2Vpcm8vcmVjZWJlci9baWRdICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2ZpbmFuY2Vpcm8vcmVjZWJlci9baWRdL3BhZ2FtZW50byAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2Zpc2NhbCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2Zpc2NhbC9baWRdICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2Zpc2NhbC9baWRdL3RyYW5zbWl0aXIgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2Zpc2NhbC9jb21wcmFzLXhtbCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2Zpc2NhbC9jb21wcmFzLXhtbC9baWRdICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2Zpc2NhbC9jb21wcmFzLXhtbC9baWRdL2NvbmZpcm1hciAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2Zpc2NhbC9jb25maWd1cmFjYW8gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2Zvcm5lY2Vkb3JlcyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2Zvcm5lY2Vkb3Jlcy9baWRdICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hlYWx0aCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3BkZi1tdWx0aXBhZ2luYSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3RlLXBvbnRhLWEtcG9udGEgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy8zMC1jb252ZXJzYXMtbG9jYWlzICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9hbmV4b3MtbGltaXRlcyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9hcGktZWRpY2FvLXZlbmRhICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9hcGktcGFnYW1lbnRvICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9hcGktc3RhdHVzICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9hdGVuZGltZW50by1pYSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9hdWRpdG9yaWEtZmluYWwgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9hdWRpdG9yaWEtb3BlcmFjaW9uYWwgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9ibG9xdWVpb3MtaW50ZXJmYWNlICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9jYWRhc3Ryb3MtYXV0ZW50aWNhY2FvICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9jYWxlbmRhcmlvLWF1dGVudGljYWNhbyAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9jYXJyZWdhbWVudG8tdmVuZGEtaW50ZXJmYWNlICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9jaGF2ZXMtcGFnYW1lbnRvLWludGVyZmFjZSAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9jaWNsby1maW5hbmNlaXJvICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9jaWNsby1pbnRlcmZhY2UgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9jbGllbnRlcy1hdXRlbnRpY2FjYW8gICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9jbGllbnRlcy1ibG9xdWVpby1yZWN1cGVyYWNhbyAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9jbGllbnRlcy1jcnVkICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9jbGllbnRlcy12YWxpZGFjYW8gICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9jbGllbnRlcy12aW5jdWxvcy1jb25jb3JyZW5jaWEgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9jb21wcm92YW50ZS1mbHV4byAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9jb21wcm92YW50ZS1pbnRlcmZhY2UgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9jb21wcm92YW50ZS1wYWdhbWVudG8gICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9jb21wcm92YW50ZS12aXNhbyAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9jb21wcm92YW50ZXMtZXRpcXVldGFzICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9jb21wcm92YW50ZXMtZm9ybWF0b3MtaW50ZXJmYWNlICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9jb250cm9sZS1pYS1pbnRlcmZhY2UgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9jb250cm9sZS1pYS1yb3RhLWxlZ2FkYSAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9jb250cm9sZS1pYS1zZWd1cmFuY2EgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9jb250cm9sZS1pYS10cm9jYS1pbnRlcmZhY2UgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9jb252ZXJzYW8taW50ZXJmYWNlICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9jb252ZXJzYW8tbWFudWFsICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9lZGljYW8taW50ZXJmYWNlICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9lbXByZXNhLWNvbmNvcnJlbmNpYSAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9lbXByZXNhLWVkaWNhby1wYXJjaWFsICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9lbXByZXNhLWludGVyZmFjZSAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9lbXByZXNhLXJlamVpY2FvICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9lbnRyYWRhLWFjb3JkYWRhICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9lcnAtaW50ZWdyYWNhbyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9lcnAtb3BlcmFjaW9uYWwgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9lc3RhYmlsaWRhZGUgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9maW5hbmNlaXJvLWJsb3F1ZWlvLXRlbXBvcmFyaW8gICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9maW5hbmNlaXJvLWNhZGFzdHJvLWNvbmZsaXRvICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9maW5hbmNlaXJvLWNhZGFzdHJvLWlkZW1wb3RlbmNpYSAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9maW5hbmNlaXJvLWNhZGFzdHJvLWludGVyZmFjZSAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9maW5hbmNlaXJvLWNhZGFzdHJvLXJlY3VwZXJhY2FvICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9maW5hbmNlaXJvLWNhZGFzdHJvLXJlamVpY2FvICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9maW5hbmNlaXJvLWNlbnRhdm9zICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9maW5hbmNlaXJvLWNvbmNvcnJlbmNpYSAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9maW5hbmNlaXJvLWNvbnRhcy1jZW50YXZvcyAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9maW5hbmNlaXJvLWRhdGFzLXZpbmN1bG9zICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9maW5hbmNlaXJvLWVkaWNhby1jb25jb3JyZW5jaWEgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9maW5hbmNlaXJvLWlkZW1wb3RlbmNpYSAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9maW5hbmNlaXJvLWludGVyZmFjZSAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9maW5hbmNlaXJvLXF1aXRhY2FvLWludGVyZmFjZSAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9maW5hbmNlaXJvLXJhemFvICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9maW5hbmNlaXJvLXJlY3VwZXJhY2FvICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9maW5hbmNlaXJvLXZpbmN1bG9zLWNvbmNvcnJlbmNpYSAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9mbHV4by1pYS1yZWFsICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9mb2xsb3d1cHMgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9mb3JuZWNlZG9yZXMtY3J1ZCAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9mb3JuZWNlZG9yZXMtdmluY3Vsb3MgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9pYSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9pYS0zMCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9pYS1lcnAtcmVhbCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9pYS1mbHV4by1yZWFsICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9pYS1tdWx0aXR1cm4gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9pbnRlZ3JhY2FvLXByb2R1Y2FvICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9sYXlvdXQtYXBpICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9sYXlvdXQtaW50ZXJmYWNlICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9tZXRhLWNvbmV4YW8gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9ub21lcy1pbnRlcmZhY2UgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9vcGVuYWktcmVhbCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9vcGVyYWNhby1hdXRlbnRpY2FjYW8gICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9vcGVyYWNhby1pbnRlZ3JhZGEgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9vcmNhbWVudG8tY2xpZW50ZS1iYXJyZWlyYXMgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9vcmNhbWVudG8tY2xpZW50ZS1jb25jb3JyZW5jaWEgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9vcmNhbWVudG8tY2xpZW50ZS1jb25jb3JyZW5jaWEvcmVjdXBlcmFyICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9vcmNhbWVudG8tY29uZXhhby1yZWN1cGVyYWNhbyAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9vcmNhbWVudG8tZGVzY29udG8tcGRmICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9vcmNhbWVudG8tZHVhcy1hYmFzICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9vcmNhbWVudG8tZWRpY2FvLWNvbmNvcnJlbmNpYSAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9vcmNhbWVudG8taXRlbnMtY2VudGF2b3MgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9vcmNhbWVudG8tbGVpdHVyYS1zbmFwc2hvdCAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9vcmNhbWVudG8tbGltaXRlcy1wYXlsb2FkICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9vcmNhbWVudG8tcHJvdGVjYW8tdmVuZGEgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9wYWdhbWVudG9zLWNlbnRhdm9zICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9wYWdhbWVudG9zLWNvbmNvcnJlbmNpYSAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9wYWdhbWVudG9zLWlkZW1wb3RlbmNpYSAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9waXBlbGluZS13aGF0c2FwcCAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9wcm9kdWNhby1kYXRhcy1pbnRlcmZhY2UgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9wcm9kdWNhby1sZWl0dXJhLWludGVyZmFjZSAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9wcm9kdWNhby1zdGF0dXMtY29uY29ycmVuY2lhICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9wcm9kdWNhby1zdGF0dXMtaW50ZXJmYWNlICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9wcm9kdXRvcy1jcnVkICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9wcm9kdXRvcy1lZGljYW8tY29uY29ycmVuY2lhICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9wcm9kdXRvcy1saW1pdGVzLXBheWxvYWQgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9wcm9kdXRvcy12aW5jdWxvcy1ibG9xdWVpb3MgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9yZWNvbmNpbGlhY2FvLXByb2R1Y2FvICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9yZWN1cGVyYWNhbyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9yZWN1cGVyYWNhby1sZWl0dXJhLWludGVyZmFjZSAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9yZWxhdG9yaW8tdHJhbnNwb3J0ZSAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9yZWxhdG9yaW9zLWZpbmFuY2Vpcm8tcGVyaW9kbyAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9yZWxhdG9yaW9zLWZpc2NhbC1wZXJpb2RvICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9yZWxhdG9yaW9zLXBlcmlvZG8gICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9yZWxhdG9yaW9zLXByb2R1dG9zLXBlcmlvZG8gICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9yZWxhdG9yaW9zLXZlbmRhcy10b3RhaXMgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9yZXNwb3N0YS1lZGljYW8taW50ZXJmYWNlICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9yZXNwb3N0YS1ncmF2YWNhby1pbnRlcmZhY2UgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9yZXNwb3N0YXMtbW9kYWwtaW50ZXJmYWNlICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy9yb3RlaXJvcyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy90cmFuc2ljYW8tcHJvZHVjYW8gICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy90cm9jYS1ldGlxdWV0YXMgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy92ZW5kYXMtZWRpY2FvLXN0YXR1cy1jb25jb3JyZW5jaWEgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy92aXNhby1ldGlxdWV0YXMgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy92aXNhby1saW1pdGVzICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy93ZWJob29rICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy93ZWJob29rLWh0dHAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3Rlc3Rlcy93b3JrZXJzICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL2hvbW9sb2dhY2FvL3ZlcmlmaWNhci1saW1wZXphICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL29yY2FtZW50b3MgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL29yY2FtZW50b3MvW2lkXSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL29yY2FtZW50b3MvW2lkXS9hcHJvdmFyICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL29yY2FtZW50b3MvW2lkXS9jb21wYXJ0aWxoYXItd2hhdHNhcHAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL29yY2FtZW50b3MvW2lkXS9wZGYgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3Byb2Nlc3Nvcy9baWRdL2Fwcm92YXItbGF5b3V0ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3Byb2Nlc3Nvcy9baWRdL2FycXVpdm9zICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3Byb2Nlc3Nvcy9baWRdL2FycXVpdm9zL1thcnF1aXZvSWRdICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3Byb2Nlc3Nvcy9baWRdL3BhZ2FtZW50b3MgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3Byb2Nlc3Nvcy9baWRdL3BhZ2FtZW50b3MvW3BhZ2FtZW50b0lkXS9jb21wcm92YW50ZSAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3Byb2Nlc3Nvcy9baWRdL3N0YXR1cyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3Byb2R1Y2FvICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3Byb2R1dG9zICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3Byb2R1dG9zL1tpZF0gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3Byb2R1dG9zL1tpZF0vYXV0b21hY2FvICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3JlbGF0b3Jpb3MgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3NldHVwICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3Npc3RlbWEvYXJtYXplbmFtZW50byAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3ZlbmRhcyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3ZlbmRhcy9baWRdICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3ZlbmRlZG9yZXMgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3ZlbmRlZG9yZXMvW2lkXSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL2FwcmVuZGl6YWRvICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL2FwcmVuZGl6YWRvL3Rlc3RlcyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL2NhdGFsb2dvICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL2NhdGFsb2dvL1tpZF0vYXJxdWl2byAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL2NhdGFsb2dvL2VudmlhciAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL2NvbmZpZ3VyYWNhbyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL2NvbnZlcnNhcyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL2NvbnZlcnNhcy9baWRdICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL2NvbnZlcnNhcy9baWRdL2dlcmFyLW9yY2FtZW50byAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL2NvbnZlcnNhcy9baWRdL2lhICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL2NvbnZlcnNhcy9baWRdL21lbnNhZ2VucyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL2RpYWdub3N0aWNvICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL2V0aXF1ZXRhcyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL2ZsdXhvICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL2ZsdXhvL3JlcGFyYXIgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL2ZsdXhvL3Rlc3RlcyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL2ZsdXhvL3Rlc3Rlcy9hdXRvcml6YWNhbyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL2ZsdXhvL3Rlc3Rlcy9jYXRhbG9nbyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL2ZsdXhvL3Rlc3Rlcy9jb25jb3JyZW5jaWEgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL2ZsdXhvL3Rlc3Rlcy9kaWFnbm9zdGljbyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL2ZsdXhvL3Rlc3Rlcy9mb2xsb3d1cHMgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL2ZsdXhvL3Rlc3Rlcy9pbnRlZ3JhY2FvICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL2ZsdXhvL3Rlc3Rlcy9wZGYgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL2ZsdXhvL3Rlc3Rlcy9zZW1hbnRpY2EgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL2ZvbGxvd3Vwcy9ydW4gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL21lbnNhZ2Vucy9baWRdICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL21lbnNhZ2Vucy9baWRdL3BhZ2FtZW50byAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL21pZGlhL1tpZF0gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL3BlcmZpbC9mb3RvL1t3YUlkXSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL3BlcmZpbC9wYXJlYXIgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL3BlcmZpbC9xciAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL3BlcmZpbC9zdGF0dXMgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL3BlcmZpbC90ZWxhICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL3Jlc3Bvc3RhcyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL3Jlc3Bvc3Rhcy9baWRdICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL3Jlc3Bvc3Rhcy9baWRdL2FycXVpdm8gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL3N0YXR1cyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDGkiAvYXBpL3doYXRzYXBwL3dlYmhvb2sgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDYwOCBCICAgICAgICAgMTAzIGtCCuKUnCDil4sgL2NhbGVuZGFyaW8gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgNS4xOSBrQiAgICAgICAgIDEwOCBrQgrilJwg4peLIC9jbGllbnRlcyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDMuNTEga0IgICAgICAgICAxMDkga0IK4pScIOKXiyAvY29uZmlndXJhY29lcyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAzLjQ0IGtCICAgICAgICAgMTA2IGtCCuKUnCDil4sgL2NvbmZpZ3VyYWNvZXMvYXJtYXplbmFtZW50byAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAxNjAgQiAgICAgICAgIDEwNiBrQgrilJwg4peLIC9jb25maWd1cmFjb2VzL2VtcHJlc2EgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDMuNjYga0IgICAgICAgICAxMDYga0IK4pScIOKXiyAvZXN0b3F1ZSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAyLjM2IGtCICAgICAgICAgMTA4IGtCCuKUnCDil4sgL2V4Y2x1c2FvLWRlLWRhZG9zICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA2MDggQiAgICAgICAgIDEwMyBrQgrilJwg4peLIC9maW5hbmNlaXJvICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDIuNTUga0IgICAgICAgICAxMDUga0IK4pScIOKXiyAvZmluYW5jZWlyby9jYXJ0YW8gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgNC4zIGtCICAgICAgICAgMTA3IGtCCuKUnCDil4sgL2ZpbmFuY2Vpcm8vZmx1eG8tY2FpeGEgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgMy4yMyBrQiAgICAgICAgIDEwNiBrQgrilJwg4peLIC9maW5hbmNlaXJvL3BhZ2FyICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDQuNDgga0IgICAgICAgICAxMTAga0IK4pScIOKXiyAvZmluYW5jZWlyby9yZWNlYmVyICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA0LjMzIGtCICAgICAgICAgMTEwIGtCCuKUnCDil4sgL2Zpc2NhbCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgMy4xMiBrQiAgICAgICAgIDEwOSBrQgrilJwgxpIgL2Zpc2NhbC9baWRdICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgMy45OSBrQiAgICAgICAgIDEwNiBrQgrilJwg4peLIC9maXNjYWwvY29tcHJhcyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDMuNjMga0IgICAgICAgICAxMDYga0IK4pScIMaSIC9maXNjYWwvY29tcHJhcy9baWRdICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDUuMjQga0IgICAgICAgICAxMDgga0IK4pScIOKXiyAvZm9ybmVjZWRvcmVzICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAzLjIxIGtCICAgICAgICAgMTA5IGtCCuKUnCDil4sgL2hvbW9sb2dhY2FvICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgMTQuMSBrQiAgICAgICAgIDExNiBrQgrilJwg4peLIC9sb2dpbiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDIuODgga0IgICAgICAgICAxMDUga0IK4pScIOKXiyAvb3JjYW1lbnRvcyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA1LjY2IGtCICAgICAgICAgMTEyIGtCCuKUnCDil4sgL3BvbGl0aWNhLWRlLXByaXZhY2lkYWRlICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA2MDggQiAgICAgICAgIDEwMyBrQgrilJwg4peLIC9wcm9kdWNhbyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDQuMjkga0IgICAgICAgICAxMDcga0IK4pScIOKXiyAvcHJvZHV0b3MgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA0LjAxIGtCICAgICAgICAgMTEwIGtCCuKUnCDil4sgL3JlbGF0b3Jpb3MgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgNS4yNCBrQiAgICAgICAgIDEwOCBrQgrilJwg4peLIC9zZXR1cCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgOTE2IEIgICAgICAgICAxMDMga0IK4pScIOKXiyAvc2lzdGVtYS9hcm1hemVuYW1lbnRvICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDE2MiBCICAgICAgICAgMTA2IGtCCuKUnCDil4sgL3Rlcm1vcy1kZS11c28gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA2MDggQiAgICAgICAgIDEwMyBrQgrilJwg4peLIC92ZW5kYXMgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDguNDMga0IgICAgICAgICAxMTQga0IK4pScIOKXiyAvdmVuZGVkb3JlcyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAyLjIxIGtCICAgICAgICAgMTA4IGtCCuKUnCDil4sgL3doYXRzYXBwICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgMTguMiBrQiAgICAgICAgIDEyMSBrQgrilJwg4peLIC93aGF0c2FwcC9hcHJlbmRpemFkbyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDQuNDEga0IgICAgICAgICAxMDcga0IK4pSUIOKXiyAvd2hhdHNhcHAvZmx1eG8gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAxNi4zIGtCICAgICAgICAgMTE5IGtCCisgRmlyc3QgTG9hZCBKUyBzaGFyZWQgYnkgYWxsICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgMTAyIGtCCiAg4pScIGNodW5rcy8xMjU1LThiZDNlNzU3OWQ4MzU4MDkuanMgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDQ2LjIga0IKICDilJwgY2h1bmtzLzRiZDFiNjk2LWY2YmVkYWU0OWYwODI3YTUuanMgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgNTQuMiBrQgogIOKUlCBvdGhlciBzaGFyZWQgY2h1bmtzICh0b3RhbCkgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAxLjg3IGtCCgoKxpIgTWlkZGxld2FyZSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAzOS43IGtCCgo=\""
+          },
+          {
+            "key": "timestamp",
+            "value": "\"2026-10-13T20:51:08.384733059Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:08.386099379Z",
+        "severity": "info",
+        "message": "○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand\n\n",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"log\""
+          },
+          {
+            "key": "vertex",
+            "value": "\"sha256:aaa0b71f93034d2ae708483353273d511d40711f114e403a2210556e070897a3\""
+          },
+          {
+            "key": "stream",
+            "value": "1"
+          },
+          {
+            "key": "data",
+            "value": "\"4peLICAoU3RhdGljKSAgIHByZXJlbmRlcmVkIGFzIHN0YXRpYyBjb250ZW50CsaSICAoRHluYW1pYykgIHNlcnZlci1yZW5kZXJlZCBvbiBkZW1hbmQKCg==\""
+          },
+          {
+            "key": "timestamp",
+            "value": "\"2026-10-13T20:51:08.384765227Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:08.797893032Z",
+        "severity": "info",
+        "message": "[7/7] RUN npm run build",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:aaa0b71f93034d2ae708483353273d511d40711f114e403a2210556e070897a3\""
+          },
+          {
+            "key": "inputs",
+            "value": "[\"sha256:6285c4d9a6badee10587a69507594bc35c2b73f2fc88ff6594f1faa83e8af445\"]"
+          },
+          {
+            "key": "started",
+            "value": "\"2026-10-13T20:49:42.469784895Z\""
+          },
+          {
+            "key": "completed",
+            "value": "\"2026-10-13T20:51:08.797123617Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:08.909872755Z",
+        "severity": "info",
+        "message": "exporting to docker image format",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:30a1bed259fa51c95887022a6a46007e1c4911e07d60430a8b1905a2124d9d3c\""
+          },
+          {
+            "key": "started",
+            "value": "\"2026-10-13T20:51:08.909040096Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:15.309940775Z",
+        "severity": "info",
+        "message": "exporting to docker image format",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"buildkit\""
+          },
+          {
+            "key": "type",
+            "value": "\"vertex\""
+          },
+          {
+            "key": "digest",
+            "value": "\"sha256:30a1bed259fa51c95887022a6a46007e1c4911e07d60430a8b1905a2124d9d3c\""
+          },
+          {
+            "key": "started",
+            "value": "\"2026-10-13T20:51:08.909040096Z\""
+          },
+          {
+            "key": "completed",
+            "value": "\"2026-10-13T20:51:15.309649368Z\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:15.755105888Z",
+        "severity": "info",
+        "message": "containerimage.config.digest: sha256:ec9f830b44e94c1e4c7f863395dd78b87fcfe3897c6b9cbc92273d58f8237936",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:15.755110766Z",
+        "severity": "info",
+        "message": "containerimage.digest: sha256:7518cc510e48b70065683e4ef945c12172564d218069ca0fc6cd6d0b750b7d08",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:15.755114331Z",
+        "severity": "info",
+        "message": "containerimage.descriptor: eyJtZWRpYVR5cGUiOiJhcHBsaWNhdGlvbi92bmQub2NpLmltYWdlLm1hbmlmZXN0LnYxK2pzb24iLCJkaWdlc3QiOiJzaGEyNTY6NzUxOGNjNTEwZTQ4YjcwMDY1NjgzZTRlZjk0NWMxMjE3MjU2NGQyMTgwNjljYTBmYzZjZDZkMGI3NTBiN2QwOCIsInNpemUiOjIzOTQsImFubm90YXRpb25zIjp7Im9yZy5vcGVuY29udGFpbmVycy5pbWFnZS5jcmVhdGVkIjoiMjAyNi0xMC0xM1QyMDo1MToxMVoifSwicGxhdGZvcm0iOnsiYXJjaGl0ZWN0dXJlIjoiYW1kNjQiLCJvcyI6ImxpbnV4In19",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:24.191446128Z",
+        "severity": "info",
+        "message": "image push",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          },
+          {
+            "key": "source",
+            "value": "\"railway.progress\""
+          },
+          {
+            "key": "status",
+            "value": "\"complete\""
+          },
+          {
+            "key": "size",
+            "value": "730681946"
+          },
+          {
+            "key": "total_size",
+            "value": "730681946"
+          },
+          {
+            "key": "duration_ms",
+            "value": "7645"
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:48.952034091Z",
+        "severity": "info",
+        "message": "",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:48.952042901Z",
+        "severity": "info",
+        "message": "\u001b[35m====================\nStarting Healthcheck\n====================\n\u001b[0m",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:48.952044825Z",
+        "severity": "info",
+        "message": "\u001b[37mPath: /api/health\u001b[0m",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:48.952046828Z",
+        "severity": "info",
+        "message": "\u001b[37mRetry window: 3m0s\u001b[0m",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:48.952048360Z",
+        "severity": "info",
+        "message": "",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:49.277830975Z",
+        "severity": "info",
+        "message": "\u001b[92m[1/1] Healthcheck succeeded!\u001b[0m",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          }
+        ]
+      }
+    ],
+    "deploy": [
+      {
+        "timestamp": "2026-10-13T20:51:46.538328571Z",
+        "severity": "info",
+        "message": "Mounting volume on: /var/lib/containers/railwayapp/bind-mounts/41b842ce-d8c9-4a85-8b60-4e9825445d81/vol_2bnu9ukf1uyn44rr",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:47.541316476Z",
+        "severity": "info",
+        "message": "Starting Container",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:47.746214825Z",
+        "severity": "info",
+        "message": "",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:47.746220014Z",
+        "severity": "info",
+        "message": "> fabrica-dos-coletes@0.1.0 start",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:47.746228404Z",
+        "severity": "info",
+        "message": "> next start",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:47.746228824Z",
+        "severity": "info",
+        "message": " ✓ Starting...",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:47.746237304Z",
+        "severity": "info",
+        "message": "",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:47.746239274Z",
+        "severity": "info",
+        "message": " ✓ Ready in 198ms",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:47.746244604Z",
+        "severity": "info",
+        "message": "   ▲ Next.js 15.5.27",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:47.746249664Z",
+        "severity": "info",
+        "message": "   - Local:        http://localhost:8080",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:47.746255614Z",
+        "severity": "info",
+        "message": "   - Network:      http://10.158.197.199:8080",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-10-13T20:51:47.746260274Z",
+        "severity": "info",
+        "message": "",
+        "attributes": [
+          {
+            "key": "level",
+            "value": "\"info\""
+          }
+        ]
+      }
+    ]
+  }
+}

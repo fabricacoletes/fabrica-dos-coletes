@@ -1,0 +1,13 @@
+{
+  "tag": "TESTE HOMOLOG_UI143:38d4fa26-0b43-404f-9386-8e5773293abf",
+  "codigo": "1000",
+  "duasAbasMesmoOperador": true,
+  "vencedorPreservado": true,
+  "conflitoVisivel": true,
+  "salvarBloqueado": true,
+  "reaberturaDadosAtuais": true,
+  "recuperacaoPersistidaAposReload": true,
+  "fixtureRemovida": true,
+  "baselineProdutos": 3,
+  "contagemIncluida": false
+}

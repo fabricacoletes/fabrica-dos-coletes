@@ -1,0 +1,55 @@
+{
+  "ok": false,
+  "erro": "Error: Fixture não criada.",
+  "total": 5,
+  "aprovados": 4,
+  "testes": [
+    {
+      "nome": "Automações desligadas no início",
+      "passou": true
+    },
+    {
+      "nome": "Fixture exclusiva criada201",
+      "passou": false
+    },
+    {
+      "nome": "Limpeza exclusiva de todos produtos próprios",
+      "passou": true
+    },
+    {
+      "nome": "Catálogo compartilhado intacto",
+      "passou": true
+    },
+    {
+      "nome": "Automações permanecem desligadas",
+      "passou": true
+    }
+  ],
+  "evidencias": [
+    {
+      "method": "GET",
+      "path": "?suggest=1",
+      "bytes": 0,
+      "status": 200,
+      "data": {
+        "codigo": "1000"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "",
+      "bytes": 244,
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Unidade do produto inválida."
+      }
+    }
+  ],
+  "tag": "TESTE HOMOLOG_API143:a6e6647b-9cc5-43ec-8b1d-c9ad39ee9df8",
+  "limite": "PUT HTTP autenticado: versões ausentes/malformadas, três disputas paralelas na mesma versão,409 e preservação do vencedor/omitidos, recuperação por GET fresco, campos desconhecidos,404, limpeza exclusiva/hash catálogo e automações OFF. Não certifica múltiplos cargos, estoque ou configuração separada de automações.",
+  "httpStatus": 500,
+  "recebido_em": "2026-10-13T20:48:27.062Z",
+  "contentType": "application/json",
+  "respostaBruta": "{\"ok\":false,\"erro\":\"Error: Fixture não criada.\",\"total\":5,\"aprovados\":4,\"testes\":[{\"nome\":\"Automações desligadas no início\",\"passou\":true},{\"nome\":\"Fixture exclusiva criada201\",\"passou\":false},{\"nome\":\"Limpeza exclusiva de todos produtos próprios\",\"passou\":true},{\"nome\":\"Catálogo compartilhado intacto\",\"passou\":true},{\"nome\":\"Automações permanecem desligadas\",\"passou\":true}],\"evidencias\":[{\"method\":\"GET\",\"path\":\"?suggest=1\",\"bytes\":0,\"status\":200,\"data\":{\"codigo\":\"1000\"}},{\"method\":\"POST\",\"path\":\"\",\"bytes\":244,\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Unidade do produto inválida.\"}}],\"tag\":\"TESTE HOMOLOG_API143:a6e6647b-9cc5-43ec-8b1d-c9ad39ee9df8\",\"limite\":\"PUT HTTP autenticado: versões ausentes/malformadas, três disputas paralelas na mesma versão,409 e preservação do vencedor/omitidos, recuperação por GET fresco, campos desconhecidos,404, limpeza exclusiva/hash catálogo e automações OFF. Não certifica múltiplos cargos, estoque ou configuração separada de automações.\"}"
+}

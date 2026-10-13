@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import {readProductList} from "@/lib/product-list";
 import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
 
@@ -115,13 +116,26 @@ export default function ProdutosPage(){
   const [salvando,setSalvando]=useState(false);
   const [conflito,setConflito]=useState(false);
 
+  const [carregando,setCarregando]=useState(true);
+  const [erroLeitura,setErroLeitura]=useState("");
+  const leitura=useRef<{geracao:number;controller?:AbortController}>({geracao:0});
   async function carregar(){
-    const r=await fetch("/api/produtos?inativos=1",{cache:"no-store"});
-    const d=await r.json();
-    setItens(d.produtos??[]);
+    leitura.current.controller?.abort();
+    const controller=new AbortController(),geracao=++leitura.current.geracao;
+    leitura.current.controller=controller;setCarregando(true);setErroLeitura("");
+    const timeout=setTimeout(()=>controller.abort(),15000);
+    try{
+      const fixture=new URL(window.location.href).searchParams.get("fixture")==="UI144"?"&fixture=UI144":"";
+      const r=await fetch("/api/produtos?inativos=1"+fixture,{cache:"no-store",signal:controller.signal});
+      const rows=await readProductList(r);
+      if(geracao!==leitura.current.geracao)return false;
+      setItens(rows as Produto[]);return true;
+    }catch(e){
+      if(geracao!==leitura.current.geracao)return false;
+      setItens([]);setErroLeitura(controller.signal.aborted?"A leitura demorou demais. Atualize a lista para tentar novamente.":e instanceof Error?e.message:"Não foi possível carregar os produtos. Tente novamente.");return false;
+    }finally{clearTimeout(timeout);if(geracao===leitura.current.geracao)setCarregando(false)}
   }
-
-  useEffect(()=>{carregar()},[]);
+  useEffect(()=>{void carregar();return()=>{leitura.current.geracao++;leitura.current.controller?.abort()}},[]);
 
   const pendentes=useMemo(
     ()=>itens.filter(p=>p.automacao_status==="NAO_CONFIGURADA").length,
@@ -251,15 +265,16 @@ export default function ProdutosPage(){
         <h1>Produtos</h1>
         <p className="muted">Cadastro de produtos, valores e automações do atendimento pelo WhatsApp.</p>
       </div>
-      <button className="primary" onClick={novo}>+ Novo Produto</button>
+      <button className="primary" disabled={carregando||Boolean(erroLeitura)} onClick={novo}>+ Novo Produto</button>
     </div>
 
-    <div className="summary-strip">
+    {carregando?<p role="status">Carregando produtos…</p>:erroLeitura?<div role="alert"><p>{erroLeitura}</p><button type="button" onClick={()=>void carregar()}>Atualizar lista</button></div>:null}
+    {!carregando&&!erroLeitura&&<div className="summary-strip">
       <div><span>Total de Produtos</span><strong>{itens.length}</strong></div>
       <div><span>Ativos</span><strong>{itens.filter(p=>p.ativo).length}</strong></div>
       <div><span>Automação Configurada</span><strong>{itens.filter(p=>p.automacao_status==="CONFIGURADA").length}</strong></div>
       <div><span>Sem Automação</span><strong>{pendentes}</strong></div>
-    </div>
+    </div>}
 
     <div className="toolbar">
       <input
@@ -279,7 +294,7 @@ export default function ProdutosPage(){
       <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
     </div>
 
-    <div className="table-wrap mobile-cards-table">
+    {!carregando&&!erroLeitura&&<div className="table-wrap mobile-cards-table">
       <table className="data-table">
         <thead><tr>
           <th>Código</th>
@@ -315,7 +330,7 @@ export default function ProdutosPage(){
           {!filtrados.length&&<tr><td colSpan={8} className="empty">Nenhum produto encontrado.</td></tr>}
         </tbody>
       </table>
-    </div>
+    </div>}
 
     {modal&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
       <div className="modal large" onMouseDown={e=>e.stopPropagation()}>

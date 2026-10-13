@@ -1,0 +1,2643 @@
+{
+  "ok": true,
+  "total": 63,
+  "aprovados": 63,
+  "testes": [
+    {
+      "nome": "Automações desligadas no início",
+      "passou": true
+    },
+    {
+      "nome": "GET autenticado disponível sem migração operacional",
+      "passou": true
+    },
+    {
+      "nome": "Sugestão com quatro dígitos",
+      "passou": true
+    },
+    {
+      "nome": "Leitura/sugestão preservam catálogo existente",
+      "passou": true
+    },
+    {
+      "nome": "POST fictício retorna201",
+      "passou": true
+    },
+    {
+      "nome": "Código/preço/metro quadrado/inatividade persistem",
+      "passou": true
+    },
+    {
+      "nome": "GET padrão exclui produto inativo",
+      "passou": true
+    },
+    {
+      "nome": "GET lista fixture inativa uma única vez",
+      "passou": true
+    },
+    {
+      "nome": "Código duplicado rejeitado409",
+      "passou": true
+    },
+    {
+      "nome": "Duplicidade não cria registro extra",
+      "passou": true
+    },
+    {
+      "nome": "POST inválido rejeitado400 caso0",
+      "passou": true
+    },
+    {
+      "nome": "PUT inválido rejeitado400 caso0",
+      "passou": true
+    },
+    {
+      "nome": "Rejeições preservam produto caso0",
+      "passou": true
+    },
+    {
+      "nome": "POST inválido rejeitado400 caso1",
+      "passou": true
+    },
+    {
+      "nome": "PUT inválido rejeitado400 caso1",
+      "passou": true
+    },
+    {
+      "nome": "Rejeições preservam produto caso1",
+      "passou": true
+    },
+    {
+      "nome": "POST inválido rejeitado400 caso2",
+      "passou": true
+    },
+    {
+      "nome": "PUT inválido rejeitado400 caso2",
+      "passou": true
+    },
+    {
+      "nome": "Rejeições preservam produto caso2",
+      "passou": true
+    },
+    {
+      "nome": "POST inválido rejeitado400 caso3",
+      "passou": true
+    },
+    {
+      "nome": "PUT inválido rejeitado400 caso3",
+      "passou": true
+    },
+    {
+      "nome": "Rejeições preservam produto caso3",
+      "passou": true
+    },
+    {
+      "nome": "POST inválido rejeitado400 caso4",
+      "passou": true
+    },
+    {
+      "nome": "PUT inválido rejeitado400 caso4",
+      "passou": true
+    },
+    {
+      "nome": "Rejeições preservam produto caso4",
+      "passou": true
+    },
+    {
+      "nome": "POST inválido rejeitado400 caso5",
+      "passou": true
+    },
+    {
+      "nome": "PUT inválido rejeitado400 caso5",
+      "passou": true
+    },
+    {
+      "nome": "Rejeições preservam produto caso5",
+      "passou": true
+    },
+    {
+      "nome": "POST inválido rejeitado400 caso6",
+      "passou": true
+    },
+    {
+      "nome": "PUT inválido rejeitado400 caso6",
+      "passou": true
+    },
+    {
+      "nome": "Rejeições preservam produto caso6",
+      "passou": true
+    },
+    {
+      "nome": "POST inválido rejeitado400 caso7",
+      "passou": true
+    },
+    {
+      "nome": "PUT inválido rejeitado400 caso7",
+      "passou": true
+    },
+    {
+      "nome": "Rejeições preservam produto caso7",
+      "passou": true
+    },
+    {
+      "nome": "POST inválido rejeitado400 caso8",
+      "passou": true
+    },
+    {
+      "nome": "PUT inválido rejeitado400 caso8",
+      "passou": true
+    },
+    {
+      "nome": "Rejeições preservam produto caso8",
+      "passou": true
+    },
+    {
+      "nome": "POST inválido rejeitado400 caso9",
+      "passou": true
+    },
+    {
+      "nome": "PUT inválido rejeitado400 caso9",
+      "passou": true
+    },
+    {
+      "nome": "Rejeições preservam produto caso9",
+      "passou": true
+    },
+    {
+      "nome": "POST inválido rejeitado400 caso10",
+      "passou": true
+    },
+    {
+      "nome": "PUT inválido rejeitado400 caso10",
+      "passou": true
+    },
+    {
+      "nome": "Rejeições preservam produto caso10",
+      "passou": true
+    },
+    {
+      "nome": "POST inválido rejeitado400 caso11",
+      "passou": true
+    },
+    {
+      "nome": "PUT inválido rejeitado400 caso11",
+      "passou": true
+    },
+    {
+      "nome": "Rejeições preservam produto caso11",
+      "passou": true
+    },
+    {
+      "nome": "PUT UUID inválido400",
+      "passou": true
+    },
+    {
+      "nome": "DELETE UUID inválido400",
+      "passou": true
+    },
+    {
+      "nome": "PUT inexistente404",
+      "passou": true
+    },
+    {
+      "nome": "DELETE inexistente404",
+      "passou": true
+    },
+    {
+      "nome": "PUT parcial retorna200",
+      "passou": true
+    },
+    {
+      "nome": "Edição preserva preço/status/unidade/tamanho/fiscal omitidos",
+      "passou": true
+    },
+    {
+      "nome": "Edição válida ativa e altera centavos",
+      "passou": true
+    },
+    {
+      "nome": "Ativação/centavo persistem sem habilitar automação",
+      "passou": true
+    },
+    {
+      "nome": "Corrida de código resulta201e409",
+      "passou": true
+    },
+    {
+      "nome": "Corrida deixa um produto próprio",
+      "passou": true
+    },
+    {
+      "nome": "Código automático cria201 e zero explícito",
+      "passou": true
+    },
+    {
+      "nome": "Preço ausente cadastra201 sem coerção",
+      "passou": true
+    },
+    {
+      "nome": "DELETE próprio retorna200",
+      "passou": true
+    },
+    {
+      "nome": "Produto excluído não existe",
+      "passou": true
+    },
+    {
+      "nome": "Limpeza exclusiva remove todos produtos próprios",
+      "passou": true
+    },
+    {
+      "nome": "Catálogo anterior preservado",
+      "passou": true
+    },
+    {
+      "nome": "Automações permanecem desligadas",
+      "passou": true
+    }
+  ],
+  "evidencias": [
+    {
+      "method": "GET",
+      "path": "",
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5",
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "preco": "25.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934",
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "preco": "90.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8",
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "preco": "60.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?suggest=1",
+      "status": 200,
+      "data": {
+        "codigo": "1000"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "",
+      "status": 201,
+      "data": {
+        "ok": true,
+        "id": "e23be3b5-9562-4548-9e9c-216eebdfe796",
+        "codigo": "1000"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "",
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5",
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "preco": "25.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934",
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "preco": "90.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8",
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "preco": "60.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "versao": "c26eefd24a1c1274a3291d1c333cf42a",
+            "id": "e23be3b5-9562-4548-9e9c-216eebdfe796",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4",
+            "preco": "0.30",
+            "tamanho": "TAM. XG",
+            "unidade": "M²",
+            "ativo": false,
+            "criado_em": "2026-10-13T20:53:21.008Z",
+            "atualizado_em": "2026-10-13T20:53:21.008Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": "FICTICIO",
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {
+              "fixture": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4"
+            },
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5",
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "preco": "25.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934",
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "preco": "90.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8",
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "preco": "60.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          }
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "",
+      "status": 409,
+      "data": {
+        "ok": false,
+        "erro": "Código de produto indisponível. Escolha outro código."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Dados do produto inválidos."
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/e23be3b5-9562-4548-9e9c-216eebdfe796",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Dados do produto inválidos."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Dados do produto inválidos."
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/e23be3b5-9562-4548-9e9c-216eebdfe796",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Dados do produto inválidos."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Texto inválido no campo nome."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "versao": "c26eefd24a1c1274a3291d1c333cf42a",
+            "id": "e23be3b5-9562-4548-9e9c-216eebdfe796",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4",
+            "preco": "0.30",
+            "tamanho": "TAM. XG",
+            "unidade": "M²",
+            "ativo": false,
+            "criado_em": "2026-10-13T20:53:21.008Z",
+            "atualizado_em": "2026-10-13T20:53:21.008Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": "FICTICIO",
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {
+              "fixture": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4"
+            },
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5",
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "preco": "25.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934",
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "preco": "90.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8",
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "preco": "60.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          }
+        ]
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/e23be3b5-9562-4548-9e9c-216eebdfe796",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Texto inválido no campo nome."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Preço inválido."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "versao": "c26eefd24a1c1274a3291d1c333cf42a",
+            "id": "e23be3b5-9562-4548-9e9c-216eebdfe796",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4",
+            "preco": "0.30",
+            "tamanho": "TAM. XG",
+            "unidade": "M²",
+            "ativo": false,
+            "criado_em": "2026-10-13T20:53:21.008Z",
+            "atualizado_em": "2026-10-13T20:53:21.008Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": "FICTICIO",
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {
+              "fixture": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4"
+            },
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5",
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "preco": "25.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934",
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "preco": "90.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8",
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "preco": "60.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          }
+        ]
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/e23be3b5-9562-4548-9e9c-216eebdfe796",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Preço inválido."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Preço inválido."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "versao": "c26eefd24a1c1274a3291d1c333cf42a",
+            "id": "e23be3b5-9562-4548-9e9c-216eebdfe796",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4",
+            "preco": "0.30",
+            "tamanho": "TAM. XG",
+            "unidade": "M²",
+            "ativo": false,
+            "criado_em": "2026-10-13T20:53:21.008Z",
+            "atualizado_em": "2026-10-13T20:53:21.008Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": "FICTICIO",
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {
+              "fixture": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4"
+            },
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5",
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "preco": "25.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934",
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "preco": "90.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8",
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "preco": "60.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          }
+        ]
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/e23be3b5-9562-4548-9e9c-216eebdfe796",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Preço inválido."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Preço inválido ou fora do limite de centavos."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "versao": "c26eefd24a1c1274a3291d1c333cf42a",
+            "id": "e23be3b5-9562-4548-9e9c-216eebdfe796",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4",
+            "preco": "0.30",
+            "tamanho": "TAM. XG",
+            "unidade": "M²",
+            "ativo": false,
+            "criado_em": "2026-10-13T20:53:21.008Z",
+            "atualizado_em": "2026-10-13T20:53:21.008Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": "FICTICIO",
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {
+              "fixture": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4"
+            },
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5",
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "preco": "25.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934",
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "preco": "90.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8",
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "preco": "60.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          }
+        ]
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/e23be3b5-9562-4548-9e9c-216eebdfe796",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Preço inválido ou fora do limite de centavos."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Preço inválido ou fora do limite de centavos."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "versao": "c26eefd24a1c1274a3291d1c333cf42a",
+            "id": "e23be3b5-9562-4548-9e9c-216eebdfe796",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4",
+            "preco": "0.30",
+            "tamanho": "TAM. XG",
+            "unidade": "M²",
+            "ativo": false,
+            "criado_em": "2026-10-13T20:53:21.008Z",
+            "atualizado_em": "2026-10-13T20:53:21.008Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": "FICTICIO",
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {
+              "fixture": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4"
+            },
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5",
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "preco": "25.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934",
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "preco": "90.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8",
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "preco": "60.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          }
+        ]
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/e23be3b5-9562-4548-9e9c-216eebdfe796",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Preço inválido ou fora do limite de centavos."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Preço deve ter até duas casas decimais."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "versao": "c26eefd24a1c1274a3291d1c333cf42a",
+            "id": "e23be3b5-9562-4548-9e9c-216eebdfe796",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4",
+            "preco": "0.30",
+            "tamanho": "TAM. XG",
+            "unidade": "M²",
+            "ativo": false,
+            "criado_em": "2026-10-13T20:53:21.008Z",
+            "atualizado_em": "2026-10-13T20:53:21.008Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": "FICTICIO",
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {
+              "fixture": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4"
+            },
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5",
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "preco": "25.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934",
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "preco": "90.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8",
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "preco": "60.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          }
+        ]
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/e23be3b5-9562-4548-9e9c-216eebdfe796",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Preço deve ter até duas casas decimais."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Status do produto inválido."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "versao": "c26eefd24a1c1274a3291d1c333cf42a",
+            "id": "e23be3b5-9562-4548-9e9c-216eebdfe796",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4",
+            "preco": "0.30",
+            "tamanho": "TAM. XG",
+            "unidade": "M²",
+            "ativo": false,
+            "criado_em": "2026-10-13T20:53:21.008Z",
+            "atualizado_em": "2026-10-13T20:53:21.008Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": "FICTICIO",
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {
+              "fixture": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4"
+            },
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5",
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "preco": "25.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934",
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "preco": "90.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8",
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "preco": "60.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          }
+        ]
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/e23be3b5-9562-4548-9e9c-216eebdfe796",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Status do produto inválido."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Unidade do produto inválida."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "versao": "c26eefd24a1c1274a3291d1c333cf42a",
+            "id": "e23be3b5-9562-4548-9e9c-216eebdfe796",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4",
+            "preco": "0.30",
+            "tamanho": "TAM. XG",
+            "unidade": "M²",
+            "ativo": false,
+            "criado_em": "2026-10-13T20:53:21.008Z",
+            "atualizado_em": "2026-10-13T20:53:21.008Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": "FICTICIO",
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {
+              "fixture": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4"
+            },
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5",
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "preco": "25.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934",
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "preco": "90.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8",
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "preco": "60.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          }
+        ]
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/e23be3b5-9562-4548-9e9c-216eebdfe796",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Unidade do produto inválida."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Campo do produto desconhecido."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "versao": "c26eefd24a1c1274a3291d1c333cf42a",
+            "id": "e23be3b5-9562-4548-9e9c-216eebdfe796",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4",
+            "preco": "0.30",
+            "tamanho": "TAM. XG",
+            "unidade": "M²",
+            "ativo": false,
+            "criado_em": "2026-10-13T20:53:21.008Z",
+            "atualizado_em": "2026-10-13T20:53:21.008Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": "FICTICIO",
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {
+              "fixture": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4"
+            },
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5",
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "preco": "25.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934",
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "preco": "90.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8",
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "preco": "60.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          }
+        ]
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/e23be3b5-9562-4548-9e9c-216eebdfe796",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Campo do produto desconhecido."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Dados fiscais inválidos."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "versao": "c26eefd24a1c1274a3291d1c333cf42a",
+            "id": "e23be3b5-9562-4548-9e9c-216eebdfe796",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4",
+            "preco": "0.30",
+            "tamanho": "TAM. XG",
+            "unidade": "M²",
+            "ativo": false,
+            "criado_em": "2026-10-13T20:53:21.008Z",
+            "atualizado_em": "2026-10-13T20:53:21.008Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": "FICTICIO",
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {
+              "fixture": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4"
+            },
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5",
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "preco": "25.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934",
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "preco": "90.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8",
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "preco": "60.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          }
+        ]
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/e23be3b5-9562-4548-9e9c-216eebdfe796",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Dados fiscais inválidos."
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/nao-e-uuid",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Identificador de produto inválido."
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/nao-e-uuid",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Identificador de produto inválido."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "versao": "c26eefd24a1c1274a3291d1c333cf42a",
+            "id": "e23be3b5-9562-4548-9e9c-216eebdfe796",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4",
+            "preco": "0.30",
+            "tamanho": "TAM. XG",
+            "unidade": "M²",
+            "ativo": false,
+            "criado_em": "2026-10-13T20:53:21.008Z",
+            "atualizado_em": "2026-10-13T20:53:21.008Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": "FICTICIO",
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {
+              "fixture": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4"
+            },
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5",
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "preco": "25.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934",
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "preco": "90.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8",
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "preco": "60.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          }
+        ]
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/f11af953-4f57-4b23-aade-cc36fd959d95",
+      "status": 404,
+      "data": {
+        "ok": false,
+        "erro": "Produto não encontrado."
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/f11af953-4f57-4b23-aade-cc36fd959d95",
+      "status": 404,
+      "data": {
+        "ok": false,
+        "erro": "Produto não encontrado."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "versao": "c26eefd24a1c1274a3291d1c333cf42a",
+            "id": "e23be3b5-9562-4548-9e9c-216eebdfe796",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4",
+            "preco": "0.30",
+            "tamanho": "TAM. XG",
+            "unidade": "M²",
+            "ativo": false,
+            "criado_em": "2026-10-13T20:53:21.008Z",
+            "atualizado_em": "2026-10-13T20:53:21.008Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": "FICTICIO",
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {
+              "fixture": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4"
+            },
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5",
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "preco": "25.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934",
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "preco": "90.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8",
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "preco": "60.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          }
+        ]
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/e23be3b5-9562-4548-9e9c-216eebdfe796",
+      "status": 200,
+      "data": {
+        "ok": true,
+        "versao": "9eee8f16c90c18714477ad26d5b0bcda"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "versao": "9eee8f16c90c18714477ad26d5b0bcda",
+            "id": "e23be3b5-9562-4548-9e9c-216eebdfe796",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4 EDITADO",
+            "preco": "0.30",
+            "tamanho": "TAM. XG",
+            "unidade": "M²",
+            "ativo": false,
+            "criado_em": "2026-10-13T20:53:21.008Z",
+            "atualizado_em": "2026-10-13T20:53:21.669Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": "FICTICIO",
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {
+              "fixture": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4"
+            },
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5",
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "preco": "25.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934",
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "preco": "90.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          },
+          {
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8",
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "preco": "60.00",
+            "tamanho": "P AO GG",
+            "unidade": "UND",
+            "ativo": true,
+            "criado_em": "2026-10-08T18:33:06.748Z",
+            "atualizado_em": "2026-10-08T18:33:06.748Z",
+            "tipo": null,
+            "tecido": null,
+            "publico": null,
+            "manga": null,
+            "ncm": null,
+            "cfop_padrao": null,
+            "cst_csosn": null,
+            "dados_fiscais": {},
+            "automacao_configurada": false,
+            "automacao_categoria": null,
+            "automacao_tipo_coleta": null,
+            "automacao_personalizacao": false,
+            "automacao_reaproveita_lista": false,
+            "automacao_adicional_xg_xgg": false,
+            "automacao_uso_interno": false,
+            "automacao_regra_especial": null,
+            "automacao_ativa": false,
+            "automacao_status": "NAO_CONFIGURADA"
+          }
+        ]
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/e23be3b5-9562-4548-9e9c-216eebdfe796",
+      "status": 200,
+      "data": {
+        "ok": true,
+        "versao": "cf189f6b02e6502fe8723c75b1b340ec"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "",
+      "status": 201,
+      "data": {
+        "ok": true,
+        "id": "e74f968e-329c-4bb0-817e-523a3ce91818",
+        "codigo": "1001"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "",
+      "status": 409,
+      "data": {
+        "ok": false,
+        "erro": "Código de produto indisponível. Escolha outro código."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "",
+      "status": 201,
+      "data": {
+        "ok": true,
+        "id": "dce28007-e92f-4229-8779-6beb5d336fb8",
+        "codigo": "1002"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "",
+      "status": 201,
+      "data": {
+        "ok": true,
+        "id": "5523e9e4-1959-4145-99d6-69929cd0c2c1",
+        "codigo": "1003"
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/e23be3b5-9562-4548-9e9c-216eebdfe796",
+      "status": 200,
+      "data": {
+        "ok": true
+      }
+    }
+  ],
+  "tag": "TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4",
+  "limite": "CRUD HTTP autenticado interno com produtos fictícios UUID/marcador próprio. Tipos/centavos/IDs, preservação de campos omitidos, duplicidade/corrida de código, leitura de inativos e limpeza sem vínculos. Não certifica concorrência de edição, exclusão versus vínculo, interface, catálogo real ou automações/estoque.",
+  "httpStatus": 200,
+  "recebido_em": "2026-10-13T20:53:21.820Z",
+  "contentType": "application/json",
+  "respostaBruta": "{\"ok\":true,\"total\":63,\"aprovados\":63,\"testes\":[{\"nome\":\"Automações desligadas no início\",\"passou\":true},{\"nome\":\"GET autenticado disponível sem migração operacional\",\"passou\":true},{\"nome\":\"Sugestão com quatro dígitos\",\"passou\":true},{\"nome\":\"Leitura/sugestão preservam catálogo existente\",\"passou\":true},{\"nome\":\"POST fictício retorna201\",\"passou\":true},{\"nome\":\"Código/preço/metro quadrado/inatividade persistem\",\"passou\":true},{\"nome\":\"GET padrão exclui produto inativo\",\"passou\":true},{\"nome\":\"GET lista fixture inativa uma única vez\",\"passou\":true},{\"nome\":\"Código duplicado rejeitado409\",\"passou\":true},{\"nome\":\"Duplicidade não cria registro extra\",\"passou\":true},{\"nome\":\"POST inválido rejeitado400 caso0\",\"passou\":true},{\"nome\":\"PUT inválido rejeitado400 caso0\",\"passou\":true},{\"nome\":\"Rejeições preservam produto caso0\",\"passou\":true},{\"nome\":\"POST inválido rejeitado400 caso1\",\"passou\":true},{\"nome\":\"PUT inválido rejeitado400 caso1\",\"passou\":true},{\"nome\":\"Rejeições preservam produto caso1\",\"passou\":true},{\"nome\":\"POST inválido rejeitado400 caso2\",\"passou\":true},{\"nome\":\"PUT inválido rejeitado400 caso2\",\"passou\":true},{\"nome\":\"Rejeições preservam produto caso2\",\"passou\":true},{\"nome\":\"POST inválido rejeitado400 caso3\",\"passou\":true},{\"nome\":\"PUT inválido rejeitado400 caso3\",\"passou\":true},{\"nome\":\"Rejeições preservam produto caso3\",\"passou\":true},{\"nome\":\"POST inválido rejeitado400 caso4\",\"passou\":true},{\"nome\":\"PUT inválido rejeitado400 caso4\",\"passou\":true},{\"nome\":\"Rejeições preservam produto caso4\",\"passou\":true},{\"nome\":\"POST inválido rejeitado400 caso5\",\"passou\":true},{\"nome\":\"PUT inválido rejeitado400 caso5\",\"passou\":true},{\"nome\":\"Rejeições preservam produto caso5\",\"passou\":true},{\"nome\":\"POST inválido rejeitado400 caso6\",\"passou\":true},{\"nome\":\"PUT inválido rejeitado400 caso6\",\"passou\":true},{\"nome\":\"Rejeições preservam produto caso6\",\"passou\":true},{\"nome\":\"POST inválido rejeitado400 caso7\",\"passou\":true},{\"nome\":\"PUT inválido rejeitado400 caso7\",\"passou\":true},{\"nome\":\"Rejeições preservam produto caso7\",\"passou\":true},{\"nome\":\"POST inválido rejeitado400 caso8\",\"passou\":true},{\"nome\":\"PUT inválido rejeitado400 caso8\",\"passou\":true},{\"nome\":\"Rejeições preservam produto caso8\",\"passou\":true},{\"nome\":\"POST inválido rejeitado400 caso9\",\"passou\":true},{\"nome\":\"PUT inválido rejeitado400 caso9\",\"passou\":true},{\"nome\":\"Rejeições preservam produto caso9\",\"passou\":true},{\"nome\":\"POST inválido rejeitado400 caso10\",\"passou\":true},{\"nome\":\"PUT inválido rejeitado400 caso10\",\"passou\":true},{\"nome\":\"Rejeições preservam produto caso10\",\"passou\":true},{\"nome\":\"POST inválido rejeitado400 caso11\",\"passou\":true},{\"nome\":\"PUT inválido rejeitado400 caso11\",\"passou\":true},{\"nome\":\"Rejeições preservam produto caso11\",\"passou\":true},{\"nome\":\"PUT UUID inválido400\",\"passou\":true},{\"nome\":\"DELETE UUID inválido400\",\"passou\":true},{\"nome\":\"PUT inexistente404\",\"passou\":true},{\"nome\":\"DELETE inexistente404\",\"passou\":true},{\"nome\":\"PUT parcial retorna200\",\"passou\":true},{\"nome\":\"Edição preserva preço/status/unidade/tamanho/fiscal omitidos\",\"passou\":true},{\"nome\":\"Edição válida ativa e altera centavos\",\"passou\":true},{\"nome\":\"Ativação/centavo persistem sem habilitar automação\",\"passou\":true},{\"nome\":\"Corrida de código resulta201e409\",\"passou\":true},{\"nome\":\"Corrida deixa um produto próprio\",\"passou\":true},{\"nome\":\"Código automático cria201 e zero explícito\",\"passou\":true},{\"nome\":\"Preço ausente cadastra201 sem coerção\",\"passou\":true},{\"nome\":\"DELETE próprio retorna200\",\"passou\":true},{\"nome\":\"Produto excluído não existe\",\"passou\":true},{\"nome\":\"Limpeza exclusiva remove todos produtos próprios\",\"passou\":true},{\"nome\":\"Catálogo anterior preservado\",\"passou\":true},{\"nome\":\"Automações permanecem desligadas\",\"passou\":true}],\"evidencias\":[{\"method\":\"GET\",\"path\":\"\",\"status\":200,\"data\":{\"produtos\":[{\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\",\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"preco\":\"25.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\",\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"preco\":\"90.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\",\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"preco\":\"60.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"}]}},{\"method\":\"GET\",\"path\":\"?suggest=1\",\"status\":200,\"data\":{\"codigo\":\"1000\"}},{\"method\":\"POST\",\"path\":\"\",\"status\":201,\"data\":{\"ok\":true,\"id\":\"e23be3b5-9562-4548-9e9c-216eebdfe796\",\"codigo\":\"1000\"}},{\"method\":\"GET\",\"path\":\"\",\"status\":200,\"data\":{\"produtos\":[{\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\",\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"preco\":\"25.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\",\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"preco\":\"90.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\",\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"preco\":\"60.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"}]}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"status\":200,\"data\":{\"produtos\":[{\"versao\":\"c26eefd24a1c1274a3291d1c333cf42a\",\"id\":\"e23be3b5-9562-4548-9e9c-216eebdfe796\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\",\"preco\":\"0.30\",\"tamanho\":\"TAM. XG\",\"unidade\":\"M²\",\"ativo\":false,\"criado_em\":\"2026-10-13T20:53:21.008Z\",\"atualizado_em\":\"2026-10-13T20:53:21.008Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":\"FICTICIO\",\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{\"fixture\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\"},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\",\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"preco\":\"25.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\",\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"preco\":\"90.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\",\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"preco\":\"60.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"}]}},{\"method\":\"POST\",\"path\":\"\",\"status\":409,\"data\":{\"ok\":false,\"erro\":\"Código de produto indisponível. Escolha outro código.\"}},{\"method\":\"POST\",\"path\":\"\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Dados do produto inválidos.\"}},{\"method\":\"PUT\",\"path\":\"/e23be3b5-9562-4548-9e9c-216eebdfe796\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Dados do produto inválidos.\"}},{\"method\":\"POST\",\"path\":\"\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Dados do produto inválidos.\"}},{\"method\":\"PUT\",\"path\":\"/e23be3b5-9562-4548-9e9c-216eebdfe796\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Dados do produto inválidos.\"}},{\"method\":\"POST\",\"path\":\"\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Texto inválido no campo nome.\"}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"status\":200,\"data\":{\"produtos\":[{\"versao\":\"c26eefd24a1c1274a3291d1c333cf42a\",\"id\":\"e23be3b5-9562-4548-9e9c-216eebdfe796\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\",\"preco\":\"0.30\",\"tamanho\":\"TAM. XG\",\"unidade\":\"M²\",\"ativo\":false,\"criado_em\":\"2026-10-13T20:53:21.008Z\",\"atualizado_em\":\"2026-10-13T20:53:21.008Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":\"FICTICIO\",\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{\"fixture\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\"},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\",\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"preco\":\"25.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\",\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"preco\":\"90.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\",\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"preco\":\"60.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"}]}},{\"method\":\"PUT\",\"path\":\"/e23be3b5-9562-4548-9e9c-216eebdfe796\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Texto inválido no campo nome.\"}},{\"method\":\"POST\",\"path\":\"\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Preço inválido.\"}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"status\":200,\"data\":{\"produtos\":[{\"versao\":\"c26eefd24a1c1274a3291d1c333cf42a\",\"id\":\"e23be3b5-9562-4548-9e9c-216eebdfe796\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\",\"preco\":\"0.30\",\"tamanho\":\"TAM. XG\",\"unidade\":\"M²\",\"ativo\":false,\"criado_em\":\"2026-10-13T20:53:21.008Z\",\"atualizado_em\":\"2026-10-13T20:53:21.008Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":\"FICTICIO\",\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{\"fixture\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\"},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\",\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"preco\":\"25.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\",\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"preco\":\"90.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\",\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"preco\":\"60.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"}]}},{\"method\":\"PUT\",\"path\":\"/e23be3b5-9562-4548-9e9c-216eebdfe796\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Preço inválido.\"}},{\"method\":\"POST\",\"path\":\"\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Preço inválido.\"}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"status\":200,\"data\":{\"produtos\":[{\"versao\":\"c26eefd24a1c1274a3291d1c333cf42a\",\"id\":\"e23be3b5-9562-4548-9e9c-216eebdfe796\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\",\"preco\":\"0.30\",\"tamanho\":\"TAM. XG\",\"unidade\":\"M²\",\"ativo\":false,\"criado_em\":\"2026-10-13T20:53:21.008Z\",\"atualizado_em\":\"2026-10-13T20:53:21.008Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":\"FICTICIO\",\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{\"fixture\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\"},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\",\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"preco\":\"25.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\",\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"preco\":\"90.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\",\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"preco\":\"60.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"}]}},{\"method\":\"PUT\",\"path\":\"/e23be3b5-9562-4548-9e9c-216eebdfe796\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Preço inválido.\"}},{\"method\":\"POST\",\"path\":\"\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Preço inválido ou fora do limite de centavos.\"}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"status\":200,\"data\":{\"produtos\":[{\"versao\":\"c26eefd24a1c1274a3291d1c333cf42a\",\"id\":\"e23be3b5-9562-4548-9e9c-216eebdfe796\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\",\"preco\":\"0.30\",\"tamanho\":\"TAM. XG\",\"unidade\":\"M²\",\"ativo\":false,\"criado_em\":\"2026-10-13T20:53:21.008Z\",\"atualizado_em\":\"2026-10-13T20:53:21.008Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":\"FICTICIO\",\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{\"fixture\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\"},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\",\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"preco\":\"25.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\",\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"preco\":\"90.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\",\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"preco\":\"60.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"}]}},{\"method\":\"PUT\",\"path\":\"/e23be3b5-9562-4548-9e9c-216eebdfe796\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Preço inválido ou fora do limite de centavos.\"}},{\"method\":\"POST\",\"path\":\"\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Preço inválido ou fora do limite de centavos.\"}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"status\":200,\"data\":{\"produtos\":[{\"versao\":\"c26eefd24a1c1274a3291d1c333cf42a\",\"id\":\"e23be3b5-9562-4548-9e9c-216eebdfe796\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\",\"preco\":\"0.30\",\"tamanho\":\"TAM. XG\",\"unidade\":\"M²\",\"ativo\":false,\"criado_em\":\"2026-10-13T20:53:21.008Z\",\"atualizado_em\":\"2026-10-13T20:53:21.008Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":\"FICTICIO\",\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{\"fixture\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\"},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\",\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"preco\":\"25.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\",\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"preco\":\"90.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\",\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"preco\":\"60.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"}]}},{\"method\":\"PUT\",\"path\":\"/e23be3b5-9562-4548-9e9c-216eebdfe796\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Preço inválido ou fora do limite de centavos.\"}},{\"method\":\"POST\",\"path\":\"\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Preço deve ter até duas casas decimais.\"}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"status\":200,\"data\":{\"produtos\":[{\"versao\":\"c26eefd24a1c1274a3291d1c333cf42a\",\"id\":\"e23be3b5-9562-4548-9e9c-216eebdfe796\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\",\"preco\":\"0.30\",\"tamanho\":\"TAM. XG\",\"unidade\":\"M²\",\"ativo\":false,\"criado_em\":\"2026-10-13T20:53:21.008Z\",\"atualizado_em\":\"2026-10-13T20:53:21.008Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":\"FICTICIO\",\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{\"fixture\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\"},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\",\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"preco\":\"25.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\",\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"preco\":\"90.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\",\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"preco\":\"60.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"}]}},{\"method\":\"PUT\",\"path\":\"/e23be3b5-9562-4548-9e9c-216eebdfe796\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Preço deve ter até duas casas decimais.\"}},{\"method\":\"POST\",\"path\":\"\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Status do produto inválido.\"}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"status\":200,\"data\":{\"produtos\":[{\"versao\":\"c26eefd24a1c1274a3291d1c333cf42a\",\"id\":\"e23be3b5-9562-4548-9e9c-216eebdfe796\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\",\"preco\":\"0.30\",\"tamanho\":\"TAM. XG\",\"unidade\":\"M²\",\"ativo\":false,\"criado_em\":\"2026-10-13T20:53:21.008Z\",\"atualizado_em\":\"2026-10-13T20:53:21.008Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":\"FICTICIO\",\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{\"fixture\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\"},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\",\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"preco\":\"25.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\",\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"preco\":\"90.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\",\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"preco\":\"60.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"}]}},{\"method\":\"PUT\",\"path\":\"/e23be3b5-9562-4548-9e9c-216eebdfe796\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Status do produto inválido.\"}},{\"method\":\"POST\",\"path\":\"\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Unidade do produto inválida.\"}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"status\":200,\"data\":{\"produtos\":[{\"versao\":\"c26eefd24a1c1274a3291d1c333cf42a\",\"id\":\"e23be3b5-9562-4548-9e9c-216eebdfe796\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\",\"preco\":\"0.30\",\"tamanho\":\"TAM. XG\",\"unidade\":\"M²\",\"ativo\":false,\"criado_em\":\"2026-10-13T20:53:21.008Z\",\"atualizado_em\":\"2026-10-13T20:53:21.008Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":\"FICTICIO\",\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{\"fixture\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\"},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\",\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"preco\":\"25.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\",\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"preco\":\"90.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\",\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"preco\":\"60.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"}]}},{\"method\":\"PUT\",\"path\":\"/e23be3b5-9562-4548-9e9c-216eebdfe796\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Unidade do produto inválida.\"}},{\"method\":\"POST\",\"path\":\"\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Campo do produto desconhecido.\"}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"status\":200,\"data\":{\"produtos\":[{\"versao\":\"c26eefd24a1c1274a3291d1c333cf42a\",\"id\":\"e23be3b5-9562-4548-9e9c-216eebdfe796\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\",\"preco\":\"0.30\",\"tamanho\":\"TAM. XG\",\"unidade\":\"M²\",\"ativo\":false,\"criado_em\":\"2026-10-13T20:53:21.008Z\",\"atualizado_em\":\"2026-10-13T20:53:21.008Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":\"FICTICIO\",\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{\"fixture\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\"},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\",\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"preco\":\"25.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\",\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"preco\":\"90.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\",\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"preco\":\"60.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"}]}},{\"method\":\"PUT\",\"path\":\"/e23be3b5-9562-4548-9e9c-216eebdfe796\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Campo do produto desconhecido.\"}},{\"method\":\"POST\",\"path\":\"\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Dados fiscais inválidos.\"}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"status\":200,\"data\":{\"produtos\":[{\"versao\":\"c26eefd24a1c1274a3291d1c333cf42a\",\"id\":\"e23be3b5-9562-4548-9e9c-216eebdfe796\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\",\"preco\":\"0.30\",\"tamanho\":\"TAM. XG\",\"unidade\":\"M²\",\"ativo\":false,\"criado_em\":\"2026-10-13T20:53:21.008Z\",\"atualizado_em\":\"2026-10-13T20:53:21.008Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":\"FICTICIO\",\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{\"fixture\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\"},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\",\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"preco\":\"25.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\",\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"preco\":\"90.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\",\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"preco\":\"60.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"}]}},{\"method\":\"PUT\",\"path\":\"/e23be3b5-9562-4548-9e9c-216eebdfe796\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Dados fiscais inválidos.\"}},{\"method\":\"PUT\",\"path\":\"/nao-e-uuid\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Identificador de produto inválido.\"}},{\"method\":\"DELETE\",\"path\":\"/nao-e-uuid\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Identificador de produto inválido.\"}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"status\":200,\"data\":{\"produtos\":[{\"versao\":\"c26eefd24a1c1274a3291d1c333cf42a\",\"id\":\"e23be3b5-9562-4548-9e9c-216eebdfe796\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\",\"preco\":\"0.30\",\"tamanho\":\"TAM. XG\",\"unidade\":\"M²\",\"ativo\":false,\"criado_em\":\"2026-10-13T20:53:21.008Z\",\"atualizado_em\":\"2026-10-13T20:53:21.008Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":\"FICTICIO\",\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{\"fixture\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\"},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\",\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"preco\":\"25.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\",\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"preco\":\"90.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\",\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"preco\":\"60.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"}]}},{\"method\":\"PUT\",\"path\":\"/f11af953-4f57-4b23-aade-cc36fd959d95\",\"status\":404,\"data\":{\"ok\":false,\"erro\":\"Produto não encontrado.\"}},{\"method\":\"DELETE\",\"path\":\"/f11af953-4f57-4b23-aade-cc36fd959d95\",\"status\":404,\"data\":{\"ok\":false,\"erro\":\"Produto não encontrado.\"}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"status\":200,\"data\":{\"produtos\":[{\"versao\":\"c26eefd24a1c1274a3291d1c333cf42a\",\"id\":\"e23be3b5-9562-4548-9e9c-216eebdfe796\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\",\"preco\":\"0.30\",\"tamanho\":\"TAM. XG\",\"unidade\":\"M²\",\"ativo\":false,\"criado_em\":\"2026-10-13T20:53:21.008Z\",\"atualizado_em\":\"2026-10-13T20:53:21.008Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":\"FICTICIO\",\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{\"fixture\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\"},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\",\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"preco\":\"25.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\",\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"preco\":\"90.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\",\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"preco\":\"60.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"}]}},{\"method\":\"PUT\",\"path\":\"/e23be3b5-9562-4548-9e9c-216eebdfe796\",\"status\":200,\"data\":{\"ok\":true,\"versao\":\"9eee8f16c90c18714477ad26d5b0bcda\"}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"status\":200,\"data\":{\"produtos\":[{\"versao\":\"9eee8f16c90c18714477ad26d5b0bcda\",\"id\":\"e23be3b5-9562-4548-9e9c-216eebdfe796\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4 EDITADO\",\"preco\":\"0.30\",\"tamanho\":\"TAM. XG\",\"unidade\":\"M²\",\"ativo\":false,\"criado_em\":\"2026-10-13T20:53:21.008Z\",\"atualizado_em\":\"2026-10-13T20:53:21.669Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":\"FICTICIO\",\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{\"fixture\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\"},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\",\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"preco\":\"25.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\",\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"preco\":\"90.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"},{\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\",\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"preco\":\"60.00\",\"tamanho\":\"P AO GG\",\"unidade\":\"UND\",\"ativo\":true,\"criado_em\":\"2026-10-08T18:33:06.748Z\",\"atualizado_em\":\"2026-10-08T18:33:06.748Z\",\"tipo\":null,\"tecido\":null,\"publico\":null,\"manga\":null,\"ncm\":null,\"cfop_padrao\":null,\"cst_csosn\":null,\"dados_fiscais\":{},\"automacao_configurada\":false,\"automacao_categoria\":null,\"automacao_tipo_coleta\":null,\"automacao_personalizacao\":false,\"automacao_reaproveita_lista\":false,\"automacao_adicional_xg_xgg\":false,\"automacao_uso_interno\":false,\"automacao_regra_especial\":null,\"automacao_ativa\":false,\"automacao_status\":\"NAO_CONFIGURADA\"}]}},{\"method\":\"PUT\",\"path\":\"/e23be3b5-9562-4548-9e9c-216eebdfe796\",\"status\":200,\"data\":{\"ok\":true,\"versao\":\"cf189f6b02e6502fe8723c75b1b340ec\"}},{\"method\":\"POST\",\"path\":\"\",\"status\":201,\"data\":{\"ok\":true,\"id\":\"e74f968e-329c-4bb0-817e-523a3ce91818\",\"codigo\":\"1001\"}},{\"method\":\"POST\",\"path\":\"\",\"status\":409,\"data\":{\"ok\":false,\"erro\":\"Código de produto indisponível. Escolha outro código.\"}},{\"method\":\"POST\",\"path\":\"\",\"status\":201,\"data\":{\"ok\":true,\"id\":\"dce28007-e92f-4229-8779-6beb5d336fb8\",\"codigo\":\"1002\"}},{\"method\":\"POST\",\"path\":\"\",\"status\":201,\"data\":{\"ok\":true,\"id\":\"5523e9e4-1959-4145-99d6-69929cd0c2c1\",\"codigo\":\"1003\"}},{\"method\":\"DELETE\",\"path\":\"/e23be3b5-9562-4548-9e9c-216eebdfe796\",\"status\":200,\"data\":{\"ok\":true}}],\"tag\":\"TESTE HOMOLOG_API140:05406c1a-e667-4135-afd4-70632fbd29c4\",\"limite\":\"CRUD HTTP autenticado interno com produtos fictícios UUID/marcador próprio. Tipos/centavos/IDs, preservação de campos omitidos, duplicidade/corrida de código, leitura de inativos e limpeza sem vínculos. Não certifica concorrência de edição, exclusão versus vínculo, interface, catálogo real ou automações/estoque.\"}"
+}

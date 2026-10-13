@@ -1,0 +1,13 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const ts=require(process.env.FDC_TEST_TYPESCRIPT||'typescript');
+const source=fs.readFileSync('lib/product-list.ts','utf8'),code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+const context={exports:{}};vm.runInNewContext(code,context);const read=context.exports.readProductList;
+const response=(data,status=200)=>Response.json(data,{status});
+const row={id:'a',codigo:'1000',nome:'Produto fictício',ativo:false,versao:'a'.repeat(32)};
+test('Leitura Produto: lista vazia válida não é erro',async()=>assert.equal((await read(response({produtos:[]}))).length,0));
+test('Leitura Produto: produto inativo e versão preservados',async()=>assert.equal((await read(response({produtos:[row]})))[0].versao,row.versao));
+test('Leitura Produto:503 mantém mensagem do servidor',async()=>assert.rejects(read(response({erro:'Leitura indisponível'},503)),/Leitura indisponível/));
+test('Leitura Produto:401 não aceita lista como sucesso',async()=>assert.rejects(read(response({produtos:[row]},401)),/Não foi possível/));
+test('Leitura Produto:200 sem lista ou JSON inválido é erro',async()=>{for(const r of [response({}),response({produtos:null}),new Response('{')])await assert.rejects(read(r),/Resposta de produtos inválida/)});
+test('Leitura Produto: versões/tipos ausentes impedem editor obsoleto',async()=>{for(const bad of [{...row,versao:undefined},{...row,versao:'x'},{...row,ativo:'false'},{...row,nome:null},null])await assert.rejects(read(response({produtos:[bad]})),/Resposta de produtos inválida/)});
+test('Leitura Produto: IDs duplicados são rejeitados',async()=>assert.rejects(read(response({produtos:[row,{...row,nome:'Outro'}]})),/Resposta de produtos inválida/));

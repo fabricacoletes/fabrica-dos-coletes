@@ -1,0 +1,431 @@
+{
+  "ok": true,
+  "total": 24,
+  "aprovados": 24,
+  "testes": [
+    {
+      "nome": "Automações desligadas no início",
+      "passou": true
+    },
+    {
+      "nome": "POST com1MB exato aceita201",
+      "passou": true
+    },
+    {
+      "nome": "POST413 ASCII acima1MB",
+      "passou": true
+    },
+    {
+      "nome": "PUT413 ASCII acima1MB",
+      "passou": true
+    },
+    {
+      "nome": "Rejeição preserva registro e não duplica ASCII acima1MB",
+      "passou": true
+    },
+    {
+      "nome": "POST413 UTF8 acima1MB",
+      "passou": true
+    },
+    {
+      "nome": "PUT413 UTF8 acima1MB",
+      "passou": true
+    },
+    {
+      "nome": "Rejeição preserva registro e não duplica UTF8 acima1MB",
+      "passou": true
+    },
+    {
+      "nome": "Corpo inválido400 JSON malformado",
+      "passou": true
+    },
+    {
+      "nome": "Corpo inválido preserva JSON malformado",
+      "passou": true
+    },
+    {
+      "nome": "Corpo inválido400 UTF8 inválido",
+      "passou": true
+    },
+    {
+      "nome": "Corpo inválido preserva UTF8 inválido",
+      "passou": true
+    },
+    {
+      "nome": "PUT com1MB exato aceita200",
+      "passou": true
+    },
+    {
+      "nome": "Nome com200caracteres aceita200",
+      "passou": true
+    },
+    {
+      "nome": "Nome limite persistido",
+      "passou": true
+    },
+    {
+      "nome": "Campo inválido400 nome201",
+      "passou": true
+    },
+    {
+      "nome": "Campo inválido preserva nome201",
+      "passou": true
+    },
+    {
+      "nome": "Campo inválido400 campo fiscal21",
+      "passou": true
+    },
+    {
+      "nome": "Campo inválido preserva campo fiscal21",
+      "passou": true
+    },
+    {
+      "nome": "Campo inválido400 preço acimaNUMERIC",
+      "passou": true
+    },
+    {
+      "nome": "Campo inválido preserva preço acimaNUMERIC",
+      "passou": true
+    },
+    {
+      "nome": "Limpeza exclusiva de todos produtos próprios",
+      "passou": true
+    },
+    {
+      "nome": "Catálogo compartilhado intacto",
+      "passou": true
+    },
+    {
+      "nome": "Automações permanecem desligadas",
+      "passou": true
+    }
+  ],
+  "evidencias": [
+    {
+      "method": "GET",
+      "path": "?suggest=1",
+      "bytes": 0,
+      "status": 200,
+      "data": {
+        "codigo": "1000"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "",
+      "bytes": 1048576,
+      "status": 201,
+      "data": {
+        "ok": true,
+        "id": "64c50cfd-445a-469c-a85f-9d5802185ab8",
+        "codigo": "1000"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "",
+      "bytes": 1048577,
+      "status": 413,
+      "data": {
+        "ok": false,
+        "erro": "Dados do produto excedem o limite de 1 MB."
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/64c50cfd-445a-469c-a85f-9d5802185ab8",
+      "bytes": 1048577,
+      "status": 413,
+      "data": {
+        "ok": false,
+        "erro": "Dados do produto excedem o limite de 1 MB."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "",
+      "bytes": 1048785,
+      "status": 413,
+      "data": {
+        "ok": false,
+        "erro": "Dados do produto excedem o limite de 1 MB."
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/64c50cfd-445a-469c-a85f-9d5802185ab8",
+      "bytes": 1048785,
+      "status": 413,
+      "data": {
+        "ok": false,
+        "erro": "Dados do produto excedem o limite de 1 MB."
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/64c50cfd-445a-469c-a85f-9d5802185ab8",
+      "bytes": 1,
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Dados do produto inválidos."
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/64c50cfd-445a-469c-a85f-9d5802185ab8",
+      "bytes": 1,
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Dados do produto inválidos."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "bytes": 0,
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "id": "64c50cfd-445a-469c-a85f-9d5802185ab8",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API142:1c6c9703-cb5c-487a-a20b-27ba98b672ad",
+            "ativo": false,
+            "versao": "28eed90605362b3a8c34dd32938a0d65"
+          },
+          {
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "ativo": true,
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5"
+          },
+          {
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "ativo": true,
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934"
+          },
+          {
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "ativo": true,
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8"
+          }
+        ]
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/64c50cfd-445a-469c-a85f-9d5802185ab8",
+      "bytes": 1048576,
+      "status": 200,
+      "data": {
+        "ok": true,
+        "versao": "9118eca250513d79836d22b07a4e0fa9"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "bytes": 0,
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "id": "64c50cfd-445a-469c-a85f-9d5802185ab8",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API142:1c6c9703-cb5c-487a-a20b-27ba98b672ad",
+            "ativo": false,
+            "versao": "9118eca250513d79836d22b07a4e0fa9"
+          },
+          {
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "ativo": true,
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5"
+          },
+          {
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "ativo": true,
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934"
+          },
+          {
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "ativo": true,
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8"
+          }
+        ]
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/64c50cfd-445a-469c-a85f-9d5802185ab8",
+      "bytes": 383,
+      "status": 200,
+      "data": {
+        "ok": true,
+        "versao": "3d57d1214383a9acb276784a9dc6664b"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "bytes": 0,
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "id": "64c50cfd-445a-469c-a85f-9d5802185ab8",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API142:1c6c9703-cb5c-487a-a20b-27ba98b672adxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "ativo": false,
+            "versao": "3d57d1214383a9acb276784a9dc6664b"
+          },
+          {
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "ativo": true,
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5"
+          },
+          {
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "ativo": true,
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934"
+          },
+          {
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "ativo": true,
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8"
+          }
+        ]
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/64c50cfd-445a-469c-a85f-9d5802185ab8",
+      "bytes": 384,
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Texto inválido no campo nome."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "bytes": 0,
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "id": "64c50cfd-445a-469c-a85f-9d5802185ab8",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API142:1c6c9703-cb5c-487a-a20b-27ba98b672adxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "ativo": false,
+            "versao": "3d57d1214383a9acb276784a9dc6664b"
+          },
+          {
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "ativo": true,
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5"
+          },
+          {
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "ativo": true,
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934"
+          },
+          {
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "ativo": true,
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8"
+          }
+        ]
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/64c50cfd-445a-469c-a85f-9d5802185ab8",
+      "bytes": 413,
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Texto inválido no campo ncm."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "bytes": 0,
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "id": "64c50cfd-445a-469c-a85f-9d5802185ab8",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API142:1c6c9703-cb5c-487a-a20b-27ba98b672adxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "ativo": false,
+            "versao": "3d57d1214383a9acb276784a9dc6664b"
+          },
+          {
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "ativo": true,
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5"
+          },
+          {
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "ativo": true,
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934"
+          },
+          {
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "ativo": true,
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8"
+          }
+        ]
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/64c50cfd-445a-469c-a85f-9d5802185ab8",
+      "bytes": 393,
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Preço inválido ou fora do limite de centavos."
+      }
+    }
+  ],
+  "tag": "TESTE HOMOLOG_API142:1c6c9703-cb5c-487a-a20b-27ba98b672ad",
+  "limite": "POST/PUT HTTP autenticados internos:1MBmedidoemUTF8,limiteexato/413,JSON/UTF8inválidos,texto/fiscal/preço,hashes e limpeza só produtos próprios. Metadados fiscais são fictícios, nenhumXML/transmissão,pagamento/estoque/produção. Não certifica proxy externo, concorrência de edição ou permissões por cargo.",
+  "httpStatus": 200,
+  "recebido_em": "2026-10-13T20:53:48.287Z",
+  "contentType": "application/json",
+  "respostaBruta": "{\"ok\":true,\"total\":24,\"aprovados\":24,\"testes\":[{\"nome\":\"Automações desligadas no início\",\"passou\":true},{\"nome\":\"POST com1MB exato aceita201\",\"passou\":true},{\"nome\":\"POST413 ASCII acima1MB\",\"passou\":true},{\"nome\":\"PUT413 ASCII acima1MB\",\"passou\":true},{\"nome\":\"Rejeição preserva registro e não duplica ASCII acima1MB\",\"passou\":true},{\"nome\":\"POST413 UTF8 acima1MB\",\"passou\":true},{\"nome\":\"PUT413 UTF8 acima1MB\",\"passou\":true},{\"nome\":\"Rejeição preserva registro e não duplica UTF8 acima1MB\",\"passou\":true},{\"nome\":\"Corpo inválido400 JSON malformado\",\"passou\":true},{\"nome\":\"Corpo inválido preserva JSON malformado\",\"passou\":true},{\"nome\":\"Corpo inválido400 UTF8 inválido\",\"passou\":true},{\"nome\":\"Corpo inválido preserva UTF8 inválido\",\"passou\":true},{\"nome\":\"PUT com1MB exato aceita200\",\"passou\":true},{\"nome\":\"Nome com200caracteres aceita200\",\"passou\":true},{\"nome\":\"Nome limite persistido\",\"passou\":true},{\"nome\":\"Campo inválido400 nome201\",\"passou\":true},{\"nome\":\"Campo inválido preserva nome201\",\"passou\":true},{\"nome\":\"Campo inválido400 campo fiscal21\",\"passou\":true},{\"nome\":\"Campo inválido preserva campo fiscal21\",\"passou\":true},{\"nome\":\"Campo inválido400 preço acimaNUMERIC\",\"passou\":true},{\"nome\":\"Campo inválido preserva preço acimaNUMERIC\",\"passou\":true},{\"nome\":\"Limpeza exclusiva de todos produtos próprios\",\"passou\":true},{\"nome\":\"Catálogo compartilhado intacto\",\"passou\":true},{\"nome\":\"Automações permanecem desligadas\",\"passou\":true}],\"evidencias\":[{\"method\":\"GET\",\"path\":\"?suggest=1\",\"bytes\":0,\"status\":200,\"data\":{\"codigo\":\"1000\"}},{\"method\":\"POST\",\"path\":\"\",\"bytes\":1048576,\"status\":201,\"data\":{\"ok\":true,\"id\":\"64c50cfd-445a-469c-a85f-9d5802185ab8\",\"codigo\":\"1000\"}},{\"method\":\"POST\",\"path\":\"\",\"bytes\":1048577,\"status\":413,\"data\":{\"ok\":false,\"erro\":\"Dados do produto excedem o limite de 1 MB.\"}},{\"method\":\"PUT\",\"path\":\"/64c50cfd-445a-469c-a85f-9d5802185ab8\",\"bytes\":1048577,\"status\":413,\"data\":{\"ok\":false,\"erro\":\"Dados do produto excedem o limite de 1 MB.\"}},{\"method\":\"POST\",\"path\":\"\",\"bytes\":1048785,\"status\":413,\"data\":{\"ok\":false,\"erro\":\"Dados do produto excedem o limite de 1 MB.\"}},{\"method\":\"PUT\",\"path\":\"/64c50cfd-445a-469c-a85f-9d5802185ab8\",\"bytes\":1048785,\"status\":413,\"data\":{\"ok\":false,\"erro\":\"Dados do produto excedem o limite de 1 MB.\"}},{\"method\":\"PUT\",\"path\":\"/64c50cfd-445a-469c-a85f-9d5802185ab8\",\"bytes\":1,\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Dados do produto inválidos.\"}},{\"method\":\"PUT\",\"path\":\"/64c50cfd-445a-469c-a85f-9d5802185ab8\",\"bytes\":1,\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Dados do produto inválidos.\"}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"bytes\":0,\"status\":200,\"data\":{\"produtos\":[{\"id\":\"64c50cfd-445a-469c-a85f-9d5802185ab8\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API142:1c6c9703-cb5c-487a-a20b-27ba98b672ad\",\"ativo\":false,\"versao\":\"28eed90605362b3a8c34dd32938a0d65\"},{\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"ativo\":true,\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\"},{\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"ativo\":true,\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\"},{\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"ativo\":true,\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\"}]}},{\"method\":\"PUT\",\"path\":\"/64c50cfd-445a-469c-a85f-9d5802185ab8\",\"bytes\":1048576,\"status\":200,\"data\":{\"ok\":true,\"versao\":\"9118eca250513d79836d22b07a4e0fa9\"}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"bytes\":0,\"status\":200,\"data\":{\"produtos\":[{\"id\":\"64c50cfd-445a-469c-a85f-9d5802185ab8\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API142:1c6c9703-cb5c-487a-a20b-27ba98b672ad\",\"ativo\":false,\"versao\":\"9118eca250513d79836d22b07a4e0fa9\"},{\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"ativo\":true,\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\"},{\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"ativo\":true,\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\"},{\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"ativo\":true,\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\"}]}},{\"method\":\"PUT\",\"path\":\"/64c50cfd-445a-469c-a85f-9d5802185ab8\",\"bytes\":383,\"status\":200,\"data\":{\"ok\":true,\"versao\":\"3d57d1214383a9acb276784a9dc6664b\"}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"bytes\":0,\"status\":200,\"data\":{\"produtos\":[{\"id\":\"64c50cfd-445a-469c-a85f-9d5802185ab8\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API142:1c6c9703-cb5c-487a-a20b-27ba98b672adxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"ativo\":false,\"versao\":\"3d57d1214383a9acb276784a9dc6664b\"},{\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"ativo\":true,\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\"},{\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"ativo\":true,\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\"},{\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"ativo\":true,\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\"}]}},{\"method\":\"PUT\",\"path\":\"/64c50cfd-445a-469c-a85f-9d5802185ab8\",\"bytes\":384,\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Texto inválido no campo nome.\"}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"bytes\":0,\"status\":200,\"data\":{\"produtos\":[{\"id\":\"64c50cfd-445a-469c-a85f-9d5802185ab8\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API142:1c6c9703-cb5c-487a-a20b-27ba98b672adxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"ativo\":false,\"versao\":\"3d57d1214383a9acb276784a9dc6664b\"},{\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"ativo\":true,\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\"},{\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"ativo\":true,\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\"},{\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"ativo\":true,\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\"}]}},{\"method\":\"PUT\",\"path\":\"/64c50cfd-445a-469c-a85f-9d5802185ab8\",\"bytes\":413,\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Texto inválido no campo ncm.\"}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"bytes\":0,\"status\":200,\"data\":{\"produtos\":[{\"id\":\"64c50cfd-445a-469c-a85f-9d5802185ab8\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API142:1c6c9703-cb5c-487a-a20b-27ba98b672adxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"ativo\":false,\"versao\":\"3d57d1214383a9acb276784a9dc6664b\"},{\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"ativo\":true,\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\"},{\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"ativo\":true,\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\"},{\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"ativo\":true,\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\"}]}},{\"method\":\"PUT\",\"path\":\"/64c50cfd-445a-469c-a85f-9d5802185ab8\",\"bytes\":393,\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Preço inválido ou fora do limite de centavos.\"}}],\"tag\":\"TESTE HOMOLOG_API142:1c6c9703-cb5c-487a-a20b-27ba98b672ad\",\"limite\":\"POST/PUT HTTP autenticados internos:1MBmedidoemUTF8,limiteexato/413,JSON/UTF8inválidos,texto/fiscal/preço,hashes e limpeza só produtos próprios. Metadados fiscais são fictícios, nenhumXML/transmissão,pagamento/estoque/produção. Não certifica proxy externo, concorrência de edição ou permissões por cargo.\"}"
+}
