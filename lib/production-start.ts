@@ -20,7 +20,7 @@ export async function iniciarProducaoProcesso(
   const r=await client.query(`
     SELECT
       p.id,p.numero,p.status,p.valor_total,p.valor_pago,p.forma_pagamento,p.reposicao,p.valor_entrada_acordado,
-      p.estoque_baixado_em,p.data_inicio_producao,p.data_prevista_entrega,
+      p.estoque_baixado_em,p.data_inicio_producao,p.data_prevista_entrega,p.data_aprovacao_layout,
       p.prazo_dias_uteis,p.cliente_id,p.equipe_empresa,c.nome AS cliente_nome
     FROM processos p
     LEFT JOIN clientes c ON c.id=p.cliente_id
@@ -35,6 +35,7 @@ export async function iniciarProducaoProcesso(
   const jaEmProducao=STATUS_PRODUCAO.has(String(p.status||"").toUpperCase());
 
   if(!jaEmProducao){
+    if(!p.data_aprovacao_layout)throw new Error("Aprove o layout antes de iniciar a produção.");
     const liberado=podeEntrarProducao({
       formaPagamento:p.forma_pagamento,
       valorTotal:Number(p.valor_total??0),
