@@ -1,0 +1,835 @@
+{
+  "ok": true,
+  "total": 44,
+  "aprovados": 44,
+  "testes": [
+    {
+      "nome": "Automações desligadas no início",
+      "passou": true
+    },
+    {
+      "nome": "Fixture exclusiva criada201",
+      "passou": true
+    },
+    {
+      "nome": "Versão ausente rejeitada400",
+      "passou": true
+    },
+    {
+      "nome": "Versão ausente preserva registro integral",
+      "passou": true
+    },
+    {
+      "nome": "Versão nula rejeitada400",
+      "passou": true
+    },
+    {
+      "nome": "Versão nula preserva registro integral",
+      "passou": true
+    },
+    {
+      "nome": "Versão numérica rejeitada400",
+      "passou": true
+    },
+    {
+      "nome": "Versão numérica preserva registro integral",
+      "passou": true
+    },
+    {
+      "nome": "Versão booleana rejeitada400",
+      "passou": true
+    },
+    {
+      "nome": "Versão booleana preserva registro integral",
+      "passou": true
+    },
+    {
+      "nome": "Versão array rejeitada400",
+      "passou": true
+    },
+    {
+      "nome": "Versão array preserva registro integral",
+      "passou": true
+    },
+    {
+      "nome": "Versão curta rejeitada400",
+      "passou": true
+    },
+    {
+      "nome": "Versão curta preserva registro integral",
+      "passou": true
+    },
+    {
+      "nome": "Versão não hexadecimal rejeitada400",
+      "passou": true
+    },
+    {
+      "nome": "Versão não hexadecimal preserva registro integral",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita versão desconhecida400",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeitado não duplica fixture",
+      "passou": true
+    },
+    {
+      "nome": "Disputa 1: exatamente um200 e um409",
+      "passou": true
+    },
+    {
+      "nome": "Disputa 1: vencedor preservado sem mistura",
+      "passou": true
+    },
+    {
+      "nome": "Disputa 1: campos omitidos e fiscais preservados",
+      "passou": true
+    },
+    {
+      "nome": "Disputa 1: versão antiga permanece409",
+      "passou": true
+    },
+    {
+      "nome": "Disputa 1: nova tentativa obsoleta não altera hash",
+      "passou": true
+    },
+    {
+      "nome": "Disputa 1: versão renovada pelo GET",
+      "passou": true
+    },
+    {
+      "nome": "Disputa 2: exatamente um200 e um409",
+      "passou": true
+    },
+    {
+      "nome": "Disputa 2: vencedor preservado sem mistura",
+      "passou": true
+    },
+    {
+      "nome": "Disputa 2: campos omitidos e fiscais preservados",
+      "passou": true
+    },
+    {
+      "nome": "Disputa 2: versão antiga permanece409",
+      "passou": true
+    },
+    {
+      "nome": "Disputa 2: nova tentativa obsoleta não altera hash",
+      "passou": true
+    },
+    {
+      "nome": "Disputa 2: versão renovada pelo GET",
+      "passou": true
+    },
+    {
+      "nome": "Disputa 3: exatamente um200 e um409",
+      "passou": true
+    },
+    {
+      "nome": "Disputa 3: vencedor preservado sem mistura",
+      "passou": true
+    },
+    {
+      "nome": "Disputa 3: campos omitidos e fiscais preservados",
+      "passou": true
+    },
+    {
+      "nome": "Disputa 3: versão antiga permanece409",
+      "passou": true
+    },
+    {
+      "nome": "Disputa 3: nova tentativa obsoleta não altera hash",
+      "passou": true
+    },
+    {
+      "nome": "Disputa 3: versão renovada pelo GET",
+      "passou": true
+    },
+    {
+      "nome": "Recuperação com leitura nova200",
+      "passou": true
+    },
+    {
+      "nome": "Recuperação persistida com versão de resposta",
+      "passou": true
+    },
+    {
+      "nome": "Campo desconhecido mesmo com versão atual400",
+      "passou": true
+    },
+    {
+      "nome": "Campo desconhecido preserva hash",
+      "passou": true
+    },
+    {
+      "nome": "UUID inexistente com versão válida404",
+      "passou": true
+    },
+    {
+      "nome": "Limpeza exclusiva de todos produtos próprios",
+      "passou": true
+    },
+    {
+      "nome": "Catálogo compartilhado intacto",
+      "passou": true
+    },
+    {
+      "nome": "Automações permanecem desligadas",
+      "passou": true
+    }
+  ],
+  "evidencias": [
+    {
+      "method": "GET",
+      "path": "?suggest=1",
+      "bytes": 0,
+      "status": 200,
+      "data": {
+        "codigo": "1000"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "",
+      "bytes": 244,
+      "status": 201,
+      "data": {
+        "ok": true,
+        "id": "250007fb-0112-4f62-ae8c-27ede315429e",
+        "codigo": "1000"
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/250007fb-0112-4f62-ae8c-27ede315429e",
+      "bytes": 94,
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Versão do produto obrigatória e válida. Atualize a lista e reabra o formulário."
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/250007fb-0112-4f62-ae8c-27ede315429e",
+      "bytes": 108,
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Versão do produto obrigatória e válida. Atualize a lista e reabra o formulário."
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/250007fb-0112-4f62-ae8c-27ede315429e",
+      "bytes": 105,
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Versão do produto obrigatória e válida. Atualize a lista e reabra o formulário."
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/250007fb-0112-4f62-ae8c-27ede315429e",
+      "bytes": 108,
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Versão do produto obrigatória e válida. Atualize a lista e reabra o formulário."
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/250007fb-0112-4f62-ae8c-27ede315429e",
+      "bytes": 106,
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Versão do produto obrigatória e válida. Atualize a lista e reabra o formulário."
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/250007fb-0112-4f62-ae8c-27ede315429e",
+      "bytes": 107,
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Versão do produto obrigatória e válida. Atualize a lista e reabra o formulário."
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/250007fb-0112-4f62-ae8c-27ede315429e",
+      "bytes": 138,
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Versão do produto obrigatória e válida. Atualize a lista e reabra o formulário."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "bytes": 0,
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "id": "250007fb-0112-4f62-ae8c-27ede315429e",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API143:fe4155d9-1c2a-4630-928a-c0f00f0bfa16",
+            "ativo": false,
+            "versao": "499f1220f251e8b4612fc74bdf604207"
+          },
+          {
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "ativo": true,
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5"
+          },
+          {
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "ativo": true,
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934"
+          },
+          {
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "ativo": true,
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8"
+          }
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "",
+      "bytes": 288,
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Campo do produto desconhecido."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "bytes": 0,
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "id": "250007fb-0112-4f62-ae8c-27ede315429e",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API143:fe4155d9-1c2a-4630-928a-c0f00f0bfa16",
+            "ativo": false,
+            "versao": "499f1220f251e8b4612fc74bdf604207"
+          },
+          {
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "ativo": true,
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5"
+          },
+          {
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "ativo": true,
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934"
+          },
+          {
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "ativo": true,
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8"
+          }
+        ]
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/250007fb-0112-4f62-ae8c-27ede315429e",
+      "bytes": 144,
+      "status": 200,
+      "data": {
+        "ok": true,
+        "versao": "660cfa8f2b7acc95f7f41049d5b72a8a"
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/250007fb-0112-4f62-ae8c-27ede315429e",
+      "bytes": 144,
+      "status": 409,
+      "data": {
+        "ok": false,
+        "codigo": "PRODUTO_EDICAO_CONFLITO",
+        "erro": "Este produto foi alterado por outro operador. Feche e reabra o formulário com os dados atuais."
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/250007fb-0112-4f62-ae8c-27ede315429e",
+      "bytes": 150,
+      "status": 409,
+      "data": {
+        "ok": false,
+        "codigo": "PRODUTO_EDICAO_CONFLITO",
+        "erro": "Este produto foi alterado por outro operador. Feche e reabra o formulário com os dados atuais."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "bytes": 0,
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "id": "250007fb-0112-4f62-ae8c-27ede315429e",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API143:fe4155d9-1c2a-4630-928a-c0f00f0bfa16 A1",
+            "ativo": false,
+            "versao": "660cfa8f2b7acc95f7f41049d5b72a8a"
+          },
+          {
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "ativo": true,
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5"
+          },
+          {
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "ativo": true,
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934"
+          },
+          {
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "ativo": true,
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "bytes": 0,
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "id": "250007fb-0112-4f62-ae8c-27ede315429e",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API143:fe4155d9-1c2a-4630-928a-c0f00f0bfa16 A1",
+            "ativo": false,
+            "versao": "660cfa8f2b7acc95f7f41049d5b72a8a"
+          },
+          {
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "ativo": true,
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5"
+          },
+          {
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "ativo": true,
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934"
+          },
+          {
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "ativo": true,
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8"
+          }
+        ]
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/250007fb-0112-4f62-ae8c-27ede315429e",
+      "bytes": 144,
+      "status": 200,
+      "data": {
+        "ok": true,
+        "versao": "bd49b029174ec26079dc3ad0739908d7"
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/250007fb-0112-4f62-ae8c-27ede315429e",
+      "bytes": 144,
+      "status": 409,
+      "data": {
+        "ok": false,
+        "codigo": "PRODUTO_EDICAO_CONFLITO",
+        "erro": "Este produto foi alterado por outro operador. Feche e reabra o formulário com os dados atuais."
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/250007fb-0112-4f62-ae8c-27ede315429e",
+      "bytes": 150,
+      "status": 409,
+      "data": {
+        "ok": false,
+        "codigo": "PRODUTO_EDICAO_CONFLITO",
+        "erro": "Este produto foi alterado por outro operador. Feche e reabra o formulário com os dados atuais."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "bytes": 0,
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "id": "250007fb-0112-4f62-ae8c-27ede315429e",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API143:fe4155d9-1c2a-4630-928a-c0f00f0bfa16 A2",
+            "ativo": false,
+            "versao": "bd49b029174ec26079dc3ad0739908d7"
+          },
+          {
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "ativo": true,
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5"
+          },
+          {
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "ativo": true,
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934"
+          },
+          {
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "ativo": true,
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "bytes": 0,
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "id": "250007fb-0112-4f62-ae8c-27ede315429e",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API143:fe4155d9-1c2a-4630-928a-c0f00f0bfa16 A2",
+            "ativo": false,
+            "versao": "bd49b029174ec26079dc3ad0739908d7"
+          },
+          {
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "ativo": true,
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5"
+          },
+          {
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "ativo": true,
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934"
+          },
+          {
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "ativo": true,
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8"
+          }
+        ]
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/250007fb-0112-4f62-ae8c-27ede315429e",
+      "bytes": 144,
+      "status": 200,
+      "data": {
+        "ok": true,
+        "versao": "8bfe427ea533c2006394a9f64980d1f6"
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/250007fb-0112-4f62-ae8c-27ede315429e",
+      "bytes": 144,
+      "status": 409,
+      "data": {
+        "ok": false,
+        "codigo": "PRODUTO_EDICAO_CONFLITO",
+        "erro": "Este produto foi alterado por outro operador. Feche e reabra o formulário com os dados atuais."
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/250007fb-0112-4f62-ae8c-27ede315429e",
+      "bytes": 150,
+      "status": 409,
+      "data": {
+        "ok": false,
+        "codigo": "PRODUTO_EDICAO_CONFLITO",
+        "erro": "Este produto foi alterado por outro operador. Feche e reabra o formulário com os dados atuais."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "bytes": 0,
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "id": "250007fb-0112-4f62-ae8c-27ede315429e",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API143:fe4155d9-1c2a-4630-928a-c0f00f0bfa16 A3",
+            "ativo": false,
+            "versao": "8bfe427ea533c2006394a9f64980d1f6"
+          },
+          {
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "ativo": true,
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5"
+          },
+          {
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "ativo": true,
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934"
+          },
+          {
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "ativo": true,
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "bytes": 0,
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "id": "250007fb-0112-4f62-ae8c-27ede315429e",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API143:fe4155d9-1c2a-4630-928a-c0f00f0bfa16 A3",
+            "ativo": false,
+            "versao": "8bfe427ea533c2006394a9f64980d1f6"
+          },
+          {
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "ativo": true,
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5"
+          },
+          {
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "ativo": true,
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934"
+          },
+          {
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "ativo": true,
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8"
+          }
+        ]
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/250007fb-0112-4f62-ae8c-27ede315429e",
+      "bytes": 149,
+      "status": 200,
+      "data": {
+        "ok": true,
+        "versao": "07c2c0fc49b43a5d4af36afa7d02c903"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "bytes": 0,
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "id": "250007fb-0112-4f62-ae8c-27ede315429e",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API143:fe4155d9-1c2a-4630-928a-c0f00f0bfa16 RECUPERADO",
+            "ativo": false,
+            "versao": "07c2c0fc49b43a5d4af36afa7d02c903"
+          },
+          {
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "ativo": true,
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5"
+          },
+          {
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "ativo": true,
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934"
+          },
+          {
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "ativo": true,
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "bytes": 0,
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "id": "250007fb-0112-4f62-ae8c-27ede315429e",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API143:fe4155d9-1c2a-4630-928a-c0f00f0bfa16 RECUPERADO",
+            "ativo": false,
+            "versao": "07c2c0fc49b43a5d4af36afa7d02c903"
+          },
+          {
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "ativo": true,
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5"
+          },
+          {
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "ativo": true,
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934"
+          },
+          {
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "ativo": true,
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8"
+          }
+        ]
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/250007fb-0112-4f62-ae8c-27ede315429e",
+      "bytes": 154,
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Campo do produto desconhecido."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "?inativos=1",
+      "bytes": 0,
+      "status": 200,
+      "data": {
+        "produtos": [
+          {
+            "id": "250007fb-0112-4f62-ae8c-27ede315429e",
+            "codigo": "1000",
+            "nome": "TESTE HOMOLOG_API143:fe4155d9-1c2a-4630-928a-c0f00f0bfa16 RECUPERADO",
+            "ativo": false,
+            "versao": "07c2c0fc49b43a5d4af36afa7d02c903"
+          },
+          {
+            "id": "7d9c5d93-313e-4d25-84f7-4a7ddc8d0726",
+            "codigo": "TEST-9003",
+            "nome": "ABADÁ — TESTE",
+            "ativo": true,
+            "versao": "2fecb891ea7bf215a8672a9ff27990f5"
+          },
+          {
+            "id": "ee10d3a9-81ca-4711-a0bd-2f783b724efa",
+            "codigo": "TEST-9002",
+            "nome": "CAMISA MANGA CURTA DUPLA FACE — TESTE",
+            "ativo": true,
+            "versao": "09f65e0d2b507ff66805b8bc0cb6b934"
+          },
+          {
+            "id": "2b9a796d-059a-40f2-bb51-b956019205d4",
+            "codigo": "TEST-9001",
+            "nome": "CAMISA MANGA CURTA ÚNICA FACE — TESTE",
+            "ativo": true,
+            "versao": "386cad30fa7c14ad3080c8bdf860d1c8"
+          }
+        ]
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/15dfd087-d905-4553-b971-21ccac920932",
+      "bytes": 128,
+      "status": 404,
+      "data": {
+        "ok": false,
+        "erro": "Produto não encontrado."
+      }
+    }
+  ],
+  "tag": "TESTE HOMOLOG_API143:fe4155d9-1c2a-4630-928a-c0f00f0bfa16",
+  "limite": "PUT HTTP autenticado: versões ausentes/malformadas, três disputas paralelas na mesma versão,409 e preservação do vencedor/omitidos, recuperação por GET fresco, campos desconhecidos,404, limpeza exclusiva/hash catálogo e automações OFF. Não certifica múltiplos cargos, estoque ou configuração separada de automações.",
+  "httpStatus": 200,
+  "recebido_em": "2026-10-13T21:14:18.971Z",
+  "contentType": "application/json",
+  "respostaBruta": "{\"ok\":true,\"total\":44,\"aprovados\":44,\"testes\":[{\"nome\":\"Automações desligadas no início\",\"passou\":true},{\"nome\":\"Fixture exclusiva criada201\",\"passou\":true},{\"nome\":\"Versão ausente rejeitada400\",\"passou\":true},{\"nome\":\"Versão ausente preserva registro integral\",\"passou\":true},{\"nome\":\"Versão nula rejeitada400\",\"passou\":true},{\"nome\":\"Versão nula preserva registro integral\",\"passou\":true},{\"nome\":\"Versão numérica rejeitada400\",\"passou\":true},{\"nome\":\"Versão numérica preserva registro integral\",\"passou\":true},{\"nome\":\"Versão booleana rejeitada400\",\"passou\":true},{\"nome\":\"Versão booleana preserva registro integral\",\"passou\":true},{\"nome\":\"Versão array rejeitada400\",\"passou\":true},{\"nome\":\"Versão array preserva registro integral\",\"passou\":true},{\"nome\":\"Versão curta rejeitada400\",\"passou\":true},{\"nome\":\"Versão curta preserva registro integral\",\"passou\":true},{\"nome\":\"Versão não hexadecimal rejeitada400\",\"passou\":true},{\"nome\":\"Versão não hexadecimal preserva registro integral\",\"passou\":true},{\"nome\":\"POST rejeita versão desconhecida400\",\"passou\":true},{\"nome\":\"POST rejeitado não duplica fixture\",\"passou\":true},{\"nome\":\"Disputa 1: exatamente um200 e um409\",\"passou\":true},{\"nome\":\"Disputa 1: vencedor preservado sem mistura\",\"passou\":true},{\"nome\":\"Disputa 1: campos omitidos e fiscais preservados\",\"passou\":true},{\"nome\":\"Disputa 1: versão antiga permanece409\",\"passou\":true},{\"nome\":\"Disputa 1: nova tentativa obsoleta não altera hash\",\"passou\":true},{\"nome\":\"Disputa 1: versão renovada pelo GET\",\"passou\":true},{\"nome\":\"Disputa 2: exatamente um200 e um409\",\"passou\":true},{\"nome\":\"Disputa 2: vencedor preservado sem mistura\",\"passou\":true},{\"nome\":\"Disputa 2: campos omitidos e fiscais preservados\",\"passou\":true},{\"nome\":\"Disputa 2: versão antiga permanece409\",\"passou\":true},{\"nome\":\"Disputa 2: nova tentativa obsoleta não altera hash\",\"passou\":true},{\"nome\":\"Disputa 2: versão renovada pelo GET\",\"passou\":true},{\"nome\":\"Disputa 3: exatamente um200 e um409\",\"passou\":true},{\"nome\":\"Disputa 3: vencedor preservado sem mistura\",\"passou\":true},{\"nome\":\"Disputa 3: campos omitidos e fiscais preservados\",\"passou\":true},{\"nome\":\"Disputa 3: versão antiga permanece409\",\"passou\":true},{\"nome\":\"Disputa 3: nova tentativa obsoleta não altera hash\",\"passou\":true},{\"nome\":\"Disputa 3: versão renovada pelo GET\",\"passou\":true},{\"nome\":\"Recuperação com leitura nova200\",\"passou\":true},{\"nome\":\"Recuperação persistida com versão de resposta\",\"passou\":true},{\"nome\":\"Campo desconhecido mesmo com versão atual400\",\"passou\":true},{\"nome\":\"Campo desconhecido preserva hash\",\"passou\":true},{\"nome\":\"UUID inexistente com versão válida404\",\"passou\":true},{\"nome\":\"Limpeza exclusiva de todos produtos próprios\",\"passou\":true},{\"nome\":\"Catálogo compartilhado intacto\",\"passou\":true},{\"nome\":\"Automações permanecem desligadas\",\"passou\":true}],\"evidencias\":[{\"method\":\"GET\",\"path\":\"?suggest=1\",\"bytes\":0,\"status\":200,\"data\":{\"codigo\":\"1000\"}},{\"method\":\"POST\",\"path\":\"\",\"bytes\":244,\"status\":201,\"data\":{\"ok\":true,\"id\":\"250007fb-0112-4f62-ae8c-27ede315429e\",\"codigo\":\"1000\"}},{\"method\":\"PUT\",\"path\":\"/250007fb-0112-4f62-ae8c-27ede315429e\",\"bytes\":94,\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Versão do produto obrigatória e válida. Atualize a lista e reabra o formulário.\"}},{\"method\":\"PUT\",\"path\":\"/250007fb-0112-4f62-ae8c-27ede315429e\",\"bytes\":108,\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Versão do produto obrigatória e válida. Atualize a lista e reabra o formulário.\"}},{\"method\":\"PUT\",\"path\":\"/250007fb-0112-4f62-ae8c-27ede315429e\",\"bytes\":105,\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Versão do produto obrigatória e válida. Atualize a lista e reabra o formulário.\"}},{\"method\":\"PUT\",\"path\":\"/250007fb-0112-4f62-ae8c-27ede315429e\",\"bytes\":108,\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Versão do produto obrigatória e válida. Atualize a lista e reabra o formulário.\"}},{\"method\":\"PUT\",\"path\":\"/250007fb-0112-4f62-ae8c-27ede315429e\",\"bytes\":106,\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Versão do produto obrigatória e válida. Atualize a lista e reabra o formulário.\"}},{\"method\":\"PUT\",\"path\":\"/250007fb-0112-4f62-ae8c-27ede315429e\",\"bytes\":107,\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Versão do produto obrigatória e válida. Atualize a lista e reabra o formulário.\"}},{\"method\":\"PUT\",\"path\":\"/250007fb-0112-4f62-ae8c-27ede315429e\",\"bytes\":138,\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Versão do produto obrigatória e válida. Atualize a lista e reabra o formulário.\"}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"bytes\":0,\"status\":200,\"data\":{\"produtos\":[{\"id\":\"250007fb-0112-4f62-ae8c-27ede315429e\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API143:fe4155d9-1c2a-4630-928a-c0f00f0bfa16\",\"ativo\":false,\"versao\":\"499f1220f251e8b4612fc74bdf604207\"},{\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"ativo\":true,\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\"},{\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"ativo\":true,\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\"},{\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"ativo\":true,\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\"}]}},{\"method\":\"POST\",\"path\":\"\",\"bytes\":288,\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Campo do produto desconhecido.\"}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"bytes\":0,\"status\":200,\"data\":{\"produtos\":[{\"id\":\"250007fb-0112-4f62-ae8c-27ede315429e\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API143:fe4155d9-1c2a-4630-928a-c0f00f0bfa16\",\"ativo\":false,\"versao\":\"499f1220f251e8b4612fc74bdf604207\"},{\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"ativo\":true,\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\"},{\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"ativo\":true,\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\"},{\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"ativo\":true,\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\"}]}},{\"method\":\"PUT\",\"path\":\"/250007fb-0112-4f62-ae8c-27ede315429e\",\"bytes\":144,\"status\":200,\"data\":{\"ok\":true,\"versao\":\"660cfa8f2b7acc95f7f41049d5b72a8a\"}},{\"method\":\"PUT\",\"path\":\"/250007fb-0112-4f62-ae8c-27ede315429e\",\"bytes\":144,\"status\":409,\"data\":{\"ok\":false,\"codigo\":\"PRODUTO_EDICAO_CONFLITO\",\"erro\":\"Este produto foi alterado por outro operador. Feche e reabra o formulário com os dados atuais.\"}},{\"method\":\"PUT\",\"path\":\"/250007fb-0112-4f62-ae8c-27ede315429e\",\"bytes\":150,\"status\":409,\"data\":{\"ok\":false,\"codigo\":\"PRODUTO_EDICAO_CONFLITO\",\"erro\":\"Este produto foi alterado por outro operador. Feche e reabra o formulário com os dados atuais.\"}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"bytes\":0,\"status\":200,\"data\":{\"produtos\":[{\"id\":\"250007fb-0112-4f62-ae8c-27ede315429e\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API143:fe4155d9-1c2a-4630-928a-c0f00f0bfa16 A1\",\"ativo\":false,\"versao\":\"660cfa8f2b7acc95f7f41049d5b72a8a\"},{\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"ativo\":true,\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\"},{\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"ativo\":true,\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\"},{\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"ativo\":true,\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\"}]}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"bytes\":0,\"status\":200,\"data\":{\"produtos\":[{\"id\":\"250007fb-0112-4f62-ae8c-27ede315429e\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API143:fe4155d9-1c2a-4630-928a-c0f00f0bfa16 A1\",\"ativo\":false,\"versao\":\"660cfa8f2b7acc95f7f41049d5b72a8a\"},{\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"ativo\":true,\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\"},{\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"ativo\":true,\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\"},{\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"ativo\":true,\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\"}]}},{\"method\":\"PUT\",\"path\":\"/250007fb-0112-4f62-ae8c-27ede315429e\",\"bytes\":144,\"status\":200,\"data\":{\"ok\":true,\"versao\":\"bd49b029174ec26079dc3ad0739908d7\"}},{\"method\":\"PUT\",\"path\":\"/250007fb-0112-4f62-ae8c-27ede315429e\",\"bytes\":144,\"status\":409,\"data\":{\"ok\":false,\"codigo\":\"PRODUTO_EDICAO_CONFLITO\",\"erro\":\"Este produto foi alterado por outro operador. Feche e reabra o formulário com os dados atuais.\"}},{\"method\":\"PUT\",\"path\":\"/250007fb-0112-4f62-ae8c-27ede315429e\",\"bytes\":150,\"status\":409,\"data\":{\"ok\":false,\"codigo\":\"PRODUTO_EDICAO_CONFLITO\",\"erro\":\"Este produto foi alterado por outro operador. Feche e reabra o formulário com os dados atuais.\"}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"bytes\":0,\"status\":200,\"data\":{\"produtos\":[{\"id\":\"250007fb-0112-4f62-ae8c-27ede315429e\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API143:fe4155d9-1c2a-4630-928a-c0f00f0bfa16 A2\",\"ativo\":false,\"versao\":\"bd49b029174ec26079dc3ad0739908d7\"},{\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"ativo\":true,\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\"},{\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"ativo\":true,\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\"},{\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"ativo\":true,\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\"}]}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"bytes\":0,\"status\":200,\"data\":{\"produtos\":[{\"id\":\"250007fb-0112-4f62-ae8c-27ede315429e\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API143:fe4155d9-1c2a-4630-928a-c0f00f0bfa16 A2\",\"ativo\":false,\"versao\":\"bd49b029174ec26079dc3ad0739908d7\"},{\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"ativo\":true,\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\"},{\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"ativo\":true,\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\"},{\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"ativo\":true,\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\"}]}},{\"method\":\"PUT\",\"path\":\"/250007fb-0112-4f62-ae8c-27ede315429e\",\"bytes\":144,\"status\":200,\"data\":{\"ok\":true,\"versao\":\"8bfe427ea533c2006394a9f64980d1f6\"}},{\"method\":\"PUT\",\"path\":\"/250007fb-0112-4f62-ae8c-27ede315429e\",\"bytes\":144,\"status\":409,\"data\":{\"ok\":false,\"codigo\":\"PRODUTO_EDICAO_CONFLITO\",\"erro\":\"Este produto foi alterado por outro operador. Feche e reabra o formulário com os dados atuais.\"}},{\"method\":\"PUT\",\"path\":\"/250007fb-0112-4f62-ae8c-27ede315429e\",\"bytes\":150,\"status\":409,\"data\":{\"ok\":false,\"codigo\":\"PRODUTO_EDICAO_CONFLITO\",\"erro\":\"Este produto foi alterado por outro operador. Feche e reabra o formulário com os dados atuais.\"}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"bytes\":0,\"status\":200,\"data\":{\"produtos\":[{\"id\":\"250007fb-0112-4f62-ae8c-27ede315429e\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API143:fe4155d9-1c2a-4630-928a-c0f00f0bfa16 A3\",\"ativo\":false,\"versao\":\"8bfe427ea533c2006394a9f64980d1f6\"},{\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"ativo\":true,\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\"},{\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"ativo\":true,\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\"},{\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"ativo\":true,\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\"}]}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"bytes\":0,\"status\":200,\"data\":{\"produtos\":[{\"id\":\"250007fb-0112-4f62-ae8c-27ede315429e\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API143:fe4155d9-1c2a-4630-928a-c0f00f0bfa16 A3\",\"ativo\":false,\"versao\":\"8bfe427ea533c2006394a9f64980d1f6\"},{\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"ativo\":true,\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\"},{\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"ativo\":true,\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\"},{\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"ativo\":true,\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\"}]}},{\"method\":\"PUT\",\"path\":\"/250007fb-0112-4f62-ae8c-27ede315429e\",\"bytes\":149,\"status\":200,\"data\":{\"ok\":true,\"versao\":\"07c2c0fc49b43a5d4af36afa7d02c903\"}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"bytes\":0,\"status\":200,\"data\":{\"produtos\":[{\"id\":\"250007fb-0112-4f62-ae8c-27ede315429e\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API143:fe4155d9-1c2a-4630-928a-c0f00f0bfa16 RECUPERADO\",\"ativo\":false,\"versao\":\"07c2c0fc49b43a5d4af36afa7d02c903\"},{\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"ativo\":true,\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\"},{\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"ativo\":true,\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\"},{\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"ativo\":true,\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\"}]}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"bytes\":0,\"status\":200,\"data\":{\"produtos\":[{\"id\":\"250007fb-0112-4f62-ae8c-27ede315429e\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API143:fe4155d9-1c2a-4630-928a-c0f00f0bfa16 RECUPERADO\",\"ativo\":false,\"versao\":\"07c2c0fc49b43a5d4af36afa7d02c903\"},{\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"ativo\":true,\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\"},{\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"ativo\":true,\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\"},{\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"ativo\":true,\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\"}]}},{\"method\":\"PUT\",\"path\":\"/250007fb-0112-4f62-ae8c-27ede315429e\",\"bytes\":154,\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Campo do produto desconhecido.\"}},{\"method\":\"GET\",\"path\":\"?inativos=1\",\"bytes\":0,\"status\":200,\"data\":{\"produtos\":[{\"id\":\"250007fb-0112-4f62-ae8c-27ede315429e\",\"codigo\":\"1000\",\"nome\":\"TESTE HOMOLOG_API143:fe4155d9-1c2a-4630-928a-c0f00f0bfa16 RECUPERADO\",\"ativo\":false,\"versao\":\"07c2c0fc49b43a5d4af36afa7d02c903\"},{\"id\":\"7d9c5d93-313e-4d25-84f7-4a7ddc8d0726\",\"codigo\":\"TEST-9003\",\"nome\":\"ABADÁ — TESTE\",\"ativo\":true,\"versao\":\"2fecb891ea7bf215a8672a9ff27990f5\"},{\"id\":\"ee10d3a9-81ca-4711-a0bd-2f783b724efa\",\"codigo\":\"TEST-9002\",\"nome\":\"CAMISA MANGA CURTA DUPLA FACE — TESTE\",\"ativo\":true,\"versao\":\"09f65e0d2b507ff66805b8bc0cb6b934\"},{\"id\":\"2b9a796d-059a-40f2-bb51-b956019205d4\",\"codigo\":\"TEST-9001\",\"nome\":\"CAMISA MANGA CURTA ÚNICA FACE — TESTE\",\"ativo\":true,\"versao\":\"386cad30fa7c14ad3080c8bdf860d1c8\"}]}},{\"method\":\"PUT\",\"path\":\"/15dfd087-d905-4553-b971-21ccac920932\",\"bytes\":128,\"status\":404,\"data\":{\"ok\":false,\"erro\":\"Produto não encontrado.\"}}],\"tag\":\"TESTE HOMOLOG_API143:fe4155d9-1c2a-4630-928a-c0f00f0bfa16\",\"limite\":\"PUT HTTP autenticado: versões ausentes/malformadas, três disputas paralelas na mesma versão,409 e preservação do vencedor/omitidos, recuperação por GET fresco, campos desconhecidos,404, limpeza exclusiva/hash catálogo e automações OFF. Não certifica múltiplos cargos, estoque ou configuração separada de automações.\"}"
+}

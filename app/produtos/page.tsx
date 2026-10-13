@@ -170,7 +170,7 @@ export default function ProdutosPage(){
     setForm({
       codigo:p.codigo??"",
       nome:p.nome??"",
-      tamanho:p.tamanho&&TAMANHOS.includes(p.tamanho)?p.tamanho:"",
+      tamanho:p.tamanho??"",
       preco:moedaBRL(p.preco),
       unidade:String(p.unidade||"UN").toUpperCase()==="M²"?"M²":"UN",
       ativo:p.ativo,
@@ -361,6 +361,7 @@ export default function ProdutosPage(){
             <label className="span2">
               Tamanho
               <div className="product-size-options">
+                {form.tamanho&&!TAMANHOS.includes(form.tamanho)&&<button type="button" className="active" onClick={()=>setForm({...form,tamanho:""})}>{form.tamanho}</button>}
                 {TAMANHOS.map(tamanho=><button
                   key={tamanho}
                   type="button"

@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "nomeNovo": "TESTE HOMOLOG_UI145:f4e17a0d-389f-4b84-b736-0ca72df1931e NOVO",
+  "nomeEdicao": "TESTE HOMOLOG_UI145:f4e17a0d-389f-4b84-b736-0ca72df1931e EDICAO",
+  "limite": "Em Produtos, cadastre exatamente nomeNovo com preço0.01 e ativo. Após503 pós-commit, confira erro/Salvar bloqueado, cancele e confira cadastro único na lista. Edite nomeEdicao para nomeEdicao+' EDITADO', mantenha preço0.01/ativo; após503 confira erro/bloqueio, cancele e reabra com nome salvo. Não configure automações. Volte para conferir e limpar as duas fixtures próprias.",
+  "httpStatus": 200,
+  "recebido_em": "2026-10-13T21:12:36.826Z",
+  "contentType": "application/json",
+  "respostaBruta": "{\"ok\":true,\"nomeNovo\":\"TESTE HOMOLOG_UI145:f4e17a0d-389f-4b84-b736-0ca72df1931e NOVO\",\"nomeEdicao\":\"TESTE HOMOLOG_UI145:f4e17a0d-389f-4b84-b736-0ca72df1931e EDICAO\",\"limite\":\"Em Produtos, cadastre exatamente nomeNovo com preço0.01 e ativo. Após503 pós-commit, confira erro/Salvar bloqueado, cancele e confira cadastro único na lista. Edite nomeEdicao para nomeEdicao+' EDITADO', mantenha preço0.01/ativo; após503 confira erro/bloqueio, cancele e reabra com nome salvo. Não configure automações. Volte para conferir e limpar as duas fixtures próprias.\"}"
+}

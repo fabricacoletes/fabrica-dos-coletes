@@ -1,0 +1,19 @@
+{
+  "nomeNovo": "TESTE HOMOLOG_UI145:f4e17a0d-389f-4b84-b736-0ca72df1931e NOVO",
+  "nomeEdicao": "TESTE HOMOLOG_UI145:f4e17a0d-389f-4b84-b736-0ca72df1931e EDICAO",
+  "codigos": [
+    "1001",
+    "1000"
+  ],
+  "cadastroUnico": true,
+  "postErroIncertoVisivel": true,
+  "putErroIncertoVisivel": true,
+  "salvarBloqueadoNasDuasFalhas": true,
+  "salvandoEncerrado": true,
+  "cancelarHabilitadoAposResposta": true,
+  "reaberturaEdicaoAtual": true,
+  "semReenvio": true,
+  "fixturesRemovidasAposReload": true,
+  "baselineProdutos": 3,
+  "manualForaContagem": true
+}

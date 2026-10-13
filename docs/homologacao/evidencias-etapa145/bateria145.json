@@ -1,0 +1,57 @@
+{
+  "ok": true,
+  "total": 11,
+  "aprovados": 11,
+  "testes": [
+    {
+      "nome": "Marcador exclusivo do operador",
+      "passou": true
+    },
+    {
+      "nome": "CadastroHTTP gravado antes da resposta503",
+      "passou": true
+    },
+    {
+      "nome": "EdiçãoHTTP gravada antes da resposta503",
+      "passou": true
+    },
+    {
+      "nome": "Cadastro próprio permanece único",
+      "passou": true
+    },
+    {
+      "nome": "Duas fixtures preservam preço/ativo/unidade",
+      "passou": true
+    },
+    {
+      "nome": "Fixture da edição preserva metadado próprio",
+      "passou": true
+    },
+    {
+      "nome": "Fixtures não criaram vínculos/estoque/automação",
+      "passou": true
+    },
+    {
+      "nome": "Catálogo e configurações anteriores intactos",
+      "passou": true
+    },
+    {
+      "nome": "Automações permanecem OFF",
+      "passou": true
+    },
+    {
+      "nome": "Duas fixtures e somente marcador próprio removidos",
+      "passou": true
+    },
+    {
+      "nome": "Nenhuma fixture ou marcador próprio remanescente",
+      "passou": true
+    }
+  ],
+  "tag": "TESTE HOMOLOG_UI145:f4e17a0d-389f-4b84-b736-0ca72df1931e",
+  "limite": "POST/PUT da interface recebem503 controlado depois da gravação real de produtos próprios. Bloqueio/erro/reabertura observados no navegador; não repete envio. Hash público e limpeza exclusiva; sem estoque, produção, pagamentos, mensagens ou automações. Não certifica perda real de rede, retomada do rascunho após fechar aba ou configuração de automações.",
+  "httpStatus": 200,
+  "recebido_em": "2026-10-13T21:13:59.771Z",
+  "contentType": "application/json",
+  "respostaBruta": "{\"ok\":true,\"total\":11,\"aprovados\":11,\"testes\":[{\"nome\":\"Marcador exclusivo do operador\",\"passou\":true},{\"nome\":\"CadastroHTTP gravado antes da resposta503\",\"passou\":true},{\"nome\":\"EdiçãoHTTP gravada antes da resposta503\",\"passou\":true},{\"nome\":\"Cadastro próprio permanece único\",\"passou\":true},{\"nome\":\"Duas fixtures preservam preço/ativo/unidade\",\"passou\":true},{\"nome\":\"Fixture da edição preserva metadado próprio\",\"passou\":true},{\"nome\":\"Fixtures não criaram vínculos/estoque/automação\",\"passou\":true},{\"nome\":\"Catálogo e configurações anteriores intactos\",\"passou\":true},{\"nome\":\"Automações permanecem OFF\",\"passou\":true},{\"nome\":\"Duas fixtures e somente marcador próprio removidos\",\"passou\":true},{\"nome\":\"Nenhuma fixture ou marcador próprio remanescente\",\"passou\":true}],\"tag\":\"TESTE HOMOLOG_UI145:f4e17a0d-389f-4b84-b736-0ca72df1931e\",\"limite\":\"POST/PUT da interface recebem503 controlado depois da gravação real de produtos próprios. Bloqueio/erro/reabertura observados no navegador; não repete envio. Hash público e limpeza exclusiva; sem estoque, produção, pagamentos, mensagens ou automações. Não certifica perda real de rede, retomada do rascunho após fechar aba ou configuração de automações.\"}"
+}
