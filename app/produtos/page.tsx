@@ -361,9 +361,11 @@ export default function ProdutosPage(){
             <label className="span2">
               Tamanho
               <div className="product-size-options">
-                {form.tamanho&&!TAMANHOS.includes(form.tamanho)&&<button type="button" className="active" onClick={()=>setForm({...form,tamanho:""})}>{form.tamanho}</button>}
+                {form.tamanho&&!TAMANHOS.includes(form.tamanho)&&<button type="button" aria-label={form.tamanho} aria-pressed={true} className="active" onClick={()=>setForm({...form,tamanho:""})}>{form.tamanho}</button>}
                 {TAMANHOS.map(tamanho=><button
                   key={tamanho}
+                  aria-label={tamanho}
+                  aria-pressed={form.tamanho===tamanho}
                   type="button"
                   className={form.tamanho===tamanho?"active":""}
                   onClick={()=>setForm({...form,tamanho:form.tamanho===tamanho?"":tamanho})}
