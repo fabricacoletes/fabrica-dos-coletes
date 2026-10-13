@@ -36,20 +36,21 @@ export async function POST(){
   thread=(await db.query("INSERT INTO whatsapp_threads(wa_id,nome,cliente_id,processo_id,modo_atendimento,ativo) VALUES($1,'Teste API102',$2,$3,'HUMANO',false) RETURNING id",[tag,customer,sale])).rows[0].id;
   const snapshot=async(id:string)=>JSON.stringify((await db.query("SELECT to_jsonb(p) AS dados,(SELECT count(*)::int FROM processo_itens WHERE processo_id=p.id) AS itens,(SELECT count(*)::int FROM processo_historico WHERE processo_id=p.id) AS historico FROM processos p WHERE p.id=$1",[id])).rows[0]);
   const originals=await Promise.all(ids.map(snapshot));
+  const versionOf=async(id:string)=>{const r=await call("GET",id);const v=r.data.orcamento?.versao;if(r.status!==200||typeof v!=="string"||!/^[a-f0-9]{32}$/.test(v))throw Error("Versão atual da fixture indisponível");return v;};
   const body={cliente_id:customer,vendedor_id:session.userId,origem:tag,observacoes:tag,equipe_empresa:"TESTE API102",fase:"ORCAMENTO",status:"EM_ABERTO",itens:[{descricao:tag,quantidade:2,valor_unitario:1}]};
   const conversion=await call("PUT",quote,{...body,fase:"VENDA"});evidencias.push({conversaoPorEdicao:conversion});add("PUT não converte orçamento em venda",conversion.status===409&&conversion.data.erro==="Use Aprovar para converter o orçamento em venda.");add("Conversão rejeitada preserva orçamento, itens e histórico",await snapshot(quote)===originals[0]);
-  for(const status of ["PRENSA","ENTREGUE","CANCELADA"]){const r=await call("PUT",quote,{...body,status});add("PUT rejeita status "+status+" no orçamento",r.status===400&&r.data.erro==="Status de orçamento inválido.");}
+  for(const status of ["PRENSA","ENTREGUE","CANCELADA"]){const r=await call("PUT",quote,{...body,status,versao:await versionOf(quote)});add("PUT rejeita status "+status+" no orçamento",r.status===400&&r.data.erro==="Status de orçamento inválido.");}
   add("Status rejeitados preservam todos os dados",await snapshot(quote)===originals[0]);
   for(const [id,label] of [[sale,"venda convertida"],[delivered,"venda entregue"]]){
-   const put=await call("PUT",id,body),del=await call("DELETE",id);evidencias.push({label,put,del});
+   const put=await call("PUT",id,{...body,versao:await versionOf(id)}),del=await call("DELETE",id);evidencias.push({label,put,del});
    add("PUT não altera "+label+" pelo editor de orçamento",put.status===409);add("DELETE não inativa "+label+" pela rota de orçamento",del.status===409);
   }
   add("Vendas, itens, valores e histórico preservados",await snapshot(sale)===originals[1]&&await snapshot(delivered)===originals[2]);
   add("Exclusão rejeitada não desfaz vínculo da conversa fictícia",(await db.query("SELECT processo_id FROM whatsapp_threads WHERE id=$1 AND wa_id=$2",[thread,tag])).rows[0]?.processo_id===sale);
-  add("PATCH de orçamento não altera venda",(await call("PATCH",sale,{status:"EM_NEGOCIACAO"})).status===404&&await snapshot(sale)===originals[1]);
+  add("PATCH de orçamento não altera venda",(await call("PATCH",sale,{status:"EM_NEGOCIACAO",versao:await versionOf(sale)})).status===404&&await snapshot(sale)===originals[1]);
   for(const method of ["GET","PUT","PATCH","DELETE"])add(method+" rejeita ID malformado sem dados alterados",(await call(method,"malformado",method==="PUT"?body:method==="PATCH"?{status:"EM_ABERTO"}:undefined)).status===400);
   for(const method of ["PUT","PATCH"])for(const invalid of [null,[]])add(method+" rejeita corpo "+(invalid===null?"nulo":"array"),(await call(method,quote,invalid)).status===400);
-  const edited=await call("PUT",quote,{...body,status:"EM_NEGOCIACAO"});const current=(await db.query("SELECT fase,status,valor_total FROM processos WHERE id=$1",[quote])).rows[0];
+  const edited=await call("PUT",quote,{...body,status:"EM_NEGOCIACAO",versao:await versionOf(quote)});const current=(await db.query("SELECT fase,status,valor_total FROM processos WHERE id=$1",[quote])).rows[0];
   add("PUT válido continua editando orçamento",edited.status===200&&current.fase==="ORCAMENTO"&&current.status==="EM_NEGOCIACAO"&&Number(current.valor_total)===2);
   add("DELETE válido continua inativando orçamento",(await call("DELETE",quote)).status===200&&(await db.query("SELECT ativo FROM processos WHERE id=$1",[quote])).rows[0]?.ativo===false);
   add("Nenhuma mensagem criada na conversa fictícia",(await db.query("SELECT id FROM whatsapp_thread_mensagens WHERE thread_id=$1",[thread])).rowCount===0);

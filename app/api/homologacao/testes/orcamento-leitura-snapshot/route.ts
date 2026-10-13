@@ -30,18 +30,19 @@ export async function POST(){
   customer=(await db.query("INSERT INTO clientes(nome,observacoes,ativo,recebe_campanhas) VALUES('Cliente Ficticio API106',$1,false,false) RETURNING id",[tag])).rows[0].id;
   const base={cliente_id:customer,vendedor_id:session.userId,origem:tag,observacoes:tag,equipe_empresa:"TESTE API106",prazo_dias_uteis:7,itens:[{descricao:tag,quantidade:1,valor_unitario:10,desconto:0}],desconto_total:1};
   const created=await call("POST","/api/orcamentos",base),id=created.data.id;add("Fixture própria criada",created.status===201&&Boolean(id));if(!id)throw Error("Fixture não criada");
+  const versionOf=async()=>{const r=await call("GET","/api/orcamentos/"+id);const v=r.data.orcamento?.versao;if(r.status!==200||typeof v!=="string"||!/^[a-f0-9]{32}$/.test(v))throw Error("Versão atual da fixture indisponível");return v;};
   const snapshot=await readQuoteSnapshot(db,async cx=>{
     const first=(await cx.query("SELECT valor_total FROM processos WHERE id=$1",[id])).rows[0];
     const isolation=(await cx.query("SHOW transaction_isolation")).rows[0].transaction_isolation;
     add("Conexão real usaREPEATABLE READ",isolation==="repeatable read");
-    const update=await call("PUT","/api/orcamentos/"+id,{...base,itens:[{...base.itens[0],valor_unitario:20}]});add("PUT real confirma durante snapshot aberto",update.status===200);
+    const update=await call("PUT","/api/orcamentos/"+id,{...base,versao:await versionOf(),itens:[{...base.itens[0],valor_unitario:20}]});add("PUT real confirma durante snapshot aberto",update.status===200);
     const items=(await cx.query("SELECT subtotal FROM processo_itens WHERE processo_id=$1",[id])).rows;
     return {total:Number(first.valor_total),soma:items.reduce((s:number,i:any)=>s+Number(i.subtotal),0)};
   });
   evidencias.push({caso:"snapshot real apósPUT",...snapshot});add("Snapshot preserva cabeçalho9 e itens10 antigos",snapshot.total===9&&snapshot.soma===10);
   const after=await call("GET","/api/orcamentos/"+id);add("GET posterior devolve líquido19 e itens20",after.status===200&&Number(after.data.orcamento?.valor_total)===19&&Number(after.data.orcamento?.itens?.[0]?.subtotal)===20);
   for(let round=0;round<5;round++){
-    const editing=call("PUT","/api/orcamentos/"+id,{...base,itens:[{...base.itens[0],valor_unitario:30+round}]});
+    const editing=call("PUT","/api/orcamentos/"+id,{...base,versao:await versionOf(),itens:[{...base.itens[0],valor_unitario:30+round}]});
     const reads=await Promise.all(Array.from({length:4},()=>call("GET","/api/orcamentos/"+id)));const edited=await editing;
     add("Rodada "+round+" edição confirma",edited.status===200);
     for(let i=0;i<reads.length;i++){const r=reads[i],o=r.data.orcamento;add("Rodada "+round+" GET"+i+" mantém cabeçalho/itens/versão coerentes",r.status===200&&o.itens.length===1&&Math.round(Number(o.valor_total)*100)===o.itens.reduce((s:number,x:any)=>s+Math.round(Number(x.subtotal)*100),0)-100&&/^[a-f0-9]{32}$/.test(o.versao));}
