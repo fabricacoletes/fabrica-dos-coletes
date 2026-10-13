@@ -1,0 +1,40 @@
+{
+  "ok": true,
+  "total": 7,
+  "aprovados": 7,
+  "testes": [
+    {
+      "nome": "Observação final recuperada pela interface",
+      "passou": true
+    },
+    {
+      "nome": "Duas gravações válidas sem histórico da rejeição",
+      "passou": true
+    },
+    {
+      "nome": "Número, fase e status preservados",
+      "passou": true
+    },
+    {
+      "nome": "Item e total preservados",
+      "passou": true
+    },
+    {
+      "nome": "Sem pagamento, produção, estoque ou calendário",
+      "passou": true
+    },
+    {
+      "nome": "Automações continuam desligadas",
+      "passou": true
+    },
+    {
+      "nome": "Fixture própria removida",
+      "passou": true
+    }
+  ],
+  "limite": "Banco confirma duas gravações e estado final; evidência visual das duas abas e rejeição deve ser registrada pelo operador. Sem pagamentos, mensagens ou produção.",
+  "httpStatus": 200,
+  "recebido_em": "2026-10-13T08:30:06.611Z",
+  "contentType": "application/json",
+  "respostaBruta": "{\"ok\":true,\"total\":7,\"aprovados\":7,\"testes\":[{\"nome\":\"Observação final recuperada pela interface\",\"passou\":true},{\"nome\":\"Duas gravações válidas sem histórico da rejeição\",\"passou\":true},{\"nome\":\"Número, fase e status preservados\",\"passou\":true},{\"nome\":\"Item e total preservados\",\"passou\":true},{\"nome\":\"Sem pagamento, produção, estoque ou calendário\",\"passou\":true},{\"nome\":\"Automações continuam desligadas\",\"passou\":true},{\"nome\":\"Fixture própria removida\",\"passou\":true}],\"limite\":\"Banco confirma duas gravações e estado final; evidência visual das duas abas e rejeição deve ser registrada pelo operador. Sem pagamentos, mensagens ou produção.\"}"
+}

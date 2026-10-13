@@ -1,0 +1,921 @@
+{
+  "ok": true,
+  "total": 112,
+  "aprovados": 112,
+  "testes": [
+    {
+      "nome": "Automações desligadas no início",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita corpo nulo",
+      "passou": true
+    },
+    {
+      "nome": "POST corpo nulo não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita corpo array",
+      "passou": true
+    },
+    {
+      "nome": "POST corpo array não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita cliente objeto",
+      "passou": true
+    },
+    {
+      "nome": "POST cliente objeto não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita vendedor malformado",
+      "passou": true
+    },
+    {
+      "nome": "POST vendedor malformado não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita lista vazia",
+      "passou": true
+    },
+    {
+      "nome": "POST lista vazia não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita item nulo",
+      "passou": true
+    },
+    {
+      "nome": "POST item nulo não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita item array",
+      "passou": true
+    },
+    {
+      "nome": "POST item array não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita quantidade booleana",
+      "passou": true
+    },
+    {
+      "nome": "POST quantidade booleana não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita quantidade nula",
+      "passou": true
+    },
+    {
+      "nome": "POST quantidade nula não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita quantidade zero",
+      "passou": true
+    },
+    {
+      "nome": "POST quantidade zero não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita preço booleano",
+      "passou": true
+    },
+    {
+      "nome": "POST preço booleano não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita preço nulo",
+      "passou": true
+    },
+    {
+      "nome": "POST preço nulo não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita preço array",
+      "passou": true
+    },
+    {
+      "nome": "POST preço array não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita preço subcentavo",
+      "passou": true
+    },
+    {
+      "nome": "POST preço subcentavo não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita preço subcentavo textual",
+      "passou": true
+    },
+    {
+      "nome": "POST preço subcentavo textual não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita desconto booleano",
+      "passou": true
+    },
+    {
+      "nome": "POST desconto booleano não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita desconto subcentavo",
+      "passou": true
+    },
+    {
+      "nome": "POST desconto subcentavo não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita descrição objeto",
+      "passou": true
+    },
+    {
+      "nome": "POST descrição objeto não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita produto malformado",
+      "passou": true
+    },
+    {
+      "nome": "POST produto malformado não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita equipe objeto",
+      "passou": true
+    },
+    {
+      "nome": "POST equipe objeto não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita observação objeto",
+      "passou": true
+    },
+    {
+      "nome": "POST observação objeto não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita origem booleana",
+      "passou": true
+    },
+    {
+      "nome": "POST origem booleana não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita prazo booleano",
+      "passou": true
+    },
+    {
+      "nome": "POST prazo booleano não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita prazo fracionário",
+      "passou": true
+    },
+    {
+      "nome": "POST prazo fracionário não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita desconto total booleano",
+      "passou": true
+    },
+    {
+      "nome": "POST desconto total booleano não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita vendedor inexistente",
+      "passou": true
+    },
+    {
+      "nome": "POST vendedor inexistente não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST rejeita produto inexistente",
+      "passou": true
+    },
+    {
+      "nome": "POST produto inexistente não grava orçamento",
+      "passou": true
+    },
+    {
+      "nome": "POST válido cria somente um orçamento próprio",
+      "passou": true
+    },
+    {
+      "nome": "POST soma centavos arredondados por item",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita corpo nulo",
+      "passou": true
+    },
+    {
+      "nome": "PUT corpo nulo preserva pedido, itens e histórico",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita corpo array",
+      "passou": true
+    },
+    {
+      "nome": "PUT corpo array preserva pedido, itens e histórico",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita cliente objeto",
+      "passou": true
+    },
+    {
+      "nome": "PUT cliente objeto preserva pedido, itens e histórico",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita vendedor malformado",
+      "passou": true
+    },
+    {
+      "nome": "PUT vendedor malformado preserva pedido, itens e histórico",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita lista vazia",
+      "passou": true
+    },
+    {
+      "nome": "PUT lista vazia preserva pedido, itens e histórico",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita item nulo",
+      "passou": true
+    },
+    {
+      "nome": "PUT item nulo preserva pedido, itens e histórico",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita item array",
+      "passou": true
+    },
+    {
+      "nome": "PUT item array preserva pedido, itens e histórico",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita quantidade booleana",
+      "passou": true
+    },
+    {
+      "nome": "PUT quantidade booleana preserva pedido, itens e histórico",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita quantidade nula",
+      "passou": true
+    },
+    {
+      "nome": "PUT quantidade nula preserva pedido, itens e histórico",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita quantidade zero",
+      "passou": true
+    },
+    {
+      "nome": "PUT quantidade zero preserva pedido, itens e histórico",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita preço booleano",
+      "passou": true
+    },
+    {
+      "nome": "PUT preço booleano preserva pedido, itens e histórico",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita preço nulo",
+      "passou": true
+    },
+    {
+      "nome": "PUT preço nulo preserva pedido, itens e histórico",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita preço array",
+      "passou": true
+    },
+    {
+      "nome": "PUT preço array preserva pedido, itens e histórico",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita preço subcentavo",
+      "passou": true
+    },
+    {
+      "nome": "PUT preço subcentavo preserva pedido, itens e histórico",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita preço subcentavo textual",
+      "passou": true
+    },
+    {
+      "nome": "PUT preço subcentavo textual preserva pedido, itens e histórico",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita desconto booleano",
+      "passou": true
+    },
+    {
+      "nome": "PUT desconto booleano preserva pedido, itens e histórico",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita desconto subcentavo",
+      "passou": true
+    },
+    {
+      "nome": "PUT desconto subcentavo preserva pedido, itens e histórico",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita descrição objeto",
+      "passou": true
+    },
+    {
+      "nome": "PUT descrição objeto preserva pedido, itens e histórico",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita produto malformado",
+      "passou": true
+    },
+    {
+      "nome": "PUT produto malformado preserva pedido, itens e histórico",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita equipe objeto",
+      "passou": true
+    },
+    {
+      "nome": "PUT equipe objeto preserva pedido, itens e histórico",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita observação objeto",
+      "passou": true
+    },
+    {
+      "nome": "PUT observação objeto preserva pedido, itens e histórico",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita prazo booleano",
+      "passou": true
+    },
+    {
+      "nome": "PUT prazo booleano preserva pedido, itens e histórico",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita prazo fracionário",
+      "passou": true
+    },
+    {
+      "nome": "PUT prazo fracionário preserva pedido, itens e histórico",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita desconto total booleano",
+      "passou": true
+    },
+    {
+      "nome": "PUT desconto total booleano preserva pedido, itens e histórico",
+      "passou": true
+    },
+    {
+      "nome": "PUT válido mantém quantidade fracionária e strings monetárias",
+      "passou": true
+    },
+    {
+      "nome": "PUT mantém total igual à soma dos subtotais em centavos",
+      "passou": true
+    },
+    {
+      "nome": "GET real devolve total e itens reconciliados",
+      "passou": true
+    },
+    {
+      "nome": "Nenhum pagamento ou início de produção",
+      "passou": true
+    },
+    {
+      "nome": "Orçamentos próprios removidos",
+      "passou": true
+    },
+    {
+      "nome": "Cliente próprio removido",
+      "passou": true
+    },
+    {
+      "nome": "Automações continuam desligadas",
+      "passou": true
+    }
+  ],
+  "evidencias": [
+    {
+      "method": "POST",
+      "caso": "corpo nulo",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Dados do orçamento inválidos."
+      }
+    },
+    {
+      "method": "POST",
+      "caso": "corpo array",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Dados do orçamento inválidos."
+      }
+    },
+    {
+      "method": "POST",
+      "caso": "cliente objeto",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Cliente deve ser texto."
+      }
+    },
+    {
+      "method": "POST",
+      "caso": "vendedor malformado",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Selecione um vendedor válido."
+      }
+    },
+    {
+      "method": "POST",
+      "caso": "lista vazia",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Adicione pelo menos um produto."
+      }
+    },
+    {
+      "method": "POST",
+      "caso": "item nulo",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Item do orçamento inválido."
+      }
+    },
+    {
+      "method": "POST",
+      "caso": "item array",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Item do orçamento inválido."
+      }
+    },
+    {
+      "method": "POST",
+      "caso": "quantidade booleana",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Quantidade inválida."
+      }
+    },
+    {
+      "method": "POST",
+      "caso": "quantidade nula",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Quantidade inválida."
+      }
+    },
+    {
+      "method": "POST",
+      "caso": "quantidade zero",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Quantidade inválida."
+      }
+    },
+    {
+      "method": "POST",
+      "caso": "preço booleano",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Valor unitário inválido."
+      }
+    },
+    {
+      "method": "POST",
+      "caso": "preço nulo",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Valor unitário inválido."
+      }
+    },
+    {
+      "method": "POST",
+      "caso": "preço array",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Valor unitário inválido."
+      }
+    },
+    {
+      "method": "POST",
+      "caso": "preço subcentavo",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Valor unitário precisa ter no máximo duas casas decimais."
+      }
+    },
+    {
+      "method": "POST",
+      "caso": "preço subcentavo textual",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Valor unitário precisa ter no máximo duas casas decimais."
+      }
+    },
+    {
+      "method": "POST",
+      "caso": "desconto booleano",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Desconto inválido."
+      }
+    },
+    {
+      "method": "POST",
+      "caso": "desconto subcentavo",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Desconto precisa ter no máximo duas casas decimais."
+      }
+    },
+    {
+      "method": "POST",
+      "caso": "descrição objeto",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Descrição deve ser texto."
+      }
+    },
+    {
+      "method": "POST",
+      "caso": "produto malformado",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Produto inválido."
+      }
+    },
+    {
+      "method": "POST",
+      "caso": "equipe objeto",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Equipe deve ser texto."
+      }
+    },
+    {
+      "method": "POST",
+      "caso": "observação objeto",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "As observações devem ser texto."
+      }
+    },
+    {
+      "method": "POST",
+      "caso": "origem booleana",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Origem deve ser texto."
+      }
+    },
+    {
+      "method": "POST",
+      "caso": "prazo booleano",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Prazo inválido."
+      }
+    },
+    {
+      "method": "POST",
+      "caso": "prazo fracionário",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Prazo inválido."
+      }
+    },
+    {
+      "method": "POST",
+      "caso": "desconto total booleano",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Desconto total inválido."
+      }
+    },
+    {
+      "method": "POST",
+      "caso": "vendedor inexistente",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Cliente, vendedor ou produto não encontrado. Atualize os dados e tente novamente."
+      }
+    },
+    {
+      "method": "POST",
+      "caso": "produto inexistente",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Cliente, vendedor ou produto não encontrado. Atualize os dados e tente novamente."
+      }
+    },
+    {
+      "method": "PUT",
+      "caso": "corpo nulo",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Dados do orçamento inválidos."
+      }
+    },
+    {
+      "method": "PUT",
+      "caso": "corpo array",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Dados do orçamento inválidos."
+      }
+    },
+    {
+      "method": "PUT",
+      "caso": "cliente objeto",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Selecione o cliente."
+      }
+    },
+    {
+      "method": "PUT",
+      "caso": "vendedor malformado",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Selecione o vendedor."
+      }
+    },
+    {
+      "method": "PUT",
+      "caso": "lista vazia",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Adicione pelo menos um produto."
+      }
+    },
+    {
+      "method": "PUT",
+      "caso": "item nulo",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Item do orçamento inválido."
+      }
+    },
+    {
+      "method": "PUT",
+      "caso": "item array",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Item do orçamento inválido."
+      }
+    },
+    {
+      "method": "PUT",
+      "caso": "quantidade booleana",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Quantidade inválida."
+      }
+    },
+    {
+      "method": "PUT",
+      "caso": "quantidade nula",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Quantidade inválida."
+      }
+    },
+    {
+      "method": "PUT",
+      "caso": "quantidade zero",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Quantidade inválida."
+      }
+    },
+    {
+      "method": "PUT",
+      "caso": "preço booleano",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Valor unitário inválido."
+      }
+    },
+    {
+      "method": "PUT",
+      "caso": "preço nulo",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Valor unitário inválido."
+      }
+    },
+    {
+      "method": "PUT",
+      "caso": "preço array",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Valor unitário inválido."
+      }
+    },
+    {
+      "method": "PUT",
+      "caso": "preço subcentavo",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Valor unitário precisa ter no máximo duas casas decimais."
+      }
+    },
+    {
+      "method": "PUT",
+      "caso": "preço subcentavo textual",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Valor unitário precisa ter no máximo duas casas decimais."
+      }
+    },
+    {
+      "method": "PUT",
+      "caso": "desconto booleano",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Desconto inválido."
+      }
+    },
+    {
+      "method": "PUT",
+      "caso": "desconto subcentavo",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Desconto precisa ter no máximo duas casas decimais."
+      }
+    },
+    {
+      "method": "PUT",
+      "caso": "descrição objeto",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Descrição deve ser texto."
+      }
+    },
+    {
+      "method": "PUT",
+      "caso": "produto malformado",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Produto inválido."
+      }
+    },
+    {
+      "method": "PUT",
+      "caso": "equipe objeto",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Equipe deve ser texto."
+      }
+    },
+    {
+      "method": "PUT",
+      "caso": "observação objeto",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "As observações devem ser texto."
+      }
+    },
+    {
+      "method": "PUT",
+      "caso": "prazo booleano",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Prazo inválido."
+      }
+    },
+    {
+      "method": "PUT",
+      "caso": "prazo fracionário",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Prazo inválido."
+      }
+    },
+    {
+      "method": "PUT",
+      "caso": "desconto total booleano",
+      "status": 400,
+      "data": {
+        "ok": false,
+        "erro": "Desconto total inválido."
+      }
+    }
+  ],
+  "limite": "POST/PUT/GET reais, entradas inválidas e referências inexistentes sem gravação, quantidades fracionárias e totais reconciliados por item. Desconto por item mantém piso zero. Desconto global/PDF, limites de payload, semântica de catálogo e toda concorrência ficam pendentes. Fixtures próprias; sem mensagens ou pagamentos.",
+  "httpStatus": 200,
+  "recebido_em": "2026-10-13T08:26:24.231Z",
+  "contentType": "application/json",
+  "respostaBruta": "{\"ok\":true,\"total\":112,\"aprovados\":112,\"testes\":[{\"nome\":\"Automações desligadas no início\",\"passou\":true},{\"nome\":\"POST rejeita corpo nulo\",\"passou\":true},{\"nome\":\"POST corpo nulo não grava orçamento\",\"passou\":true},{\"nome\":\"POST rejeita corpo array\",\"passou\":true},{\"nome\":\"POST corpo array não grava orçamento\",\"passou\":true},{\"nome\":\"POST rejeita cliente objeto\",\"passou\":true},{\"nome\":\"POST cliente objeto não grava orçamento\",\"passou\":true},{\"nome\":\"POST rejeita vendedor malformado\",\"passou\":true},{\"nome\":\"POST vendedor malformado não grava orçamento\",\"passou\":true},{\"nome\":\"POST rejeita lista vazia\",\"passou\":true},{\"nome\":\"POST lista vazia não grava orçamento\",\"passou\":true},{\"nome\":\"POST rejeita item nulo\",\"passou\":true},{\"nome\":\"POST item nulo não grava orçamento\",\"passou\":true},{\"nome\":\"POST rejeita item array\",\"passou\":true},{\"nome\":\"POST item array não grava orçamento\",\"passou\":true},{\"nome\":\"POST rejeita quantidade booleana\",\"passou\":true},{\"nome\":\"POST quantidade booleana não grava orçamento\",\"passou\":true},{\"nome\":\"POST rejeita quantidade nula\",\"passou\":true},{\"nome\":\"POST quantidade nula não grava orçamento\",\"passou\":true},{\"nome\":\"POST rejeita quantidade zero\",\"passou\":true},{\"nome\":\"POST quantidade zero não grava orçamento\",\"passou\":true},{\"nome\":\"POST rejeita preço booleano\",\"passou\":true},{\"nome\":\"POST preço booleano não grava orçamento\",\"passou\":true},{\"nome\":\"POST rejeita preço nulo\",\"passou\":true},{\"nome\":\"POST preço nulo não grava orçamento\",\"passou\":true},{\"nome\":\"POST rejeita preço array\",\"passou\":true},{\"nome\":\"POST preço array não grava orçamento\",\"passou\":true},{\"nome\":\"POST rejeita preço subcentavo\",\"passou\":true},{\"nome\":\"POST preço subcentavo não grava orçamento\",\"passou\":true},{\"nome\":\"POST rejeita preço subcentavo textual\",\"passou\":true},{\"nome\":\"POST preço subcentavo textual não grava orçamento\",\"passou\":true},{\"nome\":\"POST rejeita desconto booleano\",\"passou\":true},{\"nome\":\"POST desconto booleano não grava orçamento\",\"passou\":true},{\"nome\":\"POST rejeita desconto subcentavo\",\"passou\":true},{\"nome\":\"POST desconto subcentavo não grava orçamento\",\"passou\":true},{\"nome\":\"POST rejeita descrição objeto\",\"passou\":true},{\"nome\":\"POST descrição objeto não grava orçamento\",\"passou\":true},{\"nome\":\"POST rejeita produto malformado\",\"passou\":true},{\"nome\":\"POST produto malformado não grava orçamento\",\"passou\":true},{\"nome\":\"POST rejeita equipe objeto\",\"passou\":true},{\"nome\":\"POST equipe objeto não grava orçamento\",\"passou\":true},{\"nome\":\"POST rejeita observação objeto\",\"passou\":true},{\"nome\":\"POST observação objeto não grava orçamento\",\"passou\":true},{\"nome\":\"POST rejeita origem booleana\",\"passou\":true},{\"nome\":\"POST origem booleana não grava orçamento\",\"passou\":true},{\"nome\":\"POST rejeita prazo booleano\",\"passou\":true},{\"nome\":\"POST prazo booleano não grava orçamento\",\"passou\":true},{\"nome\":\"POST rejeita prazo fracionário\",\"passou\":true},{\"nome\":\"POST prazo fracionário não grava orçamento\",\"passou\":true},{\"nome\":\"POST rejeita desconto total booleano\",\"passou\":true},{\"nome\":\"POST desconto total booleano não grava orçamento\",\"passou\":true},{\"nome\":\"POST rejeita vendedor inexistente\",\"passou\":true},{\"nome\":\"POST vendedor inexistente não grava orçamento\",\"passou\":true},{\"nome\":\"POST rejeita produto inexistente\",\"passou\":true},{\"nome\":\"POST produto inexistente não grava orçamento\",\"passou\":true},{\"nome\":\"POST válido cria somente um orçamento próprio\",\"passou\":true},{\"nome\":\"POST soma centavos arredondados por item\",\"passou\":true},{\"nome\":\"PUT rejeita corpo nulo\",\"passou\":true},{\"nome\":\"PUT corpo nulo preserva pedido, itens e histórico\",\"passou\":true},{\"nome\":\"PUT rejeita corpo array\",\"passou\":true},{\"nome\":\"PUT corpo array preserva pedido, itens e histórico\",\"passou\":true},{\"nome\":\"PUT rejeita cliente objeto\",\"passou\":true},{\"nome\":\"PUT cliente objeto preserva pedido, itens e histórico\",\"passou\":true},{\"nome\":\"PUT rejeita vendedor malformado\",\"passou\":true},{\"nome\":\"PUT vendedor malformado preserva pedido, itens e histórico\",\"passou\":true},{\"nome\":\"PUT rejeita lista vazia\",\"passou\":true},{\"nome\":\"PUT lista vazia preserva pedido, itens e histórico\",\"passou\":true},{\"nome\":\"PUT rejeita item nulo\",\"passou\":true},{\"nome\":\"PUT item nulo preserva pedido, itens e histórico\",\"passou\":true},{\"nome\":\"PUT rejeita item array\",\"passou\":true},{\"nome\":\"PUT item array preserva pedido, itens e histórico\",\"passou\":true},{\"nome\":\"PUT rejeita quantidade booleana\",\"passou\":true},{\"nome\":\"PUT quantidade booleana preserva pedido, itens e histórico\",\"passou\":true},{\"nome\":\"PUT rejeita quantidade nula\",\"passou\":true},{\"nome\":\"PUT quantidade nula preserva pedido, itens e histórico\",\"passou\":true},{\"nome\":\"PUT rejeita quantidade zero\",\"passou\":true},{\"nome\":\"PUT quantidade zero preserva pedido, itens e histórico\",\"passou\":true},{\"nome\":\"PUT rejeita preço booleano\",\"passou\":true},{\"nome\":\"PUT preço booleano preserva pedido, itens e histórico\",\"passou\":true},{\"nome\":\"PUT rejeita preço nulo\",\"passou\":true},{\"nome\":\"PUT preço nulo preserva pedido, itens e histórico\",\"passou\":true},{\"nome\":\"PUT rejeita preço array\",\"passou\":true},{\"nome\":\"PUT preço array preserva pedido, itens e histórico\",\"passou\":true},{\"nome\":\"PUT rejeita preço subcentavo\",\"passou\":true},{\"nome\":\"PUT preço subcentavo preserva pedido, itens e histórico\",\"passou\":true},{\"nome\":\"PUT rejeita preço subcentavo textual\",\"passou\":true},{\"nome\":\"PUT preço subcentavo textual preserva pedido, itens e histórico\",\"passou\":true},{\"nome\":\"PUT rejeita desconto booleano\",\"passou\":true},{\"nome\":\"PUT desconto booleano preserva pedido, itens e histórico\",\"passou\":true},{\"nome\":\"PUT rejeita desconto subcentavo\",\"passou\":true},{\"nome\":\"PUT desconto subcentavo preserva pedido, itens e histórico\",\"passou\":true},{\"nome\":\"PUT rejeita descrição objeto\",\"passou\":true},{\"nome\":\"PUT descrição objeto preserva pedido, itens e histórico\",\"passou\":true},{\"nome\":\"PUT rejeita produto malformado\",\"passou\":true},{\"nome\":\"PUT produto malformado preserva pedido, itens e histórico\",\"passou\":true},{\"nome\":\"PUT rejeita equipe objeto\",\"passou\":true},{\"nome\":\"PUT equipe objeto preserva pedido, itens e histórico\",\"passou\":true},{\"nome\":\"PUT rejeita observação objeto\",\"passou\":true},{\"nome\":\"PUT observação objeto preserva pedido, itens e histórico\",\"passou\":true},{\"nome\":\"PUT rejeita prazo booleano\",\"passou\":true},{\"nome\":\"PUT prazo booleano preserva pedido, itens e histórico\",\"passou\":true},{\"nome\":\"PUT rejeita prazo fracionário\",\"passou\":true},{\"nome\":\"PUT prazo fracionário preserva pedido, itens e histórico\",\"passou\":true},{\"nome\":\"PUT rejeita desconto total booleano\",\"passou\":true},{\"nome\":\"PUT desconto total booleano preserva pedido, itens e histórico\",\"passou\":true},{\"nome\":\"PUT válido mantém quantidade fracionária e strings monetárias\",\"passou\":true},{\"nome\":\"PUT mantém total igual à soma dos subtotais em centavos\",\"passou\":true},{\"nome\":\"GET real devolve total e itens reconciliados\",\"passou\":true},{\"nome\":\"Nenhum pagamento ou início de produção\",\"passou\":true},{\"nome\":\"Orçamentos próprios removidos\",\"passou\":true},{\"nome\":\"Cliente próprio removido\",\"passou\":true},{\"nome\":\"Automações continuam desligadas\",\"passou\":true}],\"evidencias\":[{\"method\":\"POST\",\"caso\":\"corpo nulo\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Dados do orçamento inválidos.\"}},{\"method\":\"POST\",\"caso\":\"corpo array\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Dados do orçamento inválidos.\"}},{\"method\":\"POST\",\"caso\":\"cliente objeto\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Cliente deve ser texto.\"}},{\"method\":\"POST\",\"caso\":\"vendedor malformado\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Selecione um vendedor válido.\"}},{\"method\":\"POST\",\"caso\":\"lista vazia\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Adicione pelo menos um produto.\"}},{\"method\":\"POST\",\"caso\":\"item nulo\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Item do orçamento inválido.\"}},{\"method\":\"POST\",\"caso\":\"item array\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Item do orçamento inválido.\"}},{\"method\":\"POST\",\"caso\":\"quantidade booleana\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Quantidade inválida.\"}},{\"method\":\"POST\",\"caso\":\"quantidade nula\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Quantidade inválida.\"}},{\"method\":\"POST\",\"caso\":\"quantidade zero\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Quantidade inválida.\"}},{\"method\":\"POST\",\"caso\":\"preço booleano\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Valor unitário inválido.\"}},{\"method\":\"POST\",\"caso\":\"preço nulo\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Valor unitário inválido.\"}},{\"method\":\"POST\",\"caso\":\"preço array\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Valor unitário inválido.\"}},{\"method\":\"POST\",\"caso\":\"preço subcentavo\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Valor unitário precisa ter no máximo duas casas decimais.\"}},{\"method\":\"POST\",\"caso\":\"preço subcentavo textual\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Valor unitário precisa ter no máximo duas casas decimais.\"}},{\"method\":\"POST\",\"caso\":\"desconto booleano\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Desconto inválido.\"}},{\"method\":\"POST\",\"caso\":\"desconto subcentavo\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Desconto precisa ter no máximo duas casas decimais.\"}},{\"method\":\"POST\",\"caso\":\"descrição objeto\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Descrição deve ser texto.\"}},{\"method\":\"POST\",\"caso\":\"produto malformado\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Produto inválido.\"}},{\"method\":\"POST\",\"caso\":\"equipe objeto\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Equipe deve ser texto.\"}},{\"method\":\"POST\",\"caso\":\"observação objeto\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"As observações devem ser texto.\"}},{\"method\":\"POST\",\"caso\":\"origem booleana\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Origem deve ser texto.\"}},{\"method\":\"POST\",\"caso\":\"prazo booleano\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Prazo inválido.\"}},{\"method\":\"POST\",\"caso\":\"prazo fracionário\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Prazo inválido.\"}},{\"method\":\"POST\",\"caso\":\"desconto total booleano\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Desconto total inválido.\"}},{\"method\":\"POST\",\"caso\":\"vendedor inexistente\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Cliente, vendedor ou produto não encontrado. Atualize os dados e tente novamente.\"}},{\"method\":\"POST\",\"caso\":\"produto inexistente\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Cliente, vendedor ou produto não encontrado. Atualize os dados e tente novamente.\"}},{\"method\":\"PUT\",\"caso\":\"corpo nulo\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Dados do orçamento inválidos.\"}},{\"method\":\"PUT\",\"caso\":\"corpo array\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Dados do orçamento inválidos.\"}},{\"method\":\"PUT\",\"caso\":\"cliente objeto\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Selecione o cliente.\"}},{\"method\":\"PUT\",\"caso\":\"vendedor malformado\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Selecione o vendedor.\"}},{\"method\":\"PUT\",\"caso\":\"lista vazia\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Adicione pelo menos um produto.\"}},{\"method\":\"PUT\",\"caso\":\"item nulo\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Item do orçamento inválido.\"}},{\"method\":\"PUT\",\"caso\":\"item array\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Item do orçamento inválido.\"}},{\"method\":\"PUT\",\"caso\":\"quantidade booleana\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Quantidade inválida.\"}},{\"method\":\"PUT\",\"caso\":\"quantidade nula\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Quantidade inválida.\"}},{\"method\":\"PUT\",\"caso\":\"quantidade zero\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Quantidade inválida.\"}},{\"method\":\"PUT\",\"caso\":\"preço booleano\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Valor unitário inválido.\"}},{\"method\":\"PUT\",\"caso\":\"preço nulo\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Valor unitário inválido.\"}},{\"method\":\"PUT\",\"caso\":\"preço array\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Valor unitário inválido.\"}},{\"method\":\"PUT\",\"caso\":\"preço subcentavo\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Valor unitário precisa ter no máximo duas casas decimais.\"}},{\"method\":\"PUT\",\"caso\":\"preço subcentavo textual\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Valor unitário precisa ter no máximo duas casas decimais.\"}},{\"method\":\"PUT\",\"caso\":\"desconto booleano\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Desconto inválido.\"}},{\"method\":\"PUT\",\"caso\":\"desconto subcentavo\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Desconto precisa ter no máximo duas casas decimais.\"}},{\"method\":\"PUT\",\"caso\":\"descrição objeto\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Descrição deve ser texto.\"}},{\"method\":\"PUT\",\"caso\":\"produto malformado\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Produto inválido.\"}},{\"method\":\"PUT\",\"caso\":\"equipe objeto\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Equipe deve ser texto.\"}},{\"method\":\"PUT\",\"caso\":\"observação objeto\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"As observações devem ser texto.\"}},{\"method\":\"PUT\",\"caso\":\"prazo booleano\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Prazo inválido.\"}},{\"method\":\"PUT\",\"caso\":\"prazo fracionário\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Prazo inválido.\"}},{\"method\":\"PUT\",\"caso\":\"desconto total booleano\",\"status\":400,\"data\":{\"ok\":false,\"erro\":\"Desconto total inválido.\"}}],\"limite\":\"POST/PUT/GET reais, entradas inválidas e referências inexistentes sem gravação, quantidades fracionárias e totais reconciliados por item. Desconto por item mantém piso zero. Desconto global/PDF, limites de payload, semântica de catálogo e toda concorrência ficam pendentes. Fixtures próprias; sem mensagens ou pagamentos.\"}"
+}

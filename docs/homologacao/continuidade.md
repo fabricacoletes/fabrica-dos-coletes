@@ -1,11 +1,11 @@
-# Etapa 130 — regressões autenticadas de venda e snapshot
+# Etapa 132 — concorrência visual de Orçamentos
 
-Pendência: roteiros102/106 desatualizados enviavam PUT/PATCH sem versão. Correção: GET explícito da versão atual antes dos cenários válidos e das rejeições de fase/status, sem injeção automática no helper genérico. Arquivos: app/api/homologacao/testes/orcamento-protecao-venda/route.ts e orcamento-leitura-snapshot/route.ts.
+Código e299f443c728eb5972f8aa785f2268d07fb198c7, homologacao-isolada; deployment c0698794-f896-4796-8da4-9da48c78cb38 SUCCESS/Online, build/healthcheck já conferidos na131. Nenhuma mudança de código necessária nesta etapa.
 
-Código14a7aa6525159ebd36eb969646adb2c1e8bc3812; branch homologacao-isolada. Deployment9203db74-9b80-4fcc-96cc-46042913f894 SUCCESS/Online1/1; build/types concluídos; healthcheck1/1 aprovado; Ready298ms. Sintaxe local das duas rotas verificada. Avisos de jose/Edge e autoprefixer preservados como pendência, não foram erros de build.
+Fixture preparada pelo painel autenticado:9718585b-4c34-48b2-8aa3-314892e1fcd0, orçamento9216, Cliente FicticioUI109. AbasA/B abriram editor antes de salvar. A:observaçãoHOMOLOG_UI109_VENCEDOR;modal fechou após gravação. B:OBSOLETO recebeu mensagem de conflito e não sobrescreveu. Cancelar/reabrirB mostrouVENCEDOR;RECUPERADO gravou e modal fechou. Screenshot conflito-duas-abas.jpg preservado.
 
-Execuções pelo painel autenticado no navegador:102=29/29HTTP200 recebido2026-10-13T08:21:39.901Z;106=38/38HTTP200 recebido2026-10-13T08:21:59.084Z. Relatórios completos lidos. Sem reprovações.102 confirma bloqueios de conversão/edição/exclusão de vendas, vínculo intacto e edição/exclusão válidas de orçamento.106 confirma REPEATABLE READ com PUT entre consultas,20GET em5rodadas coerentes,rollback/recuperação e PDFHTTP200103150bytes.
+Relatório completo de verificação/limpeza lido:7/7HTTP200 recebido2026-10-13T08:30:06.611Z; exatamente duas gravações válidas, sem histórico da rejeição; número/fase/status/item/total20 preservados; sem pagamentos/produção/estoque/calendário; flagsOFF; cliente/processo/itens/históricos removidos. RecargaB mostrou0orçamentos/lista vazia. Nenhuma reprovação.
 
-Total67/67. Acumulado de execuções documentadas2314 (=2247+67), inclui reexecuções e não contratos independentes. Fixtures de clientes, processos, itens, históricos e conversa própria removidas; sem pagamentos, estoque, produção ou mensagens. Chave Geral/IA/follow-ups OFF no início/fim. main/produção não alteradas.
+Acumulado2464 execuções de asserções (=2457+7), inclui reexecuções. Preparar fixture não possui contagem e não entrou no total. Arquivos: etapa132.md,evidencias132/bateria109.json,conflito-duas-abas.jpg,continuidade.md. Commit documental identificável no histórico. main/produção preservadas.
 
-Limitações: snapshot PDF não intercalado deterministicamente e sem QA visual desta execução; vendas entregues simuladas por SQL, sem certificação de entrega comercial. Etapa131: atualizar explicitamente versões nas regressões103/104 e executar tipos/centavos/desconto/PDF; depois duas abasUI109 e módulos restantes. Não há aprovação integral do ERP.
+Pendência133:roteiros93/95 ainda esperam retrocessoCostura→Layout permitido, contrário ao código9b9b95c9. Atualizar cenário para rejeição do retrocesso, concorrência de cancelamento e recuperação por reativação manual emLayout. Matriz restante de módulos/permissões/dispositivos permanece aberta; não declarar pronta para produção.
