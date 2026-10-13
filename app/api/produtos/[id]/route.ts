@@ -1,79 +1,36 @@
-import { getSession } from "@/lib/auth";
-import { db } from "@/lib/db";
-
-export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
-  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
-  const { id } = await context.params;
-  const body = await request.json().catch(() => null);
-
-  const nome = String(body?.nome ?? "").trim();
-  const codigo = String(body?.codigo ?? "").trim();
-
-  if (!nome || !codigo) {
-    return Response.json({ ok: false, erro: "Código e nome são obrigatórios." }, { status: 400 });
-  }
-
-  if (!/^[0-9]{4}$/.test(codigo)) {
-    return Response.json({ ok: false, erro: "O código deve ter exatamente 4 números." }, { status: 400 });
-  }
-
-  const exists = await db.query(
-    "SELECT 1 FROM produtos WHERE upper(codigo)=$1 AND id<>$2 LIMIT 1",
-    [codigo, id]
-  );
-
-  if (exists.rowCount) {
-    return Response.json({ ok: false, erro: "Este código de produto já está em uso." }, { status: 409 });
-  }
-
-  const preco = body.preco === "" || body.preco == null ? null : Number(body.preco);
-
-  await db.query(
-    `UPDATE produtos SET
-      codigo=$1, nome=$2, tipo=$3, tecido=$4, publico=$5, manga=$6, tamanho=$7,
-      preco=$8, unidade=$9, ncm=$10, cfop_padrao=$11, cst_csosn=$12,
-      dados_fiscais=$13, ativo=$14, atualizado_em=now()
-      WHERE id=$15`,
-    [
-      codigo,
-      nome,
-      body.tipo || null,
-      body.tecido || null,
-      body.publico || null,
-      body.manga || null,
-      body.tamanho || null,
-      Number.isFinite(preco) ? preco : null,
-      body.unidade || "UN",
-      body.ncm || null,
-      body.cfop_padrao || null,
-      body.cst_csosn || null,
-      body.dados_fiscais || {},
-      body.ativo !== false,
-      id,
-    ]
-  );
-
-  return Response.json({ ok: true });
+import {getSession} from "@/lib/auth";
+import {db} from "@/lib/db";
+import {productIdValid,parseProductInput,productValues} from "@/lib/product-input";
+import {ensureHomologacaoProdutosSchema} from "@/lib/ensure-homologacao-produtos-schema";
+type Context={params:Promise<{id:string}>};
+export async function PUT(request:Request,context:Context){
+ if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
+ const {id}=await context.params;
+ if(!productIdValid(id))return Response.json({ok:false,erro:"Identificador de produto inválido."},{status:400});
+ let p;try{p=parseProductInput(await request.json(),true)}catch(e){return Response.json({ok:false,erro:(e as Error).message},{status:400})}
+ try{
+  await ensureHomologacaoProdutosSchema();
+  const r=await db.query(`UPDATE produtos SET codigo=$1,nome=$2,tipo=CASE WHEN $16::jsonb ? 'tipo' THEN $3 ELSE tipo END,tecido=CASE WHEN $16::jsonb ? 'tecido' THEN $4 ELSE tecido END,publico=CASE WHEN $16::jsonb ? 'publico' THEN $5 ELSE publico END,manga=CASE WHEN $16::jsonb ? 'manga' THEN $6 ELSE manga END,tamanho=CASE WHEN $16::jsonb ? 'tamanho' THEN $7 ELSE tamanho END,preco=CASE WHEN $16::jsonb ? 'preco' THEN $8 ELSE preco END,unidade=CASE WHEN $16::jsonb ? 'unidade' THEN $9 ELSE unidade END,ncm=CASE WHEN $16::jsonb ? 'ncm' THEN $10 ELSE ncm END,cfop_padrao=CASE WHEN $16::jsonb ? 'cfop_padrao' THEN $11 ELSE cfop_padrao END,cst_csosn=CASE WHEN $16::jsonb ? 'cst_csosn' THEN $12 ELSE cst_csosn END,dados_fiscais=CASE WHEN $16::jsonb ? 'dados_fiscais' THEN $13 ELSE dados_fiscais END,ativo=CASE WHEN $16::jsonb ? 'ativo' THEN $14 ELSE ativo END,atualizado_em=now() WHERE id=$15 RETURNING id`,[...productValues(p,p.codigo!),id,JSON.stringify(p.provided)]);
+  return r.rowCount===1?Response.json({ok:true}):Response.json({ok:false,erro:"Produto não encontrado."},{status:404});
+ }catch(e){
+  if((e as {code?:string}).code==="23505")return Response.json({ok:false,erro:"Este código de produto já está em uso."},{status:409});
+  return Response.json({ok:false,erro:"Não foi possível salvar o produto. Tente novamente."},{status:503});
+ }
 }
-
-export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
-  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
-  const { id } = await context.params;
-
-  const linked = await db.query(
-    `SELECT
-      (SELECT count(*) FROM processo_itens WHERE produto_id=$1) +
-      (SELECT count(*) FROM movimentacoes_estoque WHERE produto_id=$1) AS total`,
-    [id]
-  );
-
-  if (Number(linked.rows[0].total) > 0) {
-    return Response.json(
-      { ok: false, erro: "Este produto possui processos ou movimentações vinculadas e não pode ser excluído." },
-      { status: 409 }
-    );
-  }
-
-  await db.query("DELETE FROM produtos WHERE id=$1", [id]);
-  return Response.json({ ok: true });
+export async function DELETE(_request:Request,context:Context){
+ if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
+ const {id}=await context.params;if(!productIdValid(id))return Response.json({ok:false,erro:"Identificador de produto inválido."},{status:400});
+ let cx:any,discard=false;
+ try{
+  cx=await db.connect();await cx.query("BEGIN");await cx.query("SET LOCAL lock_timeout='3s'");await cx.query("SET LOCAL statement_timeout='10s'");
+  const own=await cx.query("SELECT id FROM produtos WHERE id=$1 FOR UPDATE",[id]);
+  if(!own.rowCount){await cx.query("ROLLBACK");return Response.json({ok:false,erro:"Produto não encontrado."},{status:404})}
+  const linked=await cx.query("SELECT (SELECT count(*) FROM processo_itens WHERE produto_id=$1)+(SELECT count(*) FROM movimentacoes_estoque WHERE produto_id=$1) AS total",[id]);
+  if(Number(linked.rows[0]?.total)>0){await cx.query("ROLLBACK");return Response.json({ok:false,erro:"Este produto possui processos ou movimentações vinculadas e não pode ser excluído."},{status:409})}
+  await cx.query("DELETE FROM produtos WHERE id=$1",[id]);await cx.query("COMMIT");return Response.json({ok:true});
+ }catch(e){
+  if(cx)try{await cx.query("ROLLBACK")}catch{discard=true}
+  if((e as {code?:string}).code==="23503")return Response.json({ok:false,erro:"Produto vinculado; exclusão não permitida."},{status:409});
+  return Response.json({ok:false,erro:"Não foi possível excluir o produto. Tente novamente."},{status:503});
+ }finally{cx?.release(discard)}
 }

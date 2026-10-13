@@ -187,17 +187,7 @@ export default function ProdutosPage(){
       }
     }
 
-    const payload={
-      ...form,
-      preco:moedaParaNumero(form.preco),
-      tipo:null,
-      tecido:null,
-      publico:null,
-      manga:null,
-      ncm:null,
-      cfop_padrao:null,
-      cst_csosn:null
-    };
+    const payload={codigo:form.codigo,nome:form.nome,tamanho:form.tamanho,preco:moedaParaNumero(form.preco),unidade:form.unidade,ativo:form.ativo};
 
     const url=modal==="editar"&&selecionado?"/api/produtos/"+selecionado.id:"/api/produtos";
     const r=await fetch(url,{

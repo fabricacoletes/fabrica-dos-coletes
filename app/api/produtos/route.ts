@@ -1,3 +1,5 @@
+import {parseProductInput,productValues} from "@/lib/product-input";
+import {ensureHomologacaoProdutosSchema} from "@/lib/ensure-homologacao-produtos-schema";
 import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { migrarCatalogoProdutos20261005 } from "@/lib/migrate-product-catalog-20261005";
@@ -10,15 +12,41 @@ async function proximoCodigo() {
       WHERE codigo ~ '^[0-9]{4}$'`
   );
   const n = Number(result.rows[0]?.proximo ?? 1000);
-  return String(Math.min(Math.max(n, 1000), 9999)).padStart(4, "0");
+  if(n>9999)throw Error("PRODUCT_CODES_EXHAUSTED");
+  return String(Math.max(n,1000)).padStart(4,"0");
 }
 
 export async function GET(request: Request) {
   if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
+  try{
   // A homologação usa somente o catálogo fictício, sem migrar catálogo operacional.
   if(process.env.HOMOLOGACAO_ISOLADA==="SIM"){
     if(process.env.RAILWAY_PROJECT_ID!=="0576e009-73a6-4963-8890-5be4b3d86885"||process.env.RAILWAY_ENVIRONMENT_ID!=="f7b83f65-2649-4cec-b65e-c22f9979fb47"||process.env.RAILWAY_SERVICE_ID!=="36d533d8-792e-40ad-87f0-d8e4810624e6")return Response.json({ok:false,erro:"Ambiente isolado obrigatório"},{status:403});
-    const produtos=await db.query("SELECT id,codigo,nome,preco,tamanho,unidade,ativo FROM produtos WHERE codigo LIKE 'TEST-%' AND ativo=true ORDER BY codigo");
+    await ensureHomologacaoProdutosSchema();
+    if(new URL(request.url).searchParams.get("suggest")==="1")return Response.json({codigo:await proximoCodigo()});
+    const produtos=await db.query(`SELECT
+        p.*,
+        (pa.produto_id IS NOT NULL) AS automacao_configurada,
+        pa.categoria AS automacao_categoria,
+        pa.tipo_coleta AS automacao_tipo_coleta,
+        (COALESCE(pa.personalizacao::text,'false')='true') AS automacao_personalizacao,
+        (COALESCE(pa.reaproveita_lista::text,'false')='true') AS automacao_reaproveita_lista,
+        COALESCE(pa.adicional_xg_xgg,false) AS automacao_adicional_xg_xgg,
+        COALESCE(pa.uso_interno,false) AS automacao_uso_interno,
+        pa.regra_especial AS automacao_regra_especial,
+        COALESCE(pa.ativo,false) AS automacao_ativa,
+        CASE
+          WHEN pa.produto_id IS NULL THEN 'NAO_CONFIGURADA'
+          WHEN pa.uso_interno=true THEN 'USO_INTERNO'
+          WHEN pa.ativo=true THEN 'CONFIGURADA'
+          ELSE 'INATIVA'
+        END AS automacao_status
+       FROM produtos p
+       LEFT JOIN produto_automacoes pa ON pa.produto_id=p.id
+      WHERE (p.codigo LIKE 'TEST-%' OR p.codigo ~ '^[0-9]{4}$')
+      ORDER BY
+        CASE WHEN p.codigo ~ '^[0-9]{4}$' THEN p.codigo::int ELSE 99999 END,
+        p.nome ASC`);
     return Response.json({produtos:produtos.rows});
   }
 
@@ -57,59 +85,23 @@ export async function GET(request: Request) {
   );
 
   return Response.json({ produtos: result.rows });
+  }catch(e){
+   if((e as Error).message==="PRODUCT_CODES_EXHAUSTED")return Response.json({ok:false,erro:"Não há códigos disponíveis."},{status:409});
+   return Response.json({ok:false,erro:"Não foi possível carregar os produtos. Tente novamente."},{status:503});
+  }
 }
 
 export async function POST(request: Request) {
   if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
-  const body = await request.json().catch(() => null);
-
-  const nome = String(body?.nome ?? "").trim();
-  let codigo = String(body?.codigo ?? "").trim();
-
-  if (!nome) {
-    return Response.json({ ok: false, erro: "Nome do produto é obrigatório." }, { status: 400 });
+  let p;
+  try{p=parseProductInput(await request.json())}catch(e){return Response.json({ok:false,erro:(e as Error).message},{status:400})}
+  try{
+   await ensureHomologacaoProdutosSchema();
+   const codigo=p.codigo||await proximoCodigo();
+   const result=await db.query(`INSERT INTO produtos(codigo,nome,tipo,tecido,publico,manga,tamanho,preco,unidade,ncm,cfop_padrao,cst_csosn,dados_fiscais,ativo) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id,codigo`,productValues(p,codigo));
+   return Response.json({ok:true,...result.rows[0]},{status:201});
+  }catch(e){
+   if((e as {code?:string}).code==="23505"||(e as Error).message==="PRODUCT_CODES_EXHAUSTED")return Response.json({ok:false,erro:"Código de produto indisponível. Escolha outro código."},{status:409});
+   return Response.json({ok:false,erro:"Não foi possível cadastrar o produto. Tente novamente."},{status:503});
   }
-
-  if (!codigo) codigo = await proximoCodigo();
-
-  if (!/^[0-9]{4}$/.test(codigo)) {
-    return Response.json({ ok: false, erro: "O código deve ter exatamente 4 números." }, { status: 400 });
-  }
-
-  const exists = await db.query(
-    "SELECT 1 FROM produtos WHERE codigo=$1 LIMIT 1",
-    [codigo]
-  );
-
-  if (exists.rowCount) {
-    return Response.json({ ok: false, erro: "Este código de produto já está em uso." }, { status: 409 });
-  }
-
-  const preco = body.preco === "" || body.preco == null ? null : Number(body.preco);
-
-  const result = await db.query(
-    `INSERT INTO produtos (
-      codigo, nome, tipo, tecido, publico, manga, tamanho, preco, unidade,
-      ncm, cfop_padrao, cst_csosn, dados_fiscais, ativo
-    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
-    RETURNING id, codigo`,
-    [
-      codigo,
-      nome,
-      body.tipo || null,
-      body.tecido || null,
-      body.publico || null,
-      body.manga || null,
-      body.tamanho || null,
-      Number.isFinite(preco) ? preco : null,
-      body.unidade || "UN",
-      body.ncm || null,
-      body.cfop_padrao || null,
-      body.cst_csosn || null,
-      body.dados_fiscais || {},
-      body.ativo !== false,
-    ]
-  );
-
-  return Response.json({ ok: true, ...result.rows[0] }, { status: 201 });
 }

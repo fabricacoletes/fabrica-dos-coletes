@@ -1,0 +1,188 @@
+{
+  "ok": true,
+  "total": 25,
+  "aprovados": 25,
+  "testes": [
+    {
+      "nome": "Automações desligadas no início",
+      "passou": true
+    },
+    {
+      "nome": "Três tabelas privadas temporárias confirmadas",
+      "passou": true
+    },
+    {
+      "nome": "processos completo mais de mil processos",
+      "passou": true
+    },
+    {
+      "nome": "vendas completo mais de mil processos",
+      "passou": true
+    },
+    {
+      "nome": "faturamento completo mais de mil processos",
+      "passou": true
+    },
+    {
+      "nome": "recebido completo mais de mil processos",
+      "passou": true
+    },
+    {
+      "nome": "Lista limitada e ordenada mais de mil processos",
+      "passou": true
+    },
+    {
+      "nome": "processos completo limite final exclusivo",
+      "passou": true
+    },
+    {
+      "nome": "vendas completo limite final exclusivo",
+      "passou": true
+    },
+    {
+      "nome": "faturamento completo limite final exclusivo",
+      "passou": true
+    },
+    {
+      "nome": "recebido completo limite final exclusivo",
+      "passou": true
+    },
+    {
+      "nome": "Lista limitada e ordenada limite final exclusivo",
+      "passou": true
+    },
+    {
+      "nome": "processos completo período vazio",
+      "passou": true
+    },
+    {
+      "nome": "vendas completo período vazio",
+      "passou": true
+    },
+    {
+      "nome": "faturamento completo período vazio",
+      "passou": true
+    },
+    {
+      "nome": "recebido completo período vazio",
+      "passou": true
+    },
+    {
+      "nome": "Lista limitada e ordenada período vazio",
+      "passou": true
+    },
+    {
+      "nome": "processos completo sem filtros",
+      "passou": true
+    },
+    {
+      "nome": "vendas completo sem filtros",
+      "passou": true
+    },
+    {
+      "nome": "faturamento completo sem filtros",
+      "passou": true
+    },
+    {
+      "nome": "recebido completo sem filtros",
+      "passou": true
+    },
+    {
+      "nome": "Lista limitada e ordenada sem filtros",
+      "passou": true
+    },
+    {
+      "nome": "Rollback remove três tabelas e processos temporários",
+      "passou": true
+    },
+    {
+      "nome": "Processos compartilhados intactos",
+      "passou": true
+    },
+    {
+      "nome": "Automações permanecem desligadas",
+      "passou": true
+    }
+  ],
+  "evidencias": [
+    {
+      "caso": "mais de mil processos",
+      "resultado": {
+        "processos": 1010,
+        "vendas": 1008,
+        "faturamento": "111.06",
+        "recebido": "60.58"
+      },
+      "esperado": {
+        "processos": 1010,
+        "vendas": 1008,
+        "faturamento": 111.06,
+        "recebido": 60.58
+      },
+      "listagem": 1000,
+      "limite": 1000,
+      "primeiro": "1012",
+      "ultimo": "11"
+    },
+    {
+      "caso": "limite final exclusivo",
+      "resultado": {
+        "processos": 1,
+        "vendas": 1,
+        "faturamento": "200.00",
+        "recebido": "100.00"
+      },
+      "esperado": {
+        "processos": 1,
+        "vendas": 1,
+        "faturamento": 200,
+        "recebido": 100
+      },
+      "listagem": 1,
+      "limite": 1000,
+      "primeiro": "1011",
+      "ultimo": "1011"
+    },
+    {
+      "caso": "período vazio",
+      "resultado": {
+        "processos": 0,
+        "vendas": 0,
+        "faturamento": "0",
+        "recebido": "0"
+      },
+      "esperado": {
+        "processos": 0,
+        "vendas": 0,
+        "faturamento": 0,
+        "recebido": 0
+      },
+      "listagem": 0,
+      "limite": 1000
+    },
+    {
+      "caso": "sem filtros",
+      "resultado": {
+        "processos": 1011,
+        "vendas": 1009,
+        "faturamento": "311.06",
+        "recebido": "160.58"
+      },
+      "esperado": {
+        "processos": 1011,
+        "vendas": 1009,
+        "faturamento": 311.06,
+        "recebido": 160.58
+      },
+      "listagem": 1000,
+      "limite": 1000,
+      "primeiro": "1012",
+      "ultimo": "12"
+    }
+  ],
+  "limite": "SQL real da consulta usada pela API em tabelas TEMP próprias. Mais de mil processos, centavos, orçamento/cancelado/inativo, limite de período, fechamento e lista limitada. Sem pagamentos, produção, estoque ou transmissão. Rollback integral e hash público; não certifica snapshot entre consultas, GET HTTP com estas fixtures ou exportação completa.",
+  "httpStatus": 200,
+  "recebido_em": "2026-10-13T19:30:02.110Z",
+  "contentType": "application/json",
+  "respostaBruta": "{\"ok\":true,\"total\":25,\"aprovados\":25,\"testes\":[{\"nome\":\"Automações desligadas no início\",\"passou\":true},{\"nome\":\"Três tabelas privadas temporárias confirmadas\",\"passou\":true},{\"nome\":\"processos completo mais de mil processos\",\"passou\":true},{\"nome\":\"vendas completo mais de mil processos\",\"passou\":true},{\"nome\":\"faturamento completo mais de mil processos\",\"passou\":true},{\"nome\":\"recebido completo mais de mil processos\",\"passou\":true},{\"nome\":\"Lista limitada e ordenada mais de mil processos\",\"passou\":true},{\"nome\":\"processos completo limite final exclusivo\",\"passou\":true},{\"nome\":\"vendas completo limite final exclusivo\",\"passou\":true},{\"nome\":\"faturamento completo limite final exclusivo\",\"passou\":true},{\"nome\":\"recebido completo limite final exclusivo\",\"passou\":true},{\"nome\":\"Lista limitada e ordenada limite final exclusivo\",\"passou\":true},{\"nome\":\"processos completo período vazio\",\"passou\":true},{\"nome\":\"vendas completo período vazio\",\"passou\":true},{\"nome\":\"faturamento completo período vazio\",\"passou\":true},{\"nome\":\"recebido completo período vazio\",\"passou\":true},{\"nome\":\"Lista limitada e ordenada período vazio\",\"passou\":true},{\"nome\":\"processos completo sem filtros\",\"passou\":true},{\"nome\":\"vendas completo sem filtros\",\"passou\":true},{\"nome\":\"faturamento completo sem filtros\",\"passou\":true},{\"nome\":\"recebido completo sem filtros\",\"passou\":true},{\"nome\":\"Lista limitada e ordenada sem filtros\",\"passou\":true},{\"nome\":\"Rollback remove três tabelas e processos temporários\",\"passou\":true},{\"nome\":\"Processos compartilhados intactos\",\"passou\":true},{\"nome\":\"Automações permanecem desligadas\",\"passou\":true}],\"evidencias\":[{\"caso\":\"mais de mil processos\",\"resultado\":{\"processos\":1010,\"vendas\":1008,\"faturamento\":\"111.06\",\"recebido\":\"60.58\"},\"esperado\":{\"processos\":1010,\"vendas\":1008,\"faturamento\":111.06,\"recebido\":60.58},\"listagem\":1000,\"limite\":1000,\"primeiro\":\"1012\",\"ultimo\":\"11\"},{\"caso\":\"limite final exclusivo\",\"resultado\":{\"processos\":1,\"vendas\":1,\"faturamento\":\"200.00\",\"recebido\":\"100.00\"},\"esperado\":{\"processos\":1,\"vendas\":1,\"faturamento\":200,\"recebido\":100},\"listagem\":1,\"limite\":1000,\"primeiro\":\"1011\",\"ultimo\":\"1011\"},{\"caso\":\"período vazio\",\"resultado\":{\"processos\":0,\"vendas\":0,\"faturamento\":\"0\",\"recebido\":\"0\"},\"esperado\":{\"processos\":0,\"vendas\":0,\"faturamento\":0,\"recebido\":0},\"listagem\":0,\"limite\":1000},{\"caso\":\"sem filtros\",\"resultado\":{\"processos\":1011,\"vendas\":1009,\"faturamento\":\"311.06\",\"recebido\":\"160.58\"},\"esperado\":{\"processos\":1011,\"vendas\":1009,\"faturamento\":311.06,\"recebido\":160.58},\"listagem\":1000,\"limite\":1000,\"primeiro\":\"1012\",\"ultimo\":\"12\"}],\"limite\":\"SQL real da consulta usada pela API em tabelas TEMP próprias. Mais de mil processos, centavos, orçamento/cancelado/inativo, limite de período, fechamento e lista limitada. Sem pagamentos, produção, estoque ou transmissão. Rollback integral e hash público; não certifica snapshot entre consultas, GET HTTP com estas fixtures ou exportação completa.\"}"
+}

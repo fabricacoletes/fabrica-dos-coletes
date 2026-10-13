@@ -1,8 +1,7 @@
-# Continuidade — Fábrica dos Coletes
-Branch exclusivamentehomologacao-isolada. Produção/main intocadas. ChaveGeral/IA/followups não autorizados e preservadosOFF. Sem mensagens ou pagamentos reais.
-Último código ativo792c9b09762b8e0eb866142b7bfa75f6c834671c, deploymentad7fb8ff-d181-4a7e-8015-2547948b1730 SUCCESS/ONLINE. Etapa139implementada mas testes funcionais bloqueados porChatGPTWork environment_offline.
-Última etapa funcional concluída138:33/33SQLfiscal+31/31HTTPregressão. Commit8e79c1aa; deploy4fb6d900SUCCESS/ONLINE. Evidências138 integrais noGit.
-Acumulado2751 execuções funcionais documentadas, incluindo reexecuções (baseline2157 informado pelo usuário). Não são2751 contratos distintos ou todas verificações revalidadas agora. CI/unidades/manuais/fixturespreparadas excluídos.
-Etapas129–138 têm relatórios/evidências em docs/homologacao. 129:10556/56+10734/34;130:10229/29+10638/38;131:103112/112+10431/31;132:UI1097/7;133:9319/19+9520/20;134:9334/34+9520/20;135:13531/31;136:13618/18+13531/31;137:13719/19+13531/31;138:13833/33+13531/31.
-RETOMAR: conferirHEAD atual, Work/navegador autenticado; executar139e135; ler relatório completo; verificar limpeza/hash/OFF e tela/CSV. Não reiniciar129 aprovadas sem regressão justificada. Depois preparação140 Produtos, ainda em docs/preparacao140 sem efeito ativo.
-Bloqueios fiscais e demais pendências detalhados em etapa139.md. ProvedorNF-e ainda genérico, semtransmissão. Não certificar produção, não ativar automações.
+# Continuidade
+Última etapa concluída139:25/25SQLtotaisalémdalista +31/31regressãoHTTP, em13/10/2026T19:30UTC. Tela eCSVvazioreais conferidos. Evidências139noGit. Acumulado2807execuções funcionaisdocumentadas,incluindo reexecuções,baseline2157informadopelousuário. CI/local/manuaisexcluídos.
+Branchsomentehomologacao-isolada;main/produçãointocadas. ChaveGeral/fluxoIA/followupsOFF confirmadosnasbaterias; nuncaativar/enviarmensagensreal/bancos.
+Etapa140Produtos implementada no próximo commit:validarbuild/CI/Railway,executarbateria140autenticada,pósdeploy65regressão,lerintegrais/limparfixtures; depoisvalidarUIcomprodutoidentificável. Não confundir código eaprovação.
+139código792c9b09,checkpoint779deaa9,deploymentec9f5819SUCCESS/ONLINE. Histórico10f9d223FAILEDpor.tsdepreparaçãoemdocs,correção.txtnofinal.
+Pendências: concorrênciadeediçãoProdutos eDELETEversusvínculo;API/cartão;Vendas/Produçãostatus_anteriorlegadoopcional;UI92roteiroincompatível; relatóriossnapshotcomum/descontoprodutos/limite100grupos; Fiscalprovedorgenéricosemtransmissão;demaismódulos,mobile,permissões,integraçõeseauditoriaintegral.
+Sistema não certificado para produção.
