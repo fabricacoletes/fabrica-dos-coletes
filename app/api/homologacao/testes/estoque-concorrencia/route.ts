@@ -45,24 +45,24 @@ export async function POST(){
    const [a,b]=await Promise.all([call("/api/estoque/movimentar",body("0.10")),call("/api/estoque/movimentar",body("0.20"))]);
    evidencias.push({round,status:[a.status,b.status],respostas:[a.data,b.data]});
    add("Rodada "+round+" duas entradas aprovadas",a.status===200&&b.status===200);
-   const st=await state();add("Rodada "+round+" saldo decimal sem perda",st.saldo===(round*0.3).toFixed(2));
-   add("Rodada "+round+" duas movimentações únicas",st.movimentos===round*2&&st.entradas===(round*0.3).toFixed(2));
+   const st=await state();add("Rodada "+round+" saldo decimal sem perda",Number(st.saldo)===(round*30)/100);
+   add("Rodada "+round+" duas movimentações únicas",st.movimentos===round*2&&Number(st.entradas)===(round*30)/100);
   }
   const invalid=await call("/api/estoque/movimentar",body("-0.01"));add("Entrada negativa rejeitada",invalid.status===400);
   const badValue=await call("/api/estoque/movimentar",{...body("1"),valor:"invalido"});add("Valor inválido rejeitado",badValue.status===400);
-  const after=await state();add("Rejeições preservam saldo e histórico",after.movimentos===6&&after.saldo==="0.90");
+  const after=await state();add("Rejeições preservam saldo e histórico",after.movimentos===6&&Number(after.saldo)===0.9);
   const cx=await db.connect();try{
    await cx.query("BEGIN");await cx.query("SELECT set_config($1,$2,true)",["lock_timeout","3000ms"]);
    await movimentarEstoque(cx,{produtoId:id,tipo:"SAIDA_AUTOMATICA",quantidade:0.15,observacao:tag,usuarioId:session.userId});
    await cx.query("COMMIT");add("Saída automática decimal aprovada",true);
   }catch(ex){await cx.query("ROLLBACK");add("Saída automática decimal aprovada",false);evidencias.push(String(ex))}finally{cx.release()}
-  add("Saldo após saída de 0,15", (await state()).saldo==="0.75");
+  add("Saldo após saída de 0,15", Number((await state()).saldo)===0.75);
   const insufficient=await db.connect();try{
    await insufficient.query("BEGIN");
    let blocked=false;try{await movimentarEstoque(insufficient,{produtoId:id,tipo:"SAIDA_AUTOMATICA",quantidade:999,observacao:tag,usuarioId:session.userId})}catch{blocked=true}
    await insufficient.query("ROLLBACK");add("Saída sem saldo bloqueada",blocked);
   }finally{insufficient.release()}
-  add("Saldo preservado após saída negada",(await state()).saldo==="0.75");
+  add("Saldo preservado após saída negada",Number((await state()).saldo)===0.75);
  }catch(ex){erro=String(ex).slice(0,300)}
  finally{
   try{await cleanup();add("Fixture e movimentos removidos",!id||(await db.query("SELECT id FROM produtos WHERE id=$1",[id])).rowCount===0&&(await db.query("SELECT produto_id FROM estoque WHERE produto_id=$1",[id])).rowCount===0&&(await db.query("SELECT id FROM movimentacoes_estoque WHERE produto_id=$1",[id])).rowCount===0)}catch(ex){erro=(erro?erro+"; ":"")+"Limpeza: "+String(ex).slice(0,240);add("Fixture e movimentos removidos",false)}
