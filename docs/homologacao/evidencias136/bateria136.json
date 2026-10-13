@@ -1,0 +1,131 @@
+{
+  "ok": true,
+  "total": 18,
+  "aprovados": 18,
+  "testes": [
+    {
+      "nome": "Automações desligadas no início",
+      "passou": true
+    },
+    {
+      "nome": "Seis processos próprios criados",
+      "passou": true
+    },
+    {
+      "nome": "HTTP200 dia selecionado",
+      "passou": true
+    },
+    {
+      "nome": "Produto respeita quantidade/valor dia selecionado",
+      "passou": true
+    },
+    {
+      "nome": "Cabeçalho inclui limite inicial e exclui anterior/fim/inativo",
+      "passou": true
+    },
+    {
+      "nome": "HTTP200 dia anterior",
+      "passou": true
+    },
+    {
+      "nome": "Produto respeita quantidade/valor dia anterior",
+      "passou": true
+    },
+    {
+      "nome": "HTTP200 dia posterior",
+      "passou": true
+    },
+    {
+      "nome": "Produto respeita quantidade/valor dia posterior",
+      "passou": true
+    },
+    {
+      "nome": "HTTP200 sem vendas próprias",
+      "passou": true
+    },
+    {
+      "nome": "Produto respeita quantidade/valor sem vendas próprias",
+      "passou": true
+    },
+    {
+      "nome": "HTTP200 sem filtros",
+      "passou": true
+    },
+    {
+      "nome": "Produto respeita quantidade/valor sem filtros",
+      "passou": true
+    },
+    {
+      "nome": "Leituras preservam fixture e itens",
+      "passou": true
+    },
+    {
+      "nome": "Nenhum pagamento/produção/estoque/evento/fiscal/conversa",
+      "passou": true
+    },
+    {
+      "nome": "Processos/itens próprios removidos",
+      "passou": true
+    },
+    {
+      "nome": "Cliente/produto próprios removidos",
+      "passou": true
+    },
+    {
+      "nome": "Automações permanecem desligadas",
+      "passou": true
+    }
+  ],
+  "evidencias": [
+    {
+      "caso": "dia selecionado",
+      "status": 200,
+      "produto": {
+        "codigo": "QA136_9d32e533-4adc-42ab-9aab-e3e3f94d427c",
+        "nome": "HOMOLOG_API136:dcbfca16-dee6-49a2-ac1a-4ef5f82812cc",
+        "quantidade_vendida": "2",
+        "valor_vendido": "20.00"
+      }
+    },
+    {
+      "caso": "dia anterior",
+      "status": 200,
+      "produto": {
+        "codigo": "QA136_9d32e533-4adc-42ab-9aab-e3e3f94d427c",
+        "nome": "HOMOLOG_API136:dcbfca16-dee6-49a2-ac1a-4ef5f82812cc",
+        "quantidade_vendida": "1",
+        "valor_vendido": "7.00"
+      }
+    },
+    {
+      "caso": "dia posterior",
+      "status": 200,
+      "produto": {
+        "codigo": "QA136_9d32e533-4adc-42ab-9aab-e3e3f94d427c",
+        "nome": "HOMOLOG_API136:dcbfca16-dee6-49a2-ac1a-4ef5f82812cc",
+        "quantidade_vendida": "3",
+        "valor_vendido": "30.00"
+      }
+    },
+    {
+      "caso": "sem vendas próprias",
+      "status": 200,
+      "produto": null
+    },
+    {
+      "caso": "sem filtros",
+      "status": 200,
+      "produto": {
+        "codigo": "QA136_9d32e533-4adc-42ab-9aab-e3e3f94d427c",
+        "nome": "HOMOLOG_API136:dcbfca16-dee6-49a2-ac1a-4ef5f82812cc",
+        "quantidade_vendida": "6",
+        "valor_vendido": "57.00"
+      }
+    }
+  ],
+  "limite": "Produto próprio em seis processos fictícios: limites inicial/final, antes/depois, orçamento,cancelado,inativo e sem filtros. Leituras HTTP reais e limpeza exclusiva. Não certifica agregados financeiro/fiscal, snapshot entre todas as consultas, descontos gerais no agregado ou interface com dados de produção.",
+  "httpStatus": 200,
+  "recebido_em": "2026-10-13T14:33:09.370Z",
+  "contentType": "application/json",
+  "respostaBruta": "{\"ok\":true,\"total\":18,\"aprovados\":18,\"testes\":[{\"nome\":\"Automações desligadas no início\",\"passou\":true},{\"nome\":\"Seis processos próprios criados\",\"passou\":true},{\"nome\":\"HTTP200 dia selecionado\",\"passou\":true},{\"nome\":\"Produto respeita quantidade/valor dia selecionado\",\"passou\":true},{\"nome\":\"Cabeçalho inclui limite inicial e exclui anterior/fim/inativo\",\"passou\":true},{\"nome\":\"HTTP200 dia anterior\",\"passou\":true},{\"nome\":\"Produto respeita quantidade/valor dia anterior\",\"passou\":true},{\"nome\":\"HTTP200 dia posterior\",\"passou\":true},{\"nome\":\"Produto respeita quantidade/valor dia posterior\",\"passou\":true},{\"nome\":\"HTTP200 sem vendas próprias\",\"passou\":true},{\"nome\":\"Produto respeita quantidade/valor sem vendas próprias\",\"passou\":true},{\"nome\":\"HTTP200 sem filtros\",\"passou\":true},{\"nome\":\"Produto respeita quantidade/valor sem filtros\",\"passou\":true},{\"nome\":\"Leituras preservam fixture e itens\",\"passou\":true},{\"nome\":\"Nenhum pagamento/produção/estoque/evento/fiscal/conversa\",\"passou\":true},{\"nome\":\"Processos/itens próprios removidos\",\"passou\":true},{\"nome\":\"Cliente/produto próprios removidos\",\"passou\":true},{\"nome\":\"Automações permanecem desligadas\",\"passou\":true}],\"evidencias\":[{\"caso\":\"dia selecionado\",\"status\":200,\"produto\":{\"codigo\":\"QA136_9d32e533-4adc-42ab-9aab-e3e3f94d427c\",\"nome\":\"HOMOLOG_API136:dcbfca16-dee6-49a2-ac1a-4ef5f82812cc\",\"quantidade_vendida\":\"2\",\"valor_vendido\":\"20.00\"}},{\"caso\":\"dia anterior\",\"status\":200,\"produto\":{\"codigo\":\"QA136_9d32e533-4adc-42ab-9aab-e3e3f94d427c\",\"nome\":\"HOMOLOG_API136:dcbfca16-dee6-49a2-ac1a-4ef5f82812cc\",\"quantidade_vendida\":\"1\",\"valor_vendido\":\"7.00\"}},{\"caso\":\"dia posterior\",\"status\":200,\"produto\":{\"codigo\":\"QA136_9d32e533-4adc-42ab-9aab-e3e3f94d427c\",\"nome\":\"HOMOLOG_API136:dcbfca16-dee6-49a2-ac1a-4ef5f82812cc\",\"quantidade_vendida\":\"3\",\"valor_vendido\":\"30.00\"}},{\"caso\":\"sem vendas próprias\",\"status\":200,\"produto\":null},{\"caso\":\"sem filtros\",\"status\":200,\"produto\":{\"codigo\":\"QA136_9d32e533-4adc-42ab-9aab-e3e3f94d427c\",\"nome\":\"HOMOLOG_API136:dcbfca16-dee6-49a2-ac1a-4ef5f82812cc\",\"quantidade_vendida\":\"6\",\"valor_vendido\":\"57.00\"}}],\"limite\":\"Produto próprio em seis processos fictícios: limites inicial/final, antes/depois, orçamento,cancelado,inativo e sem filtros. Leituras HTTP reais e limpeza exclusiva. Não certifica agregados financeiro/fiscal, snapshot entre todas as consultas, descontos gerais no agregado ou interface com dados de produção.\"}"
+}

@@ -1,3 +1,4 @@
+import {queryReportFinance} from "@/lib/report-finance-query";
 import {parseReportBounds} from "@/lib/report-period";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
@@ -63,19 +64,7 @@ export async function GET(request: Request) {
       WHERE p.ativo=true
       ORDER BY p.nome
     `),
-    db.query(`
-      SELECT
-        COALESCE((SELECT SUM(valor) FROM pagamentos WHERE forma <> 'CARTAO'),0) +
-        COALESCE((SELECT SUM(valor) FROM recebimentos_manuais),0) +
-        COALESCE((SELECT SUM(
-          CASE WHEN COALESCE(modo_taxa,'LIQUIDO')='SEPARAR'
-            THEN COALESCE(valor_bruto,valor)
-            ELSE COALESCE(valor_liquido,valor)
-          END
-        ) FROM repasses_cartao),0) AS entradas,
-        COALESCE((SELECT SUM(valor) FROM pagamentos_contas_pagar),0) +
-        COALESCE((SELECT SUM(COALESCE(taxa,0)) FROM repasses_cartao WHERE COALESCE(modo_taxa,'LIQUIDO')='SEPARAR'),0) AS saidas
-    `),
+    queryReportFinance(db,bounds),
     db.query(`
       SELECT
         COUNT(*)::int AS total,
