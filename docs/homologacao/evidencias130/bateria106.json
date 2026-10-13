@@ -1,0 +1,177 @@
+{
+  "etapa": 106,
+  "tag": "HOMOLOG_API106:38134ebd-fa42-4213-99ee-c03a00fc3360",
+  "executado_em": "2026-10-13T08:21:59.050Z",
+  "resultado": {
+    "ok": true,
+    "total": 38,
+    "aprovados": 38,
+    "testes": [
+      {
+        "nome": "Automações desligadas no início",
+        "passou": true
+      },
+      {
+        "nome": "Fixture própria criada",
+        "passou": true
+      },
+      {
+        "nome": "Conexão real usaREPEATABLE READ",
+        "passou": true
+      },
+      {
+        "nome": "PUT real confirma durante snapshot aberto",
+        "passou": true
+      },
+      {
+        "nome": "Snapshot preserva cabeçalho9 e itens10 antigos",
+        "passou": true
+      },
+      {
+        "nome": "GET posterior devolve líquido19 e itens20",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 0 edição confirma",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 0 GET0 mantém cabeçalho/itens/versão coerentes",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 0 GET1 mantém cabeçalho/itens/versão coerentes",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 0 GET2 mantém cabeçalho/itens/versão coerentes",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 0 GET3 mantém cabeçalho/itens/versão coerentes",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 1 edição confirma",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 1 GET0 mantém cabeçalho/itens/versão coerentes",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 1 GET1 mantém cabeçalho/itens/versão coerentes",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 1 GET2 mantém cabeçalho/itens/versão coerentes",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 1 GET3 mantém cabeçalho/itens/versão coerentes",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 2 edição confirma",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 2 GET0 mantém cabeçalho/itens/versão coerentes",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 2 GET1 mantém cabeçalho/itens/versão coerentes",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 2 GET2 mantém cabeçalho/itens/versão coerentes",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 2 GET3 mantém cabeçalho/itens/versão coerentes",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 3 edição confirma",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 3 GET0 mantém cabeçalho/itens/versão coerentes",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 3 GET1 mantém cabeçalho/itens/versão coerentes",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 3 GET2 mantém cabeçalho/itens/versão coerentes",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 3 GET3 mantém cabeçalho/itens/versão coerentes",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 4 edição confirma",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 4 GET0 mantém cabeçalho/itens/versão coerentes",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 4 GET1 mantém cabeçalho/itens/versão coerentes",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 4 GET2 mantém cabeçalho/itens/versão coerentes",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 4 GET3 mantém cabeçalho/itens/versão coerentes",
+        "passou": true
+      },
+      {
+        "nome": "Falha da leitura é propagada após rollback",
+        "passou": true
+      },
+      {
+        "nome": "LeituraHTTP recupera após falha",
+        "passou": true
+      },
+      {
+        "nome": "PDF real funciona após leituras concorrentes",
+        "passou": true
+      },
+      {
+        "nome": "Nenhum pagamento/produção/estoque/calendário",
+        "passou": true
+      },
+      {
+        "nome": "Orçamentos próprios removidos",
+        "passou": true
+      },
+      {
+        "nome": "Cliente próprio removido",
+        "passou": true
+      },
+      {
+        "nome": "Automações continuam desligadas",
+        "passou": true
+      }
+    ],
+    "evidencias": [
+      {
+        "caso": "snapshot real apósPUT",
+        "total": 9,
+        "soma": 10
+      },
+      {
+        "caso": "PDFHTTP snapshot",
+        "status": 200,
+        "bytes": 103150
+      }
+    ],
+    "limite": "SnapshotPostgreSQL real do helper usado pelos handlers, comPUT HTTP confirmado entre as duas consultas. GET HTTP concorrente20leituras em5rodadas; intercalamento dessesGETs não determinístico. PDF real gerado após corridas, sem extração/QA visual ou barreira dentro dohandlerPDF. Rollback/recuperação testados. Fixtures próprias e flags desligadas."
+  }
+}

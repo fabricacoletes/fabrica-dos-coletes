@@ -1,0 +1,173 @@
+{
+  "ok": true,
+  "total": 29,
+  "aprovados": 29,
+  "testes": [
+    {
+      "nome": "Automações desligadas no início",
+      "passou": true
+    },
+    {
+      "nome": "PUT não converte orçamento em venda",
+      "passou": true
+    },
+    {
+      "nome": "Conversão rejeitada preserva orçamento, itens e histórico",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita status PRENSA no orçamento",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita status ENTREGUE no orçamento",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita status CANCELADA no orçamento",
+      "passou": true
+    },
+    {
+      "nome": "Status rejeitados preservam todos os dados",
+      "passou": true
+    },
+    {
+      "nome": "PUT não altera venda convertida pelo editor de orçamento",
+      "passou": true
+    },
+    {
+      "nome": "DELETE não inativa venda convertida pela rota de orçamento",
+      "passou": true
+    },
+    {
+      "nome": "PUT não altera venda entregue pelo editor de orçamento",
+      "passou": true
+    },
+    {
+      "nome": "DELETE não inativa venda entregue pela rota de orçamento",
+      "passou": true
+    },
+    {
+      "nome": "Vendas, itens, valores e histórico preservados",
+      "passou": true
+    },
+    {
+      "nome": "Exclusão rejeitada não desfaz vínculo da conversa fictícia",
+      "passou": true
+    },
+    {
+      "nome": "PATCH de orçamento não altera venda",
+      "passou": true
+    },
+    {
+      "nome": "GET rejeita ID malformado sem dados alterados",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita ID malformado sem dados alterados",
+      "passou": true
+    },
+    {
+      "nome": "PATCH rejeita ID malformado sem dados alterados",
+      "passou": true
+    },
+    {
+      "nome": "DELETE rejeita ID malformado sem dados alterados",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita corpo nulo",
+      "passou": true
+    },
+    {
+      "nome": "PUT rejeita corpo array",
+      "passou": true
+    },
+    {
+      "nome": "PATCH rejeita corpo nulo",
+      "passou": true
+    },
+    {
+      "nome": "PATCH rejeita corpo array",
+      "passou": true
+    },
+    {
+      "nome": "PUT válido continua editando orçamento",
+      "passou": true
+    },
+    {
+      "nome": "DELETE válido continua inativando orçamento",
+      "passou": true
+    },
+    {
+      "nome": "Nenhuma mensagem criada na conversa fictícia",
+      "passou": true
+    },
+    {
+      "nome": "Nenhum pagamento ou efeito de produção",
+      "passou": true
+    },
+    {
+      "nome": "Processos próprios removidos",
+      "passou": true
+    },
+    {
+      "nome": "Cliente e conversa próprios removidos",
+      "passou": true
+    },
+    {
+      "nome": "Automações continuam desligadas",
+      "passou": true
+    }
+  ],
+  "evidencias": [
+    {
+      "conversaoPorEdicao": {
+        "status": 409,
+        "data": {
+          "ok": false,
+          "erro": "Use Aprovar para converter o orçamento em venda."
+        }
+      }
+    },
+    {
+      "label": "venda convertida",
+      "put": {
+        "status": 409,
+        "data": {
+          "ok": false,
+          "erro": "Este registro já é uma venda. Atualize a lista e use o editor de Vendas."
+        }
+      },
+      "del": {
+        "status": 409,
+        "data": {
+          "ok": false,
+          "erro": "Vendas não podem ser excluídas pela rota de Orçamentos."
+        }
+      }
+    },
+    {
+      "label": "venda entregue",
+      "put": {
+        "status": 409,
+        "data": {
+          "ok": false,
+          "erro": "Este registro já é uma venda. Atualize a lista e use o editor de Vendas."
+        }
+      },
+      "del": {
+        "status": 409,
+        "data": {
+          "ok": false,
+          "erro": "Vendas não podem ser excluídas pela rota de Orçamentos."
+        }
+      }
+    }
+  ],
+  "limite": "PUT/DELETE/PATCH reais em orçamento e duas vendas fictícias, uma marcada como entregue por SQL e sem pagamentos. Confere rejeições sem perda de itens/histórico/vínculo, edição e exclusão lógica válidas e limpeza. Não testa o ciclo comercial de entrega, permissões por cargo ou toda concorrência de edição. Sem mensagens ou pagamentos.",
+  "httpStatus": 200,
+  "recebido_em": "2026-10-13T08:21:39.901Z",
+  "contentType": "application/json",
+  "respostaBruta": "{\"ok\":true,\"total\":29,\"aprovados\":29,\"testes\":[{\"nome\":\"Automações desligadas no início\",\"passou\":true},{\"nome\":\"PUT não converte orçamento em venda\",\"passou\":true},{\"nome\":\"Conversão rejeitada preserva orçamento, itens e histórico\",\"passou\":true},{\"nome\":\"PUT rejeita status PRENSA no orçamento\",\"passou\":true},{\"nome\":\"PUT rejeita status ENTREGUE no orçamento\",\"passou\":true},{\"nome\":\"PUT rejeita status CANCELADA no orçamento\",\"passou\":true},{\"nome\":\"Status rejeitados preservam todos os dados\",\"passou\":true},{\"nome\":\"PUT não altera venda convertida pelo editor de orçamento\",\"passou\":true},{\"nome\":\"DELETE não inativa venda convertida pela rota de orçamento\",\"passou\":true},{\"nome\":\"PUT não altera venda entregue pelo editor de orçamento\",\"passou\":true},{\"nome\":\"DELETE não inativa venda entregue pela rota de orçamento\",\"passou\":true},{\"nome\":\"Vendas, itens, valores e histórico preservados\",\"passou\":true},{\"nome\":\"Exclusão rejeitada não desfaz vínculo da conversa fictícia\",\"passou\":true},{\"nome\":\"PATCH de orçamento não altera venda\",\"passou\":true},{\"nome\":\"GET rejeita ID malformado sem dados alterados\",\"passou\":true},{\"nome\":\"PUT rejeita ID malformado sem dados alterados\",\"passou\":true},{\"nome\":\"PATCH rejeita ID malformado sem dados alterados\",\"passou\":true},{\"nome\":\"DELETE rejeita ID malformado sem dados alterados\",\"passou\":true},{\"nome\":\"PUT rejeita corpo nulo\",\"passou\":true},{\"nome\":\"PUT rejeita corpo array\",\"passou\":true},{\"nome\":\"PATCH rejeita corpo nulo\",\"passou\":true},{\"nome\":\"PATCH rejeita corpo array\",\"passou\":true},{\"nome\":\"PUT válido continua editando orçamento\",\"passou\":true},{\"nome\":\"DELETE válido continua inativando orçamento\",\"passou\":true},{\"nome\":\"Nenhuma mensagem criada na conversa fictícia\",\"passou\":true},{\"nome\":\"Nenhum pagamento ou efeito de produção\",\"passou\":true},{\"nome\":\"Processos próprios removidos\",\"passou\":true},{\"nome\":\"Cliente e conversa próprios removidos\",\"passou\":true},{\"nome\":\"Automações continuam desligadas\",\"passou\":true}],\"evidencias\":[{\"conversaoPorEdicao\":{\"status\":409,\"data\":{\"ok\":false,\"erro\":\"Use Aprovar para converter o orçamento em venda.\"}}},{\"label\":\"venda convertida\",\"put\":{\"status\":409,\"data\":{\"ok\":false,\"erro\":\"Este registro já é uma venda. Atualize a lista e use o editor de Vendas.\"}},\"del\":{\"status\":409,\"data\":{\"ok\":false,\"erro\":\"Vendas não podem ser excluídas pela rota de Orçamentos.\"}}},{\"label\":\"venda entregue\",\"put\":{\"status\":409,\"data\":{\"ok\":false,\"erro\":\"Este registro já é uma venda. Atualize a lista e use o editor de Vendas.\"}},\"del\":{\"status\":409,\"data\":{\"ok\":false,\"erro\":\"Vendas não podem ser excluídas pela rota de Orçamentos.\"}}}],\"limite\":\"PUT/DELETE/PATCH reais em orçamento e duas vendas fictícias, uma marcada como entregue por SQL e sem pagamentos. Confere rejeições sem perda de itens/histórico/vínculo, edição e exclusão lógica válidas e limpeza. Não testa o ciclo comercial de entrega, permissões por cargo ou toda concorrência de edição. Sem mensagens ou pagamentos.\"}"
+}

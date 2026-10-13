@@ -35,6 +35,7 @@ export async function POST(){
     add("POST rejeita desconto "+String(discount),r.status===400&&r.data.ok===false);add("POST inválido sem gravação "+String(discount),await count()===0);
   }
   const created=await call("POST","/api/orcamentos",base);const id=created.data.id;add("POST com desconto cria orçamento",created.status===201&&Boolean(id));if(!id)throw Error("Fixture não criada");
+  const versionOf=async()=>{const r=await call("GET","/api/orcamentos/"+id);const v=r.data.orcamento?.versao;if(r.status!==200||typeof v!=="string"||!/^[a-f0-9]{32}$/.test(v))throw Error("Versão atual da fixture indisponível");return v;};
   const saved=async()=>(await db.query("SELECT p.*, (SELECT SUM(subtotal) FROM processo_itens WHERE processo_id=p.id) AS soma FROM processos p WHERE id=$1",[id])).rows[0];
   const original=await saved();add("Total líquido15 e soma18 persistidos",Number(original.valor_total)===15&&Number(original.soma)===18&&Number(original.desconto_total)===3);
   const read=await call("GET","/api/orcamentos/"+id);add("GET retorna total líquido sem repetir desconto",read.status===200&&Number(read.data.orcamento?.valor_total)===15);
@@ -48,15 +49,15 @@ export async function POST(){
   const authPdf=await fetch("http://127.0.0.1:"+port+"/api/orcamentos/"+id+"/pdf",{headers:{Cookie:"fdc_session="+auth},signal:AbortSignal.timeout(30000)});const pdf=Buffer.from(await authPdf.arrayBuffer());
   evidencias.push({caso:"PDF real",status:authPdf.status,contentType:authPdf.headers.get("Content-Type"),bytes:pdf.length});
   add("PDF HTTP real200 com cabeçalho e assinaturaPDF",authPdf.status===200&&authPdf.headers.get("Content-Type")==="application/pdf"&&pdf.subarray(0,5).toString()==="%PDF-");
-  const bad=await call("PUT","/api/orcamentos/"+id,{...base,desconto_total:19});add("PUT rejeita desconto maior que soma",bad.status===400);add("PUT inválido preserva total e desconto",JSON.stringify(await saved())===JSON.stringify(original));
-  const full=await call("PUT","/api/orcamentos/"+id,{...base,desconto_total:18});add("Desconto integral salva totalzero",full.status===200&&Number((await saved()).valor_total)===0);
-  const back=await call("PUT","/api/orcamentos/"+id,base);add("PUT válido recupera líquido15",back.status===200&&Number((await saved()).valor_total)===15);
+  const bad=await call("PUT","/api/orcamentos/"+id,{...base,versao:await versionOf(),desconto_total:19});add("PUT rejeita desconto maior que soma",bad.status===400);add("PUT inválido preserva total e desconto",JSON.stringify(await saved())===JSON.stringify(original));
+  const full=await call("PUT","/api/orcamentos/"+id,{...base,versao:await versionOf(),desconto_total:18});add("Desconto integral salva totalzero",full.status===200&&Number((await saved()).valor_total)===0);
+  const back=await call("PUT","/api/orcamentos/"+id,{...base,versao:await versionOf()});add("PUT válido recupera líquido15",back.status===200&&Number((await saved()).valor_total)===15);
   await db.query("UPDATE processos SET valor_total=18 WHERE id=$1 AND cliente_id=$2",[id,customer]);
   const legacy=await call("GET","/api/orcamentos/"+id);add("GET legado calcula15 sem gravar",legacy.status===200&&legacy.data.orcamento?.total_legado===true&&Number(legacy.data.orcamento?.valor_total)===15&&Number((await saved()).valor_total)===18);
   const legacyList=await call("GET","/api/orcamentos");add("Lista legado calcula líquido15",legacyList.status===200&&Number(legacyList.data.orcamentos?.find((x:any)=>x.id===id)?.valor_total)===15);
   add("HTML legado mantém líquido15",(await render()).includes('<span>TOTAL:</span><span>R$'+String.fromCharCode(160)+'15,00</span>'));
   const approveLegacy=await call("POST","/api/orcamentos/"+id+"/aprovar",{forma_pagamento:"PIX"});evidencias.push({caso:"aprovar legado",...approveLegacy});add("Aprovação legado exige salvar antes",approveLegacy.status===400&&(await saved()).fase==="ORCAMENTO");
-  const fix=await call("PUT","/api/orcamentos/"+id,base);add("Salvar legado grava líquido15",fix.status===200&&Number((await saved()).valor_total)===15);
+  const fix=await call("PUT","/api/orcamentos/"+id,{...base,versao:await versionOf()});add("Salvar legado grava líquido15",fix.status===200&&Number((await saved()).valor_total)===15);
   const approve=await call("POST","/api/orcamentos/"+id+"/aprovar",{forma_pagamento:"PIX"});const sale=await saved();add("Conversão preserva líquido15 e desconto3",approve.status===200&&sale.fase==="VENDA"&&Number(sale.valor_total)===15&&Number(sale.desconto_total)===3);
   add("Uma conversão no histórico",Number((await db.query("SELECT count(*)::int AS n FROM processo_historico WHERE processo_id=$1 AND tipo_evento='CONVERSAO'",[id])).rows[0].n)===1);
   add("Sem pagamentos,produção,estoque ou calendário",Number(sale.valor_pago)===0&&sale.data_inicio_producao==null&&sale.estoque_baixado_em==null&&(await db.query("SELECT id FROM pagamentos WHERE processo_id=$1",[id])).rowCount===0&&(await db.query("SELECT id FROM eventos_calendario WHERE processo_id=$1",[id])).rowCount===0);

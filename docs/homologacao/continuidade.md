@@ -1,15 +1,11 @@
-# Etapa 129 — Orçamentos: execução autenticada
+# Etapa 130 — regressões autenticadas de venda e snapshot
 
-Código validado: 9b9b95c995df7bf1dea0f802b5f24b7d14122dff, branch homologacao-isolada. Deployment 9b591476-2f42-407e-9a27-60062e2983b8: SUCCESS; aplicação e PostgreSQL Online, 1/1 réplica cada. Build Railway e healthcheck [1/1] aprovados; servidor Ready in 333ms.
+Pendência: roteiros102/106 desatualizados enviavam PUT/PATCH sem versão. Correção: GET explícito da versão atual antes dos cenários válidos e das rejeições de fase/status, sem injeção automática no helper genérico. Arquivos: app/api/homologacao/testes/orcamento-protecao-venda/route.ts e orcamento-leitura-snapshot/route.ts.
 
-Baterias acionadas no navegador ChatGPT Work, /homologacao, usando sessão autenticada existente. Não foi necessário login alternativo. Relatórios completos expandidos, lidos e confrontados com logs.
+Código14a7aa6525159ebd36eb969646adb2c1e8bc3812; branch homologacao-isolada. Deployment9203db74-9b80-4fcc-96cc-46042913f894 SUCCESS/Online1/1; build/types concluídos; healthcheck1/1 aprovado; Ready298ms. Sintaxe local das duas rotas verificada. Avisos de jose/Edge e autoprefixer preservados como pendência, não foram erros de build.
 
-105: 56/56, HTTP200, recebido 2026-10-13T08:14:11.439Z. Três corridas PUT com exatamente200/409; versões ausentes/inválidas rejeitadas; status/vendedor PATCH obsoletos409; campos desconhecidos400; recuperação após leitura atual; itens, valores e histórico preservados. Fixture HOMOLOG_API105:5260e36a-8e6a-45db-bb41-6d01fade1fe1: cliente e orçamentos removidos. Sem pagamentos/estoque/produção/calendário.
+Execuções pelo painel autenticado no navegador:102=29/29HTTP200 recebido2026-10-13T08:21:39.901Z;106=38/38HTTP200 recebido2026-10-13T08:21:59.084Z. Relatórios completos lidos. Sem reprovações.102 confirma bloqueios de conversão/edição/exclusão de vendas, vínculo intacto e edição/exclusão válidas de orçamento.106 confirma REPEATABLE READ com PUT entre consultas,20GET em5rodadas coerentes,rollback/recuperação e PDFHTTP200103150bytes.
 
-107: 34/34, HTTP200, recebido2026-10-13T08:14:43.562Z. Exatamente500 itens aceitos,501 rejeitados; limites textuais; POST/PUT/PATCH UTF8 acima1MB413; rejeições sem gravação; edição válida após rejeições. Fixture HOMOLOG_API107:4e0ae244-a249-4bdd-9667-c29c55b2593d: cliente e orçamentos removidos. Sem pagamentos/estoque/produção/calendário.
+Total67/67. Acumulado de execuções documentadas2314 (=2247+67), inclui reexecuções e não contratos independentes. Fixtures de clientes, processos, itens, históricos e conversa própria removidas; sem pagamentos, estoque, produção ou mensagens. Chave Geral/IA/follow-ups OFF no início/fim. main/produção não alteradas.
 
-Total desta execução90/90; nenhuma reprovação. Sem correção de código necessária. Acumulado de execuções documentadas2247 (=2157+90), inclui reexecuções e não representa contratos independentes. Chave Geral, IA e follow-ups OFF no início/fim de ambas as baterias. Produção/main não alteradas.
-
-Arquivos deste registro: etapa129.md; evidencias129/bateria105.json; evidencias129/bateria107.json; evidencias129/railway.json; continuidade.md. Commit documental identificado pelo histórico Git deste arquivo.
-
-Limitações: HTTP internos autenticados, não certifica proxy externo, duas abas visuais atualizadas, corrida de aprovação, rate limit distribuído ou homologação integral. Próxima etapa130: regressões autenticadas de proteção de venda e snapshot de orçamento, seguidas de interface concorrente e matriz dos demais módulos.
+Limitações: snapshot PDF não intercalado deterministicamente e sem QA visual desta execução; vendas entregues simuladas por SQL, sem certificação de entrega comercial. Etapa131: atualizar explicitamente versões nas regressões103/104 e executar tipos/centavos/desconto/PDF; depois duas abasUI109 e módulos restantes. Não há aprovação integral do ERP.
