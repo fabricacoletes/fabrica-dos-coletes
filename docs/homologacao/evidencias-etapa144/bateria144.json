@@ -1,0 +1,44 @@
+{
+  "ok": true,
+  "total": 8,
+  "aprovados": 8,
+  "testes": [
+    {
+      "nome": "Marcador pertence ao operador autenticado",
+      "passou": true
+    },
+    {
+      "nome": "503 controlado consumido pela primeira leitura",
+      "passou": true
+    },
+    {
+      "nome": "200 malformado consumido pela segunda leitura",
+      "passou": true
+    },
+    {
+      "nome": "Terceira leitura saudável executada",
+      "passou": true
+    },
+    {
+      "nome": "Catálogo e configurações de automação intactos",
+      "passou": true
+    },
+    {
+      "nome": "Chave Geral, IA e follow-ups permanecem OFF",
+      "passou": true
+    },
+    {
+      "nome": "Somente marcador próprio removido",
+      "passou": true
+    },
+    {
+      "nome": "Nenhum marcador próprio remanescente",
+      "passou": true
+    }
+  ],
+  "limite": "Leituras HTTP controladas autenticadas em URL exclusiva UI144. Marcador próprio removido; hashes de Produtos/automação intactos. Estados visuais observados separadamente no navegador. Sem cadastros comerciais, estoque, pagamentos ou mensagens; não certifica perda real de rede.",
+  "httpStatus": 200,
+  "recebido_em": "2026-10-13T21:03:34.746Z",
+  "contentType": "application/json",
+  "respostaBruta": "{\"ok\":true,\"total\":8,\"aprovados\":8,\"testes\":[{\"nome\":\"Marcador pertence ao operador autenticado\",\"passou\":true},{\"nome\":\"503 controlado consumido pela primeira leitura\",\"passou\":true},{\"nome\":\"200 malformado consumido pela segunda leitura\",\"passou\":true},{\"nome\":\"Terceira leitura saudável executada\",\"passou\":true},{\"nome\":\"Catálogo e configurações de automação intactos\",\"passou\":true},{\"nome\":\"Chave Geral, IA e follow-ups permanecem OFF\",\"passou\":true},{\"nome\":\"Somente marcador próprio removido\",\"passou\":true},{\"nome\":\"Nenhum marcador próprio remanescente\",\"passou\":true}],\"limite\":\"Leituras HTTP controladas autenticadas em URL exclusiva UI144. Marcador próprio removido; hashes de Produtos/automação intactos. Estados visuais observados separadamente no navegador. Sem cadastros comerciais, estoque, pagamentos ou mensagens; não certifica perda real de rede.\"}"
+}

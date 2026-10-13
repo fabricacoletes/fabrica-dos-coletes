@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import {readProductSave,ProductEditConflict,ProductSaveUncertain} from "@/lib/product-save";
 import {readProductList} from "@/lib/product-list";
 import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
@@ -187,6 +188,7 @@ export default function ProdutosPage(){
 
   async function salvar(e:FormEvent){
     e.preventDefault();
+    if(salvando||conflito)return;
     setSalvando(true);
     setErro("");
 
@@ -206,19 +208,12 @@ export default function ProdutosPage(){
     const payload={...(modal==="editar"?{versao:selecionado?.versao}:{}),codigo:form.codigo,nome:form.nome,tamanho:form.tamanho,preco:moedaParaNumero(form.preco),unidade:form.unidade,ativo:form.ativo};
 
     const url=modal==="editar"&&selecionado?"/api/produtos/"+selecionado.id:"/api/produtos";
-    const r=await fetch(url,{
-      method:modal==="editar"?"PUT":"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify(payload)
-    });
-    const d=await r.json().catch(()=>({}));
-
-    if(!r.ok){
-      setErro(d.erro??"Não foi possível salvar.");
-      setSalvando(false);
-      if(modal==="editar"&&r.status===409&&d.codigo==="PRODUTO_EDICAO_CONFLITO"){setConflito(true);await carregar()}
-      return;
-    }
+    try{
+    let r:Response;
+    try{r=await fetch(url,{
+      method:modal==="editar"?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)
+    })}catch{throw new ProductSaveUncertain("Não foi possível confirmar a gravação. Feche o formulário e confira a lista atual antes de tentar novamente.")}
+    await readProductSave(r,modal==="editar");
 
     if(modal==="editar"&&selecionado&&form.automacao_configurar){
       const ar=await fetch("/api/produtos/"+selecionado.id+"/automacao",{
@@ -245,8 +240,11 @@ export default function ProdutosPage(){
     }
 
     setModal(null);
-    setSalvando(false);
     await carregar();
+    }catch(e){
+      setErro(e instanceof Error?e.message:"Não foi possível confirmar a gravação. Confira a lista atual.");
+      if(e instanceof ProductEditConflict||e instanceof ProductSaveUncertain){setConflito(true);await carregar()}
+    }finally{setSalvando(false)}
   }
 
   async function excluir(p:Produto){
@@ -265,7 +263,7 @@ export default function ProdutosPage(){
         <h1>Produtos</h1>
         <p className="muted">Cadastro de produtos, valores e automações do atendimento pelo WhatsApp.</p>
       </div>
-      <button className="primary" disabled={carregando||Boolean(erroLeitura)} onClick={novo}>+ Novo Produto</button>
+      <button className="primary" disabled={salvando||carregando||Boolean(erroLeitura)} onClick={novo}>+ Novo Produto</button>
     </div>
 
     {carregando?<p role="status">Carregando produtos…</p>:erroLeitura?<div role="alert"><p>{erroLeitura}</p><button type="button" onClick={()=>void carregar()}>Atualizar lista</button></div>:null}
@@ -332,11 +330,11 @@ export default function ProdutosPage(){
       </table>
     </div>}
 
-    {modal&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
+    {modal&&<div className="modal-backdrop" onMouseDown={()=>{if(!salvando)setModal(null)}}>
       <div className="modal large" onMouseDown={e=>e.stopPropagation()}>
         <div className="modal-head">
           <h2>{modal==="novo"?"Cadastrar produto":"Editar produto"}</h2>
-          <button onClick={()=>setModal(null)}>✕</button>
+          <button disabled={salvando} onClick={()=>setModal(null)}>✕</button>
         </div>
 
         <form onSubmit={salvar}>
@@ -503,7 +501,7 @@ export default function ProdutosPage(){
           {erro&&<div className="login-error">{erro}</div>}
 
           <div className="modal-footer">
-            <button type="button" onClick={()=>setModal(null)}>Cancelar</button>
+            <button type="button" disabled={salvando} onClick={()=>setModal(null)}>Cancelar</button>
             <button className="primary" type="submit" disabled={salvando||conflito}>
               {salvando?"Salvando...":"Salvar"}
             </button>

@@ -1,0 +1,184 @@
+{
+  "ok": true,
+  "total": 43,
+  "aprovados": 43,
+  "testes": [
+    {
+      "nome": "Chave Geral, IA e follow-ups desligados",
+      "passou": true
+    },
+    {
+      "nome": "produtos GET sem sessão rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "produtos POST sem sessão rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "produtos PUT sem sessão rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "produtos DELETE sem sessão rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "produtos GET token inválido rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "produtos POST token inválido rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "produtos PUT token inválido rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "produtos DELETE token inválido rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "produtos GET JWT de usuário inexistente rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "produtos POST JWT de usuário inexistente rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "produtos PUT JWT de usuário inexistente rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "produtos DELETE JWT de usuário inexistente rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "produtos GET autenticado disponível",
+      "passou": true
+    },
+    {
+      "nome": "produtos POST vazio autenticado rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "produtos PUT vazio autenticado rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "fornecedores GET sem sessão rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "fornecedores POST sem sessão rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "fornecedores PUT sem sessão rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "fornecedores DELETE sem sessão rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "fornecedores GET token inválido rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "fornecedores POST token inválido rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "fornecedores PUT token inválido rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "fornecedores DELETE token inválido rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "fornecedores GET JWT de usuário inexistente rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "fornecedores POST JWT de usuário inexistente rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "fornecedores PUT JWT de usuário inexistente rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "fornecedores DELETE JWT de usuário inexistente rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "fornecedores GET autenticado disponível",
+      "passou": true
+    },
+    {
+      "nome": "fornecedores POST vazio autenticado rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "fornecedores PUT vazio autenticado rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "vendedores GET sem sessão rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "vendedores POST sem sessão rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "vendedores PUT sem sessão rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "vendedores GET token inválido rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "vendedores POST token inválido rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "vendedores PUT token inválido rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "vendedores GET JWT de usuário inexistente rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "vendedores POST JWT de usuário inexistente rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "vendedores PUT JWT de usuário inexistente rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "vendedores GET autenticado disponível",
+      "passou": true
+    },
+    {
+      "nome": "vendedores POST vazio autenticado rejeitado",
+      "passou": true
+    },
+    {
+      "nome": "vendedores PUT vazio autenticado rejeitado",
+      "passou": true
+    }
+  ],
+  "limite": "HTTP real no loopback. Não cria, edita ou exclui produtos, fornecedores ou usuários; usa identificador inexistente e corpos vazios. Token de usuário fictício de curta duração não é retornado nem persistido. Não testa permissões por cargo ou CRUD completo.",
+  "httpStatus": 200,
+  "recebido_em": "2026-10-13T21:04:25.837Z",
+  "contentType": "application/json",
+  "respostaBruta": "{\"ok\":true,\"total\":43,\"aprovados\":43,\"testes\":[{\"nome\":\"Chave Geral, IA e follow-ups desligados\",\"passou\":true},{\"nome\":\"produtos GET sem sessão rejeitado\",\"passou\":true},{\"nome\":\"produtos POST sem sessão rejeitado\",\"passou\":true},{\"nome\":\"produtos PUT sem sessão rejeitado\",\"passou\":true},{\"nome\":\"produtos DELETE sem sessão rejeitado\",\"passou\":true},{\"nome\":\"produtos GET token inválido rejeitado\",\"passou\":true},{\"nome\":\"produtos POST token inválido rejeitado\",\"passou\":true},{\"nome\":\"produtos PUT token inválido rejeitado\",\"passou\":true},{\"nome\":\"produtos DELETE token inválido rejeitado\",\"passou\":true},{\"nome\":\"produtos GET JWT de usuário inexistente rejeitado\",\"passou\":true},{\"nome\":\"produtos POST JWT de usuário inexistente rejeitado\",\"passou\":true},{\"nome\":\"produtos PUT JWT de usuário inexistente rejeitado\",\"passou\":true},{\"nome\":\"produtos DELETE JWT de usuário inexistente rejeitado\",\"passou\":true},{\"nome\":\"produtos GET autenticado disponível\",\"passou\":true},{\"nome\":\"produtos POST vazio autenticado rejeitado\",\"passou\":true},{\"nome\":\"produtos PUT vazio autenticado rejeitado\",\"passou\":true},{\"nome\":\"fornecedores GET sem sessão rejeitado\",\"passou\":true},{\"nome\":\"fornecedores POST sem sessão rejeitado\",\"passou\":true},{\"nome\":\"fornecedores PUT sem sessão rejeitado\",\"passou\":true},{\"nome\":\"fornecedores DELETE sem sessão rejeitado\",\"passou\":true},{\"nome\":\"fornecedores GET token inválido rejeitado\",\"passou\":true},{\"nome\":\"fornecedores POST token inválido rejeitado\",\"passou\":true},{\"nome\":\"fornecedores PUT token inválido rejeitado\",\"passou\":true},{\"nome\":\"fornecedores DELETE token inválido rejeitado\",\"passou\":true},{\"nome\":\"fornecedores GET JWT de usuário inexistente rejeitado\",\"passou\":true},{\"nome\":\"fornecedores POST JWT de usuário inexistente rejeitado\",\"passou\":true},{\"nome\":\"fornecedores PUT JWT de usuário inexistente rejeitado\",\"passou\":true},{\"nome\":\"fornecedores DELETE JWT de usuário inexistente rejeitado\",\"passou\":true},{\"nome\":\"fornecedores GET autenticado disponível\",\"passou\":true},{\"nome\":\"fornecedores POST vazio autenticado rejeitado\",\"passou\":true},{\"nome\":\"fornecedores PUT vazio autenticado rejeitado\",\"passou\":true},{\"nome\":\"vendedores GET sem sessão rejeitado\",\"passou\":true},{\"nome\":\"vendedores POST sem sessão rejeitado\",\"passou\":true},{\"nome\":\"vendedores PUT sem sessão rejeitado\",\"passou\":true},{\"nome\":\"vendedores GET token inválido rejeitado\",\"passou\":true},{\"nome\":\"vendedores POST token inválido rejeitado\",\"passou\":true},{\"nome\":\"vendedores PUT token inválido rejeitado\",\"passou\":true},{\"nome\":\"vendedores GET JWT de usuário inexistente rejeitado\",\"passou\":true},{\"nome\":\"vendedores POST JWT de usuário inexistente rejeitado\",\"passou\":true},{\"nome\":\"vendedores PUT JWT de usuário inexistente rejeitado\",\"passou\":true},{\"nome\":\"vendedores GET autenticado disponível\",\"passou\":true},{\"nome\":\"vendedores POST vazio autenticado rejeitado\",\"passou\":true},{\"nome\":\"vendedores PUT vazio autenticado rejeitado\",\"passou\":true}],\"limite\":\"HTTP real no loopback. Não cria, edita ou exclui produtos, fornecedores ou usuários; usa identificador inexistente e corpos vazios. Token de usuário fictício de curta duração não é retornado nem persistido. Não testa permissões por cargo ou CRUD completo.\"}"
+}

@@ -1,3 +1,4 @@
+import {falharProdutoUI145} from "@/lib/homologacao-produtos-gravacao";
 import {readQuoteBody,QuoteBodyTooLarge} from "@/lib/quote-body";
 import {getSession} from "@/lib/auth";
 import {db} from "@/lib/db";
@@ -5,7 +6,7 @@ import {productIdValid,parseProductInput,productValues} from "@/lib/product-inpu
 import {ensureHomologacaoProdutosSchema} from "@/lib/ensure-homologacao-produtos-schema";
 type Context={params:Promise<{id:string}>};
 export async function PUT(request:Request,context:Context){
- if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
+ const session=await getSession();if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
  const {id}=await context.params;
  if(!productIdValid(id))return Response.json({ok:false,erro:"Identificador de produto inválido."},{status:400});
  let p;try{p=parseProductInput(await readQuoteBody(request),true)}catch(e){return Response.json({ok:false,erro:e instanceof QuoteBodyTooLarge?"Dados do produto excedem o limite de 1 MB.":(e as Error).message},{status:e instanceof QuoteBodyTooLarge?413:400})}
@@ -18,7 +19,9 @@ export async function PUT(request:Request,context:Context){
    const exists=await cx.query("SELECT id FROM produtos WHERE id=$1",[id]);await cx.query("ROLLBACK");
    return exists.rowCount?Response.json({ok:false,codigo:"PRODUTO_EDICAO_CONFLITO",erro:"Este produto foi alterado por outro operador. Feche e reabra o formulário com os dados atuais."},{status:409}):Response.json({ok:false,erro:"Produto não encontrado."},{status:404});
   }
-  await cx.query("COMMIT");return Response.json({ok:true,versao:r.rows[0]?.versao});
+  await cx.query("COMMIT");
+  if(await falharProdutoUI145(session.userId,id,p.nome,true))return Response.json({ok:false,erro:"Resposta fictícia indisponível após edição."},{status:503});
+  return Response.json({ok:true,versao:r.rows[0]?.versao});
  }catch(e){
   if(cx)try{await cx.query("ROLLBACK")}catch{discard=true}
   if((e as {code?:string}).code==="23505")return Response.json({ok:false,erro:"Este código de produto já está em uso."},{status:409});

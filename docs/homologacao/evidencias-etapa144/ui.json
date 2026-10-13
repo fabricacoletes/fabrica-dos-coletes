@@ -1,0 +1,11 @@
+{
+  "loadingSemListaTotais": true,
+  "erro503SemListaTotais": true,
+  "http200IncompletoErroSemListaTotais": true,
+  "novoBloqueadoDuranteErro": true,
+  "terceiraLeituraRecuperouCatalogo3": true,
+  "totais": "3/3/0/3",
+  "novoHabilitadoAposRecuperacao": true,
+  "semEdicaoComercial": true,
+  "observacaoManualForaContagem": true
+}

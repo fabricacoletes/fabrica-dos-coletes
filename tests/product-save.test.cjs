@@ -1,0 +1,12 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require(process.env.FDC_TEST_TYPESCRIPT||'typescript');
+const context={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync('lib/product-save.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,context);
+const {readProductSave:read,ProductEditConflict:Conflict,ProductSaveUncertain:Uncertain}=context.exports;
+const r=(data,status=200)=>Response.json(data,{status}),id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+test('Gravação Produto: cadastro201 requer ID confirmado',async()=>assert.equal((await read(r({ok:true,id},201),false)).id,id));
+test('Gravação Produto: edição200 requer versão nova',async()=>assert.equal((await read(r({ok:true,versao:'a'.repeat(32)}),true)).versao,'a'.repeat(32)));
+test('Gravação Produto:409 de edição identifica conflito',async()=>assert.rejects(read(r({codigo:'PRODUTO_EDICAO_CONFLITO',erro:'Produto mudou'},409),true),Conflict));
+test('Gravação Produto:409 de código é rejeição, sem sucesso',async()=>assert.rejects(read(r({erro:'Código duplicado'},409),false),e=>!(e instanceof Conflict)&&!(e instanceof Uncertain)&&/Código duplicado/.test(e.message)));
+test('Gravação Produto:400 preserva mensagem de validação',async()=>assert.rejects(read(r({erro:'Preço inválido'},400),true),e=>!(e instanceof Uncertain)&&/Preço inválido/.test(e.message)));
+test('Gravação Produto:503/408/429 ficam incertas e bloqueiam repetição',async()=>{for(const status of [503,408,429])await assert.rejects(read(r({},status),true),Uncertain)});
+test('Gravação Produto:200 sem confirmação/versão não é sucesso',async()=>{for(const body of [{},{ok:true},{ok:true,versao:'x'}])await assert.rejects(read(r(body),true),Uncertain)});
+test('Gravação Produto:JSON inválido e201 com ID ausente ficam incertos',async()=>{await assert.rejects(read(new Response('{'),true),Uncertain);await assert.rejects(read(r({ok:true,id:'x'},201),false),Uncertain)});

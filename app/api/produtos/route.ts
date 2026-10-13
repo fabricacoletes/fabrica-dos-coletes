@@ -1,3 +1,4 @@
+import {falharProdutoUI145} from "@/lib/homologacao-produtos-gravacao";
 import {produtosUI144Read} from "@/lib/homologacao-produtos-leitura";
 import {readQuoteBody,QuoteBodyTooLarge} from "@/lib/quote-body";
 import {parseProductInput,productValues} from "@/lib/product-input";
@@ -95,13 +96,14 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
+  const session=await getSession();if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   let p;
   try{p=parseProductInput(await readQuoteBody(request))}catch(e){return Response.json({ok:false,erro:e instanceof QuoteBodyTooLarge?"Dados do produto excedem o limite de 1 MB.":(e as Error).message},{status:e instanceof QuoteBodyTooLarge?413:400})}
   try{
    await ensureHomologacaoProdutosSchema();
    const codigo=p.codigo||await proximoCodigo();
    const result=await db.query(`INSERT INTO produtos(codigo,nome,tipo,tecido,publico,manga,tamanho,preco,unidade,ncm,cfop_padrao,cst_csosn,dados_fiscais,ativo) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id,codigo`,productValues(p,codigo));
+   if(await falharProdutoUI145(session.userId,result.rows[0].id,p.nome,false))return Response.json({ok:false,erro:"Resposta fictícia indisponível após cadastro."},{status:503});
    return Response.json({ok:true,...result.rows[0]},{status:201});
   }catch(e){
    if((e as {code?:string}).code==="23505"||(e as Error).message==="PRODUCT_CODES_EXHAUSTED")return Response.json({ok:false,erro:"Código de produto indisponível. Escolha outro código."},{status:409});
