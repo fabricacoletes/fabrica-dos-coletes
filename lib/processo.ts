@@ -37,6 +37,13 @@ export function validarAvancoStatus(args: {
     throw new Error("Pedido cancelado não pode avançar. Reative manualmente em Layout Aprovação antes de continuar.");
   }
 
+  // Advance production one stage at a time; prevent bypassing stock and delivery milestones.
+  const etapaAtual=ORDEM[statusAtual??""];
+  const etapaNova=ORDEM[novoStatus];
+  if(etapaNova!==undefined && etapaAtual!==undefined && etapaNova>etapaAtual+1){
+    throw new Error("Avance a produção uma etapa por vez, sem pular fases.");
+  }
+
   if (novoStatus === "ENTREGUE" && !podeEntregar(valorTotal, valorPago)) {
     throw new Error("O pedido precisa estar totalmente quitado antes da entrega.");
   }
