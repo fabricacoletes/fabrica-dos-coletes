@@ -1,0 +1,371 @@
+{
+  "etapa": 105,
+  "tag": "HOMOLOG_API105:5260e36a-8e6a-45db-bb41-6d01fade1fe1",
+  "executado_em": "2026-10-13T08:14:11.406Z",
+  "resultado": {
+    "ok": true,
+    "total": 56,
+    "aprovados": 56,
+    "testes": [
+      {
+        "nome": "Automações desligadas no início",
+        "passou": true
+      },
+      {
+        "nome": "Orçamento próprio criado",
+        "passou": true
+      },
+      {
+        "nome": "GET expõe versão opaca32 caracteres",
+        "passou": true
+      },
+      {
+        "nome": "Versão inválida rejeitada undefined",
+        "passou": true
+      },
+      {
+        "nome": "Versão inválida preserva processo/itens/histórico undefined",
+        "passou": true
+      },
+      {
+        "nome": "Versão inválida rejeitada null",
+        "passou": true
+      },
+      {
+        "nome": "Versão inválida preserva processo/itens/histórico null",
+        "passou": true
+      },
+      {
+        "nome": "Versão inválida rejeitada true",
+        "passou": true
+      },
+      {
+        "nome": "Versão inválida preserva processo/itens/histórico true",
+        "passou": true
+      },
+      {
+        "nome": "Versão inválida rejeitada 1",
+        "passou": true
+      },
+      {
+        "nome": "Versão inválida preserva processo/itens/histórico 1",
+        "passou": true
+      },
+      {
+        "nome": "Versão inválida rejeitada {}",
+        "passou": true
+      },
+      {
+        "nome": "Versão inválida preserva processo/itens/histórico {}",
+        "passou": true
+      },
+      {
+        "nome": "Versão inválida rejeitada \"bad\"",
+        "passou": true
+      },
+      {
+        "nome": "Versão inválida preserva processo/itens/histórico \"bad\"",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 0 um200 e um409",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 0 mantém itens/valor/observação do vencedor",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 0 gera uma edição no histórico",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 0 versão muda após commit",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 0 editor desatualizado409 sem gravação",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 1 um200 e um409",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 1 mantém itens/valor/observação do vencedor",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 1 gera uma edição no histórico",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 1 versão muda após commit",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 1 editor desatualizado409 sem gravação",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 2 um200 e um409",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 2 mantém itens/valor/observação do vencedor",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 2 gera uma edição no histórico",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 2 versão muda após commit",
+        "passou": true
+      },
+      {
+        "nome": "Rodada 2 editor desatualizado409 sem gravação",
+        "passou": true
+      },
+      {
+        "nome": "PATCH de status invalida editor anterior",
+        "passou": true
+      },
+      {
+        "nome": "Reabrir permite salvar com versão atual",
+        "passou": true
+      },
+      {
+        "nome": "API antiga sem versão rejeitada",
+        "passou": true
+      },
+      {
+        "nome": "PUT sem versão preserva dados",
+        "passou": true
+      },
+      {
+        "nome": "PATCH com campo desconhecido retorna400",
+        "passou": true
+      },
+      {
+        "nome": "PATCH com campo desconhecido não altera dados/histórico",
+        "passou": true
+      },
+      {
+        "nome": "PATCH versão ausente/inválida undefined",
+        "passou": true
+      },
+      {
+        "nome": "PATCH inválido preserva processo/itens/histórico undefined",
+        "passou": true
+      },
+      {
+        "nome": "PATCH versão ausente/inválida null",
+        "passou": true
+      },
+      {
+        "nome": "PATCH inválido preserva processo/itens/histórico null",
+        "passou": true
+      },
+      {
+        "nome": "PATCH versão ausente/inválida invalida",
+        "passou": true
+      },
+      {
+        "nome": "PATCH inválido preserva processo/itens/histórico invalida",
+        "passou": true
+      },
+      {
+        "nome": "PATCH versão ausente/inválida 1",
+        "passou": true
+      },
+      {
+        "nome": "PATCH inválido preserva processo/itens/histórico 1",
+        "passou": true
+      },
+      {
+        "nome": "PATCH versão ausente/inválida [object Object]",
+        "passou": true
+      },
+      {
+        "nome": "PATCH inválido preserva processo/itens/histórico [object Object]",
+        "passou": true
+      },
+      {
+        "nome": "PATCH válido altera status",
+        "passou": true
+      },
+      {
+        "nome": "PATCH antigo retorna conflito409",
+        "passou": true
+      },
+      {
+        "nome": "PATCH antigo não altera dados nem histórico",
+        "passou": true
+      },
+      {
+        "nome": "PATCH de vendedor com versão renovada",
+        "passou": true
+      },
+      {
+        "nome": "PATCH vendedor antigo retorna409",
+        "passou": true
+      },
+      {
+        "nome": "PATCH vendedor antigo não escreve histórico",
+        "passou": true
+      },
+      {
+        "nome": "Nenhum pagamento/produção/estoque/calendário",
+        "passou": true
+      },
+      {
+        "nome": "Orçamentos próprios removidos",
+        "passou": true
+      },
+      {
+        "nome": "Cliente próprio removido",
+        "passou": true
+      },
+      {
+        "nome": "Automações continuam desligadas",
+        "passou": true
+      }
+    ],
+    "evidencias": [
+      {
+        "caso": "versão inválida",
+        "status": 400,
+        "data": {
+          "ok": false,
+          "erro": "Recarregue o orçamento antes de salvar. Versão obrigatória ou inválida."
+        }
+      },
+      {
+        "caso": "versão inválida",
+        "versao": null,
+        "status": 400,
+        "data": {
+          "ok": false,
+          "erro": "Recarregue o orçamento antes de salvar. Versão obrigatória ou inválida."
+        }
+      },
+      {
+        "caso": "versão inválida",
+        "versao": true,
+        "status": 400,
+        "data": {
+          "ok": false,
+          "erro": "Recarregue o orçamento antes de salvar. Versão obrigatória ou inválida."
+        }
+      },
+      {
+        "caso": "versão inválida",
+        "versao": 1,
+        "status": 400,
+        "data": {
+          "ok": false,
+          "erro": "Recarregue o orçamento antes de salvar. Versão obrigatória ou inválida."
+        }
+      },
+      {
+        "caso": "versão inválida",
+        "versao": {},
+        "status": 400,
+        "data": {
+          "ok": false,
+          "erro": "Recarregue o orçamento antes de salvar. Versão obrigatória ou inválida."
+        }
+      },
+      {
+        "caso": "versão inválida",
+        "versao": "bad",
+        "status": 400,
+        "data": {
+          "ok": false,
+          "erro": "Recarregue o orçamento antes de salvar. Versão obrigatória ou inválida."
+        }
+      },
+      {
+        "rodada": 0,
+        "replies": [
+          {
+            "status": 200,
+            "data": {
+              "ok": true
+            }
+          },
+          {
+            "status": 409,
+            "data": {
+              "ok": false,
+              "erro": "Este orçamento foi alterado por outro operador. Feche e reabra a edição para carregar os dados atuais."
+            }
+          }
+        ]
+      },
+      {
+        "rodada": 1,
+        "replies": [
+          {
+            "status": 200,
+            "data": {
+              "ok": true
+            }
+          },
+          {
+            "status": 409,
+            "data": {
+              "ok": false,
+              "erro": "Este orçamento foi alterado por outro operador. Feche e reabra a edição para carregar os dados atuais."
+            }
+          }
+        ]
+      },
+      {
+        "rodada": 2,
+        "replies": [
+          {
+            "status": 409,
+            "data": {
+              "ok": false,
+              "erro": "Este orçamento foi alterado por outro operador. Feche e reabra a edição para carregar os dados atuais."
+            }
+          },
+          {
+            "status": 200,
+            "data": {
+              "ok": true
+            }
+          }
+        ]
+      },
+      {
+        "caso": "PATCH versao rejeitada",
+        "versao": "ausente",
+        "status": 400
+      },
+      {
+        "caso": "PATCH versao rejeitada",
+        "versao": null,
+        "status": 400
+      },
+      {
+        "caso": "PATCH versao rejeitada",
+        "versao": "invalida",
+        "status": 400
+      },
+      {
+        "caso": "PATCH versao rejeitada",
+        "versao": 1,
+        "status": 400
+      },
+      {
+        "caso": "PATCH versao rejeitada",
+        "versao": {},
+        "status": 400
+      }
+    ],
+    "limite": "Três corridasHTTP/HTTP reais com versão, conflito antes de gravar itens/cliente, repetição obsoleta e PATCH invalidando editor. Versão obrigatória para PUT/PATCH: requisições antigas sem versão são rejeitadas. Não certifica duas abasUI nem corrida de cadastroCliente, aprovação ou snapshotPDF. Fixtures próprias; sem pagamentos/mensagens."
+  }
+}

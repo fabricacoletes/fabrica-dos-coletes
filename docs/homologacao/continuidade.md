@@ -1,11 +1,15 @@
-# Continuidade da homologação — Fábrica dos Coletes
+# Etapa 129 — Orçamentos: execução autenticada
 
-Branch autorizada `homologacao-isolada`; main/produção não foram alteradas por esta execução. Último código confirmado: `10f889f8a0c911e2918908cd7c228a9a1a7c92c0`, deployment `733eb774-dbe9-468b-80f1-06ee06a118ef` SUCCESS/Online, 1/1 réplica; Actions `38303850929` passou.
+Código validado: 9b9b95c995df7bf1dea0f802b5f24b7d14122dff, branch homologacao-isolada. Deployment 9b591476-2f42-407e-9a27-60062e2983b8: SUCCESS; aplicação e PostgreSQL Online, 1/1 réplica cada. Build Railway e healthcheck [1/1] aprovados; servidor Ready in 333ms.
 
-113/114: interface e PDF simples conferidos. 115: PDFs80/500/texto4096 completos, renderização e extração preservadas. 116:21/21 SQL real, cleanup/hash compartilhado confirmados. 117: histórico de falhas/sucessos e download após recarga comprovados, auditoria18=6/6. 118:36/36 HTTP real e10/10 duas abas/limpeza, todos os relatórios completos lidos. Fixture `homolog_empresa_118_489c124036344b9d895b4b30bd6f2bc7` e vínculo do operador removidos; recarga do editor fictício bloqueada, sem fallback; empresa compartilhada intacta. Flags Chave Geral/IA/follow-ups desligadas; sem mensagens/pagamentos reais.
+Baterias acionadas no navegador ChatGPT Work, /homologacao, usando sessão autenticada existente. Não foi necessário login alternativo. Relatórios completos expandidos, lidos e confrontados com logs.
 
-Acumulado documental **2157 asserções de baterias** (2111+36+10), não contratos independentes. Reexecuções e mocks excluídos;1669 histórico informado não integralmente reexecutado.
+105: 56/56, HTTP200, recebido 2026-10-13T08:14:11.439Z. Três corridas PUT com exatamente200/409; versões ausentes/inválidas rejeitadas; status/vendedor PATCH obsoletos409; campos desconhecidos400; recuperação após leitura atual; itens, valores e histórico preservados. Fixture HOMOLOG_API105:5260e36a-8e6a-45db-bb41-6d01fade1fe1: cliente e orçamentos removidos. Sem pagamentos/estoque/produção/calendário.
 
-119 preparada: modo fictício desconhecido/vazio deve falhar400 antes de banco, inclusive quando aberto pelo formulário.107 testes locais eTypeScript passaram; confirmarCI/build/SUCCESS+Online, abrir/configuracoes/empresa?fixture=OUTRO e?fixture=, confirmar errosem campos/Salvar; conferir API400, caminho normal intacto e auditoria18. Sem fixture ativa pendente.
+107: 34/34, HTTP200, recebido2026-10-13T08:14:43.562Z. Exatamente500 itens aceitos,501 rejeitados; limites textuais; POST/PUT/PATCH UTF8 acima1MB413; rejeições sem gravação; edição válida após rejeições. Fixture HOMOLOG_API107:4e0ae244-a249-4bdd-9667-c29c55b2593d: cliente e orçamentos removidos. Sem pagamentos/estoque/produção/calendário.
 
-Depois: API antiga de Orçamentos sem versão; limites das outras rotas; semântica do catálogo; PDF com valores extremos; matriz completa dos demais módulos, segurança e dispositivos. Não declarar homologação integral. Autorização contínua permanece válida.
+Total desta execução90/90; nenhuma reprovação. Sem correção de código necessária. Acumulado de execuções documentadas2247 (=2157+90), inclui reexecuções e não representa contratos independentes. Chave Geral, IA e follow-ups OFF no início/fim de ambas as baterias. Produção/main não alteradas.
+
+Arquivos deste registro: etapa129.md; evidencias129/bateria105.json; evidencias129/bateria107.json; evidencias129/railway.json; continuidade.md. Commit documental identificado pelo histórico Git deste arquivo.
+
+Limitações: HTTP internos autenticados, não certifica proxy externo, duas abas visuais atualizadas, corrida de aprovação, rate limit distribuído ou homologação integral. Próxima etapa130: regressões autenticadas de proteção de venda e snapshot de orçamento, seguidas de interface concorrente e matriz dos demais módulos.

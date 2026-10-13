@@ -1,0 +1,65 @@
+{
+  "deployment": "9b591476-2f42-407e-9a27-60062e2983b8",
+  "status": "SUCCESS",
+  "healthcheck": [
+    {
+      "timestamp": "2026-10-13T07:56:52.608777128Z",
+      "severity": "info",
+      "message": " ✓ Compiled successfully in 36.0s\n",
+      "attributes": [
+        {
+          "key": "level",
+          "value": "\"info\""
+        },
+        {
+          "key": "source",
+          "value": "\"buildkit\""
+        },
+        {
+          "key": "type",
+          "value": "\"log\""
+        },
+        {
+          "key": "vertex",
+          "value": "\"sha256:d52867ede29eb51ffda7827e3fa7db26376a1531b32ac978783557bb206c38b3\""
+        },
+        {
+          "key": "stream",
+          "value": "1"
+        },
+        {
+          "key": "data",
+          "value": "\"IOKckyBDb21waWxlZCBzdWNjZXNzZnVsbHkgaW4gMzYuMHMK\""
+        },
+        {
+          "key": "timestamp",
+          "value": "\"2026-10-13T07:56:52.608454604Z\""
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-10-13T07:58:04.523875400Z",
+      "severity": "info",
+      "message": "\u001b[92m[1/1] Healthcheck succeeded!\u001b[0m",
+      "attributes": [
+        {
+          "key": "level",
+          "value": "\"info\""
+        }
+      ]
+    }
+  ],
+  "ready": [
+    {
+      "timestamp": "2026-10-13T07:58:03.900136181Z",
+      "severity": "info",
+      "message": " ✓ Ready in 333ms",
+      "attributes": [
+        {
+          "key": "level",
+          "value": "\"info\""
+        }
+      ]
+    }
+  ]
+}
