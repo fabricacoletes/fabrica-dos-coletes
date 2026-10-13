@@ -48,11 +48,11 @@ export async function GET(request: Request) {
       FROM processo_itens pi
       JOIN processos p ON p.id=pi.processo_id
       LEFT JOIN produtos pr ON pr.id=pi.produto_id
-      WHERE p.fase='VENDA' AND p.ativo=true AND p.status <> 'CANCELADA'
+      WHERE p.fase='VENDA' AND p.status <> 'CANCELADA' AND ${filtros.join(" AND ")}
       GROUP BY pr.codigo, pr.nome
       ORDER BY valor_vendido DESC
       LIMIT 100
-    `),
+    `, params),
     db.query(`
       SELECT
         p.codigo, p.nome, p.unidade,
