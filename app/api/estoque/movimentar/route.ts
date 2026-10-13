@@ -26,6 +26,7 @@ export async function POST(request: Request) {
 
   try {
     await client.query("BEGIN");
+    await client.query("SELECT set_config($1,$2,true)",["lock_timeout","3000ms"]);
     const resultado = await movimentarEstoque(client, {
       produtoId,
       tipo: tipo as "ENTRADA" | "AJUSTE_MANUAL",
