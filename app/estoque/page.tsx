@@ -105,14 +105,14 @@ export default function EstoquePage(){
       <div><span>Com Saldo</span><strong>{estoque.filter(i=>Number(i.quantidade_atual||0)>0).length}</strong></div>
       <div><span>Sem Saldo</span><strong>{estoque.filter(i=>Number(i.quantidade_atual||0)<=0).length}</strong></div>
       <div><span>Saldo Total</span><strong>{estoque.reduce((s,i)=>s+Number(i.quantidade_atual||0),0).toLocaleString("pt-BR")}</strong></div>
-    </div>
+    </div>}
 
     {!carregando&&!erroLeitura&&<div className="toolbar">
       <input className="search" placeholder="Buscar produto ou código..." value={busca} onChange={e=>setBusca(e.target.value)}/>
     
       <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")}>Limpar</button>
       <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
-    </div>
+    </div>}
 
     {!carregando&&!erroLeitura&&<div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Código</th><th>Produto</th><th>Unidade</th><th>Estoque atual</th><th>Última atualização</th><th>Ações</th>
@@ -131,9 +131,9 @@ export default function EstoquePage(){
         </td>
       </tr>)}
       {!filtrados.length&&<tr><td colSpan={6} className="empty">Nenhum produto encontrado.</td></tr>}
-    </tbody></table></div>
+    </tbody></table></div>}
 
-    {!carregando&&!erroLeitura&&<h2 style={{marginTop:32}}>Últimas movimentações</h2>
+    {!carregando&&!erroLeitura&&<h2 style={{marginTop:32}}>Últimas movimentações</h2>}
     {!carregando&&!erroLeitura&&<div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Data</th><th>Produto</th><th>Tipo</th><th>Quantidade</th><th>Fornecedor</th><th>Usuário</th><th>Observação</th>
     </tr></thead><tbody>
@@ -147,7 +147,7 @@ export default function EstoquePage(){
         <td>{m.observacao||"-"}</td>
       </tr>)}
       {!movimentos.length&&<tr><td colSpan={7} className="empty">Nenhuma movimentação registrada.</td></tr>}
-    </tbody></table></div>
+    </tbody></table></div>}
 
     {modal&&<div className="modal-backdrop" onMouseDown={()=>{if(!salvando)setModal(null)}}>
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
