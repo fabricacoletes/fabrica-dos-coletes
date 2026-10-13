@@ -96,17 +96,9 @@ export async function GET(
   const valorTotal=Number(venda.valor_total??0);
   const statusFinanceiro=calcularStatusFinanceiro(valorTotal,totalPago);
 
-  if(
-    Math.abs(Number(venda.valor_pago??0)-totalPago)>0.005 ||
-    String(venda.status_financeiro||"")!==statusFinanceiro
-  ){
-    await db.query(
-      "UPDATE processos SET valor_pago=$1,status_financeiro=$2,atualizado_em=now() WHERE id=$3",
-      [totalPago,statusFinanceiro,id]
-    );
-    venda.valor_pago=totalPago;
-    venda.status_financeiro=statusFinanceiro;
-  }
+  // GET must not mutate financial records or overwrite concurrent payment writes.
+  venda.valor_pago=totalPago;
+  venda.status_financeiro=statusFinanceiro;
 
   return Response.json({
     ok:true,
@@ -296,7 +288,6 @@ export async function PATCH(
                atualizado_em=now()
          WHERE processo_id=$2
            AND origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA')
-           AND ativo=true
       `,[novaDataPrevista,id]);
     }
 
