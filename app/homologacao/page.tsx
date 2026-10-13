@@ -2,6 +2,7 @@
 import {useEffect,useState} from "react";
 import {normalizeHomologReport,readHomologHistory,appendHomologHistory,type HomologReport as Report,type HomologHistoryEntry} from "@/lib/homolog-report";
 const suites=[
+ {id:"relatorios-periodo",titulo:"135. Relatórios — períodos e erros de leitura",explicacao:"GETs autenticados: datas inválidas, período invertido/duplicado, rejeição400 antes do banco, leitura válida e hashes preservados. Sem fixtures, pagamentos ou mensagens. Precisão de agregados e interface verificadas separadamente."},
  {id:"empresa-interface",titulo:"118. Empresa — HTTP real e duas abas",explicacao:"Prepare cadastro fictício próprio,execute HTTP e abra o editor UI118 em duas abas. Disputas HTTP, versão obrigatória, bloqueio, recuperação e ausência; depois conferir duas gravações UI e limpar. Não altera cadastro compartilhado ou produção."},
  {id:"relatorio-transporte",titulo:"117. Relatórios — resposta HTTP sem resultado",explicacao:"Simulação controlada retornaHTTP502 comJSONvazio. Esperado:erro explícito,sem contagem confirmada,histórico e download preservados após recarga. Nenhum teste de negócio executado nesta resposta; não contar como aprovação. Sem gravações comerciais ou mensagens."},
  {id:"empresa-concorrencia",titulo:"116. Empresa — concorrência e recuperação",explicacao:"Três corridas SQL reais com versão em duas conexões PostgreSQL e tabela fixture própria. Confere edição parcial, bloqueio, recuperação, limpeza e cadastro compartilhado intacto. Não certifica PUTs HTTP concorrentes nem duas abas de interface."},

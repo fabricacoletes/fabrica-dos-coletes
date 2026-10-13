@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import {commercialReportToday,reportPeriodFromDates} from "@/lib/report-period";
 import AppShell from "@/components/ui/AppShell";
 import KpiCard from "@/components/ui/KpiCard";
 function csvEscape(v:any){
@@ -20,24 +21,34 @@ function baixarCsv(nome:string, linhas:any[], colunas:{key:string;label:string}[
 }
 
 export default function RelatoriosPage(){
-  const hoje=new Date();
-  const primeiro=new Date(hoje.getFullYear(),hoje.getMonth(),1);
-  const [inicio,setInicio]=useState(primeiro.toISOString().slice(0,10));
-  const [fim,setFim]=useState(hoje.toISOString().slice(0,10));
-  const [dados,setDados]=useState<any>({vendas:[],produtos:[],estoque:[],financeiro:{},fiscal:{},clientes:{}});
-
-  async function carregar(){
-    const ini=new Date(inicio+"T00:00:00").toISOString();
-    const fimExc=new Date(new Date(fim+"T00:00:00").getTime()+86400000).toISOString();
-    const q=new URLSearchParams({inicio:ini,fim:fimExc});
-    const r=await fetch("/api/relatorios?"+q.toString(),{cache:"no-store"});
-    setDados(await r.json());
-  }
-
-  useEffect(()=>{carregar()},[inicio,fim]);
+  const [inicio,setInicio]=useState(()=>commercialReportToday().slice(0,8)+"01");
+  const [fim,setFim]=useState(commercialReportToday);
+  const [dados,setDados]=useState<any>(null);
+  const [erro,setErro]=useState("");
+  const [carregando,setCarregando]=useState(false);
+  const generation=useRef(0),controller=useRef<AbortController|null>(null);
+  const carregar=useCallback(async()=>{
+    const current=++generation.current;
+    controller.current?.abort();
+    const abort=new AbortController();controller.current=abort;
+    setDados(null);setErro("");setCarregando(true);
+    try{
+      const q=new URLSearchParams(reportPeriodFromDates(inicio,fim));
+      const r=await fetch("/api/relatorios?"+q.toString(),{cache:"no-store",signal:abort.signal});
+      const d=await r.json().catch(()=>null);
+      if(!r.ok)throw Error(d?.erro||"Não foi possível carregar os relatórios. Tente novamente.");
+      if(!d||!Array.isArray(d.vendas)||!Array.isArray(d.produtos)||!Array.isArray(d.estoque)||!d.financeiro||!d.fiscal||!d.clientes)throw Error("Resposta dos relatórios inválida. Tente novamente.");
+      if(current===generation.current)setDados(d);
+    }catch(error){
+      if(current===generation.current&&!abort.signal.aborted)setErro((error as Error).message||"Não foi possível carregar os relatórios. Tente novamente.");
+    }finally{
+      if(current===generation.current)setCarregando(false);
+    }
+  },[inicio,fim]);
+  useEffect(()=>{carregar();return()=>{++generation.current;controller.current?.abort()}},[carregar]);
 
   const resumo=useMemo(()=>{
-    const vendas=(dados.vendas??[]).filter((v:any)=>v.fase==="VENDA"&&v.status!=="CANCELADA");
+    const vendas=(dados?.vendas??[]).filter((v:any)=>v.fase==="VENDA"&&v.status!=="CANCELADA");
     const faturamento=vendas.reduce((s:number,v:any)=>s+Number(v.valor_total||0),0);
     const recebido=vendas.reduce((s:number,v:any)=>s+Number(v.valor_pago||0),0);
     return {vendas:vendas.length,faturamento,recebido};
@@ -52,11 +63,14 @@ export default function RelatoriosPage(){
       <div className="reports-filter-grid">
         <label>De <input type="date" value={inicio} onChange={e=>setInicio(e.target.value)}/></label>
         <label>Até <input type="date" value={fim} onChange={e=>setFim(e.target.value)}/></label>
-        <button type="button" className="button-secondary" onClick={()=>{const h=new Date();const p=new Date(h.getFullYear(),h.getMonth(),1);setInicio(p.toISOString().slice(0,10));setFim(h.toISOString().slice(0,10))}}>Limpar</button>
+        <button type="button" className="button-secondary" onClick={()=>{const h=commercialReportToday();setInicio(h.slice(0,8)+"01");setFim(h)}}>Limpar</button>
         <button type="button" className="primary" onClick={carregar}>Buscar</button>
       </div>
     </div>
 
+    {carregando&&<p role="status">Carregando relatórios…</p>}
+    {erro&&<p role="alert">{erro}</p>}
+    {dados&&<>
     <div className="bp-kpi-grid reports-kpis">
       <KpiCard label="Vendas no Período" value={resumo.vendas} tone="primary" icon="sales"/>
       <KpiCard label="Valor Vendido" value={resumo.faturamento.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})} tone="success" icon="cash"/>
@@ -134,5 +148,6 @@ export default function RelatoriosPage(){
       <KpiCard label="Erros / Rejeições" value={dados.fiscal?.erros??0} tone="danger" icon="error"/>
     </div>
     </section>
+    </>}
   </main></AppShell>
 }

@@ -1,3 +1,4 @@
+import {parseReportBounds} from "@/lib/report-period";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureFinanceSchema } from "@/lib/ensure-finance-schema";
@@ -7,11 +8,11 @@ export async function GET(request: Request) {
   const session = await getSession();
   if (!session) return Response.json({ ok:false, erro:"Não autorizado." }, { status:401 });
 
+  let bounds;
+  try{bounds=parseReportBounds(new URL(request.url).searchParams)}catch(error){return Response.json({ok:false,erro:(error as Error).message},{status:400})}
+  const {inicio,fim}=bounds;
+  try{
   await Promise.all([ensureFinanceSchema(), ensureFiscalSchema()]);
-
-  const url = new URL(request.url);
-  const inicio = url.searchParams.get("inicio");
-  const fim = url.searchParams.get("fim");
 
   const params:any[] = [];
   const filtros:string[] = ["p.ativo=true"];
@@ -97,4 +98,5 @@ export async function GET(request: Request) {
     fiscal:fiscal.rows[0] ?? {},
     clientes:clientes.rows[0] ?? {},
   });
+  }catch{return Response.json({ok:false,erro:"Não foi possível carregar os relatórios. Tente novamente."},{status:503})}
 }

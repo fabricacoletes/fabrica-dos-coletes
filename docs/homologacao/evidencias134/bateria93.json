@@ -1,0 +1,148 @@
+{
+  "ok": true,
+  "total": 34,
+  "aprovados": 34,
+  "testes": [
+    {
+      "nome": "Automações desligadas no início",
+      "passou": true
+    },
+    {
+      "nome": "ID malformado rejeitado sem detalhe SQL malformado",
+      "passou": true
+    },
+    {
+      "nome": "ID malformado rejeitado sem detalhe SQL 123",
+      "passou": true
+    },
+    {
+      "nome": "ID malformado rejeitado sem detalhe SQL 00000000-0000-0000-0000-00000000000Z",
+      "passou": true
+    },
+    {
+      "nome": "Corpo inválido nulo retorna400",
+      "passou": true
+    },
+    {
+      "nome": "Corpo inválido nulo preserva dados/histórico",
+      "passou": true
+    },
+    {
+      "nome": "Corpo inválido array retorna400",
+      "passou": true
+    },
+    {
+      "nome": "Corpo inválido array preserva dados/histórico",
+      "passou": true
+    },
+    {
+      "nome": "Corpo inválido booleano retorna400",
+      "passou": true
+    },
+    {
+      "nome": "Corpo inválido booleano preserva dados/histórico",
+      "passou": true
+    },
+    {
+      "nome": "Corpo inválido status numérico retorna400",
+      "passou": true
+    },
+    {
+      "nome": "Corpo inválido status numérico preserva dados/histórico",
+      "passou": true
+    },
+    {
+      "nome": "Corpo inválido status objeto retorna400",
+      "passou": true
+    },
+    {
+      "nome": "Corpo inválido status objeto preserva dados/histórico",
+      "passou": true
+    },
+    {
+      "nome": "Corpo inválido campo desconhecido retorna400",
+      "passou": true
+    },
+    {
+      "nome": "Corpo inválido campo desconhecido preserva dados/histórico",
+      "passou": true
+    },
+    {
+      "nome": "Retrocesso Costura para Layout retorna400 específico",
+      "passou": true
+    },
+    {
+      "nome": "Retrocesso rejeitado preserva estado, valores e histórico",
+      "passou": true
+    },
+    {
+      "nome": "Status anterior inválido null não grava",
+      "passou": true
+    },
+    {
+      "nome": "Status anterior inválido 1 não grava",
+      "passou": true
+    },
+    {
+      "nome": "Status anterior inválido {} não grava",
+      "passou": true
+    },
+    {
+      "nome": "Status anterior inválido \"INVALIDO\" não grava",
+      "passou": true
+    },
+    {
+      "nome": "Disputa confirma uma requisição e rejeita outra",
+      "passou": true
+    },
+    {
+      "nome": "Estado final da disputa é Cancelada",
+      "passou": true
+    },
+    {
+      "nome": "Disputa gera somente um histórico de status",
+      "passou": true
+    },
+    {
+      "nome": "Tela anterior não sobrescreve mudança confirmada",
+      "passou": true
+    },
+    {
+      "nome": "Estado anterior divergente preserva segundo pedido",
+      "passou": true
+    },
+    {
+      "nome": "Estado anterior atualizado permite reativação manual em Layout",
+      "passou": true
+    },
+    {
+      "nome": "Segundo pedido continua independente",
+      "passou": true
+    },
+    {
+      "nome": "Cliente legado sem status anterior mantém compatibilidade",
+      "passou": true
+    },
+    {
+      "nome": "Valores preservados sem início de produção",
+      "passou": true
+    },
+    {
+      "nome": "Nenhum pagamento ou evento de entrega",
+      "passou": true
+    },
+    {
+      "nome": "Pedidos e cliente fictício removidos",
+      "passou": true
+    },
+    {
+      "nome": "Automações permanecem desligadas",
+      "passou": true
+    }
+  ],
+  "limite": "POSTs HTTP reais; estado Costura inicial artificial; retrocesso a Layout bloqueado, disputa de cancelamento e reativação manual permitida sem produção. Status anterior opcional para compatibilidade: clientes que não o enviam não têm esta proteção. Não certifica duas abas reais, idempotência geral ou corrida de pagamento. Limpeza própria.",
+  "httpStatus": 200,
+  "recebido_em": "2026-10-13T08:45:22.891Z",
+  "contentType": "application/json",
+  "respostaBruta": "{\"ok\":true,\"total\":34,\"aprovados\":34,\"testes\":[{\"nome\":\"Automações desligadas no início\",\"passou\":true},{\"nome\":\"ID malformado rejeitado sem detalhe SQL malformado\",\"passou\":true},{\"nome\":\"ID malformado rejeitado sem detalhe SQL 123\",\"passou\":true},{\"nome\":\"ID malformado rejeitado sem detalhe SQL 00000000-0000-0000-0000-00000000000Z\",\"passou\":true},{\"nome\":\"Corpo inválido nulo retorna400\",\"passou\":true},{\"nome\":\"Corpo inválido nulo preserva dados/histórico\",\"passou\":true},{\"nome\":\"Corpo inválido array retorna400\",\"passou\":true},{\"nome\":\"Corpo inválido array preserva dados/histórico\",\"passou\":true},{\"nome\":\"Corpo inválido booleano retorna400\",\"passou\":true},{\"nome\":\"Corpo inválido booleano preserva dados/histórico\",\"passou\":true},{\"nome\":\"Corpo inválido status numérico retorna400\",\"passou\":true},{\"nome\":\"Corpo inválido status numérico preserva dados/histórico\",\"passou\":true},{\"nome\":\"Corpo inválido status objeto retorna400\",\"passou\":true},{\"nome\":\"Corpo inválido status objeto preserva dados/histórico\",\"passou\":true},{\"nome\":\"Corpo inválido campo desconhecido retorna400\",\"passou\":true},{\"nome\":\"Corpo inválido campo desconhecido preserva dados/histórico\",\"passou\":true},{\"nome\":\"Retrocesso Costura para Layout retorna400 específico\",\"passou\":true},{\"nome\":\"Retrocesso rejeitado preserva estado, valores e histórico\",\"passou\":true},{\"nome\":\"Status anterior inválido null não grava\",\"passou\":true},{\"nome\":\"Status anterior inválido 1 não grava\",\"passou\":true},{\"nome\":\"Status anterior inválido {} não grava\",\"passou\":true},{\"nome\":\"Status anterior inválido \\\"INVALIDO\\\" não grava\",\"passou\":true},{\"nome\":\"Disputa confirma uma requisição e rejeita outra\",\"passou\":true},{\"nome\":\"Estado final da disputa é Cancelada\",\"passou\":true},{\"nome\":\"Disputa gera somente um histórico de status\",\"passou\":true},{\"nome\":\"Tela anterior não sobrescreve mudança confirmada\",\"passou\":true},{\"nome\":\"Estado anterior divergente preserva segundo pedido\",\"passou\":true},{\"nome\":\"Estado anterior atualizado permite reativação manual em Layout\",\"passou\":true},{\"nome\":\"Segundo pedido continua independente\",\"passou\":true},{\"nome\":\"Cliente legado sem status anterior mantém compatibilidade\",\"passou\":true},{\"nome\":\"Valores preservados sem início de produção\",\"passou\":true},{\"nome\":\"Nenhum pagamento ou evento de entrega\",\"passou\":true},{\"nome\":\"Pedidos e cliente fictício removidos\",\"passou\":true},{\"nome\":\"Automações permanecem desligadas\",\"passou\":true}],\"limite\":\"POSTs HTTP reais; estado Costura inicial artificial; retrocesso a Layout bloqueado, disputa de cancelamento e reativação manual permitida sem produção. Status anterior opcional para compatibilidade: clientes que não o enviam não têm esta proteção. Não certifica duas abas reais, idempotência geral ou corrida de pagamento. Limpeza própria.\"}"
+}
