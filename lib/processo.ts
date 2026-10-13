@@ -43,6 +43,9 @@ export function validarAvancoStatus(args: {
   if(etapaNova!==undefined && etapaAtual!==undefined && etapaNova>etapaAtual+1){
     throw new Error("Avance a produção uma etapa por vez, sem pular fases.");
   }
+  if(etapaNova!==undefined && etapaAtual!==undefined && etapaNova<etapaAtual){
+    throw new Error("O retrocesso de etapas exige um procedimento de correção específico.");
+  }
 
   if (novoStatus === "ENTREGUE" && !podeEntregar(valorTotal, valorPago)) {
     throw new Error("O pedido precisa estar totalmente quitado antes da entrega.");
