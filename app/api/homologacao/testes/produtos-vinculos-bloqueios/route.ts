@@ -17,8 +17,8 @@ export async function POST(){
   const {product,processId,tag}=scope;
   const cx=await db.connect();let destroy=false;
   try{
-   await cx.query("BEGIN");await cx.query("SET LOCAL lock_timeout='3s'");
-   const p=await cx.query("SELECT id,valor_pago,data_inicio_producao,estoque_baixado_em FROM processos WHERE id=$1 AND observacoes=$2 AND vendedor_id=$3 AND fase='ORCAMENTO' FOR UPDATE",[processId??null,tag,session.userId]);
+   await cx.query("BEGIN");await cx.query("SET LOCAL lock_timeout='3s'");await cx.query("SET LOCAL statement_timeout='10s'");
+   const p=await cx.query("SELECT id,valor_pago,data_inicio_producao,estoque_baixado_em FROM processos WHERE id=$1 AND observacoes=$2 AND vendedor_id=$3 AND fase='ORCAMENTO' AND status='EM_ABERTO' AND ativo=false AND cliente_id IS NULL AND equipe_empresa=$2 AND valor_total=0 FOR UPDATE",[processId??null,tag,session.userId]);
    if(p.rows.some((r:any)=>Number(r.valor_pago)!==0||r.data_inicio_producao!=null||r.estoque_baixado_em!=null))throw Error("Efeito comercial inesperado; preservado.");
    if(processId&&p.rowCount!==1)throw Error("Identidade do processo divergente.");
    if(processId){
@@ -45,11 +45,11 @@ export async function POST(){
   // Uma execução anterior comprovada deixou só o processo inativo; escopo UUID exato e mesma conta.
   const previousTag="TESTE HOMOLOG_API141:f7a08819-cd74-4291-8ccc-cb25c8bf8ba0",previousProduct="358d32c0-4c81-4cc1-90bf-c2ae3e39614c";
   const previous=await db.query("SELECT id,vendedor_id,cliente_id,fase,status,ativo,equipe_empresa,valor_total,valor_pago FROM processos WHERE observacoes=$1",[previousTag]);
-  if(previous.rowCount>1||previous.rows.some((p:any)=>p.vendedor_id!==session.userId||p.cliente_id!==null||p.fase!=="ORCAMENTO"||p.status!=="EM_ABERTO"||p.ativo!==false||p.equipe_empresa!==previousTag||Number(p.valor_total)!==0||Number(p.valor_pago)!==0))throw Error("Fixture anterior divergiu; preservada.");
+  if(previous.rows.length>1||previous.rows.some((p:any)=>p.vendedor_id!==session.userId||p.cliente_id!==null||p.fase!=="ORCAMENTO"||p.status!=="EM_ABERTO"||p.ativo!==false||p.equipe_empresa!==previousTag||Number(p.valor_total)!==0||Number(p.valor_pago)!==0))throw Error("Fixture anterior divergiu; preservada.");
   const previousId=previous.rows[0]?.id;
   const recovered=await cleanup({product:previousProduct,processId:previousId,tag:previousTag});
   add("Fixture da primeira execução141 recuperada com identidade exata",recovered);
-  evidencias.push({caso:"recuperação pontual anterior",tag:previousTag,processosEncontrados:previous.rowCount,limpo:recovered});
+  evidencias.push({caso:"recuperação pontual anterior",tag:previousTag,processosEncontrados:previous.rows.length,limpo:recovered});
   before=await snapshot();
   const auth=(await cookies()).get("fdc_session")?.value;if(!auth)throw Error("Sessão indisponível.");
   const port=Number(process.env.PORT||8080);if(!Number.isInteger(port)||port<1||port>65535)throw Error("Porta inválida.");
