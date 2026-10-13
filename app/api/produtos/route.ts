@@ -27,7 +27,7 @@ export async function GET(request: Request) {
     await ensureHomologacaoProdutosSchema();
     if(url.searchParams.get("suggest")==="1")return Response.json({codigo:await proximoCodigo()});
     const produtos=await db.query(`SELECT
-        p.*,
+        md5(to_jsonb(p)::text) AS versao,p.*,
         (pa.produto_id IS NOT NULL) AS automacao_configurada,
         pa.categoria AS automacao_categoria,
         pa.tipo_coleta AS automacao_tipo_coleta,
@@ -61,7 +61,7 @@ export async function GET(request: Request) {
 
   const result = await db.query(
     `SELECT
-        p.*,
+        md5(to_jsonb(p)::text) AS versao,p.*,
         (pa.produto_id IS NOT NULL) AS automacao_configurada,
         pa.categoria AS automacao_categoria,
         pa.tipo_coleta AS automacao_tipo_coleta,
@@ -106,3 +106,4 @@ export async function POST(request: Request) {
    return Response.json({ok:false,erro:"Não foi possível cadastrar o produto. Tente novamente."},{status:503});
   }
 }
+

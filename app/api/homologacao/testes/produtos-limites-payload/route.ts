@@ -32,13 +32,15 @@ export async function POST(){
   const port=Number(process.env.PORT||8080);if(!Number.isInteger(port)||port<1||port>65535)throw Error("Porta inválida.");
   const call=async(method:string,path="",body?:string|Uint8Array)=>{
    const r=await fetch("http://127.0.0.1:"+port+"/api/produtos"+path,{method,headers:{"Content-Type":"application/json",Cookie:"fdc_session="+auth},body:body as BodyInit|undefined,redirect:"error",cache:"no-store",signal:AbortSignal.timeout(15000)}),data=await r.json().catch(()=>({}));
-   evidencias.push({method,path,bytes:body===undefined?0:typeof body==="string"?Buffer.byteLength(body,"utf8"):body.byteLength,status:r.status,data});
+   const reported=Array.isArray(data.produtos)?{produtos:data.produtos.map((p:any)=>({id:p.id,codigo:p.codigo,nome:p.nome,ativo:p.ativo,versao:p.versao}))}:data;
+   evidencias.push({method,path,bytes:body===undefined?0:typeof body==="string"?Buffer.byteLength(body,"utf8"):body.byteLength,status:r.status,data:reported});
    return {status:r.status,data};
   };
   const suggested=await call("GET","?suggest=1"),code=suggested.data.codigo;
   if(suggested.status!==200||!/^[0-9]{4}$/.test(code))throw Error("Código indisponível.");
+  const versionOf=async(key:string)=>{const r=await call("GET","?inativos=1"),v=r.data.produtos?.find((p:any)=>p.id===key)?.versao;if(r.status!==200||typeof v!=="string"||!/^[0-9a-f]{32}$/.test(v))throw Error("Versão atual indisponível.");return v};
   const base={nome:tag,codigo:code,preco:0,ativo:false,dados_fiscais:{fixture:tag,padding:""}};
-  const encode=(bytes:number)=>{const overhead=Buffer.byteLength(JSON.stringify(base));if(bytes<overhead)throw Error("Limite de fixture inválido.");return JSON.stringify({...base,dados_fiscais:{fixture:tag,padding:"a".repeat(bytes-overhead)}})};
+  const encode=(bytes:number,versao?:string)=>{const value={...base,...(versao?{versao}:{})};const overhead=Buffer.byteLength(JSON.stringify(value));if(bytes<overhead)throw Error("Limite de fixture inválido.");return JSON.stringify({...value,dados_fiscais:{fixture:tag,padding:"a".repeat(bytes-overhead)}})};
   const exact=encode(max),large=encode(max+1),utf8=JSON.stringify({...base,dados_fiscais:{fixture:tag,padding:"á".repeat(max/2)}});
   const created=await call("POST","",exact);id=created.data.id;
   add("POST com1MB exato aceita201",created.status===201&&typeof id==="string");
@@ -53,13 +55,13 @@ export async function POST(){
   }
   const malformed=[["JSON malformado","{"],["UTF8 inválido",new Uint8Array([255])]] as const;
   for(const [caso,body]of malformed){add("Corpo inválido400 "+caso,(await call("PUT","/"+id,body)).status===400);add("Corpo inválido preserva "+caso,await ownHash()===prior)}
-  add("PUT com1MB exato aceita200",(await call("PUT","/"+id,exact)).status===200);
+  add("PUT com1MB exato aceita200",(await call("PUT","/"+id,encode(max,await versionOf(id)))).status===200);
   const name200=tag+"x".repeat(200-tag.length),valid={...base,nome:name200,dados_fiscais:{fixture:tag}};
-  add("Nome com200caracteres aceita200",(await call("PUT","/"+id,JSON.stringify(valid))).status===200);
+  add("Nome com200caracteres aceita200",(await call("PUT","/"+id,JSON.stringify({...valid,versao:await versionOf(id)}))).status===200);
   add("Nome limite persistido",(await db.query("SELECT nome FROM produtos WHERE id=$1",[id])).rows[0]?.nome===name200);
   prior=await ownHash();
   for(const [caso,bad]of [["nome201",{...valid,nome:name200+"x"}],["campo fiscal21",{...valid,ncm:"x".repeat(21)}],["preço acimaNUMERIC",{...valid,preco:10000000000}]] as const){
-   add("Campo inválido400 "+caso,(await call("PUT","/"+id,JSON.stringify(bad))).status===400);
+   add("Campo inválido400 "+caso,(await call("PUT","/"+id,JSON.stringify({...bad,versao:await versionOf(id)}))).status===400);
    add("Campo inválido preserva "+caso,await ownHash()===prior);
   }
  }catch(e){erro=String(e).slice(0,300)}
@@ -72,3 +74,4 @@ export async function POST(){
  console.info("HOMOLOG_RESULT142 "+JSON.stringify({etapa:142,executado_em:new Date().toISOString(),resultado:payload}));
  return Response.json(payload,{status:erro?500:payload.ok?200:409,headers:{"Cache-Control":"no-store"}});
 }
+

@@ -1,0 +1,10 @@
+{
+  "tag": "TESTE HOMOLOG_UI142:e25ab423-fc82-45f2-b2b5-84779a7422b2",
+  "codigo": "1000",
+  "preco": "0.10",
+  "inativoPersistiuAposRecarga": true,
+  "semAutomacao": true,
+  "excluido": true,
+  "baselineVisivel": 3,
+  "contagemManualExcluida": true
+}

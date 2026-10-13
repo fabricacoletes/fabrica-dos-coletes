@@ -2,6 +2,7 @@
 import {useEffect,useState} from "react";
 import {normalizeHomologReport,readHomologHistory,appendHomologHistory,type HomologReport as Report,type HomologHistoryEntry} from "@/lib/homolog-report";
 const suites=[
+ {id:"produtos-edicao-concorrencia",titulo:"143. Produtos — concorrência de edição",explicacao:"Versão obrigatória, três disputas simultâneas, conflitos409, preservação dos campos, recuperação por leitura nova e limpeza exclusiva com automações OFF."},
  {id:"produtos-limites-payload",titulo:"142. Produtos — limites de payload",explicacao:"POST/PUT próprios:1MB exato,413 em ASCII/UTF8,JSON inválido,textos/fiscal/preço,hashes e limpeza. Sem estoque/pagamentos/produção/transmissão; proxy externo e edições concorrentes não certificados."},
  {id:"produtos-vinculos-bloqueios",titulo:"141. Produtos — vínculos e bloqueios de exclusão",explicacao:"Produto/processo/item próprios: vínculo409, locks reais de linha/FK observados no PostgreSQL,503 limitado, recuperação e limpeza. Sem estoque/pagamentos/produção/mensagens; catálogo e processos anteriores intactos."},
  {id:"produtos-crud",titulo:"140. Produtos — cadastro e edição HTTP",explicacao:"Produtos fictícios próprios: código4dígitos, centavos, tipos/IDs, edição parcial, inatividade, duplicidade e corrida de código. Sem automações/estoque/pedidos; limpeza exclusiva e catálogo anterior preservado."},

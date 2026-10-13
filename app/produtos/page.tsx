@@ -6,6 +6,7 @@ import ActionsMenu from "@/components/ui/ActionsMenu";
 
 type Produto = {
   id:string;
+  versao:string;
   codigo:string;
   nome:string;
   tamanho:string|null;
@@ -112,6 +113,7 @@ export default function ProdutosPage(){
   const [selecionado,setSelecionado]=useState<Produto|null>(null);
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
+  const [conflito,setConflito]=useState(false);
 
   async function carregar(){
     const r=await fetch("/api/produtos?inativos=1",{cache:"no-store"});
@@ -139,7 +141,7 @@ export default function ProdutosPage(){
   },[itens,busca,filtroAutomacao]);
 
   async function novo(){
-    setErro("");
+    setConflito(false);setErro("");
     setSelecionado(null);
     const r=await fetch("/api/produtos?suggest=1",{cache:"no-store"});
     const d=await r.json().catch(()=>({}));
@@ -148,7 +150,7 @@ export default function ProdutosPage(){
   }
 
   function editar(p:Produto){
-    setSelecionado(p);
+    setConflito(false);setSelecionado(p);
     setErro("");
     setForm({
       codigo:p.codigo??"",
@@ -187,7 +189,7 @@ export default function ProdutosPage(){
       }
     }
 
-    const payload={codigo:form.codigo,nome:form.nome,tamanho:form.tamanho,preco:moedaParaNumero(form.preco),unidade:form.unidade,ativo:form.ativo};
+    const payload={...(modal==="editar"?{versao:selecionado?.versao}:{}),codigo:form.codigo,nome:form.nome,tamanho:form.tamanho,preco:moedaParaNumero(form.preco),unidade:form.unidade,ativo:form.ativo};
 
     const url=modal==="editar"&&selecionado?"/api/produtos/"+selecionado.id:"/api/produtos";
     const r=await fetch(url,{
@@ -200,6 +202,7 @@ export default function ProdutosPage(){
     if(!r.ok){
       setErro(d.erro??"Não foi possível salvar.");
       setSalvando(false);
+      if(modal==="editar"&&r.status===409&&d.codigo==="PRODUTO_EDICAO_CONFLITO"){setConflito(true);await carregar()}
       return;
     }
 
@@ -486,7 +489,7 @@ export default function ProdutosPage(){
 
           <div className="modal-footer">
             <button type="button" onClick={()=>setModal(null)}>Cancelar</button>
-            <button className="primary" type="submit" disabled={salvando}>
+            <button className="primary" type="submit" disabled={salvando||conflito}>
               {salvando?"Salvando...":"Salvar"}
             </button>
           </div>
@@ -495,3 +498,4 @@ export default function ProdutosPage(){
     </div>}
   </main></AppShell>;
 }
+

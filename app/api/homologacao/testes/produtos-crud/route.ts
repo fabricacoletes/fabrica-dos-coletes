@@ -42,6 +42,11 @@ export async function POST(){
   const listed=await call("GET");add("GET autenticado disponível sem migração operacional",listed.status===200&&Array.isArray(listed.data.produtos));
   const suggestion=await call("GET","?suggest=1");add("Sugestão com quatro dígitos",suggestion.status===200&&/^[0-9]{4}$/.test(suggestion.data.codigo));
   add("Leitura/sugestão preservam catálogo existente",await snapshot()===before);
+  const versionOf=async(key:string)=>{
+   const r=await call("GET","?inativos=1"),version=r.data.produtos?.find((p:any)=>p.id===key)?.versao;
+   if(r.status!==200||typeof version!=="string"||!/^[0-9a-f]{32}$/.test(version))throw Error("Versão atual indisponível.");
+   return version;
+  };
   const body={codigo:code,nome:tag,preco:"0.30",unidade:"M²",tamanho:"TAM. XG",ativo:false,ncm:"FICTICIO",dados_fiscais:{fixture:tag}};
   const created=await call("POST","",body),id=created.data.id;
   add("POST fictício retorna201",created.status===201&&created.data.ok===true&&typeof id==="string");
@@ -57,17 +62,18 @@ export async function POST(){
   for(let i=0;i<invalid.length;i++){
    const bad=invalid[i]===null||Array.isArray(invalid[i])?invalid[i]:{...body,...invalid[i] as object},prior=await row();
    add("POST inválido rejeitado400 caso"+i,(await call("POST","",bad)).status===400);
-   add("PUT inválido rejeitado400 caso"+i,(await call("PUT","/"+id,bad)).status===400);
+   const editBad=bad&&typeof bad==="object"&&!Array.isArray(bad)?{...bad,versao:await versionOf(id)}:bad;
+   add("PUT inválido rejeitado400 caso"+i,(await call("PUT","/"+id,editBad)).status===400);
    add("Rejeições preservam produto caso"+i,await row()===prior);
   }
   add("PUT UUID inválido400",(await call("PUT","/nao-e-uuid",body)).status===400);
   add("DELETE UUID inválido400",(await call("DELETE","/nao-e-uuid")).status===400);
-  add("PUT inexistente404",(await call("PUT","/"+missing,body)).status===404);
+  add("PUT inexistente404",(await call("PUT","/"+missing,{...body,versao:await versionOf(id)})).status===404);
   add("DELETE inexistente404",(await call("DELETE","/"+missing)).status===404);
-  const partial=await call("PUT","/"+id,{codigo:code,nome:tag+" EDITADO"});add("PUT parcial retorna200",partial.status===200);
+  const partial=await call("PUT","/"+id,{codigo:code,nome:tag+" EDITADO",versao:await versionOf(id)});add("PUT parcial retorna200",partial.status===200);
   current=(await db.query("SELECT * FROM produtos WHERE id=$1",[id])).rows[0];
   add("Edição preserva preço/status/unidade/tamanho/fiscal omitidos",current?.nome===tag+" EDITADO"&&Number(current?.preco)===0.30&&current?.ativo===false&&current?.unidade==="M²"&&current?.tamanho==="TAM. XG"&&current?.ncm==="FICTICIO"&&current?.dados_fiscais?.fixture===tag);
-  add("Edição válida ativa e altera centavos",(await call("PUT","/"+id,{codigo:code,nome:tag+" EDITADO",preco:0.01,ativo:true})).status===200);
+  add("Edição válida ativa e altera centavos",(await call("PUT","/"+id,{codigo:code,nome:tag+" EDITADO",preco:0.01,ativo:true,versao:await versionOf(id)})).status===200);
   current=(await db.query("SELECT * FROM produtos WHERE id=$1",[id])).rows[0];add("Ativação/centavo persistem sem habilitar automação",current?.ativo===true&&Number(current?.preco)===0.01&&!(await db.query("SELECT produto_id FROM produto_automacoes WHERE produto_id=$1",[id])).rowCount);
   const raceBody={codigo:other,nome:tag+" CORRIDA",preco:0.01};
   const race=await Promise.all([call("POST","",raceBody),call("POST","",raceBody)]);
@@ -87,3 +93,4 @@ export async function POST(){
  console.info("HOMOLOG_RESULT140 "+JSON.stringify({etapa:140,executado_em:new Date().toISOString(),resultado:payload}));
  return Response.json(payload,{status:erro?500:payload.ok?200:409,headers:{"Cache-Control":"no-store"}});
 }
+
