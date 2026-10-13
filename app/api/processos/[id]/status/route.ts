@@ -1,3 +1,5 @@
+import {clienteIdValido} from "@/lib/client-validation";
+import {parseProcessStatusInput} from "@/lib/process-status-input";
 import {falharStatusProducaoUI92} from "@/lib/homologacao-producao-status";
 import { validarSaldoRegistrado } from "@/lib/payment-balance";
 import { db } from "@/lib/db";
@@ -7,14 +9,6 @@ import { notificarMaterialEmLoja } from "@/lib/material-em-loja-notification";
 import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
 import { iniciarProducaoProcesso } from "@/lib/production-start";
 
-const STATUS_VALIDOS = new Set([
-  "LAYOUT_APROVACAO",
-  "PRENSA",
-  "COSTURA",
-  "MATERIAL_EM_LOJA",
-  "ENTREGUE",
-  "CANCELADA",
-]);
 
 export async function POST(
   request: Request,
@@ -25,18 +19,14 @@ export async function POST(
     return Response.json({ ok:false, erro:"Não autorizado." }, { status:401 });
   }
 
+  const {id}=await context.params;
+  if(!clienteIdValido(id))return Response.json({ok:false,erro:"Identificador de processo inválido."},{status:400});
+  let body:unknown,parsed;
+  try{body=await request.json()}catch{return Response.json({ok:false,erro:"Dados de status inválidos."},{status:400})}
+  try{parsed=parseProcessStatusInput(body)}
+  catch(error){return Response.json({ok:false,erro:(error as Error).message},{status:400})}
+  const novoStatus=parsed.status,anterior=parsed.status_anterior;
   await ensureProcessLifecycleSchema();
-
-  const { id } = await context.params;
-  const body = await request.json().catch(() => null);
-  const novoStatus = String(body?.status ?? "").toUpperCase();
-
-  if (!STATUS_VALIDOS.has(novoStatus)) {
-    return Response.json({ ok:false, erro:"Status inválido." }, { status:400 });
-  }
-
-  const anterior=body?.status_anterior;
-  if(anterior!==undefined&&(typeof anterior!=="string"||!STATUS_VALIDOS.has(anterior.toUpperCase())))return Response.json({ok:false,erro:"Status anterior inválido."},{status:400});
 
   const client = await db.connect();
 

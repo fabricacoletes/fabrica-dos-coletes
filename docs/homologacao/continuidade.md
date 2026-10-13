@@ -1,11 +1,11 @@
-# Etapa 132 — concorrência visual de Orçamentos
+# Etapa 133 — concorrência de Produção e Vendas sem retrocesso
 
-Código e299f443c728eb5972f8aa785f2268d07fb198c7, homologacao-isolada; deployment c0698794-f896-4796-8da4-9da48c78cb38 SUCCESS/Online, build/healthcheck já conferidos na131. Nenhuma mudança de código necessária nesta etapa.
+Pendência: roteiros93/95 esperavamCostura→Layout permitido, contrário à proteção9b9b95c9. Atualizados para conferir rejeição400 do retrocesso, preservação de estado/valores/histórico, disputa de cancelamento200/409 e recuperação por reativação manual emLayout com estado atual. Apenas fixtures; sem produção/pagamento.
 
-Fixture preparada pelo painel autenticado:9718585b-4c34-48b2-8aa3-314892e1fcd0, orçamento9216, Cliente FicticioUI109. AbasA/B abriram editor antes de salvar. A:observaçãoHOMOLOG_UI109_VENCEDOR;modal fechou após gravação. B:OBSOLETO recebeu mensagem de conflito e não sobrescreveu. Cancelar/reabrirB mostrouVENCEDOR;RECUPERADO gravou e modal fechou. Screenshot conflito-duas-abas.jpg preservado.
+Arquivos: app/api/homologacao/testes/producao-status-concorrencia/route.ts; vendas-edicao-status-concorrencia/route.ts. Commit aad5e95f47bb59eef69b38fbf6b6c4e8c20471a1, homologacao-isolada;deployment4529fee9-0bf8-421a-aab4-f252d80b9778 SUCCESS/Online1/1;build/types ehealthcheck aprovados;Ready318ms. Sintaxe local2rotas válida.
 
-Relatório completo de verificação/limpeza lido:7/7HTTP200 recebido2026-10-13T08:30:06.611Z; exatamente duas gravações válidas, sem histórico da rejeição; número/fase/status/item/total20 preservados; sem pagamentos/produção/estoque/calendário; flagsOFF; cliente/processo/itens/históricos removidos. RecargaB mostrou0orçamentos/lista vazia. Nenhuma reprovação.
+Execuções autenticadas pelo navegador, relatórios completos lidos:93=19/19HTTP200 recebido2026-10-13T08:37:12.122Z;95=20/20HTTP200 recebido2026-10-13T08:37:46.800Z. Sem reprovações. Confere independência das fixtures, conflito sem sobrescrevercliente/itens/valores, história única na disputa e recuperação. Clientes/processos/históricos próprios removidos;sem pagamentos/calendário/estoque/início de produção;flagsOFF. main/produção preservadas.
 
-Acumulado2464 execuções de asserções (=2457+7), inclui reexecuções. Preparar fixture não possui contagem e não entrou no total. Arquivos: etapa132.md,evidencias132/bateria109.json,conflito-duas-abas.jpg,continuidade.md. Commit documental identificável no histórico. main/produção preservadas.
+39/39; acumulado2503 execuções de asserções (=2464+39), inclui reexecuções e não contratos independentes. Status anterior continua opcional para chamadas antigas:limitaçãoreal, não certifica proteção dessas chamadas nem duasabasVendas/Produção. Compatibilidade foi explicitamente testada, não equivale a aprovação integral de segurança.
 
-Pendência133:roteiros93/95 ainda esperam retrocessoCostura→Layout permitido, contrário ao código9b9b95c9. Atualizar cenário para rejeição do retrocesso, concorrência de cancelamento e recuperação por reativação manual emLayout. Matriz restante de módulos/permissões/dispositivos permanece aberta; não declarar pronta para produção.
+Próxima134: validar UUID/corpo/campos conhecidos antes do acessoao banco naAPIstatusProdução. Depois: versão obrigatória emstatusVendas/Produção, APIscomlimites/erros/recuperação,permissões,matrizdemódulos,dispositivos,integraçõesexternasdesativadas. Não pronta para produção por este relatório.

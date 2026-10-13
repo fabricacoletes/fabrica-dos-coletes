@@ -18,6 +18,17 @@ export async function POST(){
   for(const name of ['A','B','LEGADO'])ids.push((await db.query("INSERT INTO processos(cliente_id,vendedor_id,equipe_empresa,origem,observacoes,fase,status,ativo,valor_total,valor_pago,status_financeiro) VALUES($1,$2,$3,$4,$4,'VENDA','COSTURA',true,1,0,'PENDENTE') RETURNING id",[customer,session.userId,'TESTE API93 '+name,tag])).rows[0].id);
   const row=async(id:string)=>(await db.query('SELECT status,valor_total,valor_pago,data_inicio_producao,estoque_baixado_em FROM processos WHERE id=$1',[id])).rows[0],history=async(id:string)=>(await db.query('SELECT tipo_evento,dados_anteriores,dados_novos FROM processo_historico WHERE processo_id=$1 ORDER BY criado_em',[id])).rows;
   add('Automações desligadas no início',await off());
+  for(const malformed of ["malformado","123","00000000-0000-0000-0000-00000000000Z"]){
+    const r=await call(malformed,{status:"CANCELADA"});
+    add("ID malformado rejeitado sem detalhe SQL "+malformed,r.status===400&&r.body.erro==="Identificador de processo inválido.");
+  }
+  const invalidBodies:[string,unknown][]=[["nulo",null],["array",[]],["booleano",true],["status numérico",{status:1}],["status objeto",{status:{}}],["campo desconhecido",{status:"CANCELADA",extra:true}]];
+  for(const [name,body] of invalidBodies){
+    const before=JSON.stringify({row:await row(ids[0]),history:await history(ids[0])});
+    const r=await call(ids[0],body);
+    add("Corpo inválido "+name+" retorna400",r.status===400&&r.body.ok===false);
+    add("Corpo inválido "+name+" preserva dados/histórico",JSON.stringify({row:await row(ids[0]),history:await history(ids[0])})===before);
+  }
   const beforeBack=JSON.stringify({row:await row(ids[0]),history:await history(ids[0])});
   const backward=await call(ids[0],{status:'LAYOUT_APROVACAO',status_anterior:'COSTURA'});
   add('Retrocesso Costura para Layout retorna400 específico',backward.status===400&&backward.body.erro==='O retrocesso de etapas exige um procedimento de correção específico.');
