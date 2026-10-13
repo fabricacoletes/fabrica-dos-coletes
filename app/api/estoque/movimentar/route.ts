@@ -10,8 +10,11 @@ export async function POST(request: Request) {
   const produtoId = String(body?.produto_id ?? "");
   const tipo = String(body?.tipo ?? "");
   const quantidade = Number(body?.quantidade);
+  const uuidValido=(valor:unknown)=>typeof valor==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(valor);
+  const valor=body?.valor==null||body.valor===""?null:Number(body.valor);
+  const fornecedorId=body?.fornecedor_id||null;
 
-  if (!produtoId || !["ENTRADA","AJUSTE_MANUAL"].includes(tipo) || !Number.isFinite(quantidade)) {
+  if (!uuidValido(produtoId) || !["ENTRADA","AJUSTE_MANUAL"].includes(tipo) || body?.quantidade==null || body.quantidade==="" || !Number.isFinite(quantidade) || quantidade<0 || (valor!==null&&(!Number.isFinite(valor)||valor<0)) || (fornecedorId!==null&&!uuidValido(fornecedorId))) {
     return Response.json({ ok:false, erro:"Dados da movimentação inválidos." }, { status:400 });
   }
 
@@ -27,8 +30,8 @@ export async function POST(request: Request) {
       produtoId,
       tipo: tipo as "ENTRADA" | "AJUSTE_MANUAL",
       quantidade,
-      fornecedorId: body.fornecedor_id || null,
-      valor: body.valor === "" || body.valor == null ? null : Number(body.valor),
+      fornecedorId,
+      valor,
       usuarioId: session.userId,
       observacao: body.observacao || null,
     });
