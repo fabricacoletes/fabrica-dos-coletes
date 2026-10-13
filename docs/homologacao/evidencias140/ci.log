@@ -1,0 +1,1023 @@
+﻿2026-10-13T19:34:33.4712550Z Current runner version: '2.337.0'
+2026-10-13T19:34:33.4741254Z ##[group]Runner Image Provisioner
+2026-10-13T19:34:33.4742269Z Hosted Compute Agent
+2026-10-13T19:34:33.4743075Z Version: 20261002.596
+2026-10-13T19:34:33.4744096Z Commit: c3d12f3313a95f25162a1503be624f3b0617f8c0
+2026-10-13T19:34:33.4744999Z Build Date: 2026-10-02T22:28:27Z
+2026-10-13T19:34:33.4746032Z Worker ID: {eef281b4-c043-4bdf-b7de-2c2e8ab38e76}
+2026-10-13T19:34:33.4746833Z Region: centralus
+2026-10-13T19:34:33.4747363Z Cloud: Azure
+2026-10-13T19:34:33.4748111Z ##[endgroup]
+2026-10-13T19:34:33.4749674Z ##[group]Operating System
+2026-10-13T19:34:33.4750493Z Ubuntu
+2026-10-13T19:34:33.4751069Z 24.04.5
+2026-10-13T19:34:33.4751607Z LTS
+2026-10-13T19:34:33.4752324Z ##[endgroup]
+2026-10-13T19:34:33.4752883Z ##[group]Runner Image
+2026-10-13T19:34:33.4753808Z Image: ubuntu-24.04
+2026-10-13T19:34:33.4754464Z Version: 20261004.327.1
+2026-10-13T19:34:33.4755886Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261004.327/images/ubuntu/Ubuntu2404-Readme.md
+2026-10-13T19:34:33.4757594Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261004.327
+2026-10-13T19:34:33.4758691Z ##[endgroup]
+2026-10-13T19:34:33.4759993Z ##[group]GITHUB_TOKEN Permissions
+2026-10-13T19:34:33.4762747Z Contents: read
+2026-10-13T19:34:33.4763415Z Metadata: read
+2026-10-13T19:34:33.4785257Z Packages: read
+2026-10-13T19:34:33.4785883Z ##[endgroup]
+2026-10-13T19:34:33.4788074Z Secret source: Actions
+2026-10-13T19:34:33.4789211Z Cache mode: write
+2026-10-13T19:34:33.4790283Z Prepare workflow directory
+2026-10-13T19:34:33.6729615Z Prepare all required actions
+2026-10-13T19:34:33.6801685Z Getting action download info
+2026-10-13T19:34:33.9274205Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-10-13T19:34:34.1914408Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-10-13T19:34:34.4295499Z Complete job name: authorization
+2026-10-13T19:34:34.4863809Z ##[group]Run actions/checkout@v4
+2026-10-13T19:34:34.4865102Z with:
+2026-10-13T19:34:34.4865593Z   repository: fabricacoletes/fabrica-dos-coletes
+2026-10-13T19:34:34.4869145Z   token: ***
+2026-10-13T19:34:34.4869693Z   ssh-strict: true
+2026-10-13T19:34:34.4870207Z   ssh-user: git
+2026-10-13T19:34:34.4870647Z   persist-credentials: true
+2026-10-13T19:34:34.4871086Z   clean: true
+2026-10-13T19:34:34.4871573Z   sparse-checkout-cone-mode: true
+2026-10-13T19:34:34.4872165Z   fetch-depth: 1
+2026-10-13T19:34:34.4872572Z   fetch-tags: false
+2026-10-13T19:34:34.4872999Z   show-progress: true
+2026-10-13T19:34:34.4873808Z   lfs: false
+2026-10-13T19:34:34.4874251Z   submodules: false
+2026-10-13T19:34:34.4874721Z   set-safe-directory: true
+2026-10-13T19:34:34.4875343Z   allow-unsafe-pr-checkout: false
+2026-10-13T19:34:34.4876057Z ##[endgroup]
+2026-10-13T19:34:34.5849536Z Syncing repository: fabricacoletes/fabrica-dos-coletes
+2026-10-13T19:34:34.5852065Z ##[group]Getting Git version info
+2026-10-13T19:34:34.5853961Z Working directory is '/home/runner/work/fabrica-dos-coletes/fabrica-dos-coletes'
+2026-10-13T19:34:34.5874777Z [command]/usr/bin/git version
+2026-10-13T19:34:34.6014479Z git version 2.55.0
+2026-10-13T19:34:34.6056034Z ##[endgroup]
+2026-10-13T19:34:34.6066392Z Temporarily overriding HOME='/home/runner/work/_temp/d3828bdd-4630-44a9-ab4a-af399b4f1c69' before making global git config changes
+2026-10-13T19:34:34.6068189Z Adding repository directory to the temporary git global config as a safe directory
+2026-10-13T19:34:34.6069628Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/fabrica-dos-coletes/fabrica-dos-coletes
+2026-10-13T19:34:34.6124985Z Deleting the contents of '/home/runner/work/fabrica-dos-coletes/fabrica-dos-coletes'
+2026-10-13T19:34:34.6127358Z ##[group]Initializing the repository
+2026-10-13T19:34:34.6128844Z [command]/usr/bin/git init /home/runner/work/fabrica-dos-coletes/fabrica-dos-coletes
+2026-10-13T19:34:34.6254786Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-10-13T19:34:34.6268099Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-10-13T19:34:34.6295348Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-10-13T19:34:34.6296628Z hint: call:
+2026-10-13T19:34:34.6305626Z hint:
+2026-10-13T19:34:34.6306555Z hint: 	git config --global init.defaultBranch <name>
+2026-10-13T19:34:34.6307572Z hint:
+2026-10-13T19:34:34.6308300Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-10-13T19:34:34.6310531Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-10-13T19:34:34.6311662Z hint:
+2026-10-13T19:34:34.6314398Z hint: 	git branch -m <name>
+2026-10-13T19:34:34.6315476Z hint:
+2026-10-13T19:34:34.6316511Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-10-13T19:34:34.6318063Z Initialized empty Git repository in /home/runner/work/fabrica-dos-coletes/fabrica-dos-coletes/.git/
+2026-10-13T19:34:34.6321594Z [command]/usr/bin/git remote add origin https://github.com/fabricacoletes/fabrica-dos-coletes
+2026-10-13T19:34:34.6385402Z ##[endgroup]
+2026-10-13T19:34:34.6386989Z ##[group]Disabling automatic garbage collection
+2026-10-13T19:34:34.6388060Z [command]/usr/bin/git config --local gc.auto 0
+2026-10-13T19:34:34.6390270Z ##[endgroup]
+2026-10-13T19:34:34.6391357Z ##[group]Setting up auth
+2026-10-13T19:34:34.6392344Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-10-13T19:34:34.6484601Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-10-13T19:34:34.6860087Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-10-13T19:34:34.6892436Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-10-13T19:34:34.7053173Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-10-13T19:34:34.7079471Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-10-13T19:34:34.7242508Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-10-13T19:34:34.7274682Z ##[endgroup]
+2026-10-13T19:34:34.7276228Z ##[group]Fetching the repository
+2026-10-13T19:34:34.7283940Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +1c62a1a3082a20f6f91d4c7e92d4361af4aea0e7:refs/remotes/origin/homologacao-isolada
+2026-10-13T19:34:35.5079228Z From https://github.com/fabricacoletes/fabrica-dos-coletes
+2026-10-13T19:34:35.5092438Z  * [new ref]         1c62a1a3082a20f6f91d4c7e92d4361af4aea0e7 -> origin/homologacao-isolada
+2026-10-13T19:34:35.5098381Z ##[endgroup]
+2026-10-13T19:34:35.5100121Z ##[group]Determining the checkout info
+2026-10-13T19:34:35.5102333Z ##[endgroup]
+2026-10-13T19:34:35.5104033Z [command]/usr/bin/git sparse-checkout disable
+2026-10-13T19:34:35.5148203Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-10-13T19:34:35.5180041Z ##[group]Checking out the ref
+2026-10-13T19:34:35.5184301Z [command]/usr/bin/git checkout --progress --force -B homologacao-isolada refs/remotes/origin/homologacao-isolada
+2026-10-13T19:34:35.5904785Z Switched to a new branch 'homologacao-isolada'
+2026-10-13T19:34:35.5908224Z branch 'homologacao-isolada' set up to track 'origin/homologacao-isolada'.
+2026-10-13T19:34:35.5928622Z ##[endgroup]
+2026-10-13T19:34:35.5933294Z [command]/usr/bin/git log -1 --format=%H
+2026-10-13T19:34:35.5935912Z 1c62a1a3082a20f6f91d4c7e92d4361af4aea0e7
+2026-10-13T19:34:35.6305276Z ##[group]Run actions/setup-node@v4
+2026-10-13T19:34:35.6306891Z with:
+2026-10-13T19:34:35.6308179Z   node-version: 22
+2026-10-13T19:34:35.6309348Z   always-auth: false
+2026-10-13T19:34:35.6310501Z   check-latest: false
+2026-10-13T19:34:35.6323147Z   token: ***
+2026-10-13T19:34:35.6324848Z ##[endgroup]
+2026-10-13T19:34:35.7530872Z Found in cache @ /opt/hostedtoolcache/node/22.23.3/x64
+2026-10-13T19:34:35.7534659Z ##[group]Environment details
+2026-10-13T19:34:35.7537345Z (node:1975) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-10-13T19:34:35.7540110Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-10-13T19:34:36.1586639Z node: v22.23.3
+2026-10-13T19:34:36.1605406Z npm: 10.9.9
+2026-10-13T19:34:36.1606281Z yarn: 1.22.22
+2026-10-13T19:34:36.1607811Z ##[endgroup]
+2026-10-13T19:34:36.1708346Z ##[group]Run npm ci --ignore-scripts
+2026-10-13T19:34:36.1709114Z [36;1mnpm ci --ignore-scripts[0m
+2026-10-13T19:34:36.1893065Z shell: /usr/bin/bash -e {0}
+2026-10-13T19:34:36.1893967Z ##[endgroup]
+2026-10-13T19:34:39.4159551Z npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+2026-10-13T19:34:40.5517488Z npm warn deprecated fluent-ffmpeg@2.1.3: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+2026-10-13T19:34:45.9223890Z 
+2026-10-13T19:34:45.9225532Z added 238 packages, and audited 239 packages in 10s
+2026-10-13T19:34:45.9226870Z 
+2026-10-13T19:34:45.9245166Z 42 packages are looking for funding
+2026-10-13T19:34:45.9250475Z   run `npm fund` for details
+2026-10-13T19:34:45.9274473Z 
+2026-10-13T19:34:45.9294971Z found 0 vulnerabilities
+2026-10-13T19:34:45.9729574Z ##[group]Run node --experimental-strip-types --test tests/*.test.mjs tests/*.test.cjs
+2026-10-13T19:34:45.9730186Z [36;1mnode --experimental-strip-types --test tests/*.test.mjs tests/*.test.cjs[0m
+2026-10-13T19:34:45.9770865Z shell: /usr/bin/bash -e {0}
+2026-10-13T19:34:45.9771383Z ##[endgroup]
+2026-10-13T19:34:46.2464954Z TAP version 13
+2026-10-13T19:34:46.3161990Z # (node:2031) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/fabrica-dos-coletes/fabrica-dos-coletes/lib/whatsapp-ai-authorization.ts is not specified and it doesn't parse as CommonJS.
+2026-10-13T19:34:46.3184766Z # Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+2026-10-13T19:34:46.3206542Z # To eliminate this warning, add "type": "module" to /home/runner/work/fabrica-dos-coletes/fabrica-dos-coletes/package.json.
+2026-10-13T19:34:46.3229961Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-10-13T19:34:46.3242101Z # Subtest: contextual yes allows quote
+2026-10-13T19:34:46.3261846Z ok 1 - contextual yes allows quote
+2026-10-13T19:34:46.3262880Z   ---
+2026-10-13T19:34:46.3272362Z   duration_ms: 1.561623
+2026-10-13T19:34:46.3273002Z   type: 'test'
+2026-10-13T19:34:46.3273431Z   ...
+2026-10-13T19:34:46.3274172Z # Subtest: isolated yes denies quote
+2026-10-13T19:34:46.3274708Z ok 2 - isolated yes denies quote
+2026-10-13T19:34:46.3275172Z   ---
+2026-10-13T19:34:46.3275502Z   duration_ms: 0.314424
+2026-10-13T19:34:46.3275873Z   type: 'test'
+2026-10-13T19:34:46.3276304Z   ...
+2026-10-13T19:34:46.3277005Z # Subtest: product confirmation denies quote
+2026-10-13T19:34:46.3277542Z ok 3 - product confirmation denies quote
+2026-10-13T19:34:46.3277985Z   ---
+2026-10-13T19:34:46.3278449Z   duration_ms: 0.227427
+2026-10-13T19:34:46.3282301Z   type: 'test'
+2026-10-13T19:34:46.3282899Z   ...
+2026-10-13T19:34:46.3283741Z # Subtest: negative denies quote
+2026-10-13T19:34:46.3284551Z ok 4 - negative denies quote
+2026-10-13T19:34:46.3304653Z   ---
+2026-10-13T19:34:46.3324560Z   duration_ms: 0.212252
+2026-10-13T19:34:46.3344999Z   type: 'test'
+2026-10-13T19:34:46.3347691Z   ...
+2026-10-13T19:34:46.7165321Z # Subtest: consulta normal não acessa controle de fixture
+2026-10-13T19:34:46.7178023Z ok 5 - consulta normal não acessa controle de fixture
+2026-10-13T19:34:46.7184261Z   ---
+2026-10-13T19:34:46.7185271Z   duration_ms: 61.913908
+2026-10-13T19:34:46.7186611Z   type: 'test'
+2026-10-13T19:34:46.7187261Z   ...
+2026-10-13T19:34:46.7188097Z # Subtest: modo desconhecido não recai em cadastro compartilhado
+2026-10-13T19:34:46.7189021Z ok 6 - modo desconhecido não recai em cadastro compartilhado
+2026-10-13T19:34:46.7189650Z   ---
+2026-10-13T19:34:46.7190260Z   duration_ms: 10.85798
+2026-10-13T19:34:46.7190724Z   type: 'test'
+2026-10-13T19:34:46.7191249Z   ...
+2026-10-13T19:34:46.7191877Z # Subtest: modo vazio não recai em cadastro compartilhado
+2026-10-13T19:34:46.7192603Z ok 7 - modo vazio não recai em cadastro compartilhado
+2026-10-13T19:34:46.7193190Z   ---
+2026-10-13T19:34:46.7193758Z   duration_ms: 9.563828
+2026-10-13T19:34:46.7194219Z   type: 'test'
+2026-10-13T19:34:46.7194629Z   ...
+2026-10-13T19:34:46.7195307Z # Subtest: fixture fora da homologação é bloqueada antes do banco
+2026-10-13T19:34:46.7196193Z ok 8 - fixture fora da homologação é bloqueada antes do banco
+2026-10-13T19:34:46.7196745Z   ---
+2026-10-13T19:34:46.7197168Z   duration_ms: 9.460854
+2026-10-13T19:34:46.7198238Z   type: 'test'
+2026-10-13T19:34:46.7199592Z   ...
+2026-10-13T19:34:46.7201407Z # Subtest: controle ausente não recai no cadastro compartilhado
+2026-10-13T19:34:46.7208432Z ok 9 - controle ausente não recai no cadastro compartilhado
+2026-10-13T19:34:46.7213165Z   ---
+2026-10-13T19:34:46.7214001Z   duration_ms: 7.980963
+2026-10-13T19:34:46.7214509Z   type: 'test'
+2026-10-13T19:34:46.7215097Z   ...
+2026-10-13T19:34:46.7219365Z # Subtest: nome de tabela malicioso é rejeitado sem resolver relação
+2026-10-13T19:34:46.7240134Z ok 10 - nome de tabela malicioso é rejeitado sem resolver relação
+2026-10-13T19:34:46.7256439Z   ---
+2026-10-13T19:34:46.7274491Z   duration_ms: 9.72097
+2026-10-13T19:34:46.7275276Z   type: 'test'
+2026-10-13T19:34:46.7294390Z   ...
+2026-10-13T19:34:46.7314779Z # Subtest: fixture de outro dono não é acessada
+2026-10-13T19:34:46.7334621Z ok 11 - fixture de outro dono não é acessada
+2026-10-13T19:34:46.7335320Z   ---
+2026-10-13T19:34:46.7359793Z   duration_ms: 8.254942
+2026-10-13T19:34:46.7384333Z   type: 'test'
+2026-10-13T19:34:46.7394432Z   ...
+2026-10-13T19:34:46.7399994Z # Subtest: fixture válida exige identidade e marcador do operador
+2026-10-13T19:34:46.7434750Z ok 12 - fixture válida exige identidade e marcador do operador
+2026-10-13T19:34:46.7438571Z   ---
+2026-10-13T19:34:46.7439257Z   duration_ms: 21.818386
+2026-10-13T19:34:46.7439758Z   type: 'test'
+2026-10-13T19:34:46.7440259Z   ...
+2026-10-13T19:34:46.7440973Z # Subtest: adaptador troca somente tabela e preserva parâmetros
+2026-10-13T19:34:46.7441905Z ok 13 - adaptador troca somente tabela e preserva parâmetros
+2026-10-13T19:34:46.7442482Z   ---
+2026-10-13T19:34:46.7442914Z   duration_ms: 20.072216
+2026-10-13T19:34:46.7443441Z   type: 'test'
+2026-10-13T19:34:46.7444262Z   ...
+2026-10-13T19:34:46.7444879Z # Subtest: adaptador sem fixture conserva SQL original
+2026-10-13T19:34:46.7445546Z ok 14 - adaptador sem fixture conserva SQL original
+2026-10-13T19:34:46.7446105Z   ---
+2026-10-13T19:34:46.7446633Z   duration_ms: 12.996062
+2026-10-13T19:34:46.7447042Z   type: 'test'
+2026-10-13T19:34:46.7450772Z   ...
+2026-10-13T19:34:46.7452677Z # Subtest: adaptador rejeita identificador fora da faixa
+2026-10-13T19:34:46.7453442Z ok 15 - adaptador rejeita identificador fora da faixa
+2026-10-13T19:34:46.7454261Z   ---
+2026-10-13T19:34:46.7454670Z   duration_ms: 14.014498
+2026-10-13T19:34:46.7455232Z   type: 'test'
+2026-10-13T19:34:46.7455742Z   ...
+2026-10-13T19:34:46.8279924Z # (node:2046) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/fabrica-dos-coletes/fabrica-dos-coletes/lib/company-input.ts is not specified and it doesn't parse as CommonJS.
+2026-10-13T19:34:46.8315486Z # Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+2026-10-13T19:34:46.8339074Z # To eliminate this warning, add "type": "module" to /home/runner/work/fabrica-dos-coletes/fabrica-dos-coletes/package.json.
+2026-10-13T19:34:46.8385300Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-10-13T19:34:46.8387045Z # Subtest: corpos inválidos não representam edição da empresa
+2026-10-13T19:34:46.8405259Z ok 16 - corpos inválidos não representam edição da empresa
+2026-10-13T19:34:46.8424666Z   ---
+2026-10-13T19:34:46.8451145Z   duration_ms: 5.121571
+2026-10-13T19:34:46.8452026Z   type: 'test'
+2026-10-13T19:34:46.8484454Z   ...
+2026-10-13T19:34:46.8499522Z # Subtest: campos da empresa rejeitam coerções de tipos
+2026-10-13T19:34:46.8515457Z ok 17 - campos da empresa rejeitam coerções de tipos
+2026-10-13T19:34:46.8539471Z   ---
+2026-10-13T19:34:46.8571160Z   duration_ms: 0.699147
+2026-10-13T19:34:46.8591408Z   type: 'test'
+2026-10-13T19:34:46.8622712Z   ...
+2026-10-13T19:34:46.8624336Z # Subtest: texto e limpeza explícita permanecem válidos
+2026-10-13T19:34:46.8629313Z ok 18 - texto e limpeza explícita permanecem válidos
+2026-10-13T19:34:46.8630056Z   ---
+2026-10-13T19:34:46.8630514Z   duration_ms: 0.75291
+2026-10-13T19:34:46.8631014Z   type: 'test'
+2026-10-13T19:34:46.8631487Z   ...
+2026-10-13T19:34:47.1896019Z # Subtest: QA de empresa não acessa banco sem sessão
+2026-10-13T19:34:47.1924988Z ok 19 - QA de empresa não acessa banco sem sessão
+2026-10-13T19:34:47.1925817Z   ---
+2026-10-13T19:34:47.1944484Z   duration_ms: 84.964065
+2026-10-13T19:34:47.1961966Z   type: 'test'
+2026-10-13T19:34:47.1972673Z   ...
+2026-10-13T19:34:47.1993083Z # Subtest: QA de empresa não acessa banco fora da homologação
+2026-10-13T19:34:47.2008865Z ok 20 - QA de empresa não acessa banco fora da homologação
+2026-10-13T19:34:47.2009595Z   ---
+2026-10-13T19:34:47.2021654Z   duration_ms: 27.151416
+2026-10-13T19:34:47.2022276Z   type: 'test'
+2026-10-13T19:34:47.2022709Z   ...
+2026-10-13T19:34:47.7465047Z # Subtest: PUT empresa sem sessão não acessa esquema ou banco
+2026-10-13T19:34:47.7466318Z ok 21 - PUT empresa sem sessão não acessa esquema ou banco
+2026-10-13T19:34:47.7467117Z   ---
+2026-10-13T19:34:47.7467618Z   duration_ms: 90.456291
+2026-10-13T19:34:47.7468108Z   type: 'test'
+2026-10-13T19:34:47.7468573Z   ...
+2026-10-13T19:34:47.7469403Z # Subtest: PUT empresa rejeita JSON inválido e tipos antes do banco
+2026-10-13T19:34:47.7470385Z ok 22 - PUT empresa rejeita JSON inválido e tipos antes do banco
+2026-10-13T19:34:47.7471163Z   ---
+2026-10-13T19:34:47.7484388Z   duration_ms: 30.899023
+2026-10-13T19:34:47.7485177Z   type: 'test'
+2026-10-13T19:34:47.7485641Z   ...
+2026-10-13T19:34:47.7486511Z # Subtest: PUT empresa válido conserva caminho de gravação
+2026-10-13T19:34:47.7487453Z ok 23 - PUT empresa válido conserva caminho de gravação
+2026-10-13T19:34:47.7488006Z   ---
+2026-10-13T19:34:47.7488552Z   duration_ms: 30.043871
+2026-10-13T19:34:47.7489110Z   type: 'test'
+2026-10-13T19:34:47.7489920Z   ...
+2026-10-13T19:34:47.7490806Z # Subtest: PUT empresa não responde sucesso quando registro desapareceu
+2026-10-13T19:34:47.7495342Z ok 24 - PUT empresa não responde sucesso quando registro desapareceu
+2026-10-13T19:34:47.7496094Z   ---
+2026-10-13T19:34:47.7496607Z   duration_ms: 20.086006
+2026-10-13T19:34:47.7497053Z   type: 'test'
+2026-10-13T19:34:47.7497451Z   ...
+2026-10-13T19:34:47.7498048Z # Subtest: PUT empresa exige versão antes de acessar banco
+2026-10-13T19:34:47.7498840Z ok 25 - PUT empresa exige versão antes de acessar banco
+2026-10-13T19:34:47.7499486Z   ---
+2026-10-13T19:34:47.7499921Z   duration_ms: 44.393083
+2026-10-13T19:34:47.7500361Z   type: 'test'
+2026-10-13T19:34:47.7500745Z   ...
+2026-10-13T19:34:47.7501427Z # Subtest: PUT empresa rejeita versão antiga e reverte sem sucesso
+2026-10-13T19:34:47.7502244Z ok 26 - PUT empresa rejeita versão antiga e reverte sem sucesso
+2026-10-13T19:34:47.7502821Z   ---
+2026-10-13T19:34:47.7503222Z   duration_ms: 16.444454
+2026-10-13T19:34:47.7503940Z   type: 'test'
+2026-10-13T19:34:47.7504367Z   ...
+2026-10-13T19:34:47.7505128Z # Subtest: PUT empresa usa versão na condição atômica e espera limitada
+2026-10-13T19:34:47.7506410Z ok 27 - PUT empresa usa versão na condição atômica e espera limitada
+2026-10-13T19:34:47.7506973Z   ---
+2026-10-13T19:34:47.7507380Z   duration_ms: 32.644803
+2026-10-13T19:34:47.7507848Z   type: 'test'
+2026-10-13T19:34:47.7508222Z   ...
+2026-10-13T19:34:47.7508886Z # Subtest: PUT empresa falha recuperável não expõe SQL
+2026-10-13T19:34:47.7509695Z ok 28 - PUT empresa falha recuperável não expõe SQL
+2026-10-13T19:34:47.7510209Z   ---
+2026-10-13T19:34:47.7510768Z   duration_ms: 17.833599
+2026-10-13T19:34:47.7511158Z   type: 'test'
+2026-10-13T19:34:47.7511509Z   ...
+2026-10-13T19:34:47.7512147Z # Subtest: PUT empresa descarta conexão se rollback falhar
+2026-10-13T19:34:47.7512849Z ok 29 - PUT empresa descarta conexão se rollback falhar
+2026-10-13T19:34:47.7513351Z   ---
+2026-10-13T19:34:47.7514005Z   duration_ms: 28.922365
+2026-10-13T19:34:47.7514428Z   type: 'test'
+2026-10-13T19:34:47.7514807Z   ...
+2026-10-13T19:34:47.7515763Z # Subtest: PUT empresa falha após COMMIT exige conferir gravação
+2026-10-13T19:34:47.7517298Z ok 30 - PUT empresa falha após COMMIT exige conferir gravação
+2026-10-13T19:34:47.7517875Z   ---
+2026-10-13T19:34:47.7518293Z   duration_ms: 32.621665
+2026-10-13T19:34:47.7518832Z   type: 'test'
+2026-10-13T19:34:47.7520078Z   ...
+2026-10-13T19:34:48.0275742Z # Subtest: esquema existente evitaALTER e reúne chamadas concorrentes
+2026-10-13T19:34:48.0276931Z ok 31 - esquema existente evitaALTER e reúne chamadas concorrentes
+2026-10-13T19:34:48.0284686Z   ---
+2026-10-13T19:34:48.0285335Z   duration_ms: 46.377023
+2026-10-13T19:34:48.0285863Z   type: 'test'
+2026-10-13T19:34:48.0286361Z   ...
+2026-10-13T19:34:48.0287577Z # Subtest: esquema incompleto adiciona somente auditoria ausente
+2026-10-13T19:34:48.0315171Z ok 32 - esquema incompleto adiciona somente auditoria ausente
+2026-10-13T19:34:48.0316099Z   ---
+2026-10-13T19:34:48.0325110Z   duration_ms: 6.681761
+2026-10-13T19:34:48.0326207Z   type: 'test'
+2026-10-13T19:34:48.0326808Z   ...
+2026-10-13T19:34:48.0327704Z # Subtest: falha de preparação reverte e permite nova tentativa
+2026-10-13T19:34:48.0345219Z ok 33 - falha de preparação reverte e permite nova tentativa
+2026-10-13T19:34:48.0348236Z   ---
+2026-10-13T19:34:48.0348711Z   duration_ms: 7.657958
+2026-10-13T19:34:48.0349262Z   type: 'test'
+2026-10-13T19:34:48.0349801Z   ...
+2026-10-13T19:34:48.0351030Z # Subtest: rollback falho descarta conexão preservando erro original
+2026-10-13T19:34:48.0351923Z ok 34 - rollback falho descarta conexão preservando erro original
+2026-10-13T19:34:48.0352453Z   ---
+2026-10-13T19:34:48.0352949Z   duration_ms: 8.434147
+2026-10-13T19:34:48.0353735Z   type: 'test'
+2026-10-13T19:34:48.0354228Z   ...
+2026-10-13T19:34:48.4065771Z # Subtest: controle de fixtureUI exige sessão
+2026-10-13T19:34:48.4100270Z ok 35 - controle de fixtureUI exige sessão
+2026-10-13T19:34:48.4103820Z   ---
+2026-10-13T19:34:48.4104622Z   duration_ms: 98.361666
+2026-10-13T19:34:48.4105161Z   type: 'test'
+2026-10-13T19:34:48.4105725Z   ...
+2026-10-13T19:34:48.4106412Z # Subtest: controle de fixtureUI exige ambiente isolado
+2026-10-13T19:34:48.4107231Z ok 36 - controle de fixtureUI exige ambiente isolado
+2026-10-13T19:34:48.4107889Z   ---
+2026-10-13T19:34:48.4108348Z   duration_ms: 52.222613
+2026-10-13T19:34:48.4108812Z   type: 'test'
+2026-10-13T19:34:48.4109322Z   ...
+2026-10-13T19:34:48.4110141Z # Subtest: controle de fixtureUI não usa operador inválido
+2026-10-13T19:34:48.4111244Z ok 37 - controle de fixtureUI não usa operador inválido
+2026-10-13T19:34:48.4111810Z   ---
+2026-10-13T19:34:48.4112402Z   duration_ms: 38.538974
+2026-10-13T19:34:48.4112865Z   type: 'test'
+2026-10-13T19:34:48.4113297Z   ...
+2026-10-13T19:34:48.5352311Z # (node:2085) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/fabrica-dos-coletes/fabrica-dos-coletes/lib/whatsapp-ai-authorization.ts is not specified and it doesn't parse as CommonJS.
+2026-10-13T19:34:48.5368088Z # Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+2026-10-13T19:34:48.5397262Z # To eliminate this warning, add "type": "module" to /home/runner/work/fabrica-dos-coletes/fabrica-dos-coletes/package.json.
+2026-10-13T19:34:48.5418894Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-10-13T19:34:48.5466158Z # Subtest: change request denied
+2026-10-13T19:34:48.5466992Z ok 38 - change request denied
+2026-10-13T19:34:48.5467612Z   ---
+2026-10-13T19:34:48.5468032Z   duration_ms: 3.542877
+2026-10-13T19:34:48.5468476Z   type: 'test'
+2026-10-13T19:34:48.5468924Z   ...
+2026-10-13T19:34:48.6326379Z # (node:2092) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/fabrica-dos-coletes/fabrica-dos-coletes/lib/homolog-report.ts is not specified and it doesn't parse as CommonJS.
+2026-10-13T19:34:48.6345427Z # Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+2026-10-13T19:34:48.6355253Z # To eliminate this warning, add "type": "module" to /home/runner/work/fabrica-dos-coletes/fabrica-dos-coletes/package.json.
+2026-10-13T19:34:48.6372550Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-10-13T19:34:48.6409719Z # Subtest: 502 vazio mantém status e não inventa testes aprovados
+2026-10-13T19:34:48.6444748Z ok 39 - 502 vazio mantém status e não inventa testes aprovados
+2026-10-13T19:34:48.6448544Z   ---
+2026-10-13T19:34:48.6470057Z   duration_ms: 1.264361
+2026-10-13T19:34:48.6482336Z   type: 'test'
+2026-10-13T19:34:48.6493110Z   ...
+2026-10-13T19:34:48.6494245Z # Subtest: HTML de falha mantém resposta integral
+2026-10-13T19:34:48.6499104Z ok 40 - HTML de falha mantém resposta integral
+2026-10-13T19:34:48.6534217Z   ---
+2026-10-13T19:34:48.6584268Z   duration_ms: 0.444241
+2026-10-13T19:34:48.6604469Z   type: 'test'
+2026-10-13T19:34:48.6645025Z   ...
+2026-10-13T19:34:48.6649689Z # Subtest: HTTP500 não aprova corpo que diz sucesso
+2026-10-13T19:34:48.6665472Z ok 41 - HTTP500 não aprova corpo que diz sucesso
+2026-10-13T19:34:48.6666107Z   ---
+2026-10-13T19:34:48.6666742Z   duration_ms: 0.177949
+2026-10-13T19:34:48.6667226Z   type: 'test'
+2026-10-13T19:34:48.6667718Z   ...
+2026-10-13T19:34:48.6668558Z # Subtest: relatório válido preserva verificações e data de recebimento
+2026-10-13T19:34:48.6669649Z ok 42 - relatório válido preserva verificações e data de recebimento
+2026-10-13T19:34:48.6670328Z   ---
+2026-10-13T19:34:48.6670719Z   duration_ms: 0.170252
+2026-10-13T19:34:48.6671325Z   type: 'test'
+2026-10-13T19:34:48.6671944Z   ...
+2026-10-13T19:34:48.6672590Z # Subtest: contagem impossível fica reprovada e preserva origem
+2026-10-13T19:34:48.6673378Z ok 43 - contagem impossível fica reprovada e preserva origem
+2026-10-13T19:34:48.6674125Z   ---
+2026-10-13T19:34:48.6674591Z   duration_ms: 0.96911
+2026-10-13T19:34:48.6675038Z   type: 'test'
+2026-10-13T19:34:48.6675429Z   ...
+2026-10-13T19:34:48.6676075Z # Subtest: listas inválidas não quebram renderização nem aprovam
+2026-10-13T19:34:48.6676839Z ok 44 - listas inválidas não quebram renderização nem aprovam
+2026-10-13T19:34:48.6677387Z   ---
+2026-10-13T19:34:48.6677782Z   duration_ms: 0.509847
+2026-10-13T19:34:48.6678199Z   type: 'test'
+2026-10-13T19:34:48.6678573Z   ...
+2026-10-13T19:34:48.6679198Z # Subtest: resultado parcial ou verificação falha não aprova
+2026-10-13T19:34:48.6680009Z ok 45 - resultado parcial ou verificação falha não aprova
+2026-10-13T19:34:48.6680556Z   ---
+2026-10-13T19:34:48.6680962Z   duration_ms: 0.348962
+2026-10-13T19:34:48.6681410Z   type: 'test'
+2026-10-13T19:34:48.6681841Z   ...
+2026-10-13T19:34:48.6682563Z # Subtest: histórico conserva falha e aprovação após leitura nova
+2026-10-13T19:34:48.6683618Z ok 46 - histórico conserva falha e aprovação após leitura nova
+2026-10-13T19:34:48.6684427Z   ---
+2026-10-13T19:34:48.6684866Z   duration_ms: 0.375082
+2026-10-13T19:34:48.6685329Z   type: 'test'
+2026-10-13T19:34:48.6685750Z   ...
+2026-10-13T19:34:48.6686318Z # Subtest: histórico ilegível não é sobrescrito
+2026-10-13T19:34:48.6687014Z ok 47 - histórico ilegível não é sobrescrito
+2026-10-13T19:34:48.6687825Z   ---
+2026-10-13T19:34:48.6688248Z   duration_ms: 0.521616
+2026-10-13T19:34:48.6688684Z   type: 'test'
+2026-10-13T19:34:48.6689158Z   ...
+2026-10-13T19:34:48.6690156Z # Subtest: falha de armazenamento é explícita e não apaga histórico
+2026-10-13T19:34:48.6691383Z ok 48 - falha de armazenamento é explícita e não apaga histórico
+2026-10-13T19:34:48.6692235Z   ---
+2026-10-13T19:34:48.6692725Z   duration_ms: 0.633255
+2026-10-13T19:34:48.6693132Z   type: 'test'
+2026-10-13T19:34:48.6693729Z   ...
+2026-10-13T19:34:48.9049272Z # Subtest: resposta de transporte simulada exige sessão
+2026-10-13T19:34:48.9078043Z ok 49 - resposta de transporte simulada exige sessão
+2026-10-13T19:34:48.9097161Z   ---
+2026-10-13T19:34:48.9099046Z   duration_ms: 53.585557
+2026-10-13T19:34:48.9100662Z   type: 'test'
+2026-10-13T19:34:48.9106100Z   ...
+2026-10-13T19:34:48.9124647Z # Subtest: resposta de transporte simulada exige ambiente isolado
+2026-10-13T19:34:48.9135015Z ok 50 - resposta de transporte simulada exige ambiente isolado
+2026-10-13T19:34:48.9154562Z   ---
+2026-10-13T19:34:48.9176016Z   duration_ms: 5.531812
+2026-10-13T19:34:48.9180888Z   type: 'test'
+2026-10-13T19:34:48.9181533Z   ...
+2026-10-13T19:34:48.9182620Z # Subtest: resposta de transporte não fabrica relatório ou contagem
+2026-10-13T19:34:48.9183717Z ok 51 - resposta de transporte não fabrica relatório ou contagem
+2026-10-13T19:34:48.9184344Z   ---
+2026-10-13T19:34:48.9184901Z   duration_ms: 8.108674
+2026-10-13T19:34:48.9185462Z   type: 'test'
+2026-10-13T19:34:48.9186038Z   ...
+2026-10-13T19:34:49.2327803Z # Subtest: GET app/api/processos/[id]/pagamentos/route.ts: sem sessão retorna 401 antes de acessar banco
+2026-10-13T19:34:49.2348792Z ok 52 - GET app/api/processos/[id]/pagamentos/route.ts: sem sessão retorna 401 antes de acessar banco
+2026-10-13T19:34:49.2349833Z   ---
+2026-10-13T19:34:49.2350352Z   duration_ms: 88.932366
+2026-10-13T19:34:49.2350855Z   type: 'test'
+2026-10-13T19:34:49.2351302Z   ...
+2026-10-13T19:34:49.2352307Z # Subtest: POST app/api/processos/[id]/pagamentos/route.ts: sem sessão retorna 401 antes de acessar banco
+2026-10-13T19:34:49.2353841Z ok 53 - POST app/api/processos/[id]/pagamentos/route.ts: sem sessão retorna 401 antes de acessar banco
+2026-10-13T19:34:49.2354648Z   ---
+2026-10-13T19:34:49.2355145Z   duration_ms: 33.828938
+2026-10-13T19:34:49.2355642Z   type: 'test'
+2026-10-13T19:34:49.2356131Z   ...
+2026-10-13T19:34:49.2357229Z # Subtest: GET app/api/processos/[id]/pagamentos/[pagamentoId]/comprovante/route.ts: sem sessão retorna 401 antes de acessar banco
+2026-10-13T19:34:49.2358734Z ok 54 - GET app/api/processos/[id]/pagamentos/[pagamentoId]/comprovante/route.ts: sem sessão retorna 401 antes de acessar banco
+2026-10-13T19:34:49.2359623Z   ---
+2026-10-13T19:34:49.2360051Z   duration_ms: 7.756296
+2026-10-13T19:34:49.2360588Z   type: 'test'
+2026-10-13T19:34:49.2361008Z   ...
+2026-10-13T19:34:49.3587130Z # (node:2115) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/fabrica-dos-coletes/fabrica-dos-coletes/lib/whatsapp-payment-vision.ts is not specified and it doesn't parse as CommonJS.
+2026-10-13T19:34:49.3605493Z # Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+2026-10-13T19:34:49.3625357Z # To eliminate this warning, add "type": "module" to /home/runner/work/fabrica-dos-coletes/fabrica-dos-coletes/package.json.
+2026-10-13T19:34:49.3644823Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-10-13T19:34:49.3646051Z # Subtest: preserva centavos de JSON e moeda brasileira
+2026-10-13T19:34:49.3665046Z ok 55 - preserva centavos de JSON e moeda brasileira
+2026-10-13T19:34:49.3676835Z   ---
+2026-10-13T19:34:49.3683753Z   duration_ms: 1.454432
+2026-10-13T19:34:49.3684644Z   type: 'test'
+2026-10-13T19:34:49.3685308Z   ...
+2026-10-13T19:34:49.3687847Z # Subtest: rejeita booleano textual e confiança inválida
+2026-10-13T19:34:49.3689831Z ok 56 - rejeita booleano textual e confiança inválida
+2026-10-13T19:34:49.3690767Z   ---
+2026-10-13T19:34:49.3691809Z   duration_ms: 0.41211
+2026-10-13T19:34:49.3692246Z   type: 'test'
+2026-10-13T19:34:49.3692958Z   ...
+2026-10-13T19:34:49.3693955Z # Subtest: não extrai valor de documento negativo ou ilegível
+2026-10-13T19:34:49.3694832Z ok 57 - não extrai valor de documento negativo ou ilegível
+2026-10-13T19:34:49.3695470Z   ---
+2026-10-13T19:34:49.3695900Z   duration_ms: 0.430636
+2026-10-13T19:34:49.3696518Z   type: 'test'
+2026-10-13T19:34:49.3697225Z   ...
+2026-10-13T19:34:49.3698662Z # Subtest: imagem nunca confirma recebimento e exige conferência
+2026-10-13T19:34:49.3700059Z ok 58 - imagem nunca confirma recebimento e exige conferência
+2026-10-13T19:34:49.3700700Z   ---
+2026-10-13T19:34:49.3701424Z   duration_ms: 0.151138
+2026-10-13T19:34:49.3701955Z   type: 'test'
+2026-10-13T19:34:49.3702525Z   ...
+2026-10-13T19:34:49.6752498Z # Subtest: PDF QA não renderiza sem sessão
+2026-10-13T19:34:49.6775337Z ok 59 - PDF QA não renderiza sem sessão
+2026-10-13T19:34:49.6787000Z   ---
+2026-10-13T19:34:49.6787832Z   duration_ms: 61.731347
+2026-10-13T19:34:49.6788418Z   type: 'test'
+2026-10-13T19:34:49.6788888Z   ...
+2026-10-13T19:34:49.6789696Z # Subtest: PDF QA não renderiza fora do ambiente isolado
+2026-10-13T19:34:49.6790529Z ok 60 - PDF QA não renderiza fora do ambiente isolado
+2026-10-13T19:34:49.6791181Z   ---
+2026-10-13T19:34:49.6791608Z   duration_ms: 10.540225
+2026-10-13T19:34:49.6792100Z   type: 'test'
+2026-10-13T19:34:49.6792504Z   ...
+2026-10-13T19:34:49.6793090Z # Subtest: PDF QA rejeita cenário desconhecido
+2026-10-13T19:34:49.6794144Z ok 61 - PDF QA rejeita cenário desconhecido
+2026-10-13T19:34:49.6794658Z   ---
+2026-10-13T19:34:49.6795104Z   duration_ms: 9.239002
+2026-10-13T19:34:49.6795548Z   type: 'test'
+2026-10-13T19:34:49.6795969Z   ...
+2026-10-13T19:34:49.6797092Z # Subtest: PDF QA permite baixar como anexo com nome fixo
+2026-10-13T19:34:49.6797746Z ok 62 - PDF QA permite baixar como anexo com nome fixo
+2026-10-13T19:34:49.6798257Z   ---
+2026-10-13T19:34:49.6798717Z   duration_ms: 10.440155
+2026-10-13T19:34:49.6799217Z   type: 'test'
+2026-10-13T19:34:49.6799613Z   ...
+2026-10-13T19:34:49.6824124Z # Subtest: PDF QA 80 usa apenas dados sintéticos e total coerente
+2026-10-13T19:34:49.6842523Z ok 63 - PDF QA 80 usa apenas dados sintéticos e total coerente
+2026-10-13T19:34:49.6847568Z   ---
+2026-10-13T19:34:49.6874497Z   duration_ms: 7.17245
+2026-10-13T19:34:49.6875504Z   type: 'test'
+2026-10-13T19:34:49.6883186Z   ...
+2026-10-13T19:34:49.6884441Z # Subtest: PDF QA 500 usa apenas dados sintéticos e total coerente
+2026-10-13T19:34:49.6885330Z ok 64 - PDF QA 500 usa apenas dados sintéticos e total coerente
+2026-10-13T19:34:49.6885980Z   ---
+2026-10-13T19:34:49.6886423Z   duration_ms: 8.496197
+2026-10-13T19:34:49.6886900Z   type: 'test'
+2026-10-13T19:34:49.6887332Z   ...
+2026-10-13T19:34:49.6888048Z # Subtest: PDF QA texto usa apenas dados sintéticos e total coerente
+2026-10-13T19:34:49.6888966Z ok 65 - PDF QA texto usa apenas dados sintéticos e total coerente
+2026-10-13T19:34:49.6889561Z   ---
+2026-10-13T19:34:49.6890037Z   duration_ms: 11.616216
+2026-10-13T19:34:49.6890520Z   type: 'test'
+2026-10-13T19:34:49.6890971Z   ...
+2026-10-13T19:34:50.1318673Z # Subtest: Status: sem sessão não lê corpo nem banco
+2026-10-13T19:34:50.1365077Z ok 66 - Status: sem sessão não lê corpo nem banco
+2026-10-13T19:34:50.1366110Z   ---
+2026-10-13T19:34:50.1384281Z   duration_ms: 81.051926
+2026-10-13T19:34:50.1394386Z   type: 'test'
+2026-10-13T19:34:50.1404484Z   ...
+2026-10-13T19:34:50.1424669Z # Subtest: Status: IDs malformados falham antes de esquema/banco
+2026-10-13T19:34:50.1429355Z ok 67 - Status: IDs malformados falham antes de esquema/banco
+2026-10-13T19:34:50.1430046Z   ---
+2026-10-13T19:34:50.1430584Z   duration_ms: 23.691406
+2026-10-13T19:34:50.1431114Z   type: 'test'
+2026-10-13T19:34:50.1431662Z   ...
+2026-10-13T19:34:50.1432732Z # Subtest: Status: JSON e corpos não objetos rejeitados antes de banco
+2026-10-13T19:34:50.1434014Z ok 68 - Status: JSON e corpos não objetos rejeitados antes de banco
+2026-10-13T19:34:50.1435451Z   ---
+2026-10-13T19:34:50.1435921Z   duration_ms: 30.837665
+2026-10-13T19:34:50.1436459Z   type: 'test'
+2026-10-13T19:34:50.1436906Z   ...
+2026-10-13T19:34:50.1437728Z # Subtest: Status: tipos e estados inválidos não acessam banco
+2026-10-13T19:34:50.1438670Z ok 69 - Status: tipos e estados inválidos não acessam banco
+2026-10-13T19:34:50.1439307Z   ---
+2026-10-13T19:34:50.1439753Z   duration_ms: 34.986039
+2026-10-13T19:34:50.1440323Z   type: 'test'
+2026-10-13T19:34:50.1440709Z   ...
+2026-10-13T19:34:50.1441622Z # Subtest: Status: campo desconhecido não é silenciosamente ignorado
+2026-10-13T19:34:50.1442615Z ok 70 - Status: campo desconhecido não é silenciosamente ignorado
+2026-10-13T19:34:50.1443353Z   ---
+2026-10-13T19:34:50.1444051Z   duration_ms: 27.520428
+2026-10-13T19:34:50.1444538Z   type: 'test'
+2026-10-13T19:34:50.1445094Z   ...
+2026-10-13T19:34:50.1445835Z # Subtest: Status: anterior inválido falha sem esquema/banco
+2026-10-13T19:34:50.1446711Z ok 71 - Status: anterior inválido falha sem esquema/banco
+2026-10-13T19:34:50.1447330Z   ---
+2026-10-13T19:34:50.1447847Z   duration_ms: 22.112434
+2026-10-13T19:34:50.1448358Z   type: 'test'
+2026-10-13T19:34:50.1448834Z   ...
+2026-10-13T19:34:50.1449571Z # Subtest: Status: campos válidos preservam avanço ao handler
+2026-10-13T19:34:50.1450511Z ok 72 - Status: campos válidos preservam avanço ao handler
+2026-10-13T19:34:50.1451160Z   ---
+2026-10-13T19:34:50.1451673Z   duration_ms: 12.774908
+2026-10-13T19:34:50.1452199Z   type: 'test'
+2026-10-13T19:34:50.1452737Z   ...
+2026-10-13T19:34:50.1453677Z # Subtest: Status: legado válido sem anterior permanece permitido
+2026-10-13T19:34:50.1454704Z ok 73 - Status: legado válido sem anterior permanece permitido
+2026-10-13T19:34:50.1455403Z   ---
+2026-10-13T19:34:50.1456149Z   duration_ms: 16.132065
+2026-10-13T19:34:50.1456748Z   type: 'test'
+2026-10-13T19:34:50.1457189Z   ...
+2026-10-13T19:34:50.7437198Z # Subtest: Produto: centavos exatos, zero e preço ausente
+2026-10-13T19:34:50.7505092Z ok 74 - Produto: centavos exatos, zero e preço ausente
+2026-10-13T19:34:50.7529582Z   ---
+2026-10-13T19:34:50.7574548Z   duration_ms: 45.638842
+2026-10-13T19:34:50.7585529Z   type: 'test'
+2026-10-13T19:34:50.7586107Z   ...
+2026-10-13T19:34:50.7586879Z # Subtest: Produto: preço não aceita coerção e subcentavo
+2026-10-13T19:34:50.7587522Z ok 75 - Produto: preço não aceita coerção e subcentavo
+2026-10-13T19:34:50.7587921Z   ---
+2026-10-13T19:34:50.7588237Z   duration_ms: 11.073102
+2026-10-13T19:34:50.7588594Z   type: 'test'
+2026-10-13T19:34:50.7588878Z   ...
+2026-10-13T19:34:50.7589559Z # Subtest: Produto: corpo e campos inválidos são rejeitados
+2026-10-13T19:34:50.7590208Z ok 76 - Produto: corpo e campos inválidos são rejeitados
+2026-10-13T19:34:50.7590655Z   ---
+2026-10-13T19:34:50.7590956Z   duration_ms: 13.138647
+2026-10-13T19:34:50.7591333Z   type: 'test'
+2026-10-13T19:34:50.7591720Z   ...
+2026-10-13T19:34:50.7592600Z # Subtest: Produto: campos fiscais e omitidos são identificados
+2026-10-13T19:34:50.7593329Z ok 77 - Produto: campos fiscais e omitidos são identificados
+2026-10-13T19:34:50.7594071Z   ---
+2026-10-13T19:34:50.7594400Z   duration_ms: 16.139437
+2026-10-13T19:34:50.7594914Z   type: 'test'
+2026-10-13T19:34:50.7595257Z   ...
+2026-10-13T19:34:50.7603809Z # Subtest: Produto: edição exige código e UUID estrito
+2026-10-13T19:34:50.7604601Z ok 78 - Produto: edição exige código e UUID estrito
+2026-10-13T19:34:50.7604992Z   ---
+2026-10-13T19:34:50.7605342Z   duration_ms: 21.074889
+2026-10-13T19:34:50.7605664Z   type: 'test'
+2026-10-13T19:34:50.7606179Z   ...
+2026-10-13T19:34:50.7606905Z # Subtest: Produto: sem sessão e ID inválido não acessam banco
+2026-10-13T19:34:50.7607674Z ok 79 - Produto: sem sessão e ID inválido não acessam banco
+2026-10-13T19:34:50.7608322Z   ---
+2026-10-13T19:34:50.7608771Z   duration_ms: 116.374104
+2026-10-13T19:34:50.7609543Z   type: 'test'
+2026-10-13T19:34:50.7610612Z   ...
+2026-10-13T19:34:50.7611793Z # Subtest: Produto: corpo inválido não executa esquema ou atualização
+2026-10-13T19:34:50.7614210Z ok 80 - Produto: corpo inválido não executa esquema ou atualização
+2026-10-13T19:34:50.7615460Z   ---
+2026-10-13T19:34:50.7615991Z   duration_ms: 32.493623
+2026-10-13T19:34:50.7616541Z   type: 'test'
+2026-10-13T19:34:50.7616813Z   ...
+2026-10-13T19:34:50.7617430Z # Subtest: Produto: ID inexistente não recebe sucesso
+2026-10-13T19:34:50.7618091Z ok 81 - Produto: ID inexistente não recebe sucesso
+2026-10-13T19:34:50.7618485Z   ---
+2026-10-13T19:34:50.7618800Z   duration_ms: 62.920849
+2026-10-13T19:34:50.7620180Z   type: 'test'
+2026-10-13T19:34:50.7620524Z   ...
+2026-10-13T19:34:50.7621097Z # Subtest: Produto: conflito único e erro operacional não expõem SQL
+2026-10-13T19:34:50.7621803Z ok 82 - Produto: conflito único e erro operacional não expõem SQL
+2026-10-13T19:34:50.7622256Z   ---
+2026-10-13T19:34:50.7622569Z   duration_ms: 27.067474
+2026-10-13T19:34:50.7622947Z   type: 'test'
+2026-10-13T19:34:50.7623216Z   ...
+2026-10-13T19:34:50.7623899Z # Subtest: Produto: exclusão vinculada reverte sem DELETE
+2026-10-13T19:34:50.7624506Z ok 83 - Produto: exclusão vinculada reverte sem DELETE
+2026-10-13T19:34:50.7624878Z   ---
+2026-10-13T19:34:50.7625164Z   duration_ms: 29.466509
+2026-10-13T19:34:50.7625496Z   type: 'test'
+2026-10-13T19:34:50.7625795Z   ...
+2026-10-13T19:34:50.9234160Z # (node:2146) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/fabrica-dos-coletes/fabrica-dos-coletes/lib/quote-body.ts is not specified and it doesn't parse as CommonJS.
+2026-10-13T19:34:50.9255125Z # Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+2026-10-13T19:34:50.9275094Z # To eliminate this warning, add "type": "module" to /home/runner/work/fabrica-dos-coletes/fabrica-dos-coletes/package.json.
+2026-10-13T19:34:50.9276859Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-10-13T19:34:50.9284438Z # Subtest: JSON válido lido sem confiar emcontent-length
+2026-10-13T19:34:50.9285460Z ok 84 - JSON válido lido sem confiar emcontent-length
+2026-10-13T19:34:50.9286049Z   ---
+2026-10-13T19:34:50.9286544Z   duration_ms: 28.917103
+2026-10-13T19:34:50.9287020Z   type: 'test'
+2026-10-13T19:34:50.9287503Z   ...
+2026-10-13T19:34:50.9288145Z # Subtest: JSONmalformado eUTF8inválido retornamnull
+2026-10-13T19:34:50.9288873Z ok 85 - JSONmalformado eUTF8inválido retornamnull
+2026-10-13T19:34:50.9289445Z   ---
+2026-10-13T19:34:50.9289880Z   duration_ms: 1.008692
+2026-10-13T19:34:50.9290387Z   type: 'test'
+2026-10-13T19:34:50.9290791Z   ...
+2026-10-13T19:34:50.9291301Z # Subtest: limiteexato debytes é aceito
+2026-10-13T19:34:50.9291932Z ok 86 - limiteexato debytes é aceito
+2026-10-13T19:34:50.9292419Z   ---
+2026-10-13T19:34:50.9292904Z   duration_ms: 9.338811
+2026-10-13T19:34:50.9293322Z   type: 'test'
+2026-10-13T19:34:50.9293988Z   ...
+2026-10-13T19:34:50.9294666Z # Subtest: corpo maior que1MB semcabeçalho é rejeitado
+2026-10-13T19:34:50.9295381Z ok 87 - corpo maior que1MB semcabeçalho é rejeitado
+2026-10-13T19:34:50.9295923Z   ---
+2026-10-13T19:34:50.9296310Z   duration_ms: 2.76342
+2026-10-13T19:34:50.9296730Z   type: 'test'
+2026-10-13T19:34:50.9297134Z   ...
+2026-10-13T19:34:50.9297787Z # Subtest: stream fragmentado com cabeçalho falso também é limitado
+2026-10-13T19:34:50.9298624Z ok 88 - stream fragmentado com cabeçalho falso também é limitado
+2026-10-13T19:34:50.9299200Z   ---
+2026-10-13T19:34:50.9299569Z   duration_ms: 1.716843
+2026-10-13T19:34:50.9300016Z   type: 'test'
+2026-10-13T19:34:50.9300430Z   ...
+2026-10-13T19:34:50.9300952Z # Subtest: UTF8 é contado porbytes
+2026-10-13T19:34:50.9301504Z ok 89 - UTF8 é contado porbytes
+2026-10-13T19:34:50.9301931Z   ---
+2026-10-13T19:34:50.9302357Z   duration_ms: 5.651533
+2026-10-13T19:34:50.9302812Z   type: 'test'
+2026-10-13T19:34:50.9303231Z   ...
+2026-10-13T19:34:50.9303900Z # Subtest: limite500itens aceito,501 rejeitado
+2026-10-13T19:34:50.9304477Z ok 90 - limite500itens aceito,501 rejeitado
+2026-10-13T19:34:50.9304979Z   ---
+2026-10-13T19:34:50.9305397Z   duration_ms: 1.193623
+2026-10-13T19:34:50.9305856Z   type: 'test'
+2026-10-13T19:34:50.9306699Z   ...
+2026-10-13T19:34:50.9307359Z # Subtest: campos textuais têm limites explícitos
+2026-10-13T19:34:50.9308015Z ok 91 - campos textuais têm limites explícitos
+2026-10-13T19:34:50.9308642Z   ---
+2026-10-13T19:34:50.9309162Z   duration_ms: 0.396448
+2026-10-13T19:34:50.9309646Z   type: 'test'
+2026-10-13T19:34:50.9310130Z   ...
+2026-10-13T19:34:51.0279770Z # (node:2154) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/fabrica-dos-coletes/fabrica-dos-coletes/lib/quote-input.ts is not specified and it doesn't parse as CommonJS.
+2026-10-13T19:34:51.0309110Z # Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+2026-10-13T19:34:51.0342251Z # To eliminate this warning, add "type": "module" to /home/runner/work/fabrica-dos-coletes/fabrica-dos-coletes/package.json.
+2026-10-13T19:34:51.0344188Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-10-13T19:34:51.0364961Z # Subtest: corpo deve ser objeto
+2026-10-13T19:34:51.0375159Z ok 92 - corpo deve ser objeto
+2026-10-13T19:34:51.0424194Z   ---
+2026-10-13T19:34:51.0437069Z   duration_ms: 1.436911
+2026-10-13T19:34:51.0444328Z   type: 'test'
+2026-10-13T19:34:51.0455068Z   ...
+2026-10-13T19:34:51.0456176Z # Subtest: referências exigem UUID textual
+2026-10-13T19:34:51.0478850Z ok 93 - referências exigem UUID textual
+2026-10-13T19:34:51.0495280Z   ---
+2026-10-13T19:34:51.0508776Z   duration_ms: 0.746146
+2026-10-13T19:34:51.0534478Z   type: 'test'
+2026-10-13T19:34:51.0554253Z   ...
+2026-10-13T19:34:51.0555096Z # Subtest: itens exigem lista não vazia e objetos
+2026-10-13T19:34:51.0568519Z ok 94 - itens exigem lista não vazia e objetos
+2026-10-13T19:34:51.0569121Z   ---
+2026-10-13T19:34:51.0569523Z   duration_ms: 0.39743
+2026-10-13T19:34:51.0570708Z   type: 'test'
+2026-10-13T19:34:51.0571174Z   ...
+2026-10-13T19:34:51.0571911Z # Subtest: quantidade exige número positivo representável
+2026-10-13T19:34:51.0572677Z ok 95 - quantidade exige número positivo representável
+2026-10-13T19:34:51.0573214Z   ---
+2026-10-13T19:34:51.0573961Z   duration_ms: 0.488598
+2026-10-13T19:34:51.0574427Z   type: 'test'
+2026-10-13T19:34:51.0575030Z   ...
+2026-10-13T19:34:51.0576583Z # Subtest: preço exige tipo numérico e centavos
+2026-10-13T19:34:51.0577247Z ok 96 - preço exige tipo numérico e centavos
+2026-10-13T19:34:51.0577824Z   ---
+2026-10-13T19:34:51.0578231Z   duration_ms: 0.53229
+2026-10-13T19:34:51.0578747Z   type: 'test'
+2026-10-13T19:34:51.0579076Z   ...
+2026-10-13T19:34:51.0579637Z # Subtest: desconto exige tipo numérico e centavos
+2026-10-13T19:34:51.0580606Z ok 97 - desconto exige tipo numérico e centavos
+2026-10-13T19:34:51.0581121Z   ---
+2026-10-13T19:34:51.0604178Z   duration_ms: 0.359021
+2026-10-13T19:34:51.0606426Z   type: 'test'
+2026-10-13T19:34:51.0624178Z   ...
+2026-10-13T19:34:51.0627391Z # Subtest: produto exige UUID ou descrição textual
+2026-10-13T19:34:51.0628125Z ok 98 - produto exige UUID ou descrição textual
+2026-10-13T19:34:51.0628732Z   ---
+2026-10-13T19:34:51.0629250Z   duration_ms: 0.36633
+2026-10-13T19:34:51.0629705Z   type: 'test'
+2026-10-13T19:34:51.0630158Z   ...
+2026-10-13T19:34:51.0630730Z # Subtest: metadados não coagem objetos e booleanos
+2026-10-13T19:34:51.0631468Z ok 99 - metadados não coagem objetos e booleanos
+2026-10-13T19:34:51.0631977Z   ---
+2026-10-13T19:34:51.0632423Z   duration_ms: 0.450147
+2026-10-13T19:34:51.0632882Z   type: 'test'
+2026-10-13T19:34:51.0633299Z   ...
+2026-10-13T19:34:51.0634057Z # Subtest: prazo deve caber no inteiro do banco
+2026-10-13T19:34:51.0634664Z ok 100 - prazo deve caber no inteiro do banco
+2026-10-13T19:34:51.0635191Z   ---
+2026-10-13T19:34:51.0635631Z   duration_ms: 0.771613
+2026-10-13T19:34:51.0636085Z   type: 'test'
+2026-10-13T19:34:51.0636543Z   ...
+2026-10-13T19:34:51.0637197Z # Subtest: valores zero são explícitos e permitidos
+2026-10-13T19:34:51.0637973Z ok 101 - valores zero são explícitos e permitidos
+2026-10-13T19:34:51.0638526Z   ---
+2026-10-13T19:34:51.0638952Z   duration_ms: 0.6806
+2026-10-13T19:34:51.0639756Z   type: 'test'
+2026-10-13T19:34:51.0640209Z   ...
+2026-10-13T19:34:51.0640832Z # Subtest: valores monetários válidos mantêm centavos
+2026-10-13T19:34:51.0641544Z ok 102 - valores monetários válidos mantêm centavos
+2026-10-13T19:34:51.0642071Z   ---
+2026-10-13T19:34:51.0642505Z   duration_ms: 0.388907
+2026-10-13T19:34:51.0642972Z   type: 'test'
+2026-10-13T19:34:51.0643394Z   ...
+2026-10-13T19:34:51.0644190Z # Subtest: subtotal e total respeitam limite NUMERIC12,2
+2026-10-13T19:34:51.0644910Z ok 103 - subtotal e total respeitam limite NUMERIC12,2
+2026-10-13T19:34:51.0645487Z   ---
+2026-10-13T19:34:51.0645925Z   duration_ms: 0.223024
+2026-10-13T19:34:51.0646399Z   type: 'test'
+2026-10-13T19:34:51.0646834Z   ...
+2026-10-13T19:34:51.0647412Z # Subtest: total soma subtotais arredondados por item
+2026-10-13T19:34:51.0648101Z ok 104 - total soma subtotais arredondados por item
+2026-10-13T19:34:51.0648667Z   ---
+2026-10-13T19:34:51.0649085Z   duration_ms: 0.685462
+2026-10-13T19:34:51.0649550Z   type: 'test'
+2026-10-13T19:34:51.0649985Z   ...
+2026-10-13T19:34:51.0651137Z # Subtest: meio centavo arredonda igualmente no helper da interface
+2026-10-13T19:34:51.0651942Z ok 105 - meio centavo arredonda igualmente no helper da interface
+2026-10-13T19:34:51.0652518Z   ---
+2026-10-13T19:34:51.0652981Z   duration_ms: 0.076587
+2026-10-13T19:34:51.0653402Z   type: 'test'
+2026-10-13T19:34:51.0654076Z   ...
+2026-10-13T19:34:51.0654658Z # Subtest: desconto por item conserva piso zero existente
+2026-10-13T19:34:51.0655354Z ok 106 - desconto por item conserva piso zero existente
+2026-10-13T19:34:51.0655929Z   ---
+2026-10-13T19:34:51.0656332Z   duration_ms: 0.083595
+2026-10-13T19:34:51.0656848Z   type: 'test'
+2026-10-13T19:34:51.0657261Z   ...
+2026-10-13T19:34:51.0658154Z # Subtest: parser preserva entrada e quantidade fracionária
+2026-10-13T19:34:51.0658989Z ok 107 - parser preserva entrada e quantidade fracionária
+2026-10-13T19:34:51.0659530Z   ---
+2026-10-13T19:34:51.0660008Z   duration_ms: 0.147132
+2026-10-13T19:34:51.0660466Z   type: 'test'
+2026-10-13T19:34:51.0660942Z   ...
+2026-10-13T19:34:51.3265942Z # Subtest: HTML do PDF tem total líquido e desconto efetivo uma vez
+2026-10-13T19:34:51.3295279Z ok 108 - HTML do PDF tem total líquido e desconto efetivo uma vez
+2026-10-13T19:34:51.3355123Z   ---
+2026-10-13T19:34:51.3369238Z   duration_ms: 12.566584
+2026-10-13T19:34:51.3377272Z   type: 'test'
+2026-10-13T19:34:51.3377974Z   ...
+2026-10-13T19:34:51.3384463Z # Subtest: HTML de legado tem o mesmo total sem mudar objeto
+2026-10-13T19:34:51.3385282Z ok 109 - HTML de legado tem o mesmo total sem mudar objeto
+2026-10-13T19:34:51.3385876Z   ---
+2026-10-13T19:34:51.3386310Z   duration_ms: 0.839793
+2026-10-13T19:34:51.3386760Z   type: 'test'
+2026-10-13T19:34:51.3387134Z   ...
+2026-10-13T19:34:51.3387868Z # Subtest: descrição manual aparece escapada no PDF
+2026-10-13T19:34:51.3388580Z ok 110 - descrição manual aparece escapada no PDF
+2026-10-13T19:34:51.3389063Z   ---
+2026-10-13T19:34:51.3389547Z   duration_ms: 0.693508
+2026-10-13T19:34:51.3389989Z   type: 'test'
+2026-10-13T19:34:51.3390414Z   ...
+2026-10-13T19:34:51.3391102Z # Subtest: divergência financeira impede renderização
+2026-10-13T19:34:51.3391792Z ok 111 - divergência financeira impede renderização
+2026-10-13T19:34:51.3392325Z   ---
+2026-10-13T19:34:51.3392762Z   duration_ms: 0.280316
+2026-10-13T19:34:51.3393218Z   type: 'test'
+2026-10-13T19:34:51.3394253Z   ...
+2026-10-13T19:34:51.3394758Z # Subtest: PDF define título identificável
+2026-10-13T19:34:51.3395426Z ok 112 - PDF define título identificável
+2026-10-13T19:34:51.3395877Z   ---
+2026-10-13T19:34:51.3396351Z   duration_ms: 0.437517
+2026-10-13T19:34:51.3396780Z   type: 'test'
+2026-10-13T19:34:51.3397133Z   ...
+2026-10-13T19:34:51.3397714Z # Subtest: título escapa identificador sem criar HTML
+2026-10-13T19:34:51.3398481Z ok 113 - título escapa identificador sem criar HTML
+2026-10-13T19:34:51.3399033Z   ---
+2026-10-13T19:34:51.3399481Z   duration_ms: 0.300115
+2026-10-13T19:34:51.3399940Z   type: 'test'
+2026-10-13T19:34:51.3400754Z   ...
+2026-10-13T19:34:51.4165686Z # (node:2168) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/fabrica-dos-coletes/fabrica-dos-coletes/lib/quote-snapshot.ts is not specified and it doesn't parse as CommonJS.
+2026-10-13T19:34:51.4188841Z # Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+2026-10-13T19:34:51.4203382Z # To eliminate this warning, add "type": "module" to /home/runner/work/fabrica-dos-coletes/fabrica-dos-coletes/package.json.
+2026-10-13T19:34:51.4234534Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-10-13T19:34:51.4245414Z # Subtest: leituras relacionadas usam mesma conexão entreBEGIN eCOMMIT
+2026-10-13T19:34:51.4275960Z ok 114 - leituras relacionadas usam mesma conexão entreBEGIN eCOMMIT
+2026-10-13T19:34:51.4282463Z   ---
+2026-10-13T19:34:51.4283034Z   duration_ms: 1.542174
+2026-10-13T19:34:51.4290114Z   type: 'test'
+2026-10-13T19:34:51.4291023Z   ...
+2026-10-13T19:34:51.4291789Z # Subtest: falha de leitura reverte e libera conexão
+2026-10-13T19:34:51.4292540Z ok 115 - falha de leitura reverte e libera conexão
+2026-10-13T19:34:51.4293311Z   ---
+2026-10-13T19:34:51.4293907Z   duration_ms: 0.505461
+2026-10-13T19:34:51.4294336Z   type: 'test'
+2026-10-13T19:34:51.4294693Z   ...
+2026-10-13T19:34:51.4295295Z # Subtest: falha deCOMMIT libera conexão e preserva erro
+2026-10-13T19:34:51.4295959Z ok 116 - falha deCOMMIT libera conexão e preserva erro
+2026-10-13T19:34:51.4296489Z   ---
+2026-10-13T19:34:51.4296878Z   duration_ms: 0.240799
+2026-10-13T19:34:51.4297304Z   type: 'test'
+2026-10-13T19:34:51.4297741Z   ...
+2026-10-13T19:34:51.4298369Z # Subtest: rollback falho descarta conexão e preserva erro original
+2026-10-13T19:34:51.4299772Z ok 117 - rollback falho descarta conexão e preserva erro original
+2026-10-13T19:34:51.4300335Z   ---
+2026-10-13T19:34:51.4300712Z   duration_ms: 0.696374
+2026-10-13T19:34:51.4301148Z   type: 'test'
+2026-10-13T19:34:51.4301624Z   ...
+2026-10-13T19:34:51.4302449Z # Subtest: rollback bem sucedido permite reutilização da conexão
+2026-10-13T19:34:51.4303307Z ok 118 - rollback bem sucedido permite reutilização da conexão
+2026-10-13T19:34:51.4304055Z   ---
+2026-10-13T19:34:51.4304494Z   duration_ms: 0.613278
+2026-10-13T19:34:51.4304909Z   type: 'test'
+2026-10-13T19:34:51.4305386Z   ...
+2026-10-13T19:34:51.4306106Z # Subtest: falha na aquisição não tenta liberar cliente inexistente
+2026-10-13T19:34:51.4306921Z ok 119 - falha na aquisição não tenta liberar cliente inexistente
+2026-10-13T19:34:51.4307505Z   ---
+2026-10-13T19:34:51.4308099Z   duration_ms: 0.2869
+2026-10-13T19:34:51.4308759Z   type: 'test'
+2026-10-13T19:34:51.4309235Z   ...
+2026-10-13T19:34:51.5232184Z # (node:2175) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/fabrica-dos-coletes/fabrica-dos-coletes/lib/quote-total.ts is not specified and it doesn't parse as CommonJS.
+2026-10-13T19:34:51.5234142Z # Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+2026-10-13T19:34:51.5260421Z # To eliminate this warning, add "type": "module" to /home/runner/work/fabrica-dos-coletes/fabrica-dos-coletes/package.json.
+2026-10-13T19:34:51.5284579Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-10-13T19:34:51.5288490Z # Subtest: desconto geral é aplicado uma vez após desconto do item
+2026-10-13T19:34:51.5304696Z ok 120 - desconto geral é aplicado uma vez após desconto do item
+2026-10-13T19:34:51.5308508Z   ---
+2026-10-13T19:34:51.5309013Z   duration_ms: 1.310155
+2026-10-13T19:34:51.5309458Z   type: 'test'
+2026-10-13T19:34:51.5309908Z   ...
+2026-10-13T19:34:51.5310631Z # Subtest: desconto integral permite zero e excesso é rejeitado
+2026-10-13T19:34:51.5311846Z ok 121 - desconto integral permite zero e excesso é rejeitado
+2026-10-13T19:34:51.5312535Z   ---
+2026-10-13T19:34:51.5313066Z   duration_ms: 0.360245
+2026-10-13T19:34:51.5314189Z   type: 'test'
+2026-10-13T19:34:51.5314805Z   ...
+2026-10-13T19:34:51.5315440Z # Subtest: desconto geral preserva centavos
+2026-10-13T19:34:51.5316463Z ok 122 - desconto geral preserva centavos
+2026-10-13T19:34:51.5317094Z   ---
+2026-10-13T19:34:51.5317688Z   duration_ms: 0.21851
+2026-10-13T19:34:51.5318137Z   type: 'test'
+2026-10-13T19:34:51.5318608Z   ...
+2026-10-13T19:34:51.5319184Z # Subtest: leitura legado identifica soma anterior ao desconto
+2026-10-13T19:34:51.5319913Z ok 123 - leitura legado identifica soma anterior ao desconto
+2026-10-13T19:34:51.5320598Z   ---
+2026-10-13T19:34:51.5321007Z   duration_ms: 0.680994
+2026-10-13T19:34:51.5321492Z   type: 'test'
+2026-10-13T19:34:51.5321898Z   ...
+2026-10-13T19:34:51.5322666Z # Subtest: novo total líquido não é descontado novamente
+2026-10-13T19:34:51.5323428Z ok 124 - novo total líquido não é descontado novamente
+2026-10-13T19:34:51.5324841Z   ---
+2026-10-13T19:34:51.5325527Z   duration_ms: 0.204059
+2026-10-13T19:34:51.5351250Z   type: 'test'
+2026-10-13T19:34:51.5364732Z   ...
+2026-10-13T19:34:51.5370273Z # Subtest: leitura rejeita divergências e descontos maiores que itens
+2026-10-13T19:34:51.5371226Z ok 125 - leitura rejeita divergências e descontos maiores que itens
+2026-10-13T19:34:51.5371922Z   ---
+2026-10-13T19:34:51.5372341Z   duration_ms: 0.175756
+2026-10-13T19:34:51.5372797Z   type: 'test'
+2026-10-13T19:34:51.5373189Z   ...
+2026-10-13T19:34:52.0825761Z # Subtest: Relatórios: datas civis reais e bissextos
+2026-10-13T19:34:52.0851380Z ok 126 - Relatórios: datas civis reais e bissextos
+2026-10-13T19:34:52.0865250Z   ---
+2026-10-13T19:34:52.0865976Z   duration_ms: 44.376829
+2026-10-13T19:34:52.0866514Z   type: 'test'
+2026-10-13T19:34:52.0867042Z   ...
+2026-10-13T19:34:52.0868151Z # Subtest: Relatórios: período comercial inclui último dia em UTC-03
+2026-10-13T19:34:52.0869618Z ok 127 - Relatórios: período comercial inclui último dia em UTC-03
+2026-10-13T19:34:52.0870218Z   ---
+2026-10-13T19:34:52.0870636Z   duration_ms: 11.132641
+2026-10-13T19:34:52.0871178Z   type: 'test'
+2026-10-13T19:34:52.0871574Z   ...
+2026-10-13T19:34:52.0872204Z # Subtest: Relatórios: virada de mês/ano e bissexto
+2026-10-13T19:34:52.0872926Z ok 128 - Relatórios: virada de mês/ano e bissexto
+2026-10-13T19:34:52.0873722Z   ---
+2026-10-13T19:34:52.0874716Z   duration_ms: 11.428225
+2026-10-13T19:34:52.0875393Z   type: 'test'
+2026-10-13T19:34:52.0875873Z   ...
+2026-10-13T19:34:52.0876622Z # Subtest: Relatórios: data vazia, invertida e limite de ano são erros claros
+2026-10-13T19:34:52.0878315Z ok 129 - Relatórios: data vazia, invertida e limite de ano são erros claros
+2026-10-13T19:34:52.0879019Z   ---
+2026-10-13T19:34:52.0879527Z   duration_ms: 10.193127
+2026-10-13T19:34:52.0880067Z   type: 'test'
+2026-10-13T19:34:52.0880480Z   ...
+2026-10-13T19:34:52.0881922Z # Subtest: Relatórios: sem sessão retorna401 antes de esquema/banco
+2026-10-13T19:34:52.0884246Z ok 130 - Relatórios: sem sessão retorna401 antes de esquema/banco
+2026-10-13T19:34:52.0886216Z   ---
+2026-10-13T19:34:52.0888037Z   duration_ms: 90.895215
+2026-10-13T19:34:52.0889660Z   type: 'test'
+2026-10-13T19:34:52.0890453Z   ...
+2026-10-13T19:34:52.0891964Z # Subtest: Relatórios: limites inválidos não chegam ao PostgreSQL
+2026-10-13T19:34:52.0893148Z ok 131 - Relatórios: limites inválidos não chegam ao PostgreSQL
+2026-10-13T19:34:52.0894135Z   ---
+2026-10-13T19:34:52.0894675Z   duration_ms: 56.417097
+2026-10-13T19:34:52.0895163Z   type: 'test'
+2026-10-13T19:34:52.0895600Z   ...
+2026-10-13T19:34:52.0896369Z # Subtest: Relatórios: consulta válida passa limites como parâmetros
+2026-10-13T19:34:52.0897296Z ok 132 - Relatórios: consulta válida passa limites como parâmetros
+2026-10-13T19:34:52.0897947Z   ---
+2026-10-13T19:34:52.0898409Z   duration_ms: 40.733328
+2026-10-13T19:34:52.0898900Z   type: 'test'
+2026-10-13T19:34:52.0899316Z   ...
+2026-10-13T19:34:52.0900063Z # Subtest: Relatórios: consulta sem filtros permanece compatível
+2026-10-13T19:34:52.0900944Z ok 133 - Relatórios: consulta sem filtros permanece compatível
+2026-10-13T19:34:52.0901537Z   ---
+2026-10-13T19:34:52.0901989Z   duration_ms: 26.249341
+2026-10-13T19:34:52.0902753Z   type: 'test'
+2026-10-13T19:34:52.0903236Z   ...
+2026-10-13T19:34:52.0904254Z # Subtest: Relatórios: erro de consulta retorna503 sem detalheSQL
+2026-10-13T19:34:52.0905172Z ok 134 - Relatórios: erro de consulta retorna503 sem detalheSQL
+2026-10-13T19:34:52.0905751Z   ---
+2026-10-13T19:34:52.0906169Z   duration_ms: 37.183358
+2026-10-13T19:34:52.0906701Z   type: 'test'
+2026-10-13T19:34:52.0907137Z   ...
+2026-10-13T19:34:52.0907874Z # Subtest: Relatórios: erro de esquema retorna503 sem executar consultas
+2026-10-13T19:34:52.0908792Z ok 135 - Relatórios: erro de esquema retorna503 sem executar consultas
+2026-10-13T19:34:52.0909395Z   ---
+2026-10-13T19:34:52.0909882Z   duration_ms: 44.00119
+2026-10-13T19:34:52.0910353Z   type: 'test'
+2026-10-13T19:34:52.0910829Z   ...
+2026-10-13T19:34:52.1104941Z 1..135
+2026-10-13T19:34:52.1124982Z # tests 135
+2026-10-13T19:34:52.1125854Z # suites 0
+2026-10-13T19:34:52.1154108Z # pass 135
+2026-10-13T19:34:52.1154713Z # fail 0
+2026-10-13T19:34:52.1160916Z # cancelled 0
+2026-10-13T19:34:52.1161359Z # skipped 0
+2026-10-13T19:34:52.1161807Z # todo 0
+2026-10-13T19:34:52.1162249Z # duration_ms 5880.348384
+2026-10-13T19:34:52.1230343Z ##[group]Run node check-client-write.cjs
+2026-10-13T19:34:52.1230744Z [36;1mnode check-client-write.cjs[0m
+2026-10-13T19:34:52.1231187Z [36;1mnode check-client-schema.cjs[0m
+2026-10-13T19:34:52.1231857Z [36;1mnode check-budget102.cjs[0m
+2026-10-13T19:34:52.1299371Z shell: /usr/bin/bash -e {0}
+2026-10-13T19:34:52.1299738Z ##[endgroup]
+2026-10-13T19:34:52.3714248Z {"checks":6,"passed":6,"scope":"Mock de conexão: ordem transacional, rollback/release, passagem de parâmetros e respostas sem SQL. Não executa PostgreSQL ou HTTP."}
+2026-10-13T19:34:52.6043206Z {"passed":4,"scope":"Mock do helper de esquema: sem DDL quando atualizado, inicialização compartilhada, migração limitada, rollback/release e nova tentativa. Não executa PostgreSQL."}
+2026-10-13T19:34:52.9784670Z {"passed":19,"scope":"Handlers reais com sessão/banco simulados: autenticação, IDs inválidos, corpos inválidos e conversão por PUT rejeitados antes de acesso ao banco. Não certifica persistência ou concorrência."}
+2026-10-13T19:34:53.1632598Z Post job cleanup.
+2026-10-13T19:34:53.2875329Z (node:2214) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-10-13T19:34:53.2914164Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-10-13T19:34:53.3843354Z Post job cleanup.
+2026-10-13T19:34:53.4596848Z [command]/usr/bin/git version
+2026-10-13T19:34:53.4659393Z git version 2.55.0
+2026-10-13T19:34:53.4715363Z Temporarily overriding HOME='/home/runner/work/_temp/f218afca-b943-4a2d-803b-7eb4f1330193' before making global git config changes
+2026-10-13T19:34:53.4724368Z Adding repository directory to the temporary git global config as a safe directory
+2026-10-13T19:34:53.4738639Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/fabrica-dos-coletes/fabrica-dos-coletes
+2026-10-13T19:34:53.4786692Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-10-13T19:34:53.4844097Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-10-13T19:34:53.5176853Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-10-13T19:34:53.5190171Z http.https://github.com/.extraheader
+2026-10-13T19:34:53.5218795Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-10-13T19:34:53.5267446Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-10-13T19:34:53.5821345Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-10-13T19:34:53.5850285Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-10-13T19:34:53.6217601Z Cleaning up orphan processes
+2026-10-13T19:34:53.6427933Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

@@ -1,0 +1,36 @@
+{
+  "ok": true,
+  "total": 6,
+  "aprovados": 6,
+  "testes": [
+    {
+      "nome": "Chave Geral, IA e follow-ups desligados",
+      "passou": true
+    },
+    {
+      "nome": "PostgreSQL isolado responde",
+      "passou": true
+    },
+    {
+      "nome": "Reconciliação real respeita Chave Geral",
+      "passou": true
+    },
+    {
+      "nome": "Webhook externo permanece bloqueado",
+      "passou": true
+    },
+    {
+      "nome": "Identificação do ambiente validada",
+      "passou": true
+    },
+    {
+      "nome": "Chaves seguem desligadas após auditoria",
+      "passou": true
+    }
+  ],
+  "limite": "Auditoria de isolamento, bloqueios e disponibilidade de banco apenas. Não é certificado de produção, não comprova retomada após reinício, comunicação Meta ou testes de carga; exige validação operacional antes da ativação.",
+  "httpStatus": 200,
+  "recebido_em": "2026-10-13T19:39:13.317Z",
+  "contentType": "application/json",
+  "respostaBruta": "{\"ok\":true,\"total\":6,\"aprovados\":6,\"testes\":[{\"nome\":\"Chave Geral, IA e follow-ups desligados\",\"passou\":true},{\"nome\":\"PostgreSQL isolado responde\",\"passou\":true},{\"nome\":\"Reconciliação real respeita Chave Geral\",\"passou\":true},{\"nome\":\"Webhook externo permanece bloqueado\",\"passou\":true},{\"nome\":\"Identificação do ambiente validada\",\"passou\":true},{\"nome\":\"Chaves seguem desligadas após auditoria\",\"passou\":true}],\"limite\":\"Auditoria de isolamento, bloqueios e disponibilidade de banco apenas. Não é certificado de produção, não comprova retomada após reinício, comunicação Meta ou testes de carga; exige validação operacional antes da ativação.\"}"
+}

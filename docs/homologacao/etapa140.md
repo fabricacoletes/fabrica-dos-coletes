@@ -1,0 +1,16 @@
+# Etapa140 — Produtos CRUD HTTP e interface — concluída
+## Pendência e correções
+Código POST/PUT usava colunas ausentes no esquema inicial isolado; GET escondia códigos numéricos e não respondia suggest. Preço/coerções/IDs/ausência maltratados; PUT zerava campos omitidos.
+Implementados parser explícito14campos, textos/tipos/preço0oucentavos/limiteNUMERIC12,2, UUID/corpo/camposdesconhecidos400; código4dígitos, conflito único409 e exaustão semclamp;esquema isolado exato comlock/advisory/rollbacksemseeds;GETinclui inativos e automaçãometadadossem ativar;PUTpreserva omitidosviaJSONB e404real;DELETEtransaçãoFORUPDATE/timeout/FK;payloadUI explícito.
+Arquivos:lib/product-input.ts;lib/ensure-homologacao-produtos-schema.ts;app/api/produtos/route.ts;app/api/produtos/[id]/route.ts;app/produtos/page.tsx;tests/product-input.test.cjs;app/api/homologacao/testes/produtos-crud/route.ts;app/homologacao/page.tsx.
+Commit1c62a1a3082a20f6f91d4c7e92d4361af4aea0e7,branchhomologacao-isolada,parent779deaa9 conferido e semdivergência.
+## Deployment e testes comprovados
+Deploymenta5c7efe0-6d8c-4fa6-b4ed-fc4d3c6a9839SUCCESS;web/PostgreSQLONLINE1/1;buildcompilado/tipos/73páginas,healthcheck/api/healthsucceeded. CI38455908687job115498452400=135/135zero falhas. Dez testes locais/sintaxe passaram, excluídos da contagem funcional. AvisosCSS/Edge preexistentes.
+Bateria140=62/62HTTP200 em2026-10-13T19:37:05.090Z. TagTESTE HOMOLOG_API140:e1cd2d4f-5033-42c7-92f2-1615783ca66e. Cadastro201,leitura de inativo200,12casosPOST/PUT400preservação,IDs400/404,duplicado409,corrida201/409umregistro,PUTparcialpreserva preço/status/unidade/tamanho/fiscal,zero/preçoausente,DELETE200e limpeza. Relatório/evidênciasintegrais lidos.
+Regressão65=43/43HTTP200 em19:37:24.806Z;nega sessão ausente/inválida/usuárioinexistente,leituras válidas ecorpos inválidos. Auditoria18pósUI=6/6HTTP200 em19:39:13.317Z:flagsOFF,PGisolado,reserva/reconciliação/webhook bloqueados.
+Total111execuções funcionais desta etapa,zero reprovadas;2807→2918,incluindo reexecuções ebaselineinformado. UnidadesCI/manual/fixturespreparadasnão somadas.
+## Interface e integridade
+Criado pela UI produto próprioTESTE HOMOLOG_UI140:5ad650a4-42f8-4e54-a8e4-a1011e01286f,código1000,TAM.XG,m²,0.30. Editado nome+EDITADO,preço0.01 eInativo. Recarga confirmou todos campos;automaçãoNão configurada nunca ligada. Excluído pelaUI apósmodalconfirmar só seu nome. Recarga efetiva aguardou baselineTEST9003visível:trêsprodutos anteriores,fixtureausente. Captura antecipada com0antesfetch não usada comoprova.
+QAHTTPremoveu exclusivamente produtos comnamesUUIDpróprias semvínculo/estoque/automação;catálogocore anterior hashintacto. DDLsomenteesquema isolado,colunascompatibilidade,preçonulopermitido comoformulário;nenhumseedcatálogo/configuração automática. Sempedidos/clientes/estoque/pagamentos/mensagens criados nesta etapa. AutomaçõesOFFconfirmadasapósUI.
+## Limites e próxima etapa
+Não certifica catálogo/preçosreais,editsconcorrentes/versionamento,DELETEversusnovovínculo,metadados fiscais legais,ativação deautomações oumobile. Próxima141:testarvínculoProduto→item,locksde linha/FK,timeout503/recuperação,integridade e limpeza. Produção/mainpreservadas;ERPnão certificado para produção.

@@ -1,7 +1,7 @@
 # Continuidade
-Última etapa concluída139:25/25SQLtotaisalémdalista +31/31regressãoHTTP, em13/10/2026T19:30UTC. Tela eCSVvazioreais conferidos. Evidências139noGit. Acumulado2807execuções funcionaisdocumentadas,incluindo reexecuções,baseline2157informadopelousuário. CI/local/manuaisexcluídos.
-Branchsomentehomologacao-isolada;main/produçãointocadas. ChaveGeral/fluxoIA/followupsOFF confirmadosnasbaterias; nuncaativar/enviarmensagensreal/bancos.
-Etapa140Produtos implementada no próximo commit:validarbuild/CI/Railway,executarbateria140autenticada,pósdeploy65regressão,lerintegrais/limparfixtures; depoisvalidarUIcomprodutoidentificável. Não confundir código eaprovação.
-139código792c9b09,checkpoint779deaa9,deploymentec9f5819SUCCESS/ONLINE. Histórico10f9d223FAILEDpor.tsdepreparaçãoemdocs,correção.txtnofinal.
-Pendências: concorrênciadeediçãoProdutos eDELETEversusvínculo;API/cartão;Vendas/Produçãostatus_anteriorlegadoopcional;UI92roteiroincompatível; relatóriossnapshotcomum/descontoprodutos/limite100grupos; Fiscalprovedorgenéricosemtransmissão;demaismódulos,mobile,permissões,integraçõeseauditoriaintegral.
-Sistema não certificado para produção.
+Etapas129–140concluídas. Última140:62/62CRUDHTTP+43/43auth65+6/6barreiras18;UIcadastro/edição/inativação/recarga/exclusão própria conferidosfora da contagem. Acumulado2918execuçõesincluindoreexecuções ebaseline2157informado,nenhuma inflação porCI/unidades/manual.
+Código140commit1c62a1a3082a20f6f91d4c7e92d4361af4aea0e7,deploymenta5c7efe0-6d8c-4fa6-b4ed-fc4d3c6a9839SUCCESS/ONLINE1/1,healthpassou,CI135/135.
+141nova bateriaProdutosvínculos/bloqueiospublicada:acompanharCI/build/Railway;executar141autenticada,lerintegrais,verificarlimpeza/hash/OFF;regressão140depois. Ainda nãoexecutada.
+Sóbranchhomologacao-isolada;main/produçãointocadas. ChaveGeral/IA/followupsOFFconfirmados;sem mensagens reais/pagamentos reais/ativação.
+139concluída56execuções,tela/CSVvaziosconferidos,relatórioreescritoevidênciasintegrais. Workreconectado. Falhahistórica10f9d223porpreparação.tsem docs corrigida.txtem779deaa9.
+PendentesediçãoconcorrenteProdutos,Vendas/Produçãolegado,snapshotrelatórios/descontos/limiteprodutos,UI92,cartão,estoque,Fiscalprovedorgenérico,mobile/demaismódulos/permissões/auditoriaintegral. ERP não certificado para produção.

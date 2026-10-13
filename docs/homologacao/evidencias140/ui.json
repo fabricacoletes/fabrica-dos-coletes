@@ -1,0 +1,19 @@
+{
+  "tag": "TESTE HOMOLOG_UI140:5ad650a4-42f8-4e54-a8e4-a1011e01286f",
+  "codigo": "1000",
+  "criado": {
+    "tamanho": "TAM. XG",
+    "unidade": "M²",
+    "preco": "0.30",
+    "ativo": true
+  },
+  "editado": {
+    "nome": "TESTE HOMOLOG_UI140:5ad650a4-42f8-4e54-a8e4-a1011e01286f EDITADO",
+    "preco": "0.01",
+    "ativo": false
+  },
+  "semConfiguracaoAutomacao": true,
+  "excluido": true,
+  "produtosBaselineVisiveis": 3,
+  "escopo": "UI observada após carregamento efetivo; contagem manual excluída do total; nenhuma fixture de orçamento/cliente/pagamento/estoque criada."
+}
