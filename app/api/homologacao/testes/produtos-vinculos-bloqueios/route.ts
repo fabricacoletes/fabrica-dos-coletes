@@ -13,7 +13,8 @@ export async function POST(){
  const add=(nome:string,passou:boolean)=>testes.push({nome,passou});
  let product:string|undefined,processId:string|undefined,item:string|undefined,holder:any,discard=false,erro:string|undefined,before:string|undefined;
  const snapshot=async()=>JSON.stringify((await db.query("SELECT (SELECT md5(COALESCE(jsonb_agg(to_jsonb(p) ORDER BY p.id)::text,'[]')) FROM produtos p WHERE nome<>$1) AS produtos,(SELECT md5(COALESCE(jsonb_agg(to_jsonb(p) ORDER BY p.id)::text,'[]')) FROM processos p WHERE observacoes IS DISTINCT FROM $1) AS processos",[tag])).rows[0]);
- const cleanup=async()=>{
+ const cleanup=async(scope:{product?:string;processId?:string;tag:string}={product,processId,tag})=>{
+  const {product,processId,tag}=scope;
   const cx=await db.connect();let destroy=false;
   try{
    await cx.query("BEGIN");await cx.query("SET LOCAL lock_timeout='3s'");
@@ -21,7 +22,7 @@ export async function POST(){
    if(p.rows.some((r:any)=>Number(r.valor_pago)!==0||r.data_inicio_producao!=null||r.estoque_baixado_em!=null))throw Error("Efeito comercial inesperado; preservado.");
    if(processId&&p.rowCount!==1)throw Error("Identidade do processo divergente.");
    if(processId){
-    const counts=await cx.query("SELECT (SELECT count(*) FROM pagamentos WHERE processo_id=$1)+(SELECT count(*) FROM processo_hist WHERE processo_id=$1)+(SELECT count(*) FROM fiscal_documentos WHERE processo_id=$1)+(SELECT count(*) FROM calendario_eventos WHERE processo_id=$1)+(SELECT count(*) FROM contas_receber WHERE processo_id=$1) AS n",[processId]);
+    const counts=await cx.query("SELECT (SELECT count(*) FROM pagamentos WHERE processo_id=$1)+(SELECT count(*) FROM processo_historico WHERE processo_id=$1)+(SELECT count(*) FROM fiscal_documentos WHERE processo_id=$1)+(SELECT count(*) FROM eventos_calendario WHERE processo_id=$1)+(SELECT count(*) FROM contas_receber WHERE processo_id=$1)+(SELECT count(*) FROM whatsapp_threads WHERE processo_id=$1) AS n",[processId]);
     if(Number(counts.rows[0]?.n)!==0)throw Error("Vínculos inesperados; preservados.");
     const wrong=await cx.query("SELECT id FROM processo_itens WHERE processo_id=$1 AND (produto_id IS DISTINCT FROM $2::uuid OR descricao IS DISTINCT FROM $3 OR quantidade<>1 OR subtotal<>0)",[processId,product,tag]);
     if(wrong.rowCount)throw Error("Itens não comprovados; preservados.");
@@ -40,7 +41,16 @@ export async function POST(){
   }catch(e){try{await cx.query("ROLLBACK")}catch{destroy=true}throw e}finally{cx.release(destroy)}
  };
  try{
-  before=await snapshot();add("Automações desligadas no início",true);
+  add("Automações desligadas no início",true);
+  // Uma execução anterior comprovada deixou só o processo inativo; escopo UUID exato e mesma conta.
+  const previousTag="TESTE HOMOLOG_API141:f7a08819-cd74-4291-8ccc-cb25c8bf8ba0",previousProduct="358d32c0-4c81-4cc1-90bf-c2ae3e39614c";
+  const previous=await db.query("SELECT id,vendedor_id,cliente_id,fase,status,ativo,equipe_empresa,valor_total,valor_pago FROM processos WHERE observacoes=$1",[previousTag]);
+  if(previous.rowCount>1||previous.rows.some((p:any)=>p.vendedor_id!==session.userId||p.cliente_id!==null||p.fase!=="ORCAMENTO"||p.status!=="EM_ABERTO"||p.ativo!==false||p.equipe_empresa!==previousTag||Number(p.valor_total)!==0||Number(p.valor_pago)!==0))throw Error("Fixture anterior divergiu; preservada.");
+  const previousId=previous.rows[0]?.id;
+  const recovered=await cleanup({product:previousProduct,processId:previousId,tag:previousTag});
+  add("Fixture da primeira execução141 recuperada com identidade exata",recovered);
+  evidencias.push({caso:"recuperação pontual anterior",tag:previousTag,processosEncontrados:previous.rowCount,limpo:recovered});
+  before=await snapshot();
   const auth=(await cookies()).get("fdc_session")?.value;if(!auth)throw Error("Sessão indisponível.");
   const port=Number(process.env.PORT||8080);if(!Number.isInteger(port)||port<1||port>65535)throw Error("Porta inválida.");
   const call=async(method:string,path="",body?:unknown)=>{
@@ -85,7 +95,7 @@ export async function POST(){
  }catch(e){erro=String(e).slice(0,300)}
  finally{
   if(holder){try{await holder.query("ROLLBACK")}catch{discard=true}holder.release(discard)}
-  try{add("Limpeza exclusiva de processo/itens/produto",await cleanup())}catch(e){erro=(erro?erro+"; ":"")+"Limpeza: "+String(e).slice(0,240)}
+  try{add("Limpeza exclusiva de processo/itens/produto",await cleanup())}catch(e){add("Limpeza exclusiva de processo/itens/produto",false);erro=(erro?erro+"; ":"")+"Limpeza: "+String(e).slice(0,240)}
   if(before!==undefined)add("Produtos/processos compartilhados intactos",await snapshot()===before);
  }
  add("Automações permanecem desligadas",await off());

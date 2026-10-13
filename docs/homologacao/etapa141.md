@@ -1,0 +1,7 @@
+# Etapa141 — em correção, NÃO APROVADA
+Primeira execução autenticada em2026-10-13T19:45:44.401Z HTTP500.19asserts do vínculo/bloqueio/recuperação passaram,mas limpeza falhou por referênciaerradaprocesso_hist;SQLnão removeu processo fictício final. Não adicionar19aoacumulado nemaprovar etapa.
+Produtos358d32c0-4c81-4cc1-90bf-c2ae3e39614ceitemforam removidos/verificados;processoinativoOBS/tagTESTE HOMOLOG_API141:f7a08819-cd74-4291-8ccc-cb25c8bf8ba0remanesceu. Tags UUIDe vendedor de sessão comprovamorigem;nenhuma exclusãoprodução/registro desconhecido.
+Revisão do esquema real/roteiro136 revelou tabelasprocesso_historico eeventos_calendario;ambas referências corrigidas. Verificação adicionais dewhatsapp_threads, semapagarqualquervínculodesconhecido. Limpeza lança erro e conserva registros seidentidade/efeitos divergirem.
+Recuperação pontual delimitada àtag/UUIDdo produto exatos, no máximo1processo da mesmaconta, semcliente,venda,pagamento,estoque,eventos,fiscal,histórico ouconversa;estadoORCAMENTO/EM_ABERTO/inativo/zero/equipeigual. Deveexecutar antesdenovafixturna141, depoismedirbaselinee repetirtudo.
+AguardarbuildSUCCESS/ONLINE eexecutar141novamente, lercompleto eexigircleanuphash/OFF;regressão140depois. Acumuladopermanece2918.
+Deploymentinicial5f56a9f2-cff3-48e4-956e-db0e449106b7SUCCESS/ONLINE,Ready208ms,healthcheck eCI135/135aprovaramcódigo, masisso nãoaprova teste funcional. Commitinicial17eea1ec9c8340e0b763d80228498b235678cfa2.
