@@ -1,3 +1,4 @@
+import {queryReportSales,reportProcessFilter} from "@/lib/report-sales-query";
 import {queryReportFiscal} from "@/lib/report-fiscal-query";
 import {queryReportFinance} from "@/lib/report-finance-query";
 import {parseReportBounds} from "@/lib/report-period";
@@ -12,36 +13,12 @@ export async function GET(request: Request) {
 
   let bounds;
   try{bounds=parseReportBounds(new URL(request.url).searchParams)}catch(error){return Response.json({ok:false,erro:(error as Error).message},{status:400})}
-  const {inicio,fim}=bounds;
   try{
   await Promise.all([ensureFinanceSchema(), ensureFiscalSchema()]);
 
-  const params:any[] = [];
-  const filtros:string[] = ["p.ativo=true"];
-
-  if (inicio) {
-    params.push(inicio);
-    filtros.push(`COALESCE(p.data_fechamento,p.data_criacao) >= $${params.length}::timestamptz`);
-  }
-
-  if (fim) {
-    params.push(fim);
-    filtros.push(`COALESCE(p.data_fechamento,p.data_criacao) < $${params.length}::timestamptz`);
-  }
-
+  const {params,where}=reportProcessFilter(bounds);
   const [vendas, produtos, estoque, financeiro, fiscal, clientes] = await Promise.all([
-    db.query(`
-      SELECT
-        p.numero, p.fase, p.status, p.status_financeiro, p.valor_total, p.valor_pago,
-        p.data_criacao, p.data_fechamento, p.data_prevista_entrega,
-        c.nome AS cliente_nome, v.nome AS vendedor_nome, p.equipe_empresa
-      FROM processos p
-      LEFT JOIN clientes c ON c.id=p.cliente_id
-      LEFT JOIN vendedores v ON v.id=p.vendedor_id
-      WHERE ${filtros.join(" AND ")}
-      ORDER BY p.numero DESC
-      LIMIT 1000
-    `, params),
+    queryReportSales(db,bounds),
     db.query(`
       SELECT
         pr.codigo, pr.nome,
@@ -50,7 +27,7 @@ export async function GET(request: Request) {
       FROM processo_itens pi
       JOIN processos p ON p.id=pi.processo_id
       LEFT JOIN produtos pr ON pr.id=pi.produto_id
-      WHERE p.fase='VENDA' AND p.status <> 'CANCELADA' AND ${filtros.join(" AND ")}
+      WHERE p.fase='VENDA' AND p.status <> 'CANCELADA' AND ${where}
       GROUP BY pr.codigo, pr.nome
       ORDER BY valor_vendido DESC
       LIMIT 100
@@ -75,6 +52,8 @@ export async function GET(request: Request) {
 
   return Response.json({
     vendas:vendas.rows,
+    resumo:vendas.resumo,
+    lista_processos:{mostrados:vendas.rows.length,total:vendas.resumo.processos,limite:vendas.limite},
     produtos:produtos.rows,
     estoque:estoque.rows,
     financeiro:financeiro.rows[0] ?? {entradas:0,saidas:0},

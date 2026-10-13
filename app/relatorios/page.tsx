@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {commercialReportToday,reportPeriodFromDates} from "@/lib/report-period";
 import AppShell from "@/components/ui/AppShell";
@@ -37,7 +37,7 @@ export default function RelatoriosPage(){
       const r=await fetch("/api/relatorios?"+q.toString(),{cache:"no-store",signal:abort.signal});
       const d=await r.json().catch(()=>null);
       if(!r.ok)throw Error(d?.erro||"Não foi possível carregar os relatórios. Tente novamente.");
-      if(!d||!Array.isArray(d.vendas)||!Array.isArray(d.produtos)||!Array.isArray(d.estoque)||!d.financeiro||!d.fiscal||!d.clientes)throw Error("Resposta dos relatórios inválida. Tente novamente.");
+      if(!d||!Array.isArray(d.vendas)||!Array.isArray(d.produtos)||!Array.isArray(d.estoque)||!d.financeiro||!d.fiscal||!d.clientes||!d.resumo||!d.lista_processos||!["vendas","faturamento","recebido","processos"].every(k=>d.resumo[k]!==null&&d.resumo[k]!==undefined&&Number.isFinite(Number(d.resumo[k]))))throw Error("Resposta dos relatórios inválida. Tente novamente.");
       if(current===generation.current)setDados(d);
     }catch(error){
       if(current===generation.current&&!abort.signal.aborted)setErro((error as Error).message||"Não foi possível carregar os relatórios. Tente novamente.");
@@ -47,12 +47,7 @@ export default function RelatoriosPage(){
   },[inicio,fim]);
   useEffect(()=>{carregar();return()=>{++generation.current;controller.current?.abort()}},[carregar]);
 
-  const resumo=useMemo(()=>{
-    const vendas=(dados?.vendas??[]).filter((v:any)=>v.fase==="VENDA"&&v.status!=="CANCELADA");
-    const faturamento=vendas.reduce((s:number,v:any)=>s+Number(v.valor_total||0),0);
-    const recebido=vendas.reduce((s:number,v:any)=>s+Number(v.valor_pago||0),0);
-    return {vendas:vendas.length,faturamento,recebido};
-  },[dados]);
+  const resumo=dados?.resumo;
 
   return <AppShell title="Painel de Controle"><main className="content standalone bs-page reports-page">
     <div className="page-head bs-page-head">
@@ -72,9 +67,9 @@ export default function RelatoriosPage(){
     {erro&&<p role="alert">{erro}</p>}
     {dados&&<>
     <div className="bp-kpi-grid reports-kpis">
-      <KpiCard label="Vendas no Período" value={resumo.vendas} tone="primary" icon="sales"/>
-      <KpiCard label="Valor Vendido" value={resumo.faturamento.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})} tone="success" icon="cash"/>
-      <KpiCard label="Valor Recebido" value={resumo.recebido.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})} tone="accent" icon="receive"/>
+      <KpiCard label="Vendas no Período" value={Number(resumo.vendas)} tone="primary" icon="sales"/>
+      <KpiCard label="Valor Vendido" value={Number(resumo.faturamento).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})} tone="success" icon="cash"/>
+      <KpiCard label="Valor Recebido" value={Number(resumo.recebido).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})} tone="accent" icon="receive"/>
       <KpiCard label="Clientes Ativos" value={dados.clientes?.ativos??0} tone="secondary" icon="users"/>
       <KpiCard label="Entradas no Caixa" value={Number(dados.financeiro?.entradas||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})} tone="success" icon="receive"/>
       <KpiCard label="Saídas do Caixa" value={Number(dados.financeiro?.saidas||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})} tone="danger" icon="pay"/>
@@ -91,6 +86,7 @@ export default function RelatoriosPage(){
         {key:"data_fechamento",label:"Fechamento"},{key:"data_prevista_entrega",label:"Entrega prevista"}
       ])} className="button-secondary report-export">Exportar CSV</button>
     </div>
+    <p className="muted">Exibindo {dados.lista_processos.mostrados} de {dados.lista_processos.total} processos no período (limite de {dados.lista_processos.limite}). O CSV exporta esta lista; os indicadores incluem todas as vendas do período.</p>
     <div className="table-wrap mobile-cards-table report-table-scroll"><table className="data-table"><thead><tr>
       <th>Nº</th><th>Fase</th><th>Cliente</th><th>Equipe</th><th>Vendedor</th><th>Status</th><th>Financeiro</th><th>Valor</th>
     </tr></thead><tbody>

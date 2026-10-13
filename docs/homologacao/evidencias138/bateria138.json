@@ -1,0 +1,251 @@
+{
+  "ok": true,
+  "total": 33,
+  "aprovados": 33,
+  "testes": [
+    {
+      "nome": "Automações desligadas no início",
+      "passou": true
+    },
+    {
+      "nome": "Tabela fiscal privada temporária confirmada",
+      "passou": true
+    },
+    {
+      "nome": "total correto dia selecionado",
+      "passou": true
+    },
+    {
+      "nome": "rascunhos correto dia selecionado",
+      "passou": true
+    },
+    {
+      "nome": "autorizadas correto dia selecionado",
+      "passou": true
+    },
+    {
+      "nome": "erros correto dia selecionado",
+      "passou": true
+    },
+    {
+      "nome": "total correto dia anterior",
+      "passou": true
+    },
+    {
+      "nome": "rascunhos correto dia anterior",
+      "passou": true
+    },
+    {
+      "nome": "autorizadas correto dia anterior",
+      "passou": true
+    },
+    {
+      "nome": "erros correto dia anterior",
+      "passou": true
+    },
+    {
+      "nome": "total correto dia posterior",
+      "passou": true
+    },
+    {
+      "nome": "rascunhos correto dia posterior",
+      "passou": true
+    },
+    {
+      "nome": "autorizadas correto dia posterior",
+      "passou": true
+    },
+    {
+      "nome": "erros correto dia posterior",
+      "passou": true
+    },
+    {
+      "nome": "total correto período vazio",
+      "passou": true
+    },
+    {
+      "nome": "rascunhos correto período vazio",
+      "passou": true
+    },
+    {
+      "nome": "autorizadas correto período vazio",
+      "passou": true
+    },
+    {
+      "nome": "erros correto período vazio",
+      "passou": true
+    },
+    {
+      "nome": "total correto sem filtros",
+      "passou": true
+    },
+    {
+      "nome": "rascunhos correto sem filtros",
+      "passou": true
+    },
+    {
+      "nome": "autorizadas correto sem filtros",
+      "passou": true
+    },
+    {
+      "nome": "erros correto sem filtros",
+      "passou": true
+    },
+    {
+      "nome": "total correto somente início",
+      "passou": true
+    },
+    {
+      "nome": "rascunhos correto somente início",
+      "passou": true
+    },
+    {
+      "nome": "autorizadas correto somente início",
+      "passou": true
+    },
+    {
+      "nome": "erros correto somente início",
+      "passou": true
+    },
+    {
+      "nome": "total correto somente fim",
+      "passou": true
+    },
+    {
+      "nome": "rascunhos correto somente fim",
+      "passou": true
+    },
+    {
+      "nome": "autorizadas correto somente fim",
+      "passou": true
+    },
+    {
+      "nome": "erros correto somente fim",
+      "passou": true
+    },
+    {
+      "nome": "Rollback remove tabela e documentos temporários",
+      "passou": true
+    },
+    {
+      "nome": "Documentos fiscais públicos intactos",
+      "passou": true
+    },
+    {
+      "nome": "Automações permanecem desligadas",
+      "passou": true
+    }
+  ],
+  "evidencias": [
+    {
+      "caso": "dia selecionado",
+      "resultado": {
+        "total": 5,
+        "rascunhos": 1,
+        "autorizadas": 1,
+        "erros": 2
+      },
+      "esperado": {
+        "total": 5,
+        "rascunhos": 1,
+        "autorizadas": 1,
+        "erros": 2
+      }
+    },
+    {
+      "caso": "dia anterior",
+      "resultado": {
+        "total": 6,
+        "rascunhos": 2,
+        "autorizadas": 3,
+        "erros": 1
+      },
+      "esperado": {
+        "total": 6,
+        "rascunhos": 2,
+        "autorizadas": 3,
+        "erros": 1
+      }
+    },
+    {
+      "caso": "dia posterior",
+      "resultado": {
+        "total": 3,
+        "rascunhos": 1,
+        "autorizadas": 0,
+        "erros": 2
+      },
+      "esperado": {
+        "total": 3,
+        "rascunhos": 1,
+        "autorizadas": 0,
+        "erros": 2
+      }
+    },
+    {
+      "caso": "período vazio",
+      "resultado": {
+        "total": 0,
+        "rascunhos": 0,
+        "autorizadas": 0,
+        "erros": 0
+      },
+      "esperado": {
+        "total": 0,
+        "rascunhos": 0,
+        "autorizadas": 0,
+        "erros": 0
+      }
+    },
+    {
+      "caso": "sem filtros",
+      "resultado": {
+        "total": 14,
+        "rascunhos": 4,
+        "autorizadas": 4,
+        "erros": 5
+      },
+      "esperado": {
+        "total": 14,
+        "rascunhos": 4,
+        "autorizadas": 4,
+        "erros": 5
+      }
+    },
+    {
+      "caso": "somente início",
+      "resultado": {
+        "total": 3,
+        "rascunhos": 1,
+        "autorizadas": 0,
+        "erros": 2
+      },
+      "esperado": {
+        "total": 3,
+        "rascunhos": 1,
+        "autorizadas": 0,
+        "erros": 2
+      }
+    },
+    {
+      "caso": "somente fim",
+      "resultado": {
+        "total": 6,
+        "rascunhos": 2,
+        "autorizadas": 3,
+        "erros": 1
+      },
+      "esperado": {
+        "total": 6,
+        "rascunhos": 2,
+        "autorizadas": 3,
+        "erros": 1
+      }
+    }
+  ],
+  "limite": "SQL real da função usada pela API em tabela TEMP. Estados fiscais são fictícios, sem número,chave,protocolo,XML ou transmissão. Limites e contagens; rollback e hash público. Não certifica emissão/autorização fiscal real, oGET HTTP com estas fixtures nem provedor externo.",
+  "httpStatus": 200,
+  "recebido_em": "2026-10-13T15:13:01.992Z",
+  "contentType": "application/json",
+  "respostaBruta": "{\"ok\":true,\"total\":33,\"aprovados\":33,\"testes\":[{\"nome\":\"Automações desligadas no início\",\"passou\":true},{\"nome\":\"Tabela fiscal privada temporária confirmada\",\"passou\":true},{\"nome\":\"total correto dia selecionado\",\"passou\":true},{\"nome\":\"rascunhos correto dia selecionado\",\"passou\":true},{\"nome\":\"autorizadas correto dia selecionado\",\"passou\":true},{\"nome\":\"erros correto dia selecionado\",\"passou\":true},{\"nome\":\"total correto dia anterior\",\"passou\":true},{\"nome\":\"rascunhos correto dia anterior\",\"passou\":true},{\"nome\":\"autorizadas correto dia anterior\",\"passou\":true},{\"nome\":\"erros correto dia anterior\",\"passou\":true},{\"nome\":\"total correto dia posterior\",\"passou\":true},{\"nome\":\"rascunhos correto dia posterior\",\"passou\":true},{\"nome\":\"autorizadas correto dia posterior\",\"passou\":true},{\"nome\":\"erros correto dia posterior\",\"passou\":true},{\"nome\":\"total correto período vazio\",\"passou\":true},{\"nome\":\"rascunhos correto período vazio\",\"passou\":true},{\"nome\":\"autorizadas correto período vazio\",\"passou\":true},{\"nome\":\"erros correto período vazio\",\"passou\":true},{\"nome\":\"total correto sem filtros\",\"passou\":true},{\"nome\":\"rascunhos correto sem filtros\",\"passou\":true},{\"nome\":\"autorizadas correto sem filtros\",\"passou\":true},{\"nome\":\"erros correto sem filtros\",\"passou\":true},{\"nome\":\"total correto somente início\",\"passou\":true},{\"nome\":\"rascunhos correto somente início\",\"passou\":true},{\"nome\":\"autorizadas correto somente início\",\"passou\":true},{\"nome\":\"erros correto somente início\",\"passou\":true},{\"nome\":\"total correto somente fim\",\"passou\":true},{\"nome\":\"rascunhos correto somente fim\",\"passou\":true},{\"nome\":\"autorizadas correto somente fim\",\"passou\":true},{\"nome\":\"erros correto somente fim\",\"passou\":true},{\"nome\":\"Rollback remove tabela e documentos temporários\",\"passou\":true},{\"nome\":\"Documentos fiscais públicos intactos\",\"passou\":true},{\"nome\":\"Automações permanecem desligadas\",\"passou\":true}],\"evidencias\":[{\"caso\":\"dia selecionado\",\"resultado\":{\"total\":5,\"rascunhos\":1,\"autorizadas\":1,\"erros\":2},\"esperado\":{\"total\":5,\"rascunhos\":1,\"autorizadas\":1,\"erros\":2}},{\"caso\":\"dia anterior\",\"resultado\":{\"total\":6,\"rascunhos\":2,\"autorizadas\":3,\"erros\":1},\"esperado\":{\"total\":6,\"rascunhos\":2,\"autorizadas\":3,\"erros\":1}},{\"caso\":\"dia posterior\",\"resultado\":{\"total\":3,\"rascunhos\":1,\"autorizadas\":0,\"erros\":2},\"esperado\":{\"total\":3,\"rascunhos\":1,\"autorizadas\":0,\"erros\":2}},{\"caso\":\"período vazio\",\"resultado\":{\"total\":0,\"rascunhos\":0,\"autorizadas\":0,\"erros\":0},\"esperado\":{\"total\":0,\"rascunhos\":0,\"autorizadas\":0,\"erros\":0}},{\"caso\":\"sem filtros\",\"resultado\":{\"total\":14,\"rascunhos\":4,\"autorizadas\":4,\"erros\":5},\"esperado\":{\"total\":14,\"rascunhos\":4,\"autorizadas\":4,\"erros\":5}},{\"caso\":\"somente início\",\"resultado\":{\"total\":3,\"rascunhos\":1,\"autorizadas\":0,\"erros\":2},\"esperado\":{\"total\":3,\"rascunhos\":1,\"autorizadas\":0,\"erros\":2}},{\"caso\":\"somente fim\",\"resultado\":{\"total\":6,\"rascunhos\":2,\"autorizadas\":3,\"erros\":1},\"esperado\":{\"total\":6,\"rascunhos\":2,\"autorizadas\":3,\"erros\":1}}],\"limite\":\"SQL real da função usada pela API em tabela TEMP. Estados fiscais são fictícios, sem número,chave,protocolo,XML ou transmissão. Limites e contagens; rollback e hash público. Não certifica emissão/autorização fiscal real, oGET HTTP com estas fixtures nem provedor externo.\"}"
+}
