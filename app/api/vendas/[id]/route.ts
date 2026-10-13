@@ -192,6 +192,16 @@ export async function PATCH(
     const novaEquipe=temEquipe?equipe:atual.rows[0].equipe_empresa;
     const novoStatus=temStatus?status:atual.rows[0].status;
     const novoValorTotal=temValorTotal?Number(valorTotal):Number(atual.rows[0].valor_total??0);
+    if(temValorTotal){
+      const pagamentosRegistrados=await client.query(
+        "SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",
+        [id]
+      );
+      const totalRegistrado=Number(pagamentosRegistrados.rows[0]?.total??0);
+      if(!Number.isFinite(totalRegistrado)||novoValorTotal+0.005<totalRegistrado){
+        throw new Error("O valor total da venda não pode ser inferior aos pagamentos registrados.");
+      }
+    }
     const novasObservacoes=temObservacoes?(String(body.observacoes||"").trim()||null):atual.rows[0].observacoes;
     const novaDataPrevista=temDataPrevista?dataPrevista:atual.rows[0].data_prevista_entrega;
      if(temEntrada&&entrada!==null&&Number(entrada)>novoValorTotal)throw new Error("Entrada acordada não pode superar o valor total.");
