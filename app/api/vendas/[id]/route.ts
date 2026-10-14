@@ -29,6 +29,7 @@ export async function GET(
   _request:Request,
   context:{params:Promise<{id:string}>}
 ){
+  if (!await getSession()) return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await Promise.all([ensureProcessLifecycleSchema(),ensureProcessoAnexos()]);
   const {id}=await context.params;
 
@@ -84,17 +85,9 @@ export async function GET(
   const valorTotal=Number(venda.valor_total??0);
   const statusFinanceiro=calcularStatusFinanceiro(valorTotal,totalPago);
 
-  if(
-    Math.abs(Number(venda.valor_pago??0)-totalPago)>0.005 ||
-    String(venda.status_financeiro||"")!==statusFinanceiro
-  ){
-    await db.query(
-      "UPDATE processos SET valor_pago=$1,status_financeiro=$2,atualizado_em=now() WHERE id=$3",
-      [totalPago,statusFinanceiro,id]
-    );
-    venda.valor_pago=totalPago;
-    venda.status_financeiro=statusFinanceiro;
-  }
+  // Conferência somente na resposta: consultas GET nunca reconciliam o banco.
+  venda.valor_pago=totalPago;
+  venda.status_financeiro=statusFinanceiro;
 
   return Response.json({
     ok:true,
