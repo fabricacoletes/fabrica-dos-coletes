@@ -317,21 +317,27 @@ export default function VendasPage(){
     const d=await r.json().catch(()=>({}));
     if(!r.ok){if(d.resultado_incerto)setPagamentoIncerto(true);setErro(d.erro??"Não foi possível registrar o pagamento.");setSalvando(false);return}
 
-    const detail=await fetch("/api/processos/"+selecionada.id+"/pagamentos",{cache:"no-store"});
-    const dd=await detail.json();
-    setPagamentos(dd.pagamentos??[]);
-    if(dd.processo){
+    try {
+      const detail=await fetch("/api/processos/"+selecionada.id+"/pagamentos",{cache:"no-store"});
+      if(!detail.ok)throw new Error("Não foi possível atualizar o histórico de pagamentos.");
+      const dd=await detail.json();
+      if(!dd.processo||!Array.isArray(dd.pagamentos))throw new Error("Histórico de pagamentos incompleto.");
+      setPagamentos(dd.pagamentos);
       setSelecionada((atual)=>atual?{
         ...atual,
         valor_pago:dd.processo.valor_pago ?? atual.valor_pago,
         status_financeiro:dd.processo.status_financeiro ?? atual.status_financeiro,
       }:atual);
+      setForm((atual:any)=>({...atual,valor:String(dd.processo.saldo??""),comprovante:null,observacao:""}));
+      setSolicitacaoPagamento(crypto.randomUUID());
+      setRecebimentoConferido(false);
+      await carregar();
+    } catch {
+      setPagamentoIncerto(true);
+      setErro("O registro pode ter sido concluído, mas não foi possível conferir o histórico. Feche o pedido e consulte os pagamentos antes de tentar novo lançamento.");
+    } finally {
+      setSalvando(false);
     }
-    setForm((f:any)=>({...f,valor:String(dd.processo?.saldo??""),comprovante:null,observacao:""}));
-    setSolicitacaoPagamento(crypto.randomUUID());
-    setRecebimentoConferido(false);
-    setSalvando(false);
-    await carregar();
   }
 
   async function anexarArquivo(e:FormEvent){
