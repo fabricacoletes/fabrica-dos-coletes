@@ -41,3 +41,10 @@ NÃO fazer deploy da candidata em produção até todos os gates serem comprovad
 - Critério de encerramento: (1) conciliar regras reais de confirmação de pagamentos, inclusive cartão e comprovantes, sem lançamentos indevidos; (2) conciliar a persistência da entrada negociada e esquema efetivo; (3) revisar caminhos Meta/IA mantendo chaves desligadas; (4) validação integrada de Vendas/Produção sem fixture de produção; (5) mecanismo de recuperação aprovado para qualquer alteração no banco. Nenhum gate é substituído por build verde.
 - Backup automático Railway Pro: **pendência futura por decisão do usuário**. Não repetir a solicitação; migração em produção requer alternativa segura e comprovável de recuperação.
 - NÃO efetuar merge, deploy ou escrita no banco de produção sem resolver essas condições e obter aprovação.
+
+## Evidência CI — deduplicação PostgreSQL isolado (14/10/2026)
+- Commit `c5fd33e0`; run GitHub Actions `38588879589`: **SUCCESS**.
+- Jobs independentes: `build` (115938123725) **SUCCESS**; `migration` (115938123238) **SUCCESS**.
+- Job `migration`: PostgreSQL 16 descartável; aplica arquivo SQL duas vezes, recusa duplicata da mesma `solicitacao_id` dentro do pedido e aceita uso em outro pedido.
+- Escopo **não validado** por esse CI: esquema e dados do Railway, integração HTTP de pagamento, transações com comprovante, WhatsApp e deploy da candidata.
+- Próximo gate: leitura do esquema do banco de homologação, aplicação controlada da migração lá e teste HTTP integrado com registros fictícios e rollback/limpeza, sem acessar banco de produção.
