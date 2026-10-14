@@ -73,4 +73,7 @@ assert.match(pagamentoAnexoWhatsapp,/if\(duplicadoPorMensagem\.rowCount\)/,"Paga
 assert.match(pagamentoAnexoWhatsapp,/body\?\.recebimento_conferido!==true/,"Pagamento por anexo exige confirmacao humana");
 const telaWhatsapp=read("app/whatsapp/page.tsx");
 assert.match(telaWhatsapp,/recebimento_conferido:recebimentoConferido/,"Interface transmite confirmacao humana");
+assert.match(pagamentoAnexoWhatsapp,/parcelas=forma==="CARTAO"\?Number\(body\?\.parcelas\):null/,"Cartao exige parcelas explicitas");
+assert.match(pagamentoAnexoWhatsapp,/Number\(parcelas\)>3/,"Cartao limitado a tres parcelas");
+assert.match(telaWhatsapp,/parcelas:pagamentoForm\.forma==="CARTAO"/,"Interface envia parcelas do cartao");
 console.log("CONTRATO_PAGAMENTO_MANUAL: SUCCESS - confirmacao humana e ausencia de credito automatico verificadas");
