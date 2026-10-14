@@ -114,7 +114,11 @@ export async function POST(
     comprovantePath = destino;
   }
 
-  await ensurePaymentIdempotencySchema();
+  try {
+    await ensurePaymentIdempotencySchema();
+  } catch {
+    return Response.json({ok:false,erro:"Registro de pagamento indisponível: a migração de idempotência ainda não foi aplicada."},{status:503});
+  }
   const solicitacaoHash=solicitacaoId?await paymentRequestHash(forma,valorInformado,parcelasInformadas,observacao,arquivo):null;
   const client = await db.connect();
 
