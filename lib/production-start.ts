@@ -18,7 +18,8 @@ export async function iniciarProducaoProcesso(
     SELECT
       p.id,p.numero,p.status,p.valor_total,p.valor_pago,p.forma_pagamento,p.reposicao,
       p.estoque_baixado_em,p.data_inicio_producao,p.data_prevista_entrega,
-      p.prazo_dias_uteis,p.cliente_id,p.equipe_empresa,c.nome AS cliente_nome
+      p.prazo_dias_uteis,p.cliente_id,p.equipe_empresa,c.nome AS cliente_nome,
+      (to_jsonb(p)->>'valor_entrada_acordado') AS entrada_acordada_lida
     FROM processos p
     LEFT JOIN clientes c ON c.id=p.cliente_id
     WHERE p.id=$1 AND p.ativo=true AND p.fase='VENDA'
@@ -34,7 +35,8 @@ export async function iniciarProducaoProcesso(
       formaPagamento:p.forma_pagamento,
       valorTotal:Number(p.valor_total??0),
       valorPago:Number(p.valor_pago??0),
-      reposicao:Boolean(p.reposicao)
+      reposicao:Boolean(p.reposicao),
+      valorEntradaAcordado:p.entrada_acordada_lida == null ? null : Number(p.entrada_acordada_lida)
     });
     if(!liberado){
       if(Number(p.valor_total??0)<=0){
