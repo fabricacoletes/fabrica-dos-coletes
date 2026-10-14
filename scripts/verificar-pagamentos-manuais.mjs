@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const read=(p)=>readFileSync(p,"utf8");
+const api=read("app/api/processos/[id]/pagamentos/route.ts");
+const ui=read("app/vendas/page.tsx");
+const webhook=read("app/api/whatsapp/webhook/route.ts");
+const legacy=read("lib/whatsapp-payment-register.ts");
+assert.match(api,/getSession\(\)/,"Pagamento exige sessao");
+assert.match(api,/recebimento_conferido/,"API exige conferencia humana");
+assert.match(api,/if \(!confirmadoManualmente\) return Response\.json/,"API deve rejeitar conferencia ausente");
+assert.match(ui,/fd\.set\("recebimento_conferido"/,"Tela transmite confirmacao");
+assert.match(ui,/recebimentoConferido&&|!recebimentoConferido/,"Tela impede envio sem confirmacao");
+assert.match(ui,/setRecebimentoConferido\(false\)/,"Confirmacao nao deve ser reutilizada");
+assert.match(api,/valor > saldo/,"Valor recebido acima do saldo deve ser rejeitado");
+assert.doesNotMatch(webhook,/registrarPagamentoWhatsappAutomatico/,"Webhook nao pode registrar pagamentos automaticos");
+assert.match(legacy,/registrado:false/,"Funcao legada desativada");
+console.log("CONTRATO_PAGAMENTO_MANUAL: SUCCESS - confirmacao humana e ausencia de credito automatico verificadas");
