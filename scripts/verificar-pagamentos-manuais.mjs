@@ -76,4 +76,6 @@ assert.match(telaWhatsapp,/recebimento_conferido:recebimentoConferido/,"Interfac
 assert.match(pagamentoAnexoWhatsapp,/parcelas=forma==="CARTAO"\?Number\(body\?\.parcelas\):null/,"Cartao exige parcelas explicitas");
 assert.match(pagamentoAnexoWhatsapp,/Number\(parcelas\)>3/,"Cartao limitado a tres parcelas");
 assert.match(telaWhatsapp,/parcelas:pagamentoForm\.forma==="CARTAO"/,"Interface envia parcelas do cartao");
+assert.match(pagamentoAnexoWhatsapp,/conferido_manualmente_por:session.userId/,"Histórico identifica conferência humana");
+assert.match(pagamentoAnexoWhatsapp,/parcelas_cartao:parcelas,pagamento_id/,"Histórico registra parcelas do pagamento");
 console.log("CONTRATO_PAGAMENTO_MANUAL: SUCCESS - confirmacao humana e ausencia de credito automatico verificadas");
