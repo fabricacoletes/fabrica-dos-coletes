@@ -1097,6 +1097,7 @@ export default function WhatsappPage(){
                     <span className="wa-msg-meta">
                       <time>{new Date(m.criado_em).toLocaleString("pt-BR",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})}</time>
                       {m.editado_em?<em>editada</em>:null}
+                      {m.direcao==="SAIDA" && ["ENVIADA","ENTREGUE","LIDA","FALHA"].includes(String(m.status||"").toUpperCase())?<span title={"Status da mensagem: "+String(m.status).toUpperCase()} style={{fontSize:11,opacity:.8}}>{({ENVIADA:"✓ Enviada",ENTREGUE:"✓✓ Entregue",LIDA:"✓✓ Lida",FALHA:"⚠ Falha"} as Record<string,string>)[String(m.status).toUpperCase()]}</span>:null}
                     </span>
                     {m.direcao==="SAIDA"&&m.tipo!=="SYSTEM"?<span className="wa-msg-actions">
                       {m.tipo==="TEXT"?<button type="button" className="wa-msg-edit" onClick={()=>setEditandoMensagem({id:m.id,texto:m.texto||""})}>✎ Editar</button>:null}
