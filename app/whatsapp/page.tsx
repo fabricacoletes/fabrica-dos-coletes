@@ -178,7 +178,7 @@ export default function WhatsappPage(){
   const [visualizandoMidia,setVisualizandoMidia]=useState<any>(null);
   const [pagamentoMensagem,setPagamentoMensagem]=useState<any>(null);
   const [recebimentoConferido,setRecebimentoConferido]=useState(false);
-  const [pagamentoForm,setPagamentoForm]=useState({valor:"",forma:"PIX"});
+  const [pagamentoForm,setPagamentoForm]=useState({valor:"",forma:"PIX",parcelas:"1"});
   const [salvandoPagamento,setSalvandoPagamento]=useState(false);
   const [modalEvento,setModalEvento]=useState(false);
   const [salvandoEvento,setSalvandoEvento]=useState(false);
@@ -588,7 +588,7 @@ export default function WhatsappPage(){
     setVisualizandoMidia(null);
     setPagamentoMensagem(m);
     setRecebimentoConferido(false);
-    setPagamentoForm({valor:"",forma:"PIX"});
+    setPagamentoForm({valor:"",forma:"PIX",parcelas:"1"});
   }
 
   async function registrarPagamentoMensagem(e:FormEvent){
@@ -599,7 +599,7 @@ export default function WhatsappPage(){
     const r=await fetch("/api/whatsapp/mensagens/"+pagamentoMensagem.id+"/pagamento",{
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({valor,forma:pagamentoForm.forma,recebimento_conferido:recebimentoConferido})
+      body:JSON.stringify({valor,forma:pagamentoForm.forma,parcelas:pagamentoForm.forma==="CARTAO"?Number(pagamentoForm.parcelas):null,recebimento_conferido:recebimentoConferido})
     });
     const d=await r.json().catch(()=>({}));
     setSalvandoPagamento(false);
@@ -1536,6 +1536,13 @@ export default function WhatsappPage(){
                 <input type="checkbox" checked={recebimentoConferido} onChange={e=>setRecebimentoConferido(e.target.checked)} style={{marginTop:3}} />
                 Confirmo que conferi o recebimento efetivo deste valor. O anexo sozinho não comprova pagamento.
               </label>
+              {pagamentoForm.forma==="CARTAO"?<label style={{display:"block",marginTop:12}}>Parcelas do cartão
+                <select value={pagamentoForm.parcelas} onChange={e=>setPagamentoForm({...pagamentoForm,parcelas:e.target.value})}>
+                  <option value="1">1x sem juros</option>
+                  <option value="2">2x sem juros</option>
+                  <option value="3">3x sem juros</option>
+                </select>
+              </label>:null}
               {selecionada?.processo_fase==="ORCAMENTO"?<div style={{marginTop:12,padding:10,border:"1px solid #fde68a",borderRadius:10,background:"#fffbeb",fontSize:13}}>
                 Ao registrar este pagamento, o orçamento será convertido automaticamente em venda.
               </div>:null}
