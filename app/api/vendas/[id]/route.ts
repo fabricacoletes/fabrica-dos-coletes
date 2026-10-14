@@ -126,10 +126,15 @@ export async function PATCH(
   const temDataPrevista=Object.prototype.hasOwnProperty.call(body,"data_prevista_entrega");
   const temCliente=body?.cliente&&typeof body.cliente==="object";
   const temItens=Array.isArray(body?.itens);
-  if(!temVendedor&&!temEquipe&&!temStatus&&!temValorTotal&&!temObservacoes&&!temDataPrevista&&!temCliente&&!temItens){
+  const temEntradaAcordada=Object.prototype.hasOwnProperty.call(body,"valor_entrada_acordado");
+  if(!temVendedor&&!temEquipe&&!temStatus&&!temValorTotal&&!temObservacoes&&!temDataPrevista&&!temCliente&&!temItens&&!temEntradaAcordada){
     return Response.json({ok:false,erro:"Nenhuma alteração informada."},{status:400});
   }
 
+  const entradaAcordada=temEntradaAcordada?Number(body.valor_entrada_acordado):undefined;
+  if(temEntradaAcordada&&(body.valor_entrada_acordado==null||body.valor_entrada_acordado===""||!Number.isFinite(entradaAcordada)||Number(entradaAcordada)<=0)){
+    return Response.json({ok:false,erro:"Entrada negociada inválida."},{status:400});
+  }
   const vendedorId=temVendedor?(body.vendedor_id?String(body.vendedor_id):null):undefined;
   const equipe=temEquipe?nomeOuNull(body.equipe_empresa):undefined;
   const status=temStatus?String(body.status||"").toUpperCase():undefined;
@@ -163,6 +168,14 @@ export async function PATCH(
       return Response.json({ok:false,erro:"Venda não encontrada."},{status:404});
     }
 
+    if(temEntradaAcordada){
+      const coluna=await client.query("SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='processos' AND column_name='valor_entrada_acordado'");
+      if(!coluna.rowCount)throw new Error("Cadastro de entrada negociada indisponível neste banco; migração ainda não autorizada.");
+      if(atual.rows[0].status!=="LAYOUT_APROVACAO")throw new Error("Entrada negociada só pode ser alterada antes do início da produção.");
+      const totalFinal=temValorTotal?Number(valorTotal):Number(atual.rows[0].valor_total??0);
+      if(Number(entradaAcordada)>totalFinal)throw new Error("Entrada negociada supera o valor total.");
+      await client.query("UPDATE processos SET valor_entrada_acordado=$1,atualizado_em=now() WHERE id=$2",[entradaAcordada,id]);
+    }
     const novoVendedor=temVendedor?vendedorId:atual.rows[0].vendedor_id;
     const novaEquipe=temEquipe?equipe:atual.rows[0].equipe_empresa;
     const novoStatus=temStatus?status:atual.rows[0].status;
@@ -275,7 +288,8 @@ export async function PATCH(
           valor_total:novoValorTotal,
           data_prevista_entrega:novaDataPrevista,
           itens_editados:temItens,
-          cliente_editado:temCliente
+          cliente_editado:temCliente,
+          entrada_acordada_editada:temEntradaAcordada
         }
       ]
     );
