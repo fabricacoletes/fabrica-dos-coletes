@@ -59,6 +59,13 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f docs/migrations/20261014-pagamentos-idempotencia.sql
           psql -v ON_ERROR_STOP=1 -f docs/migrations/20261014-pagamentos-idempotencia.sql
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Instalar biblioteca PostgreSQL para testes isolados
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Verificar concorrencia real de mensagens no PostgreSQL de CI
+        run: node scripts/testar-concorrencia-whatsapp-postgres.mjs
       - name: Validar indice unico por pedido e solicitacao
         run: |
           psql -v ON_ERROR_STOP=1 <<'SQL'
