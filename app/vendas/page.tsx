@@ -51,6 +51,7 @@ export default function VendasPage(){
   });
   const [entradaNegociada,setEntradaNegociada]=useState("");
   const [entradaEditada,setEntradaEditada]=useState(false);
+  const [pagamentoIncerto,setPagamentoIncerto]=useState(false);
   const [linkProcessoAberto,setLinkProcessoAberto]=useState(false);
 
   async function carregar(){
@@ -135,6 +136,7 @@ export default function VendasPage(){
   }
 
   async function abrirEdicao(v:Venda){
+    setPagamentoIncerto(false);
     setEntradaNegociada("");
     setEntradaEditada(false);
     setSelecionada(v);
@@ -288,7 +290,7 @@ export default function VendasPage(){
 
   async function registrarPagamento(e:FormEvent){
     e.preventDefault();
-    if(!selecionada)return;
+    if(!selecionada||salvando||pagamentoIncerto)return;
     setSalvando(true);setErro("");
 
     const fd=new FormData();
@@ -298,7 +300,14 @@ export default function VendasPage(){
     fd.set("observacao",form.observacao);
     if(form.comprovante)fd.set("comprovante",form.comprovante);
 
-    const r=await fetch("/api/processos/"+selecionada.id+"/pagamentos",{method:"POST",body:fd});
+    let r:Response;
+    try { r=await fetch("/api/processos/"+selecionada.id+"/pagamentos" ,{method:"POST",body:fd});
+    } catch {
+      setPagamentoIncerto(true);
+      setErro("Não foi possível confirmar se o pagamento foi registrado. Feche o pedido, confira o histórico e não repita o lançamento antes da conferência.");
+      setSalvando(false);
+      return;
+    }
     const d=await r.json().catch(()=>({}));
     if(!r.ok){setErro(d.erro??"Não foi possível registrar o pagamento.");setSalvando(false);return}
 
@@ -650,7 +659,7 @@ export default function VendasPage(){
             <h3>Observação</h3>
             <textarea rows={2} value={form.observacao} onChange={e=>setForm({...form,observacao:e.target.value})}/>
             {erro&&<div className="login-error">{erro}</div>}
-            <div className="modal-footer"><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Registrar Pagamento"}</button></div>
+            <div className="modal-footer"><button className="primary" type="submit" disabled={salvando||pagamentoIncerto}>{pagamentoIncerto?"Conferir histórico antes de novo lançamento":salvando?"Salvando...":"Registrar Pagamento"}</button></div>
           </form>
 
           <h3>Histórico de pagamentos</h3>
