@@ -78,4 +78,6 @@ assert.match(pagamentoAnexoWhatsapp,/Number\(parcelas\)>3/,"Cartao limitado a tr
 assert.match(telaWhatsapp,/parcelas:pagamentoForm\.forma==="CARTAO"/,"Interface envia parcelas do cartao");
 assert.match(pagamentoAnexoWhatsapp,/conferido_manualmente_por:session.userId/,"Histórico identifica conferência humana");
 assert.match(pagamentoAnexoWhatsapp,/parcelas_cartao:parcelas,pagamento_id/,"Histórico registra parcelas do pagamento");
+assert.match(pagamentoAnexoWhatsapp,/await converterOrcamento\(client,row\.processo_id/,"Pagamento por anexo usa conversao central");
+assert.doesNotMatch(pagamentoAnexoWhatsapp,/data_fechamento=now\(\)/,"Pagamento por anexo nao duplica conversao");
 console.log("CONTRATO_PAGAMENTO_MANUAL: SUCCESS - confirmacao humana e ausencia de credito automatico verificadas");
