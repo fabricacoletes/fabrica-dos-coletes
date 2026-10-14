@@ -150,6 +150,8 @@ export async function POST(
     );
 
     if(cruzandoParaProducao){
+      // O status foi atualizado acima; a validação financeira obrigatória ocorreu
+      // sob FOR UPDATE antes de qualquer baixa de estoque ou início da produção.
       await iniciarProducaoProcesso(client,id,session.userId);
     }
 
