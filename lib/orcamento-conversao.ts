@@ -5,12 +5,13 @@ import { calcularStatusFinanceiro } from "@/lib/financeiro";
 // O chamador controla a transação. A conversão manual não confirma recebimentos.
 export async function converterOrcamento(client:PoolClient,id:string,usuarioId:string,formaPagamento:string,parcelas:number,reposicao:boolean){
     const atual = await client.query(
-      "SELECT fase, numero, valor_total, (to_jsonb(processos)->>'desconto_total') AS desconto_total, prazo_dias_uteis FROM processos WHERE id=$1 FOR UPDATE",
+      "SELECT fase, status, numero, valor_total, (to_jsonb(processos)->>'desconto_total') AS desconto_total, prazo_dias_uteis FROM processos WHERE id=$1 AND ativo=true FOR UPDATE",
       [id]
     );
 
     if (!atual.rowCount) throw new Error("Orçamento não encontrado.");
     if (atual.rows[0].fase !== "ORCAMENTO") throw new Error("Este orçamento já foi convertido.");
+    if (atual.rows[0].status === "CANCELADA") throw new Error("Orçamento cancelado não pode ser convertido.");
 
     const valorTotal=Number(atual.rows[0].valor_total??0);
     if(Number(atual.rows[0].desconto_total||0)>0){
