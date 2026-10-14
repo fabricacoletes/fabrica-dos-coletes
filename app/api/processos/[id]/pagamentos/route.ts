@@ -145,7 +145,7 @@ export async function POST(
     const ledger = await client.query("SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",[id]);
     const registrado = Number(ledger.rows[0]?.total ?? 0);
     if (!Number.isFinite(total) || !Number.isFinite(pagoAtual) || !Number.isFinite(registrado) ||
-        registrado < 0 || registrado > total + 0.005 || Math.abs(registrado - pagoAtual) > 0.005) {
+        registrado < 0 || registrado > total + 0.005) {
       throw new Error("Saldo divergente dos pagamentos registrados. Reconcilie o pedido antes de receber novo pagamento.");
     }
     const saldo = Math.max(0, total - registrado);
@@ -153,9 +153,14 @@ export async function POST(
       const previous=(await client.query("SELECT id,solicitacao_hash,registrado_por FROM pagamentos WHERE processo_id=$1 AND solicitacao_id=$2",[id,solicitacaoId])).rows[0];
       if(previous){
         if(previous.registrado_por!==session.userId||previous.solicitacao_hash!==solicitacaoHash)throw new Error("Solicitação já utilizada com dados diferentes.");
+        // Reenvio idempotente: não criar pagamento novo, mesmo se o saldo em cache divergir.
+        // A divergência continua bloqueando qualquer NOVO recebimento.
         await client.query("COMMIT");
-        return Response.json({ok:true,ja_registrado:true,pagamento_id:previous.id,valor_pago:registrado,saldo,status_financeiro:calcularStatusFinanceiro(total,registrado)});
+        return Response.json({ok:true,ja_registrado:true,pagamento_id:previous.id,valor_pago:registrado,saldo,status_financeiro:calcularStatusFinanceiro(total,registrado),reconciliacao_pendente:Math.abs(registrado-pagoAtual)>0.005});
       }
+    }
+    if(Math.abs(registrado-pagoAtual)>0.005){
+      throw new Error("Saldo divergente dos pagamentos registrados. Reconcilie o pedido antes de receber novo pagamento.");
     }
 
     if (total <= 0) {
