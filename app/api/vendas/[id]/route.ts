@@ -4,6 +4,7 @@ import { nomeOuNull } from "@/lib/commercial-name";
 import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
 import { iniciarProducaoProcesso } from "@/lib/production-start";
 import { calcularStatusFinanceiro } from "@/lib/financeiro";
+import { notificarMaterialEmLoja } from "@/lib/material-em-loja-notification";
 
 const STATUS_VENDA=["LAYOUT_APROVACAO","PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE","CANCELADA"];
 
@@ -278,6 +279,9 @@ export async function PATCH(
 
     const pago=await client.query("SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",[id]);
     const valorPago=Number(pago.rows[0]?.total??0);
+    if(novoValorTotal+0.005<valorPago){
+      throw new Error("O valor total não pode ser inferior aos pagamentos já registrados.");
+    }
     const statusFinanceiro=calcularStatusFinanceiro(novoValorTotal,valorPago);
     await client.query(
       "UPDATE processos SET valor_pago=$1,status_financeiro=$2 WHERE id=$3",
@@ -310,8 +314,20 @@ export async function PATCH(
       ]
     );
 
+    if(novoStatus==="ENTREGUE"&&atual.rows[0].status!=="ENTREGUE"){
+      await client.query(`
+        UPDATE eventos_calendario SET concluido=true,atualizado_em=now()
+        WHERE processo_id=$1 AND origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA')
+          AND ativo=true AND concluido=false
+      `,[id]);
+    }
     await client.query("COMMIT");
-    return Response.json({ok:true});
+    let avisoRetirada:any=null;
+    if(novoStatus==="MATERIAL_EM_LOJA"&&atual.rows[0].status!=="MATERIAL_EM_LOJA"){
+      avisoRetirada=await notificarMaterialEmLoja(id,session.userId,session.nome)
+        .catch((error:any)=>({ok:false,error:error?.message??"Falha no aviso"}));
+    }
+    return Response.json({ok:true,aviso_retirada:avisoRetirada});
   }catch(error:any){
     await client.query("ROLLBACK");
     return Response.json({ok:false,erro:error?.message??"Não foi possível editar a venda."},{status:400});
