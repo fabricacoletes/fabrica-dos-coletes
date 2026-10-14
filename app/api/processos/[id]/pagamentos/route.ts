@@ -90,6 +90,12 @@ export async function POST(
     return Response.json({ ok:false, erro:"Cartão de crédito permite de 1 a 3 parcelas." }, { status:400 });
   }
 
+  try {
+    await ensurePaymentIdempotencySchema();
+  } catch {
+    return Response.json({ok:false,erro:"Registro de pagamento indisponível: a migração de idempotência ainda não foi aplicada."},{status:503});
+  }
+
   let comprovanteNome: string | null = null;
   let comprovantePath: string | null = null;
 
@@ -114,11 +120,6 @@ export async function POST(
     comprovantePath = destino;
   }
 
-  try {
-    await ensurePaymentIdempotencySchema();
-  } catch {
-    return Response.json({ok:false,erro:"Registro de pagamento indisponível: a migração de idempotência ainda não foi aplicada."},{status:503});
-  }
   const solicitacaoHash=solicitacaoId?await paymentRequestHash(forma,valorInformado,parcelasInformadas,observacao,arquivo):null;
   const client = await db.connect();
 
