@@ -3,6 +3,7 @@ export const runtime="nodejs";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { calcularStatusFinanceiro } from "@/lib/financeiro";
+import { converterOrcamento } from "@/lib/orcamento-conversao";
 import { baixarMidiaWhatsapp } from "@/lib/meta-whatsapp-media";
 
 export async function POST(
@@ -101,34 +102,6 @@ export async function POST(
     const p=proc.rows[0];
     const eraOrcamento=String(p.fase||"").toUpperCase()==="ORCAMENTO";
 
-    if(eraOrcamento){
-      await client.query(`
-        UPDATE processos
-           SET fase='VENDA',
-               status='LAYOUT_APROVACAO',
-               data_fechamento=now(),
-               data_prevista_entrega=NULL,
-               forma_pagamento=$1,
-               parcelas_cartao=$3,
-               valor_pago=0,
-               status_financeiro='PENDENTE',
-               atualizado_em=now()
-         WHERE id=$2
-      `,[forma,row.processo_id,parcelas]);
-
-      await client.query(`
-        INSERT INTO processo_historico
-          (processo_id,tipo_evento,descricao,usuario_id,dados_anteriores,dados_novos)
-        VALUES ($1,'CONVERSAO',$2,$3,$4,$5)
-      `,[
-        row.processo_id,
-        'Orçamento convertido automaticamente em venda ao registrar pagamento pelo WhatsApp',
-        session.userId,
-        {fase:'ORCAMENTO'},
-        {fase:'VENDA',status:'LAYOUT_APROVACAO',forma_pagamento:forma}
-      ]);
-    }
-
     const total=Number(p.valor_total??0);
     const pagoAtual=eraOrcamento?0:Number(p.valor_pago??0);
     const ledger=await client.query("SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",[row.processo_id]);
@@ -171,6 +144,11 @@ export async function POST(
         erro:"Este anexo já foi registrado como pagamento nesta venda.",
         pagamento_id:duplicado.rows[0].id
       },{status:409});
+    }
+
+    if(eraOrcamento){
+      // A mesma conversão e validações usadas na aprovação comercial.
+      await converterOrcamento(client,row.processo_id,session.userId,forma,parcelas??1,Boolean(p.reposicao));
     }
 
     const ins=await client.query(`
