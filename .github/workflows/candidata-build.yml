@@ -25,3 +25,55 @@ jobs:
         run: npx tsc --noEmit
       - name: Compilar aplicacao sem credenciais de producao
         run: npm run build
+  migration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: homologacao_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: homologacao_ci
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar tabela ficticia sem dados reais
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "CREATE TABLE pagamentos (id uuid PRIMARY KEY, processo_id uuid NOT NULL, valor numeric(12,2) NOT NULL);"
+      - name: Aplicar migracao e reaplicar para conferir idempotencia DDL
+        run: |
+          psql -v ON_ERROR_STOP=1 -f docs/migrations/20261014-pagamentos-idempotencia.sql
+          psql -v ON_ERROR_STOP=1 -f docs/migrations/20261014-pagamentos-idempotencia.sql
+      - name: Validar indice unico por pedido e solicitacao
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE pedido uuid := '00000000-0000-4000-8000-000000000001';
+                  req uuid := '00000000-0000-4000-8000-000000000002';
+          BEGIN
+            INSERT INTO pagamentos (id, processo_id, valor, solicitacao_id, solicitacao_hash)
+            VALUES ('00000000-0000-4000-8000-000000000003',pedido,10,req,'abc');
+            BEGIN
+              INSERT INTO pagamentos (id, processo_id, valor, solicitacao_id, solicitacao_hash)
+              VALUES ('00000000-0000-4000-8000-000000000004',pedido,10,req,'abc');
+              RAISE EXCEPTION 'Falha: a solicitacao duplicada foi aceita';
+            EXCEPTION WHEN unique_violation THEN NULL;
+            END;
+            INSERT INTO pagamentos (id, processo_id, valor, solicitacao_id, solicitacao_hash)
+            VALUES ('00000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000006',10,req,'abc');
+            IF (SELECT count(*) FROM pagamentos) <> 2 THEN
+              RAISE EXCEPTION 'Quantidade inesperada de pagamentos';
+            END IF;
+          END $$;
+          SQL
