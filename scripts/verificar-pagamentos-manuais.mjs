@@ -49,4 +49,5 @@ assert.match(webhookStatus,/WHERE meta_message_id=\$1 AND direcao='SAIDA'/,"Reci
 assert.match(envioManual,/if\(!metaId\)throw new Error/,"Envio manual exige confirmação da Meta");
 assert.match(envioManual,/if\(!midiaEnviada\?\.messages\?\.\[0\]\?\.id\)/,"Anexos exigem confirmação da Meta");
 assert.match(retirada,/entrega_confirmada:false/,"Aceite da Meta nao equivale a entrega confirmada");
+assert.match(retirada,/p\.cliente_ativo!==true/,"Aviso de retirada bloqueia cliente inativo");
 console.log("CONTRATO_PAGAMENTO_MANUAL: SUCCESS - confirmacao humana e ausencia de credito automatico verificadas");
