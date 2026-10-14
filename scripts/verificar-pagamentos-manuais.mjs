@@ -11,6 +11,7 @@ const statusRoute=read("app/api/processos/[id]/status/route.ts");
 const lifecycle=read("lib/processo.ts");
 const productionApi=read("app/api/producao/route.ts");
 const calendarApi=read("app/api/calendario/route.ts");
+const retirada=read("lib/material-em-loja-notification.ts");
 assert.match(api,/getSession\(\)/,"Pagamento exige sessao");
 assert.match(api,/recebimento_conferido/,"API exige conferencia humana");
 assert.match(api,/if \(!confirmadoManualmente\) return Response\.json/,"API deve rejeitar conferencia ausente");
@@ -30,4 +31,6 @@ assert.equal((calendarApi.match(/if \(!await getSession\(\)\)/g)||[]).length,2,"
 assert.doesNotMatch(calendarApi,/UPDATE eventos_calendario|UPDATE processos/,"GET calendário não regrava datas");
 assert.match(calendarApi,/p.status <> 'CANCELADA'/,"Calendário oculta entregas de pedidos cancelados");
 assert.match(calendarApi,/"MANUAL",/,"Eventos criados pelo usuário sempre têm origem manual");
+assert.match(retirada,/if\(enviado\?\.blocked\)/,"Aviso bloqueado nao deve ser registrado como enviado");
+assert.match(retirada,/automatico:true,origem:"MATERIAL_EM_LOJA"/,"Aviso de retirada deve respeitar bloqueio automatico");
 console.log("CONTRATO_PAGAMENTO_MANUAL: SUCCESS - confirmacao humana e ausencia de credito automatico verificadas");
