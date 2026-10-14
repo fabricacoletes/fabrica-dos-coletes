@@ -136,6 +136,18 @@ export async function POST(
     if(saldo<=0.005)throw new Error("Esta venda já está quitada.");
     if(valor>saldo+0.005)throw new Error("O valor informado é maior que o saldo da venda.");
 
+    // Uma mensagem recebida só pode financiar um lançamento.
+    // A trava do processo serializa confirmações simultâneas.
+    const duplicadoPorMensagem=await client.query(`
+      SELECT id FROM processo_historico
+      WHERE processo_id=$1 AND tipo_evento='PAGAMENTO_WHATSAPP_MANUAL'
+        AND dados_novos->>'mensagem_id'=$2
+      LIMIT 1
+    `,[row.processo_id,id]);
+    if(duplicadoPorMensagem.rowCount){
+      throw new Error("Esta mensagem já foi utilizada para registrar um pagamento.");
+    }
+
     const duplicado=await client.query(`
       SELECT id,valor
       FROM pagamentos
@@ -188,7 +200,7 @@ export async function POST(
       "Pagamento registrado manualmente pelo WhatsApp",
       session.userId,
       {valor,forma,pagamento_id:ins.rows[0].id,mensagem_id:id,status_financeiro:status}
-    ]).catch(()=>{});
+    ]);
 
     await client.query("COMMIT");
 
