@@ -67,7 +67,7 @@ assert.match(vendaDetalhe,/statusAtual==="ENTREGUE"/,"Venda entregue protege val
 const pagamentoAnexoWhatsapp=read("app/api/whatsapp/mensagens/[id]/pagamento/route.ts");
 assert.match(pagamentoAnexoWhatsapp,/Math\.abs\(registrado-pagoAtual\)>0\.005/,"Pagamento via anexo deve detectar divergencia no ledger");
 assert.match(pagamentoAnexoWhatsapp,/Math\.abs\(valor\*100-Math\.round\(valor\*100\)\)/,"Pagamento via WhatsApp exige centavos validos");
-assert.match(pagamentoAnexoWhatsapp,/dados_novos->>.*mensagem_id.*=\$1/,"Pagamento identifica mensagem original globalmente");
+assert.ok(pagamentoAnexoWhatsapp.includes("dados_novos->>'mensagem_id'=$1"),"Pagamento identifica mensagem original globalmente");
 assert.match(pagamentoAnexoWhatsapp,/pg_advisory_xact_lock/,"Mensagem recebe bloqueio transacional entre processos");
 assert.match(pagamentoAnexoWhatsapp,/if\(duplicadoPorMensagem\.rowCount\)/,"Pagamento impede reutilizacao da mensagem");
 console.log("CONTRATO_PAGAMENTO_MANUAL: SUCCESS - confirmacao humana e ausencia de credito automatico verificadas");
