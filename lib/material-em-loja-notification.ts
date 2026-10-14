@@ -62,7 +62,9 @@ export async function notificarMaterialEmLoja(processoId:string,usuarioId?:strin
 
   const texto=`Olá, ${p.cliente_nome||"cliente"}! Seu pedido #${p.numero}${equipe} está pronto e disponível para retirada.\n\n📍 Endereço: ${endereco}\n🕒 Horário para retirada: ${segSex}${sabado}.\n\nQuando vier retirar, informe o número do pedido #${p.numero}. Fábrica dos Coletes.`;
 
-  const t=thread.rows[0]??null;
+  const threadEncontrada=thread.rows[0]??null;
+  // Enviar sempre ao WhatsApp cadastrado; só vincular ao atendimento do mesmo número.
+  const t=threadEncontrada && String(threadEncontrada.wa_id||"").replace(/\D/g,"")===numero ? threadEncontrada : null;
   // A Chave Geral desligada impede qualquer reserva ou tentativa de envio.
   if(w.automacao_ativa!==true || w.ia_24h!==true){
     return {ok:false,skipped:true,reason:"AUTOMACAO_DESATIVADA"};
@@ -106,7 +108,7 @@ export async function notificarMaterialEmLoja(processoId:string,usuarioId?:strin
   }
   if(!reservado)return {ok:false,skipped:true,reason:"SEM_RESERVA"};
   try{
-    const enviado=await enviarTextoWhatsapp(t?.wa_id||numero,texto,t?.phone_number_id||null,{automatico:true,origem:"MATERIAL_EM_LOJA"});
+    const enviado=await enviarTextoWhatsapp(numero,texto,t?.phone_number_id||null,{automatico:true,origem:"MATERIAL_EM_LOJA"});
     if(enviado?.blocked){
       return {ok:false,skipped:true,reason:enviado.reason||"AUTOMACAO_DESATIVADA"};
     }
