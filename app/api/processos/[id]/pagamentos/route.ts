@@ -99,26 +99,6 @@ export async function POST(
   let comprovanteNome: string | null = null;
   let comprovantePath: string | null = null;
 
-  if (arquivo instanceof File && arquivo.size > 0) {
-    if (arquivo.size > MAX_FILE_SIZE) {
-      return Response.json({ ok:false, erro:"O comprovante deve ter no máximo 10 MB." }, { status:400 });
-    }
-
-    if (!TIPOS.has(arquivo.type)) {
-      return Response.json({ ok:false, erro:"Comprovante deve ser PDF, JPG ou PNG." }, { status:400 });
-    }
-
-    const ext = path.extname(arquivo.name).toLowerCase() || ".bin";
-    const dir = path.join(UPLOAD_DIR, "comprovantes", id);
-    await mkdir(dir, { recursive:true });
-    const nomeSalvo = randomUUID() + ext;
-    const destino = path.join(dir, nomeSalvo);
-    const bytes = Buffer.from(await arquivo.arrayBuffer());
-    await writeFile(destino, bytes);
-
-    comprovanteNome = arquivo.name;
-    comprovantePath = destino;
-  }
 
   const solicitacaoHash=solicitacaoId?await paymentRequestHash(forma,valorInformado,parcelasInformadas,observacao,arquivo):null;
   const client = await db.connect();
@@ -179,6 +159,28 @@ export async function POST(
     if (valor <= 0) {
       throw new Error("Este pedido já está quitado.");
     }
+
+  if (arquivo instanceof File && arquivo.size > 0) {
+    if (arquivo.size > MAX_FILE_SIZE) {
+      return Response.json({ ok:false, erro:"O comprovante deve ter no máximo 10 MB." }, { status:400 });
+    }
+
+    if (!TIPOS.has(arquivo.type)) {
+      return Response.json({ ok:false, erro:"Comprovante deve ser PDF, JPG ou PNG." }, { status:400 });
+    }
+
+    const ext = path.extname(arquivo.name).toLowerCase() || ".bin";
+    const dir = path.join(UPLOAD_DIR, "comprovantes", id);
+    await mkdir(dir, { recursive:true });
+    const nomeSalvo = randomUUID() + ext;
+    const destino = path.join(dir, nomeSalvo);
+    const bytes = Buffer.from(await arquivo.arrayBuffer());
+    await writeFile(destino, bytes);
+
+    comprovanteNome = arquivo.name;
+    comprovantePath = destino;
+  }
+
 
     await client.query(
       `INSERT INTO pagamentos
