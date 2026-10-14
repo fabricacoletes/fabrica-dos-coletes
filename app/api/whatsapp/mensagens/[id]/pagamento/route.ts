@@ -80,6 +80,9 @@ export async function POST(
   try{
     await client.query("BEGIN");
 
+    // Serializa o uso da mesma mensagem mesmo entre processos diferentes.
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1::text))",[id]);
+
     const proc=await client.query(`
       SELECT id,numero,fase,status,valor_total,valor_pago,status_financeiro,
              forma_pagamento,parcelas_cartao,reposicao
@@ -140,10 +143,10 @@ export async function POST(
     // A trava do processo serializa confirmações simultâneas.
     const duplicadoPorMensagem=await client.query(`
       SELECT id FROM processo_historico
-      WHERE processo_id=$1 AND tipo_evento='PAGAMENTO_WHATSAPP_MANUAL'
-        AND dados_novos->>'mensagem_id'=$2
+      WHERE tipo_evento='PAGAMENTO_WHATSAPP_MANUAL'
+        AND dados_novos->>'mensagem_id'=$1
       LIMIT 1
-    `,[row.processo_id,id]);
+    `,[id]);
     if(duplicadoPorMensagem.rowCount){
       throw new Error("Esta mensagem já foi utilizada para registrar um pagamento.");
     }
