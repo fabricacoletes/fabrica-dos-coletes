@@ -177,6 +177,7 @@ export default function WhatsappPage(){
   const [salvandoMensagem,setSalvandoMensagem]=useState(false);
   const [visualizandoMidia,setVisualizandoMidia]=useState<any>(null);
   const [pagamentoMensagem,setPagamentoMensagem]=useState<any>(null);
+  const [recebimentoConferido,setRecebimentoConferido]=useState(false);
   const [pagamentoForm,setPagamentoForm]=useState({valor:"",forma:"PIX"});
   const [salvandoPagamento,setSalvandoPagamento]=useState(false);
   const [modalEvento,setModalEvento]=useState(false);
@@ -586,18 +587,19 @@ export default function WhatsappPage(){
   function abrirPagamentoMensagem(m:any){
     setVisualizandoMidia(null);
     setPagamentoMensagem(m);
+    setRecebimentoConferido(false);
     setPagamentoForm({valor:"",forma:"PIX"});
   }
 
   async function registrarPagamentoMensagem(e:FormEvent){
     e.preventDefault();
-    if(!pagamentoMensagem?.id)return;
+    if(!pagamentoMensagem?.id||!recebimentoConferido)return;
     setSalvandoPagamento(true);
     const valor=moedaInputParaNumero(pagamentoForm.valor);
     const r=await fetch("/api/whatsapp/mensagens/"+pagamentoMensagem.id+"/pagamento",{
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({valor,forma:pagamentoForm.forma})
+      body:JSON.stringify({valor,forma:pagamentoForm.forma,recebimento_conferido:recebimentoConferido})
     });
     const d=await r.json().catch(()=>({}));
     setSalvandoPagamento(false);
@@ -1530,6 +1532,10 @@ export default function WhatsappPage(){
                 </label>
               </div>
 
+              <label style={{display:"flex",alignItems:"flex-start",gap:10,marginTop:12,fontSize:13}}>
+                <input type="checkbox" checked={recebimentoConferido} onChange={e=>setRecebimentoConferido(e.target.checked)} style={{marginTop:3}} />
+                Confirmo que conferi o recebimento efetivo deste valor. O anexo sozinho não comprova pagamento.
+              </label>
               {selecionada?.processo_fase==="ORCAMENTO"?<div style={{marginTop:12,padding:10,border:"1px solid #fde68a",borderRadius:10,background:"#fffbeb",fontSize:13}}>
                 Ao registrar este pagamento, o orçamento será convertido automaticamente em venda.
               </div>:null}
@@ -1542,7 +1548,7 @@ export default function WhatsappPage(){
 
             <div className="modal-footer">
               <button type="button" className="button-secondary" disabled={salvandoPagamento} onClick={()=>setPagamentoMensagem(null)}>Cancelar</button>
-              <button type="submit" className="primary" disabled={salvandoPagamento||!pagamentoForm.valor}>
+              <button type="submit" className="primary" disabled={salvandoPagamento||!pagamentoForm.valor||!recebimentoConferido}>
                 {salvandoPagamento?"Registrando...":"Registrar pagamento"}
               </button>
             </div>
