@@ -35,4 +35,8 @@ assert.match(retirada,/if\(enviado\?\.blocked\)/,"Aviso bloqueado nao deve ser r
 assert.match(retirada,/automatico:true,origem:"MATERIAL_EM_LOJA"/,"Aviso de retirada deve respeitar bloqueio automatico");
 assert.match(retirada,/if\(!metaId\)/,"Aviso exige confirmação da Meta antes de registrar envio");
 assert.match(retirada,/meta_message_id:metaId/,"Histórico preserva ID da mensagem confirmada");
+assert.match(retirada,/FOR UPDATE/,"Reserva de aviso deve serializar concorrência no pedido");
+assert.match(retirada,/AVISO_RETIRADA_RESERVADO/,"Aviso exige reserva única durável");
+assert.match(retirada,/AVISO_JA_RESERVADO/,"Aviso previamente reservado bloqueia novo envio");
+assert.match(retirada,/w\.automacao_ativa!==true \|\| w\.ia_24h!==true/,"Reserva respeita Chave Geral");
 console.log("CONTRATO_PAGAMENTO_MANUAL: SUCCESS - confirmacao humana e ausencia de credito automatico verificadas");
