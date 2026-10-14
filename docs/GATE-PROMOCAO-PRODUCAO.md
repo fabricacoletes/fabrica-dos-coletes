@@ -33,3 +33,11 @@ NÃO fazer deploy da candidata em produção até todos os gates serem comprovad
 - `lib/orcamento-conversao.ts` homologado consulta `processos.desconto_total` e usa `lib/quote-total.ts`; a existência dessa coluna no PostgreSQL de produção ainda precisa ser conferida em modo somente leitura.
 - NÃO promover `lib/financeiro.ts` isoladamente: a função homologada exige `valorEntradaAcordado`, enquanto chamadores atuais da `main` podem omitir esse argumento e bloquear o fluxo.
 - Antes de portar essas rotas: verificar colunas por consulta apenas de leitura ao `information_schema`, confirmar estratégia de migração reversível, backup restaurável e chamadas da nova assinatura. Sem escrita no banco real nesta fase.
+
+## Fechamento objetivo da candidata — 14/10/2026
+- PR #1 / candidata: 29 commits à frente de `main`, sem commits pendentes da `main`, 15 arquivos divergentes. Último CI observado: run 38567319014, SUCCESS.
+- Arquivos **ainda idênticos à main** e que exigem conciliação antes da promoção geral: `app/api/orcamentos/[id]/aprovar/route.ts`, `app/api/processos/[id]/pagamentos/route.ts`, `app/api/whatsapp/webhook/route.ts`, `app/api/processos/[id]/aprovar-layout/route.ts`.
+- A candidata incorpora parcialmente Vendas/Produção/Estoque, mas não equivale à homologação integral (mais de 300 commits exclusivos e 300 arquivos mostrados no diff de homologação).
+- Critério de encerramento: (1) conciliar regras reais de confirmação de pagamentos, inclusive cartão e comprovantes, sem lançamentos indevidos; (2) conciliar a persistência da entrada negociada e esquema efetivo; (3) revisar caminhos Meta/IA mantendo chaves desligadas; (4) validação integrada de Vendas/Produção sem fixture de produção; (5) mecanismo de recuperação aprovado para qualquer alteração no banco. Nenhum gate é substituído por build verde.
+- Backup automático Railway Pro: **pendência futura por decisão do usuário**. Não repetir a solicitação; migração em produção requer alternativa segura e comprovável de recuperação.
+- NÃO efetuar merge, deploy ou escrita no banco de produção sem resolver essas condições e obter aprovação.
