@@ -62,4 +62,6 @@ assert.doesNotMatch(vendaGet,/UPDATE processos SET valor_pago/,"Consulta individ
 assert.match(vendaDetalhe,/novoValorTotal\+0\.005<valorPago/,"Venda não admite total inferior a pagamentos");
 assert.match(vendaDetalhe,/avisoRetirada=await notificarMaterialEmLoja/,"Venda avisa retirada após mudança de status");
 assert.match(vendaDetalhe,/SET concluido=true,atualizado_em=now\(\)/,"Edição da venda conclui evento de entrega");
+assert.match(vendaDetalhe,/if\(temItens&&\(atual\.rows\[0\]\.estoque_baixado_em/,"Itens não podem ser alterados com estoque baixado");
+assert.match(vendaDetalhe,/statusAtual==="ENTREGUE"/,"Venda entregue protege valor total");
 console.log("CONTRATO_PAGAMENTO_MANUAL: SUCCESS - confirmacao humana e ausencia de credito automatico verificadas");
