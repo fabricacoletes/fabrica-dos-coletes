@@ -59,4 +59,7 @@ assert.match(statusRoute,/origem IN \('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA'\)/
 assert.match(vendaDetalhe,/export async function GET[\s\S]*?if \(!await getSession\(\)\)/,"Consulta individual de venda exige autenticacao");
 const vendaGet=vendaDetalhe.slice(vendaDetalhe.indexOf("export async function GET"),vendaDetalhe.indexOf("export async function PATCH"));
 assert.doesNotMatch(vendaGet,/UPDATE processos SET valor_pago/,"Consulta individual de venda nao altera valores no banco");
+assert.match(vendaDetalhe,/novoValorTotal\+0\.005<valorPago/,"Venda não admite total inferior a pagamentos");
+assert.match(vendaDetalhe,/avisoRetirada=await notificarMaterialEmLoja/,"Venda avisa retirada após mudança de status");
+assert.match(vendaDetalhe,/SET concluido=true,atualizado_em=now\(\)/,"Edição da venda conclui evento de entrega");
 console.log("CONTRATO_PAGAMENTO_MANUAL: SUCCESS - confirmacao humana e ausencia de credito automatico verificadas");
