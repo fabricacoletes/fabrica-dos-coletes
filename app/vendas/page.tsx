@@ -8,6 +8,7 @@ type Venda = {
   id:string; numero:number; data_fechamento:string|null; data_prevista_entrega:string|null; data_aprovacao_layout:string|null;
   status:string|null; valor_total:string|number; valor_pago:string|number; status_financeiro:string|null;
   forma_pagamento:string|null; parcelas_cartao:number|null; reposicao:boolean; equipe_empresa:string|null;
+  valor_entrada_acordado:string|number|null;
   cliente_nome:string|null; cliente_whatsapp:string|null; vendedor_id:string|null; vendedor_nome:string|null; quantidade_pecas:string|number;
   liberacao_financeira_manual:boolean; liberacao_financeira_motivo:string|null; atualizado_em:string;
 };
@@ -87,9 +88,13 @@ export default function VendasPage(){
       v.forma_pagamento==="PIX" &&
       !v.reposicao &&
       Number(v.valor_pago||0)>0 &&
-      Number(v.valor_pago||0)+0.005<Number(v.valor_total||0)*0.6
+      Number(v.valor_pago||0)+0.005<(
+        v.valor_entrada_acordado != null && Number(v.valor_entrada_acordado)>0 && Number(v.valor_entrada_acordado)<=Number(v.valor_total||0)
+          ? Number(v.valor_entrada_acordado)
+          : Number(v.valor_total||0)*0.6
+      )
     ){
-      const confirmar=confirm("O PIX está abaixo de 60%. Deseja liberar manualmente para produção?");
+      const confirmar=confirm("O PIX está abaixo da entrada exigida. Deseja solicitar liberação financeira manual?");
       if(!confirmar){await carregar();return}
       const motivo=prompt("Informe o motivo da liberação manual:");
       if(!motivo?.trim()){alert("A liberação manual exige um motivo.");await carregar();return}
