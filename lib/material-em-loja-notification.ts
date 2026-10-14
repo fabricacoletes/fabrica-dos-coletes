@@ -111,6 +111,11 @@ export async function notificarMaterialEmLoja(processoId:string,usuarioId?:strin
   try{
     const enviado=await enviarTextoWhatsapp(numero,texto,t?.phone_number_id||null,{automatico:true,origem:"MATERIAL_EM_LOJA"});
     if(enviado?.blocked){
+      await db.query(`
+        INSERT INTO processo_historico
+          (processo_id,tipo_evento,descricao,usuario_id,dados_novos)
+        VALUES ($1,'WHATSAPP','Aviso de retirada bloqueado antes do envio',$2,$3)
+      `,[processoId,usuarioId||null,{estado:"BLOQUEADO",motivo:enviado.reason||"AUTOMACAO_DESATIVADA",reenvio_automatico:false}]).catch(()=>{});
       return {ok:false,skipped:true,reason:enviado.reason||"AUTOMACAO_DESATIVADA"};
     }
     const metaId=enviado?.messages?.[0]?.id??null;
@@ -144,7 +149,7 @@ export async function notificarMaterialEmLoja(processoId:string,usuarioId?:strin
       INSERT INTO processo_historico
         (processo_id,tipo_evento,descricao,usuario_id,dados_novos)
       VALUES ($1,'WHATSAPP','Falha ao avisar cliente sobre retirada',$2,$3)
-    `,[processoId,usuarioId||null,{erro:error?.message??"Falha no envio"}]).catch(()=>{});
+    `,[processoId,usuarioId||null,{erro:error?.message??"Falha no envio",estado:"INCERTO",reenvio_automatico:false}]).catch(()=>{});
     return {ok:false,error:error?.message??"Falha no envio"};
   }
 }
