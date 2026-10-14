@@ -17,7 +17,7 @@ export async function POST(
   const valor=Number(body?.valor??0);
   const forma=String(body?.forma??"PIX").toUpperCase();
 
-  if(!Number.isFinite(valor)||valor<=0){
+  if(!Number.isFinite(valor)||valor<=0||!Number.isSafeInteger(Math.round(valor*100))||Math.abs(valor*100-Math.round(valor*100))>0.0000001){
     return Response.json({ok:false,erro:"Informe um valor de pagamento válido."},{status:400});
   }
   if(!["PIX","CARTAO"].includes(forma)){
@@ -122,7 +122,15 @@ export async function POST(
 
     const total=Number(p.valor_total??0);
     const pagoAtual=eraOrcamento?0:Number(p.valor_pago??0);
-    const saldo=Math.max(0,total-pagoAtual);
+    const ledger=await client.query("SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",[row.processo_id]);
+    const registrado=Number(ledger.rows[0]?.total??0);
+    if(!Number.isFinite(registrado)||Math.abs(registrado-pagoAtual)>0.005||registrado>total+0.005){
+      throw new Error("Pagamentos divergentes. Reconcilie a venda antes de registrar outro recebimento.");
+    }
+    if(String(p.status||"").toUpperCase()==="CANCELADA"){
+      throw new Error("Pedido cancelado não pode receber pagamentos.");
+    }
+    const saldo=Math.max(0,total-registrado);
 
     if(total<=0)throw new Error("A venda precisa ter valor total antes de registrar o pagamento.");
     if(saldo<=0.005)throw new Error("Esta venda já está quitada.");
