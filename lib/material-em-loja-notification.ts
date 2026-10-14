@@ -134,8 +134,8 @@ export async function notificarMaterialEmLoja(processoId:string,usuarioId?:strin
     await db.query(`
       INSERT INTO processo_historico
         (processo_id,tipo_evento,descricao,usuario_id,dados_novos)
-      VALUES ($1,'WHATSAPP','Cliente avisado que o material está disponível para retirada',$2,$3)
-    `,[processoId,usuarioId||null,{mensagem:texto,meta_message_id:metaId}]);
+      VALUES ($1,'WHATSAPP','Aviso de retirada aceito para envio pela Meta',$2,$3)
+    `,[processoId,usuarioId||null,{mensagem:texto,meta_message_id:metaId,estado:'ENVIADA',entrega_confirmada:false}]);
 
     return {ok:true};
   }catch(error:any){
