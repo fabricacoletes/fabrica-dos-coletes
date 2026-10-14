@@ -80,4 +80,5 @@ assert.match(pagamentoAnexoWhatsapp,/conferido_manualmente_por:session.userId/,"
 assert.match(pagamentoAnexoWhatsapp,/parcelas_cartao:parcelas,pagamento_id/,"Histórico registra parcelas do pagamento");
 assert.match(pagamentoAnexoWhatsapp,/await converterOrcamento\(client,row\.processo_id/,"Pagamento por anexo usa conversao central");
 assert.doesNotMatch(pagamentoAnexoWhatsapp,/data_fechamento=now\(\)/,"Pagamento por anexo nao duplica conversao");
+assert.match(pagamentoAnexoWhatsapp,/const novoPago=Math.min\(total,registrado\+valor\)/,"Pagamento usa ledger como base após conversão");
 console.log("CONTRATO_PAGAMENTO_MANUAL: SUCCESS - confirmacao humana e ausencia de credito automatico verificadas");
