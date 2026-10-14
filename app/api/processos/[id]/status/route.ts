@@ -56,6 +56,11 @@ export async function POST(
 
     const processo = processoResult.rows[0];
 
+    if(novoStatus!==processo.status && processo.estoque_baixado_em &&
+      (novoStatus==="CANCELADA" || (processo.status==="CANCELADA" && novoStatus==="LAYOUT_APROVACAO"))){
+      throw new Error("Pedido com estoque já baixado exige procedimento específico de cancelamento ou reativação.");
+    }
+
     validarAvancoStatus({
       statusAtual: processo.status,
       novoStatus,
