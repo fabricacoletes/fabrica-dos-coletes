@@ -1,3 +1,4 @@
+import {ensurePaymentIdempotencySchema,paymentRequestHash} from "@/lib/payment-idempotency";
 export const runtime = "nodejs";
 
 import { randomUUID } from "crypto";
@@ -78,6 +79,8 @@ export async function POST(
   const parcelasInformadas = Number(form.get("parcelas") ?? 1);
   const observacao = String(form.get("observacao") ?? "").trim() || null;
   const arquivo = form.get("comprovante");
+  const solicitacaoId=String(form.get("solicitacao_id")??"").trim()||null;
+  if(solicitacaoId&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(solicitacaoId))return Response.json({ok:false,erro:"Identificador de solicitação inválido."},{status:400});
 
   if (!["PIX","CARTAO"].includes(forma)) {
     return Response.json({ ok:false, erro:"Forma de pagamento inválida." }, { status:400 });
@@ -111,6 +114,8 @@ export async function POST(
     comprovantePath = destino;
   }
 
+  await ensurePaymentIdempotencySchema();
+  const solicitacaoHash=solicitacaoId?await paymentRequestHash(forma,valorInformado,parcelasInformadas,observacao,arquivo):null;
   const client = await db.connect();
 
   try {
@@ -138,6 +143,14 @@ export async function POST(
       throw new Error("Saldo divergente dos pagamentos registrados. Reconcilie o pedido antes de receber novo pagamento.");
     }
     const saldo = Math.max(0, total - registrado);
+    if(solicitacaoId){
+      const previous=(await client.query("SELECT id,solicitacao_hash,registrado_por FROM pagamentos WHERE processo_id=$1 AND solicitacao_id=$2",[id,solicitacaoId])).rows[0];
+      if(previous){
+        if(previous.registrado_por!==session.userId||previous.solicitacao_hash!==solicitacaoHash)throw new Error("Solicitação já utilizada com dados diferentes.");
+        await client.query("COMMIT");
+        return Response.json({ok:true,ja_registrado:true,pagamento_id:previous.id,valor_pago:registrado,saldo,status_financeiro:calcularStatusFinanceiro(total,registrado)});
+      }
+    }
 
     if (total <= 0) {
       throw new Error("O pedido precisa ter valor total antes de registrar pagamento.");
@@ -164,9 +177,9 @@ export async function POST(
 
     await client.query(
       `INSERT INTO pagamentos
-        (processo_id, forma, valor, parcelas, comprovante_nome, comprovante_path, observacao, registrado_por)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-      [id, forma, valor, parcelas, comprovanteNome, comprovantePath, observacao, session.userId]
+        (processo_id, forma, valor, parcelas, comprovante_nome, comprovante_path, observacao, registrado_por, solicitacao_id, solicitacao_hash)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+      [id, forma, valor, parcelas, comprovanteNome, comprovantePath, observacao, session.userId, solicitacaoId, solicitacaoHash]
     );
 
     const novoPago = Math.min(total, pagoAtual + valor);
