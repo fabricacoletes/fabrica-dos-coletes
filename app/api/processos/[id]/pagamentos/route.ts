@@ -220,6 +220,9 @@ export async function POST(
   } catch (error:any) {
     await client.query("ROLLBACK").catch(()=>{});
     if(!confirmacaoIniciada && comprovantePath) await unlink(comprovantePath).catch(()=>{});
+    if(confirmacaoIniciada){
+      return Response.json({ok:false,resultado_incerto:true,erro:"Não foi possível confirmar a resposta do banco. Consulte o histórico antes de reenviar; use o mesmo identificador de solicitação."},{status:503});
+    }
     return Response.json({ ok:false, erro:error?.message ?? "Não foi possível registrar o pagamento." }, { status:400 });
   } finally {
     client.release();
