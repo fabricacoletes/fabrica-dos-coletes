@@ -43,7 +43,8 @@ export async function POST(
 
     const processoResult = await client.query(
       `SELECT id, numero, status, valor_total, valor_pago, forma_pagamento,
-              reposicao, estoque_baixado_em, liberacao_financeira_manual
+              reposicao, estoque_baixado_em, liberacao_financeira_manual,
+              (to_jsonb(processos)->>'valor_entrada_acordado') AS entrada_acordada_lida
          FROM processos
         WHERE id=$1
         FOR UPDATE`,
@@ -64,14 +65,19 @@ export async function POST(
       valorPago: Number(processo.valor_pago ?? 0),
       reposicao: Boolean(processo.reposicao),
       liberacaoFinanceiraManual: liberarFinanceiroManual || Boolean(processo.liberacao_financeira_manual),
+      valorEntradaAcordado: processo.entrada_acordada_lida == null ? null : Number(processo.entrada_acordada_lida),
     });
 
     const cruzandoParaProducao = entrouEmProducao(processo.status, novoStatus);
 
+    const entradaNegociada = Number(processo.entrada_acordada_lida);
+    const totalPedido = Number(processo.valor_total ?? 0);
+    const entradaExigida = processo.entrada_acordada_lida != null && Number.isFinite(entradaNegociada) && entradaNegociada > 0 && entradaNegociada <= totalPedido
+      ? entradaNegociada : totalPedido * 0.6;
     const entradaPadrao =
       processo.forma_pagamento === "PIX" &&
       !processo.reposicao &&
-      Number(processo.valor_pago ?? 0) + 0.005 >= Number(processo.valor_total ?? 0) * 0.6;
+      Number(processo.valor_pago ?? 0) + 0.005 >= entradaExigida;
 
     const precisaRegistrarExcecao =
       cruzandoParaProducao &&
@@ -101,7 +107,7 @@ export async function POST(
          VALUES ($1,'LIBERACAO_FINANCEIRA',$2,$3,$4)`,
         [
           id,
-          "Produção liberada manualmente com PIX abaixo de 60%",
+          "Produção liberada manualmente com PIX abaixo da entrada exigida",
           session.userId,
           {
             valor_total: Number(processo.valor_total ?? 0),
