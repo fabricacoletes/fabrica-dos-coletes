@@ -14,6 +14,7 @@ const calendarApi=read("app/api/calendario/route.ts");
 const retirada=read("lib/material-em-loja-notification.ts");
 const webhookStatus=read("app/api/whatsapp/webhook/route.ts");
 const envioManual=read("app/api/whatsapp/conversas/[id]/mensagens/route.ts");
+const vendaDetalhe=read("app/api/vendas/[id]/route.ts");
 assert.match(api,/getSession\(\)/,"Pagamento exige sessao");
 assert.match(api,/recebimento_conferido/,"API exige conferencia humana");
 assert.match(api,/if \(!confirmadoManualmente\) return Response\.json/,"API deve rejeitar conferencia ausente");
@@ -55,4 +56,7 @@ assert.match(retirada,/estado:"INCERTO",reenvio_automatico:false/,"Falha incerta
 assert.match(statusRoute,/if\(novoStatus==="ENTREGUE" && processo\.status!=="ENTREGUE"\)/,"Entrega deve sincronizar calendário");
 assert.match(statusRoute,/SET concluido=true,atualizado_em=now\(\)/,"Entrega conclui evento");
 assert.match(statusRoute,/origem IN \('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA'\)/,"Somente eventos automáticos da entrega são concluídos");
+assert.match(vendaDetalhe,/export async function GET[\s\S]*?if \(!await getSession\(\)\)/,"Consulta individual de venda exige autenticacao");
+const vendaGet=vendaDetalhe.slice(vendaDetalhe.indexOf("export async function GET"),vendaDetalhe.indexOf("export async function PATCH"));
+assert.doesNotMatch(vendaGet,/UPDATE processos SET valor_pago/,"Consulta individual de venda nao altera valores no banco");
 console.log("CONTRATO_PAGAMENTO_MANUAL: SUCCESS - confirmacao humana e ausencia de credito automatico verificadas");
