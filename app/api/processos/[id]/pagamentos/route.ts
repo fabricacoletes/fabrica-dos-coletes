@@ -127,7 +127,7 @@ export async function POST(
     const processoResult = await client.query(
       `SELECT id, valor_total, valor_pago, forma_pagamento, reposicao
          FROM processos
-        WHERE id=$1
+        WHERE id=$1 AND fase='VENDA' AND ativo=true AND status<>'CANCELADA'
         FOR UPDATE`,
       [id]
     );
