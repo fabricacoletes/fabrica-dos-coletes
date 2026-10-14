@@ -64,7 +64,10 @@ export async function notificarMaterialEmLoja(processoId:string,usuarioId?:strin
 
   const t=thread.rows[0]??null;
   try{
-    const enviado=await enviarTextoWhatsapp(t?.wa_id||numero,texto,t?.phone_number_id||null);
+    const enviado=await enviarTextoWhatsapp(t?.wa_id||numero,texto,t?.phone_number_id||null,{automatico:true,origem:"MATERIAL_EM_LOJA"});
+    if(enviado?.blocked){
+      return {ok:false,skipped:true,reason:enviado.reason||"AUTOMACAO_DESATIVADA"};
+    }
     const metaId=enviado?.messages?.[0]?.id??null;
 
     if(t?.id){
