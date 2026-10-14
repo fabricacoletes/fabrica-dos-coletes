@@ -49,6 +49,7 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
         {automatico:false,origem:"VENDEDOR"}
       );
       const metaId=enviado?.messages?.[0]?.id??null;
+      if(!metaId)throw new Error("Meta não confirmou o envio da mensagem.");
 
       m=await db.query(`
         INSERT INTO whatsapp_thread_mensagens
@@ -86,6 +87,7 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
       }
 
       const tipoMidia=comandoPronto.arquivo_tipo==="IMAGE"?"IMAGE":"DOCUMENT";
+      if(!midiaEnviada?.messages?.[0]?.id)throw new Error("Meta não confirmou o envio do arquivo.");
       await db.query(`
         INSERT INTO whatsapp_thread_mensagens
           (thread_id,meta_message_id,direcao,tipo,texto,media_id,mime_type,nome_arquivo,status,enviado_por,enviado_por_nome,raw_json)
