@@ -1,0 +1,26 @@
+name: Candidata producao - build seguro
+on:
+  push:
+    branches: [candidata-producao-segura]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      PUPPETEER_SKIP_DOWNLOAD: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci --ignore-scripts
+      - name: Verificar tipos
+        run: npx tsc --noEmit
+      - name: Compilar aplicacao sem credenciais de producao
+        run: npm run build
