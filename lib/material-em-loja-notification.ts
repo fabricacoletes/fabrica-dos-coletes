@@ -63,6 +63,48 @@ export async function notificarMaterialEmLoja(processoId:string,usuarioId?:strin
   const texto=`Olá, ${p.cliente_nome||"cliente"}! Seu pedido #${p.numero}${equipe} está pronto e disponível para retirada.\n\n📍 Endereço: ${endereco}\n🕒 Horário para retirada: ${segSex}${sabado}.\n\nQuando vier retirar, informe o número do pedido #${p.numero}. Fábrica dos Coletes.`;
 
   const t=thread.rows[0]??null;
+  // A Chave Geral desligada impede qualquer reserva ou tentativa de envio.
+  if(w.automacao_ativa!==true || w.ia_24h!==true){
+    return {ok:false,skipped:true,reason:"AUTOMACAO_DESATIVADA"};
+  }
+
+  // Reserva durável e única por pedido: evita duplicação entre processos e
+  // não repete automaticamente um envio cuja resposta da Meta seja incerta.
+  const reserva=await db.connect();
+  let reservado=false;
+  try{
+    await reserva.query("BEGIN");
+    const pedido=await reserva.query(
+      "SELECT id FROM processos WHERE id=$1 AND ativo=true AND status='MATERIAL_EM_LOJA' FOR UPDATE",
+      [processoId]
+    );
+    if(!pedido.rowCount){
+      await reserva.query("ROLLBACK");
+      return {ok:false,skipped:true,reason:"PEDIDO_NAO_DISPONIVEL"};
+    }
+    const anterior=await reserva.query(
+      "SELECT id FROM processo_historico WHERE processo_id=$1 AND tipo_evento='AVISO_RETIRADA_RESERVADO' LIMIT 1",
+      [processoId]
+    );
+    if(anterior.rowCount){
+      await reserva.query("ROLLBACK");
+      return {ok:false,skipped:true,reason:"AVISO_JA_RESERVADO"};
+    }
+    await reserva.query(
+      `INSERT INTO processo_historico
+         (processo_id,tipo_evento,descricao,usuario_id,dados_novos)
+       VALUES ($1,'AVISO_RETIRADA_RESERVADO','Tentativa única de aviso de retirada reservada',$2,$3)`,
+      [processoId,usuarioId||null,{estado:"PENDENTE",automatico:true}]
+    );
+    await reserva.query("COMMIT");
+    reservado=true;
+  }catch(error){
+    await reserva.query("ROLLBACK").catch(()=>{});
+    throw error;
+  }finally{
+    reserva.release();
+  }
+  if(!reservado)return {ok:false,skipped:true,reason:"SEM_RESERVA"};
   try{
     const enviado=await enviarTextoWhatsapp(t?.wa_id||numero,texto,t?.phone_number_id||null,{automatico:true,origem:"MATERIAL_EM_LOJA"});
     if(enviado?.blocked){
