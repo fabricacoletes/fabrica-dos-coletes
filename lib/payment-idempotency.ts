@@ -20,5 +20,5 @@ export async function ensurePaymentIdempotencySchema(){
 }
 export async function paymentRequestHash(forma:string,valor:number,parcelas:number,observacao:string|null,arquivo:FormDataEntryValue|null){
  const file=arquivo instanceof File&&arquivo.size>0?{nome:arquivo.name,tipo:arquivo.type,sha256:createHash("sha256").update(new Uint8Array(await arquivo.arrayBuffer())).digest("hex")}:null;
- return createHash("sha256").update(JSON.stringify({forma,valor:forma==="PIX"?valor:null,parcelas:forma==="CARTAO"?parcelas:null,observacao,arquivo:file})).digest("hex");
+ return createHash("sha256").update(JSON.stringify({forma,valor,parcelas:forma==="CARTAO"?parcelas:null,observacao,arquivo:file})).digest("hex");
 }
