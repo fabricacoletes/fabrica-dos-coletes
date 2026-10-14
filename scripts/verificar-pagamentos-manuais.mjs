@@ -50,4 +50,6 @@ assert.match(envioManual,/if\(!metaId\)throw new Error/,"Envio manual exige conf
 assert.match(envioManual,/if\(!midiaEnviada\?\.messages\?\.\[0\]\?\.id\)/,"Anexos exigem confirmação da Meta");
 assert.match(retirada,/entrega_confirmada:false/,"Aceite da Meta nao equivale a entrega confirmada");
 assert.match(retirada,/p\.cliente_ativo!==true/,"Aviso de retirada bloqueia cliente inativo");
+assert.match(retirada,/estado:"BLOQUEADO"/,"Bloqueio do aviso registrado no historico");
+assert.match(retirada,/estado:"INCERTO",reenvio_automatico:false/,"Falha incerta nao dispara reenvio");
 console.log("CONTRATO_PAGAMENTO_MANUAL: SUCCESS - confirmacao humana e ausencia de credito automatico verificadas");
