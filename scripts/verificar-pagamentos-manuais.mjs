@@ -39,4 +39,6 @@ assert.match(retirada,/FOR UPDATE/,"Reserva de aviso deve serializar concorrênc
 assert.match(retirada,/AVISO_RETIRADA_RESERVADO/,"Aviso exige reserva única durável");
 assert.match(retirada,/AVISO_JA_RESERVADO/,"Aviso previamente reservado bloqueia novo envio");
 assert.match(retirada,/w\.automacao_ativa!==true \|\| w\.ia_24h!==true/,"Reserva respeita Chave Geral");
+assert.match(retirada,/enviarTextoWhatsapp\(numero,texto/,"Aviso deve usar o número cadastrado");
+assert.match(retirada,/threadEncontrada\.wa_id/,"Atendimento associado deve corresponder ao número cadastrado");
 console.log("CONTRATO_PAGAMENTO_MANUAL: SUCCESS - confirmacao humana e ausencia de credito automatico verificadas");
