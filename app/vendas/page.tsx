@@ -48,6 +48,8 @@ export default function VendasPage(){
     cliente:{nome:"",whatsapp:"",telefone:"",email:"",cpf_cnpj:"",equipe_empresa:""},
     itens:[]
   });
+  const [entradaNegociada,setEntradaNegociada]=useState("");
+  const [entradaEditada,setEntradaEditada]=useState(false);
   const [linkProcessoAberto,setLinkProcessoAberto]=useState(false);
 
   async function carregar(){
@@ -128,6 +130,8 @@ export default function VendasPage(){
   }
 
   async function abrirEdicao(v:Venda){
+    setEntradaNegociada("");
+    setEntradaEditada(false);
     setSelecionada(v);
     setErro("");
     setAbaVenda("pedido");
@@ -152,6 +156,8 @@ export default function VendasPage(){
     setDetalheVenda(d);
     setPagamentos(d.pagamentos??[]);
     if(d.venda){
+      setEntradaNegociada(d.venda.valor_entrada_acordado == null ? "" : String(d.venda.valor_entrada_acordado));
+      setEntradaEditada(false);
       setSelecionada((atual:any)=>({...atual,...d.venda}));
       setEditForm({
         equipe_empresa:d.venda.equipe_empresa||"",
@@ -232,7 +238,7 @@ export default function VendasPage(){
     const r=await fetch("/api/vendas/"+selecionada.id,{
       method:"PATCH",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify(editForm)
+      body:JSON.stringify({...editForm,...(entradaEditada?{valor_entrada_acordado:entradaNegociada}:{})})
     });
     const d=await r.json().catch(()=>({}));
     if(!r.ok){setErro(d.erro??"Não foi possível editar a venda.");setSalvando(false);return}
@@ -243,6 +249,8 @@ export default function VendasPage(){
       setDetalheVenda(atualizado);
       setPagamentos(atualizado.pagamentos??[]);
       if(atualizado.venda){
+        setEntradaNegociada(atualizado.venda.valor_entrada_acordado == null ? "" : String(atualizado.venda.valor_entrada_acordado));
+        setEntradaEditada(false);
         setSelecionada((atual:any)=>({...atual,...atualizado.venda}));
         setEditForm({
           equipe_empresa:atualizado.venda.equipe_empresa||"",
@@ -506,6 +514,10 @@ export default function VendasPage(){
             </label>
             <label>Valor total do pedido
               <input type="number" min="0" step="0.01" value={editForm.valor_total} onChange={e=>setEditForm({...editForm,valor_total:e.target.value})}/>
+            </label>
+            <label>Entrada negociada (R$)
+              <input type="number" min="0.01" step="0.01" placeholder="Padrão: 60%" value={entradaNegociada} disabled={editForm.status!=="LAYOUT_APROVACAO"} onChange={e=>{setEntradaNegociada(e.target.value);setEntradaEditada(true)}}/>
+              <small>Opcional. Se não alterar, permanece a regra atual. O banco precisa oferecer suporte a entradas negociadas.</small>
             </label>
             <label>Previsão de entrega
               <input type="date" value={editForm.data_prevista_entrega||""} onChange={e=>setEditForm({...editForm,data_prevista_entrega:e.target.value})}/>
