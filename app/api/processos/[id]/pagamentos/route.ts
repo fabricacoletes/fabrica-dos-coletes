@@ -15,6 +15,9 @@ export async function GET(
   _request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  const session = await getSession();
+  if (!session) return Response.json({ok:false,erro:"Não autorizado."},{status:401});
+
   const { id } = await context.params;
 
   const [processo, pagamentos] = await Promise.all([
