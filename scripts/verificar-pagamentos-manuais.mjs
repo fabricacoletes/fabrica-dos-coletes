@@ -9,6 +9,7 @@ const idempotency=read("lib/payment-idempotency.ts");
 const productionStart=read("lib/production-start.ts");
 const statusRoute=read("app/api/processos/[id]/status/route.ts");
 const lifecycle=read("lib/processo.ts");
+const productionApi=read("app/api/producao/route.ts");
 assert.match(api,/getSession\(\)/,"Pagamento exige sessao");
 assert.match(api,/recebimento_conferido/,"API exige conferencia humana");
 assert.match(api,/if \(!confirmadoManualmente\) return Response\.json/,"API deve rejeitar conferencia ausente");
@@ -23,4 +24,5 @@ assert.match(productionStart,/p\.liberacao_financeira_manual === true/,"Produç�
 assert.match(productionStart,/Number\(p\.valor_pago\?\?0\) > 0/,"Exceção exige entrada positiva");
 assert.match(statusRoute,/liberacao_financeira_motivo/,"Exceção deve possuir justificativa");
 assert.match(lifecycle,/novoStatus === "ENTREGUE" && !podeEntregar/,"Entrega exige quitação");
+assert.match(productionApi,/if \(!await getSession\(\)\) return Response\.json\(\{ok:false,erro:"Não autorizado\."\},\{status:401\}\)/,"Consulta de produção exige autenticação");
 console.log("CONTRATO_PAGAMENTO_MANUAL: SUCCESS - confirmacao humana e ausencia de credito automatico verificadas");
