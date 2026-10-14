@@ -70,4 +70,7 @@ assert.match(pagamentoAnexoWhatsapp,/Math\.abs\(valor\*100-Math\.round\(valor\*1
 assert.ok(pagamentoAnexoWhatsapp.includes("dados_novos->>'mensagem_id'=$1"),"Pagamento identifica mensagem original globalmente");
 assert.match(pagamentoAnexoWhatsapp,/pg_advisory_xact_lock/,"Mensagem recebe bloqueio transacional entre processos");
 assert.match(pagamentoAnexoWhatsapp,/if\(duplicadoPorMensagem\.rowCount\)/,"Pagamento impede reutilizacao da mensagem");
+assert.match(pagamentoAnexoWhatsapp,/body\?\.recebimento_conferido!==true/,"Pagamento por anexo exige confirmacao humana");
+const telaWhatsapp=read("app/whatsapp/page.tsx");
+assert.match(telaWhatsapp,/recebimento_conferido:recebimentoConferido/,"Interface transmite confirmacao humana");
 console.log("CONTRATO_PAGAMENTO_MANUAL: SUCCESS - confirmacao humana e ausencia de credito automatico verificadas");
