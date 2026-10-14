@@ -5,7 +5,7 @@ import { calcularStatusFinanceiro } from "@/lib/financeiro";
 // O chamador controla a transação. A conversão manual não confirma recebimentos.
 export async function converterOrcamento(client:PoolClient,id:string,usuarioId:string,formaPagamento:string,parcelas:number,reposicao:boolean){
     const atual = await client.query(
-      "SELECT fase, status, numero, valor_total, (to_jsonb(processos)->>'desconto_total') AS desconto_total, prazo_dias_uteis FROM processos WHERE id=$1 AND ativo=true FOR UPDATE",
+      "SELECT fase, status, numero, valor_total, valor_pago, (to_jsonb(processos)->>'desconto_total') AS desconto_total, prazo_dias_uteis FROM processos WHERE id=$1 AND ativo=true FOR UPDATE",
       [id]
     );
 
@@ -30,6 +30,10 @@ export async function converterOrcamento(client:PoolClient,id:string,usuarioId:s
     if(!["PIX","CARTAO"].includes(formaPagamento)||
        (formaPagamento==="CARTAO"&&(!Number.isInteger(parcelas)||parcelas<1||parcelas>3))){
       throw new Error("Forma de pagamento ou parcelamento inválido para conversão.");
+    }
+    const pagoArmazenado=Number(atual.rows[0].valor_pago??0);
+    if(!Number.isFinite(pagoArmazenado)||Math.abs(pagoArmazenado-totalRecebido)>0.005){
+      throw new Error("Saldo do orçamento diverge dos pagamentos registrados. Reconcilie antes de converter.");
     }
     const fechamento = new Date();
 
