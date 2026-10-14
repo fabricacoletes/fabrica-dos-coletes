@@ -16,7 +16,7 @@ export async function iniciarProducaoProcesso(
   const r=await client.query(`
     SELECT
       p.id,p.numero,p.status,p.valor_total,p.valor_pago,p.forma_pagamento,p.reposicao,
-      p.estoque_baixado_em,p.data_inicio_producao,p.data_prevista_entrega,
+      p.estoque_baixado_em,p.data_inicio_producao,p.data_prevista_entrega,p.liberacao_financeira_manual,
       p.prazo_dias_uteis,p.cliente_id,p.equipe_empresa,c.nome AS cliente_nome,
       (to_jsonb(p)->>'valor_entrada_acordado') AS entrada_acordada_lida
     FROM processos p
@@ -37,7 +37,13 @@ export async function iniciarProducaoProcesso(
       reposicao:Boolean(p.reposicao),
       valorEntradaAcordado:p.entrada_acordada_lida == null ? null : Number(p.entrada_acordada_lida)
     });
-    if(!liberado){
+    const excecaoManualRegistrada =
+      p.forma_pagamento === "PIX" &&
+      !Boolean(p.reposicao) &&
+      p.liberacao_financeira_manual === true &&
+      Number(p.valor_pago??0) > 0 &&
+      Number(p.valor_total??0) > 0;
+    if(!liberado && !excecaoManualRegistrada){
       if(Number(p.valor_total??0)<=0){
         throw new Error("Defina o valor total do pedido antes de colocá-lo em produção.");
       }
