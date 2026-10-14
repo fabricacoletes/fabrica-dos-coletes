@@ -26,7 +26,7 @@ export async function notificarMaterialEmLoja(processoId:string,usuarioId?:strin
   const [proc,empresa,config,thread]=await Promise.all([
     db.query(`
       SELECT p.id,p.numero,p.equipe_empresa,p.cliente_id,
-             c.nome AS cliente_nome,c.whatsapp,c.telefone
+             c.nome AS cliente_nome,c.whatsapp,c.telefone,c.ativo AS cliente_ativo
       FROM processos p
       LEFT JOIN clientes c ON c.id=p.cliente_id
       WHERE p.id=$1
@@ -45,6 +45,7 @@ export async function notificarMaterialEmLoja(processoId:string,usuarioId?:strin
 
   const p=proc.rows[0];
   if(!p)return {ok:false,skipped:true,reason:"processo-nao-encontrado"};
+  if(p.cliente_ativo!==true)return {ok:false,skipped:true,reason:"CLIENTE_INATIVO"};
 
   const numero=String(p.whatsapp||p.telefone||"").replace(/\D/g,"");
   if(!numero)return {ok:false,skipped:true,reason:"cliente-sem-whatsapp"};
