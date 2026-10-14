@@ -29,3 +29,8 @@
 - [ ] Revisão e aprovação explícita para janela de deploy
 
 **Sem todos os itens, não publicar.**
+
+## Decisão operacional — 14/10/2026
+- Usuário informou que a opção de backup no Railway não está disponível atualmente; contratação futura do plano Pro foi planejada. **Backup automático fica pendente**, sem impedir revisão de código e preparação da candidata.
+- Não interpretar adiamento do backup automático como autorização de deploy/migração com risco aos dados. Antes de qualquer migração em produção, obter cópia manual consistente e recuperação testável ou alternativa equivalente, com autorização explícita.
+- Evitar repetir solicitações de configuração de backup até que o plano seja contratado; prosseguir nas tarefas sem escrita no banco.
