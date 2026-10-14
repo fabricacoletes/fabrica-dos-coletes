@@ -52,6 +52,7 @@ export default function VendasPage(){
   const [entradaNegociada,setEntradaNegociada]=useState("");
   const [entradaEditada,setEntradaEditada]=useState(false);
   const [pagamentoIncerto,setPagamentoIncerto]=useState(false);
+  const [solicitacaoPagamento,setSolicitacaoPagamento]=useState("");
   const [linkProcessoAberto,setLinkProcessoAberto]=useState(false);
 
   async function carregar(){
@@ -137,6 +138,7 @@ export default function VendasPage(){
 
   async function abrirEdicao(v:Venda){
     setPagamentoIncerto(false);
+    setSolicitacaoPagamento(crypto.randomUUID());
     setEntradaNegociada("");
     setEntradaEditada(false);
     setSelecionada(v);
@@ -294,6 +296,7 @@ export default function VendasPage(){
     setSalvando(true);setErro("");
 
     const fd=new FormData();
+    fd.set("solicitacao_id",solicitacaoPagamento||crypto.randomUUID());
     fd.set("forma",form.forma);
     fd.set("valor",form.valor);
     fd.set("parcelas",form.parcelas);
@@ -322,6 +325,7 @@ export default function VendasPage(){
       }:atual);
     }
     setForm((f:any)=>({...f,valor:String(dd.processo?.saldo??""),comprovante:null,observacao:""}));
+    setSolicitacaoPagamento(crypto.randomUUID());
     setSalvando(false);
     await carregar();
   }
