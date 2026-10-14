@@ -139,6 +139,7 @@ export default function VendasPage(){
 
   async function abrirEdicao(v:Venda){
     setPagamentoIncerto(false);
+    setRecebimentoConferido(false);
     setSolicitacaoPagamento(crypto.randomUUID());
     setEntradaNegociada("");
     setEntradaEditada(false);
@@ -328,6 +329,7 @@ export default function VendasPage(){
     }
     setForm((f:any)=>({...f,valor:String(dd.processo?.saldo??""),comprovante:null,observacao:""}));
     setSolicitacaoPagamento(crypto.randomUUID());
+    setRecebimentoConferido(false);
     setSalvando(false);
     await carregar();
   }
