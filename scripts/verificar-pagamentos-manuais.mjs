@@ -84,4 +84,6 @@ assert.match(pagamentoAnexoWhatsapp,/const novoPago=Math.min\(total,registrado\+
 const conversaoCentral=read("lib/orcamento-conversao.ts");
 assert.match(conversaoCentral,/totalRecebido>valorTotal\+0\.005/,"Conversão impede pagamentos superiores ao total");
 assert.match(conversaoCentral,/valorTotal<=0/,"Conversão exige total positivo");
+assert.ok(conversaoCentral.includes("WHERE id=$1 AND ativo=true FOR UPDATE"),"Conversao exige orçamento ativo");
+assert.ok(conversaoCentral.includes('status === "CANCELADA"'),"Conversao bloqueia orçamento cancelado");
 console.log("CONTRATO_PAGAMENTO_MANUAL: SUCCESS - confirmacao humana e ausencia de credito automatico verificadas");
