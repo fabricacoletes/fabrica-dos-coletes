@@ -6,6 +6,9 @@ const ui=read("app/vendas/page.tsx");
 const webhook=read("app/api/whatsapp/webhook/route.ts");
 const legacy=read("lib/whatsapp-payment-register.ts");
 const idempotency=read("lib/payment-idempotency.ts");
+const productionStart=read("lib/production-start.ts");
+const statusRoute=read("app/api/processos/[id]/status/route.ts");
+const lifecycle=read("lib/processo.ts");
 assert.match(api,/getSession\(\)/,"Pagamento exige sessao");
 assert.match(api,/recebimento_conferido/,"API exige conferencia humana");
 assert.match(api,/if \(!confirmadoManualmente\) return Response\.json/,"API deve rejeitar conferencia ausente");
@@ -16,4 +19,8 @@ assert.match(api,/valor > saldo/,"Valor recebido acima do saldo deve ser rejeita
 assert.doesNotMatch(webhook,/registrarPagamentoWhatsappAutomatico/,"Webhook nao pode registrar pagamentos automaticos");
 assert.match(legacy,/registrado:false/,"Funcao legada desativada");
 assert.match(idempotency,/JSON\.stringify\(\{forma,valor,parcelas:/,"Hash deve incluir valor tanto do PIX quanto do cartao");
+assert.match(productionStart,/p\.liberacao_financeira_manual === true/,"Produção reconhece exceção financeira registrada");
+assert.match(productionStart,/Number\(p\.valor_pago\?\?0\) > 0/,"Exceção exige entrada positiva");
+assert.match(statusRoute,/liberacao_financeira_motivo/,"Exceção deve possuir justificativa");
+assert.match(lifecycle,/novoStatus === "ENTREGUE" && !podeEntregar/,"Entrega exige quitação");
 console.log("CONTRATO_PAGAMENTO_MANUAL: SUCCESS - confirmacao humana e ausencia de credito automatico verificadas");
