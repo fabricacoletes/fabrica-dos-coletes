@@ -170,16 +170,15 @@ export async function POST(
     let valor = valorInformado;
     let parcelas: number | null = null;
 
+    if (!Number.isFinite(valor) || valor <= 0 || !Number.isSafeInteger(Math.round(valor*100)) ||
+        Math.abs(valor*100-Math.round(valor*100))>0.0000001) {
+      throw new Error("Informe o valor efetivamente recebido, positivo e com até duas casas decimais.");
+    }
+    if (valor > saldo + 0.005) {
+      throw new Error("O valor informado é maior que o saldo do pedido.");
+    }
     if (forma === "CARTAO") {
-      valor = saldo;
       parcelas = parcelasInformadas;
-    } else {
-      if (!Number.isFinite(valor) || valor <= 0) {
-        throw new Error("Informe o valor recebido via PIX.");
-      }
-      if (valor > saldo + 0.005) {
-        throw new Error("O valor informado é maior que o saldo do pedido.");
-      }
     }
 
     if (valor <= 0) {
