@@ -81,4 +81,7 @@ assert.match(pagamentoAnexoWhatsapp,/parcelas_cartao:parcelas,pagamento_id/,"His
 assert.match(pagamentoAnexoWhatsapp,/await converterOrcamento\(client,row\.processo_id/,"Pagamento por anexo usa conversao central");
 assert.doesNotMatch(pagamentoAnexoWhatsapp,/data_fechamento=now\(\)/,"Pagamento por anexo nao duplica conversao");
 assert.match(pagamentoAnexoWhatsapp,/const novoPago=Math.min\(total,registrado\+valor\)/,"Pagamento usa ledger como base após conversão");
+const conversaoCentral=read("lib/orcamento-conversao.ts");
+assert.match(conversaoCentral,/totalRecebido>valorTotal\+0\.005/,"Conversão impede pagamentos superiores ao total");
+assert.match(conversaoCentral,/valorTotal<=0/,"Conversão exige total positivo");
 console.log("CONTRATO_PAGAMENTO_MANUAL: SUCCESS - confirmacao humana e ausencia de credito automatico verificadas");
