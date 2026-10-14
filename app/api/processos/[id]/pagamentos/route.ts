@@ -2,7 +2,7 @@ import {ensurePaymentIdempotencySchema,paymentRequestHash} from "@/lib/payment-i
 export const runtime = "nodejs";
 
 import { randomUUID } from "crypto";
-import { mkdir, writeFile } from "fs/promises";
+import { mkdir, writeFile, unlink } from "fs/promises";
 import path from "path";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
@@ -215,7 +215,8 @@ export async function POST(
       status_financeiro: status,
     });
   } catch (error:any) {
-    await client.query("ROLLBACK");
+    await client.query("ROLLBACK").catch(()=>{});
+    if(comprovantePath) await unlink(comprovantePath).catch(()=>{});
     return Response.json({ ok:false, erro:error?.message ?? "Não foi possível registrar o pagamento." }, { status:400 });
   } finally {
     client.release();
