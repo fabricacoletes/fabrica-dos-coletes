@@ -33,4 +33,6 @@ assert.match(calendarApi,/p.status <> 'CANCELADA'/,"Calendário oculta entregas 
 assert.match(calendarApi,/"MANUAL",/,"Eventos criados pelo usuário sempre têm origem manual");
 assert.match(retirada,/if\(enviado\?\.blocked\)/,"Aviso bloqueado nao deve ser registrado como enviado");
 assert.match(retirada,/automatico:true,origem:"MATERIAL_EM_LOJA"/,"Aviso de retirada deve respeitar bloqueio automatico");
+assert.match(retirada,/if\(!metaId\)/,"Aviso exige confirmação da Meta antes de registrar envio");
+assert.match(retirada,/meta_message_id:metaId/,"Histórico preserva ID da mensagem confirmada");
 console.log("CONTRATO_PAGAMENTO_MANUAL: SUCCESS - confirmacao humana e ausencia de credito automatico verificadas");
