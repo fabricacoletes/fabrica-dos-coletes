@@ -16,6 +16,7 @@ export async function POST(
   const body=await request.json().catch(()=>({}));
   const valor=Number(body?.valor??0);
   const forma=String(body?.forma??"PIX").toUpperCase();
+  if(body?.recebimento_conferido!==true)return Response.json({ok:false,erro:"Confirme que o recebimento foi conferido manualmente antes de registrar."},{status:400});
 
   if(!Number.isFinite(valor)||valor<=0||!Number.isSafeInteger(Math.round(valor*100))||Math.abs(valor*100-Math.round(valor*100))>0.0000001){
     return Response.json({ok:false,erro:"Informe um valor de pagamento válido."},{status:400});
