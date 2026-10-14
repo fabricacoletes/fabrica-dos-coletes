@@ -160,7 +160,7 @@ export async function PATCH(
   try{
     await client.query("BEGIN");
     const atual=await client.query(
-      "SELECT vendedor_id,equipe_empresa,status,numero,cliente_id,valor_total,observacoes,data_prevista_entrega FROM processos WHERE id=$1 AND fase='VENDA' AND ativo=true FOR UPDATE",
+      "SELECT vendedor_id,equipe_empresa,status,numero,cliente_id,valor_total,observacoes,data_prevista_entrega,estoque_baixado_em FROM processos WHERE id=$1 AND fase='VENDA' AND ativo=true FOR UPDATE",
       [id]
     );
     if(!atual.rowCount){
@@ -237,6 +237,9 @@ export async function PATCH(
       const etapas=["LAYOUT_APROVACAO","PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"];
       const anterior=etapas.indexOf(String(atual.rows[0].status||""));
       const proxima=etapas.indexOf(String(novoStatus||""));
+      if(atual.rows[0].estoque_baixado_em && (novoStatus==="CANCELADA" || (atual.rows[0].status==="CANCELADA" && novoStatus==="LAYOUT_APROVACAO"))){
+        throw new Error("Pedido com estoque já baixado exige procedimento específico de cancelamento ou reativação.");
+      }
       if(atual.rows[0].status==="CANCELADA"&&novoStatus!=="LAYOUT_APROVACAO"){
         throw new Error("Reative o pedido em Layout Aprovação antes de avançar.");
       }
