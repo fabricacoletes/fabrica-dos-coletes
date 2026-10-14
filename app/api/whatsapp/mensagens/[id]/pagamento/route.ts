@@ -210,7 +210,7 @@ export async function POST(
       row.processo_id,
       "Pagamento registrado manualmente pelo WhatsApp",
       session.userId,
-      {valor,forma,pagamento_id:ins.rows[0].id,mensagem_id:id,status_financeiro:status}
+      {valor,forma,parcelas_cartao:parcelas,pagamento_id:ins.rows[0].id,mensagem_id:id,status_financeiro:status,conferido_manualmente_por:session.userId}
     ]);
 
     await client.query("COMMIT");
@@ -221,6 +221,8 @@ export async function POST(
       processo_id:row.processo_id,
       numero:p.numero,
       valor,
+      forma,
+      parcelas_cartao:parcelas,
       valor_pago:novoPago,
       saldo:Math.max(0,total-novoPago),
       status_financeiro:status,
