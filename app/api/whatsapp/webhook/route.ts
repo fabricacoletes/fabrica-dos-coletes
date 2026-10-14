@@ -1185,6 +1185,30 @@ export async function POST(request:Request){
           continue;
         }
 
+        // Confirmações da Meta são eventos de saída, não mensagens do cliente.
+        // Aplicar somente ao identificador original e nunca regredir LIDA/ENTREGUE.
+        for(const receipt of (Array.isArray(value.statuses)?value.statuses:[])){
+          const metaId=String(receipt?.id??"").trim();
+          const estado=String(receipt?.status??"").toLowerCase();
+          const estados:Record<string,string>={sent:"ENVIADA",delivered:"ENTREGUE",read:"LIDA",failed:"FALHA"};
+          const proximo=estados[estado];
+          if(!metaId||!proximo)continue;
+          await db.query(`
+            UPDATE whatsapp_thread_mensagens
+               SET status=CASE
+                 WHEN status='LIDA' THEN status
+                 WHEN status='ENTREGUE' AND $2 IN ('ENVIADA','FALHA') THEN status
+                 WHEN status='ENVIADA' AND $2='FALHA' THEN $2
+                 ELSE $2 END
+             WHERE meta_message_id=$1 AND direcao='SAIDA'
+               AND status IS DISTINCT FROM
+                   CASE
+                     WHEN status='LIDA' THEN status
+                     WHEN status='ENTREGUE' AND $2 IN ('ENVIADA','FALHA') THEN status
+                     ELSE $2 END
+          `,[metaId,proximo]);
+        }
+
         for(const message of value.messages??[]){
           const contact=contacts.find((c:any)=>String(c.wa_id)===String(message.from))??contacts[0]??null;
           await processMessage(message,contact,value?.metadata?.phone_number_id??null);
