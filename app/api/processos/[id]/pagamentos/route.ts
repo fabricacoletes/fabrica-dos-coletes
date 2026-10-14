@@ -81,6 +81,7 @@ export async function POST(
   const arquivo = form.get("comprovante");
   const solicitacaoId=String(form.get("solicitacao_id")??"").trim()||null;
   if(solicitacaoId&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(solicitacaoId))return Response.json({ok:false,erro:"Identificador de solicitação inválido."},{status:400});
+  if(!solicitacaoId)return Response.json({ok:false,erro:"Identificador único de solicitação obrigatório para registrar pagamentos."},{status:400});
 
   if (!["PIX","CARTAO"].includes(forma)) {
     return Response.json({ ok:false, erro:"Forma de pagamento inválida." }, { status:400 });
@@ -113,7 +114,7 @@ export async function POST(
 
   const solicitacaoHash=solicitacaoId?await paymentRequestHash(forma,valorInformado,parcelasInformadas,observacao,arquivo):null;
   const client = await db.connect();
-  let pagamentoConfirmado = false;
+  let confirmacaoIniciada = false;
 
   try {
     await client.query("BEGIN");
@@ -207,8 +208,8 @@ export async function POST(
       [forma, parcelas, novoPago, status, id]
     );
 
+    confirmacaoIniciada = true;
     await client.query("COMMIT");
-    pagamentoConfirmado = true;
 
     return Response.json({
       ok:true,
@@ -218,7 +219,7 @@ export async function POST(
     });
   } catch (error:any) {
     await client.query("ROLLBACK").catch(()=>{});
-    if(!pagamentoConfirmado && comprovantePath) await unlink(comprovantePath).catch(()=>{});
+    if(!confirmacaoIniciada && comprovantePath) await unlink(comprovantePath).catch(()=>{});
     return Response.json({ ok:false, erro:error?.message ?? "Não foi possível registrar o pagamento." }, { status:400 });
   } finally {
     client.release();
