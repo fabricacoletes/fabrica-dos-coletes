@@ -86,4 +86,5 @@ assert.match(conversaoCentral,/totalRecebido>valorTotal\+0\.005/,"Conversão imp
 assert.match(conversaoCentral,/valorTotal<=0/,"Conversão exige total positivo");
 assert.ok(conversaoCentral.includes("WHERE id=$1 AND ativo=true FOR UPDATE"),"Conversao exige orçamento ativo");
 assert.ok(conversaoCentral.includes('status === "CANCELADA"'),"Conversao bloqueia orçamento cancelado");
+assert.match(conversaoCentral,/Math\.abs\(pagoArmazenado-totalRecebido\)>0\.005/,"Conversão rejeita saldo armazenado divergente");
 console.log("CONTRATO_PAGAMENTO_MANUAL: SUCCESS - confirmacao humana e ausencia de credito automatico verificadas");
