@@ -9,7 +9,6 @@ export async function iniciarProducaoProcesso(
   processoId:string,
   usuarioId?:string|null,
   options?:{
-    ignorarFinanceiro?:boolean;
     prazoDiasOverride?:number;
     origem?:string;
   }
@@ -31,7 +30,7 @@ export async function iniciarProducaoProcesso(
   const jaEmProducao=STATUS_PRODUCAO.has(String(p.status||"").toUpperCase());
 
   if(!jaEmProducao){
-    const liberado=options?.ignorarFinanceiro===true || podeEntrarProducao({
+    const liberado=podeEntrarProducao({
       formaPagamento:p.forma_pagamento,
       valorTotal:Number(p.valor_total??0),
       valorPago:Number(p.valor_pago??0),
@@ -152,7 +151,6 @@ export async function aprovarLayoutEIniciarProducao(
   `,[usuarioId??null,processoId]);
 
   return iniciarProducaoProcesso(client,processoId,usuarioId,{
-    ignorarFinanceiro:false,
     prazoDiasOverride:8,
     origem:"APROVACAO_LAYOUT"
   });
