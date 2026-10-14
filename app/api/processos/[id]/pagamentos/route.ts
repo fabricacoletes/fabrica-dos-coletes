@@ -78,6 +78,8 @@ export async function POST(
   const valorInformado = Number(form.get("valor") ?? 0);
   const parcelasInformadas = Number(form.get("parcelas") ?? 1);
   const observacao = String(form.get("observacao") ?? "").trim() || null;
+  const confirmadoManualmente = String(form.get("recebimento_conferido") ?? "") === "true";
+  if (!confirmadoManualmente) return Response.json({ok:false,erro:"Confirme que o recebimento foi conferido manualmente antes de registrar."},{status:400});
   const arquivo = form.get("comprovante");
   const solicitacaoId=String(form.get("solicitacao_id")??"").trim()||null;
   if(solicitacaoId&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(solicitacaoId))return Response.json({ok:false,erro:"Identificador de solicitação inválido."},{status:400});
