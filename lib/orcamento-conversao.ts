@@ -20,6 +20,16 @@ export async function converterOrcamento(client:PoolClient,id:string,usuarioId:s
     }
     const recebimentos=await client.query("SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",[id]);
     const totalRecebido=Number(recebimentos.rows[0]?.total??0);
+    if(!Number.isFinite(valorTotal)||valorTotal<=0){
+      throw new Error("O orçamento precisa ter valor total positivo antes da conversão.");
+    }
+    if(!Number.isFinite(totalRecebido)||totalRecebido<0||totalRecebido>valorTotal+0.005){
+      throw new Error("Pagamentos do orçamento divergentes do valor total. Revise antes da conversão.");
+    }
+    if(!["PIX","CARTAO"].includes(formaPagamento)||
+       (formaPagamento==="CARTAO"&&(!Number.isInteger(parcelas)||parcelas<1||parcelas>3))){
+      throw new Error("Forma de pagamento ou parcelamento inválido para conversão.");
+    }
     const fechamento = new Date();
 
     await client.query(
