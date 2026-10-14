@@ -52,4 +52,7 @@ assert.match(retirada,/entrega_confirmada:false/,"Aceite da Meta nao equivale a 
 assert.match(retirada,/p\.cliente_ativo!==true/,"Aviso de retirada bloqueia cliente inativo");
 assert.match(retirada,/estado:"BLOQUEADO"/,"Bloqueio do aviso registrado no historico");
 assert.match(retirada,/estado:"INCERTO",reenvio_automatico:false/,"Falha incerta nao dispara reenvio");
+assert.match(statusRoute,/if\(novoStatus==="ENTREGUE" && processo\.status!=="ENTREGUE"\)/,"Entrega deve sincronizar calendário");
+assert.match(statusRoute,/SET concluido=true,atualizado_em=now\(\)/,"Entrega conclui evento");
+assert.match(statusRoute,/origem IN \('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA'\)/,"Somente eventos automáticos da entrega são concluídos");
 console.log("CONTRATO_PAGAMENTO_MANUAL: SUCCESS - confirmacao humana e ausencia de credito automatico verificadas");
