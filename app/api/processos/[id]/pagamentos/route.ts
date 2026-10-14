@@ -113,6 +113,7 @@ export async function POST(
 
   const solicitacaoHash=solicitacaoId?await paymentRequestHash(forma,valorInformado,parcelasInformadas,observacao,arquivo):null;
   const client = await db.connect();
+  let pagamentoConfirmado = false;
 
   try {
     await client.query("BEGIN");
@@ -207,6 +208,7 @@ export async function POST(
     );
 
     await client.query("COMMIT");
+    pagamentoConfirmado = true;
 
     return Response.json({
       ok:true,
@@ -216,7 +218,7 @@ export async function POST(
     });
   } catch (error:any) {
     await client.query("ROLLBACK").catch(()=>{});
-    if(comprovantePath) await unlink(comprovantePath).catch(()=>{});
+    if(!pagamentoConfirmado && comprovantePath) await unlink(comprovantePath).catch(()=>{});
     return Response.json({ ok:false, erro:error?.message ?? "Não foi possível registrar o pagamento." }, { status:400 });
   } finally {
     client.release();
