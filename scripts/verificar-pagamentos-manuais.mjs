@@ -64,4 +64,7 @@ assert.match(vendaDetalhe,/avisoRetirada=await notificarMaterialEmLoja/,"Venda a
 assert.match(vendaDetalhe,/SET concluido=true,atualizado_em=now\(\)/,"Edição da venda conclui evento de entrega");
 assert.match(vendaDetalhe,/if\(temItens&&\(atual\.rows\[0\]\.estoque_baixado_em/,"Itens não podem ser alterados com estoque baixado");
 assert.match(vendaDetalhe,/statusAtual==="ENTREGUE"/,"Venda entregue protege valor total");
+const pagamentoAnexoWhatsapp=read("app/api/whatsapp/mensagens/[id]/pagamento/route.ts");
+assert.match(pagamentoAnexoWhatsapp,/Math\.abs\(registrado-pagoAtual\)>0\.005/,"Pagamento via anexo deve detectar divergencia no ledger");
+assert.match(pagamentoAnexoWhatsapp,/Math\.abs\(valor\*100-Math\.round\(valor\*100\)\)/,"Pagamento via WhatsApp exige centavos validos");
 console.log("CONTRATO_PAGAMENTO_MANUAL: SUCCESS - confirmacao humana e ausencia de credito automatico verificadas");
