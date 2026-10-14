@@ -233,6 +233,18 @@ export async function PATCH(
       }
     }
 
+    if(temStatus&&novoStatus!==atual.rows[0].status){
+      const etapas=["LAYOUT_APROVACAO","PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"];
+      const anterior=etapas.indexOf(String(atual.rows[0].status||""));
+      const proxima=etapas.indexOf(String(novoStatus||""));
+      if(atual.rows[0].status==="CANCELADA"&&novoStatus!=="LAYOUT_APROVACAO"){
+        throw new Error("Reative o pedido em Layout Aprovação antes de avançar.");
+      }
+      if(anterior>=0&&proxima>=0&&(proxima>anterior+1||proxima<anterior)){
+        throw new Error("Altere a produção uma etapa por vez, sem retroceder.");
+      }
+    }
+
     if(novoStatus==="ENTREGUE"&&atual.rows[0].status!=="ENTREGUE"){
       const recebimentos=await client.query("SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",[id]);
       const pago=Number(recebimentos.rows[0]?.total??0);
