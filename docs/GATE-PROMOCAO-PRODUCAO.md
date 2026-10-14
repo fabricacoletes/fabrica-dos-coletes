@@ -26,3 +26,10 @@ NÃO fazer deploy da candidata em produção até todos os gates serem comprovad
 2. Build e teste da candidata sem usar produção ou banco real.
 3. Backup e procedimento de restauração demonstrados no ambiente definitivo.
 4. Aprovação explícita de janela de deploy e rollback; ativação de IA/automação continua independente.
+
+## Revisão de esquema — 14/10/2026
+- Na `main`, `lib/ensure-process-lifecycle-schema.ts` **não cria** `valor_entrada_acordado`; na homologação, cria via `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`. Isso prova diferença no código, mas **não** prova ausência no banco real.
+- `lib/db.ts` da homologação implementa isolamento obrigatório por variáveis de ambiente; **nunca** copiar esse arquivo para produção.
+- `lib/orcamento-conversao.ts` homologado consulta `processos.desconto_total` e usa `lib/quote-total.ts`; a existência dessa coluna no PostgreSQL de produção ainda precisa ser conferida em modo somente leitura.
+- NÃO promover `lib/financeiro.ts` isoladamente: a função homologada exige `valorEntradaAcordado`, enquanto chamadores atuais da `main` podem omitir esse argumento e bloquear o fluxo.
+- Antes de portar essas rotas: verificar colunas por consulta apenas de leitura ao `information_schema`, confirmar estratégia de migração reversível, backup restaurável e chamadas da nova assinatura. Sem escrita no banco real nesta fase.
