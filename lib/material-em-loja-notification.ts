@@ -69,6 +69,9 @@ export async function notificarMaterialEmLoja(processoId:string,usuarioId?:strin
       return {ok:false,skipped:true,reason:enviado.reason||"AUTOMACAO_DESATIVADA"};
     }
     const metaId=enviado?.messages?.[0]?.id??null;
+    if(!metaId){
+      throw new Error("WhatsApp não confirmou o identificador da mensagem de retirada.");
+    }
 
     if(t?.id){
       await db.query(`
@@ -88,7 +91,7 @@ export async function notificarMaterialEmLoja(processoId:string,usuarioId?:strin
       INSERT INTO processo_historico
         (processo_id,tipo_evento,descricao,usuario_id,dados_novos)
       VALUES ($1,'WHATSAPP','Cliente avisado que o material está disponível para retirada',$2,$3)
-    `,[processoId,usuarioId||null,{mensagem:texto}]);
+    `,[processoId,usuarioId||null,{mensagem:texto,meta_message_id:metaId}]);
 
     return {ok:true};
   }catch(error:any){
