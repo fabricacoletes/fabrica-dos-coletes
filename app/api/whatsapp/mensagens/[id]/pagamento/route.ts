@@ -103,7 +103,7 @@ export async function POST(
     const eraOrcamento=String(p.fase||"").toUpperCase()==="ORCAMENTO";
 
     const total=Number(p.valor_total??0);
-    const pagoAtual=eraOrcamento?0:Number(p.valor_pago??0);
+    const pagoAtual=Number(p.valor_pago??0);
     const ledger=await client.query("SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",[row.processo_id]);
     const registrado=Number(ledger.rows[0]?.total??0);
     if(!Number.isFinite(registrado)||Math.abs(registrado-pagoAtual)>0.005||registrado>total+0.005){
@@ -167,7 +167,7 @@ export async function POST(
       parcelas
     ]);
 
-    const novoPago=Math.min(total,pagoAtual+valor);
+    const novoPago=Math.min(total,registrado+valor);
     const status=calcularStatusFinanceiro(total,novoPago);
 
     await client.query(`
