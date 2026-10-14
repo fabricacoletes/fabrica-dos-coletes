@@ -139,7 +139,13 @@ export async function POST(
     const processo = processoResult.rows[0];
     const total = Number(processo.valor_total ?? 0);
     const pagoAtual = Number(processo.valor_pago ?? 0);
-    const saldo = Math.max(0, total - pagoAtual);
+    const ledger = await client.query("SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",[id]);
+    const registrado = Number(ledger.rows[0]?.total ?? 0);
+    if (!Number.isFinite(total) || !Number.isFinite(pagoAtual) || !Number.isFinite(registrado) ||
+        registrado < 0 || registrado > total + 0.005 || Math.abs(registrado - pagoAtual) > 0.005) {
+      throw new Error("Saldo divergente dos pagamentos registrados. Reconcilie o pedido antes de receber novo pagamento.");
+    }
+    const saldo = Math.max(0, total - registrado);
 
     if (total <= 0) {
       throw new Error("O pedido precisa ter valor total antes de registrar pagamento.");
