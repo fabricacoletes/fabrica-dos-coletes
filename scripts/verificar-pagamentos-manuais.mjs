@@ -12,6 +12,7 @@ const lifecycle=read("lib/processo.ts");
 const productionApi=read("app/api/producao/route.ts");
 const calendarApi=read("app/api/calendario/route.ts");
 const retirada=read("lib/material-em-loja-notification.ts");
+const webhookStatus=read("app/api/whatsapp/webhook/route.ts");
 assert.match(api,/getSession\(\)/,"Pagamento exige sessao");
 assert.match(api,/recebimento_conferido/,"API exige conferencia humana");
 assert.match(api,/if \(!confirmadoManualmente\) return Response\.json/,"API deve rejeitar conferencia ausente");
@@ -41,4 +42,7 @@ assert.match(retirada,/AVISO_JA_RESERVADO/,"Aviso previamente reservado bloqueia
 assert.match(retirada,/w\.automacao_ativa!==true \|\| w\.ia_24h!==true/,"Reserva respeita Chave Geral");
 assert.match(retirada,/enviarTextoWhatsapp\(numero,texto/,"Aviso deve usar o número cadastrado");
 assert.match(retirada,/threadEncontrada\.wa_id/,"Atendimento associado deve corresponder ao número cadastrado");
+assert.match(webhookStatus,/Array\.isArray\(value\.statuses\)/,"Webhook processa recibos Meta");
+assert.match(webhookStatus,/delivered:"ENTREGUE",read:"LIDA",failed:"FALHA"/,"Mapeia entrega leitura e falha");
+assert.match(webhookStatus,/WHERE meta_message_id=\$1 AND direcao='SAIDA'/,"Recibo modifica apenas mensagem de saída correspondente");
 console.log("CONTRATO_PAGAMENTO_MANUAL: SUCCESS - confirmacao humana e ausencia de credito automatico verificadas");
