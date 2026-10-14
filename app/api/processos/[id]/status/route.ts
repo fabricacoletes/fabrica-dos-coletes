@@ -1,6 +1,5 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
-import { movimentarEstoque } from "@/lib/estoque";
 import { entrouEmProducao, validarAvancoStatus } from "@/lib/processo";
 import { notificarMaterialEmLoja } from "@/lib/material-em-loja-notification";
 import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
@@ -118,41 +117,15 @@ export async function POST(
       );
     }
 
-    if (cruzandoParaProducao && !processo.estoque_baixado_em) {
-      const itens = await client.query(
-        `SELECT produto_id, SUM(quantidade)::numeric AS quantidade
-           FROM processo_itens
-          WHERE processo_id=$1
-            AND produto_id IS NOT NULL
-          GROUP BY produto_id`,
-        [id]
-      );
-
-      for (const item of itens.rows) {
-        await movimentarEstoque(client, {
-          produtoId: item.produto_id,
-          tipo: "SAIDA_AUTOMATICA",
-          quantidade: Number(item.quantidade),
-          usuarioId: session.userId,
-          observacao: `Saída automática ao liberar processo #${processo.numero} para produção`,
-        });
-      }
-
-      await client.query(
-        "UPDATE processos SET estoque_baixado_em=now() WHERE id=$1",
-        [id]
-      );
-    }
-
-    await client.query(
-      "UPDATE processos SET status=$1, atualizado_em=now() WHERE id=$2",
-      [novoStatus, id]
-    );
-
-    if(cruzandoParaProducao){
-      // O status foi atualizado acima; a validação financeira obrigatória ocorreu
-      // sob FOR UPDATE antes de qualquer baixa de estoque ou início da produção.
+    if (cruzandoParaProducao) {
+      // A função central realiza validação financeira, baixa de estoque,
+      // mudança para PRENSA e início do prazo na mesma transação.
       await iniciarProducaoProcesso(client,id,session.userId);
+    } else {
+      await client.query(
+        "UPDATE processos SET status=$1, atualizado_em=now() WHERE id=$2",
+        [novoStatus, id]
+      );
     }
 
     await client.query(
