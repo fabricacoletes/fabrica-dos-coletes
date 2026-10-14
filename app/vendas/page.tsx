@@ -52,6 +52,7 @@ export default function VendasPage(){
   const [entradaNegociada,setEntradaNegociada]=useState("");
   const [entradaEditada,setEntradaEditada]=useState(false);
   const [pagamentoIncerto,setPagamentoIncerto]=useState(false);
+  const [recebimentoConferido,setRecebimentoConferido]=useState(false);
   const [solicitacaoPagamento,setSolicitacaoPagamento]=useState("");
   const [linkProcessoAberto,setLinkProcessoAberto]=useState(false);
 
@@ -292,12 +293,13 @@ export default function VendasPage(){
 
   async function registrarPagamento(e:FormEvent){
     e.preventDefault();
-    if(!selecionada||salvando||pagamentoIncerto)return;
+    if(!selecionada||salvando||pagamentoIncerto||!recebimentoConferido)return;
     setSalvando(true);setErro("");
 
     const fd=new FormData();
     fd.set("solicitacao_id",solicitacaoPagamento||crypto.randomUUID());
     fd.set("forma",form.forma);
+    fd.set("recebimento_conferido",recebimentoConferido?"true":"false");
     fd.set("valor",form.valor);
     fd.set("parcelas",form.parcelas);
     fd.set("observacao",form.observacao);
@@ -660,10 +662,11 @@ export default function VendasPage(){
               <label>Valor recebido e conferido<input required type="number" step="0.01" min="0.01" value={form.valor} onChange={e=>setForm({...form,valor:e.target.value})}/></label>{form.forma==="CARTAO"&&<label>Parcelas<select value={form.parcelas} onChange={e=>setForm({...form,parcelas:e.target.value})}><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option></select></label>}
               <label>Comprovante (opcional)<input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e=>setForm({...form,comprovante:e.target.files?.[0]??null})}/></label>
             </div>
+            <label><input type="checkbox" checked={recebimentoConferido} onChange={e=>setRecebimentoConferido(e.target.checked)}/> Confirmo que conferi pessoalmente o recebimento fora do sistema.</label>
             <h3>Observação</h3>
             <textarea rows={2} value={form.observacao} onChange={e=>setForm({...form,observacao:e.target.value})}/>
             {erro&&<div className="login-error">{erro}</div>}
-            <div className="modal-footer"><button className="primary" type="submit" disabled={salvando||pagamentoIncerto}>{pagamentoIncerto?"Conferir histórico antes de novo lançamento":salvando?"Salvando...":"Registrar Pagamento"}</button></div>
+            <div className="modal-footer"><button className="primary" type="submit" disabled={salvando||pagamentoIncerto||!recebimentoConferido}>{pagamentoIncerto?"Conferir histórico antes de novo lançamento":salvando?"Salvando...":"Registrar Pagamento"}</button></div>
           </form>
 
           <h3>Histórico de pagamentos</h3>
