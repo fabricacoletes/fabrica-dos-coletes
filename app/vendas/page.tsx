@@ -312,7 +312,7 @@ export default function VendasPage(){
       return;
     }
     const d=await r.json().catch(()=>({}));
-    if(!r.ok){setErro(d.erro??"Não foi possível registrar o pagamento.");setSalvando(false);return}
+    if(!r.ok){if(d.resultado_incerto)setPagamentoIncerto(true);setErro(d.erro??"Não foi possível registrar o pagamento.");setSalvando(false);return}
 
     const detail=await fetch("/api/processos/"+selecionada.id+"/pagamentos",{cache:"no-store"});
     const dd=await detail.json();
