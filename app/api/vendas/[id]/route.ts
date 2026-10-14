@@ -162,6 +162,17 @@ export async function PATCH(
       return Response.json({ok:false,erro:"Venda não encontrada."},{status:404});
     }
 
+    // Itens afetam o consumo de estoque; alterações após início exigem
+    // ajuste operacional próprio, não uma edição comercial silenciosa.
+    const statusAtual=String(atual.rows[0].status||"");
+    if(temItens&&(atual.rows[0].estoque_baixado_em || ["PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"].includes(statusAtual))){
+      throw new Error("Itens de pedido com produção iniciada não podem ser alterados nesta tela; utilize procedimento específico de ajuste de produção e estoque.");
+    }
+    if(temValorTotal && statusAtual==="ENTREGUE" &&
+       Math.abs(Number(valorTotal)-Number(atual.rows[0].valor_total??0))>0.005){
+      throw new Error("Valor total de pedido entregue não pode ser alterado nesta tela.");
+    }
+
     if(temEntradaAcordada){
       const coluna=await client.query("SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='processos' AND column_name='valor_entrada_acordado'");
       if(!coluna.rowCount)throw new Error("Cadastro de entrada negociada indisponível neste banco; migração ainda não autorizada.");
