@@ -147,6 +147,16 @@ export async function POST(
       ]
     );
 
+    if(novoStatus==="ENTREGUE" && processo.status!=="ENTREGUE"){
+      await client.query(`
+        UPDATE eventos_calendario
+           SET concluido=true,atualizado_em=now()
+         WHERE processo_id=$1
+           AND origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA')
+           AND ativo=true AND concluido=false
+      `,[id]);
+    }
+
     await client.query("COMMIT");
 
     let avisoRetirada:any=null;
