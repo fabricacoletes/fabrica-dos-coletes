@@ -22,6 +22,7 @@ export function validarAvancoStatus(args: {
   valorPago: number;
   reposicao: boolean;
   liberacaoFinanceiraManual?: boolean;
+  valorEntradaAcordado?: number | null;
 }) {
   const {
     statusAtual,
@@ -31,6 +32,7 @@ export function validarAvancoStatus(args: {
     valorPago,
     reposicao,
     liberacaoFinanceiraManual = false,
+    valorEntradaAcordado,
   } = args;
 
   if (entrouEmProducao(statusAtual, novoStatus)) {
@@ -39,6 +41,7 @@ export function validarAvancoStatus(args: {
       valorTotal,
       valorPago,
       reposicao,
+      valorEntradaAcordado,
     });
 
     const excecaoPermitida =
