@@ -91,9 +91,14 @@ export async function POST(request:Request){
   const dir=path.join(UPLOAD_DIR,"whatsapp-catalogo");
   await mkdir(dir,{recursive:true});
   const destino=path.join(dir,randomUUID()+ext);
-  await writeFile(destino,Buffer.from(await arquivo.arrayBuffer()));
-
-  const r=await db.query(`
+  const client=await db.connect();
+  let arquivoCriado=false;
+  let commitIniciado=false;
+  try{
+    await client.query("BEGIN");
+    await writeFile(destino,Buffer.from(await arquivo.arrayBuffer()),{flag:"wx"});
+    arquivoCriado=true;
+    const r=await client.query(`
     INSERT INTO whatsapp_catalogo_midias
       (categoria,tipo,nome_arquivo,mime_type,arquivo_path,titulo,legenda,ordem,ativo,criado_por)
     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,true,$9)
@@ -103,7 +108,17 @@ export async function POST(request:Request){
     Number.isFinite(ordem)?Math.trunc(ordem):0,session.userId
   ]);
 
-  return Response.json({ok:true,midia:r.rows[0]},{status:201});
+    commitIniciado=true;
+    await client.query("COMMIT");
+    return Response.json({ok:true,midia:r.rows[0]},{status:201});
+  }catch{
+    await client.query("ROLLBACK").catch(()=>{});
+    // Uma falha de comunicação no COMMIT não prova que o banco reverteu.
+    // Preservar os bytes evita deixar um registro confirmado sem arquivo.
+    if(commitIniciado)return Response.json({ok:false,resultado_incerto:true,erro:"Consulte o catálogo antes de reenviar a mídia."},{status:503});
+    if(arquivoCriado)await unlink(destino).catch(()=>{});
+    return Response.json({ok:false,erro:"Não foi possível salvar a mídia."},{status:500});
+  }finally{client.release();}
 }
 
 export async function PATCH(request:Request){
