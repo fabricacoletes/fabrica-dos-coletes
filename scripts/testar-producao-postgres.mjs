@@ -35,6 +35,8 @@ try{
  `));
  await caso('PIX sem entrada',{},/Pagamento insuficiente/);
  await caso('PIX abaixo de 60%',{pago:59.99},/Pagamento insuficiente/);
+ await caso('PIX abaixo de 60% por dez centavos bloqueia',{pago:59.90},/Pagamento insuficiente/);
+ await caso('PIX acima do limite por um centavo libera',{pago:60.01});
  await caso('PIX exatamente 60% libera',{pago:60});
  await caso('PIX 60%, estoque e calendário apenas uma vez',{pago:60});
  await caso('Entrada negociada abaixo do acordo',{pago:29.99,entrada:30},/Pagamento insuficiente/);
@@ -48,6 +50,8 @@ try{
  await caso('Reposição quitada',{pago:100,reposicao:true});
  await caso('Estoque insuficiente desfaz todos os efeitos',{pago:60,stock:1},/Estoque insuficiente/);
  await caso('Estoque exatamente igual ao consumo libera',{pago:60,stock:2});
+ await caso('Estoque acima do consumo deixa saldo correto',{pago:60,stock:3});
+ await caso('Estoque zero bloqueia sem efeitos',{pago:60,stock:0},/Estoque insuficiente/);
  await caso('Estoque um item abaixo do consumo bloqueia',{pago:60,stock:1},/Estoque insuficiente/);
  const f=await fixture({pago:60});await Promise.all([tx(c=>production.iniciarProducaoProcesso(c,f.id,actor)),tx(c=>production.iniciarProducaoProcesso(c,f.id,actor))]);const a=await snap(f);assert.equal(a.movimentos.length,1);assert.equal(a.eventos.length,1);assert.equal(a.historico.length,1);assert.equal(Number(a.estoque.quantidade_atual),8);passed++;console.log('OK_PRODUCAO_POSTGRES: duas liberações simultâneas sem duplicidade');
  const limit=await fixture({pago:60,stock:2});
