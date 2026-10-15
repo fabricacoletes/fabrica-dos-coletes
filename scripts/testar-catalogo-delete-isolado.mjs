@@ -12,7 +12,7 @@ const catalogo=path.join(root,'whatsapp-catalogo');
 const outside=path.join(root,'preservar.txt');
 const candidate=path.join(catalogo,'midia.png');
 let storedPath=candidate,deletions=0,session=true,failDelete=false;
-const db={async query(sql){if(sql.includes('SELECT arquivo_path'))return {rowCount:1,rows:[{arquivo_path:storedPath}]};if(sql.includes('DELETE FROM')){deletions++;if(failDelete)throw Error('falha de banco');return {rowCount:1,rows:[{id:'fake'}]}}throw Error('SQL inesperado '+sql.slice(0,60))}};
+const db={async query(sql){if(sql.includes('CREATE TABLE IF NOT EXISTS whatsapp_catalogo_midias'))return {rowCount:0,rows:[]};if(sql.includes('SELECT arquivo_path'))return {rowCount:1,rows:[{arquivo_path:storedPath}]};if(sql.includes('DELETE FROM')){deletions++;if(failDelete)throw Error('falha de banco');return {rowCount:1,rows:[{id:'fake'}]}}throw Error('SQL inesperado '+sql.slice(0,60))}};
 const modules={'@/lib/db':{db},'@/lib/auth':{getSession:async()=>session},'crypto':{randomUUID:()=> 'fake'},'fs/promises':{mkdir:async()=>{},unlink,writeFile:async()=>{}},'path':{default:path}};
 const exports={};
 vm.runInNewContext(ts.transpileModule(readFileSync('app/api/whatsapp/catalogo/route.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,{exports,process:{env:{UPLOAD_DIR:root}},Response,require:n=>{if(n in modules)return modules[n];throw Error('Módulo inesperado: '+n)}});
