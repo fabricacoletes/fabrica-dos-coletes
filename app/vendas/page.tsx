@@ -607,11 +607,13 @@ export default function VendasPage(){
             <a className="button-secondary" href={"/api/orcamentos/"+selecionada.id+"/pdf"} target="_blank">Abrir PDF do orçamento/pedido</a>
           </div>
 
+          {erro&&<div className="login-error" role="alert">{erro}</div>}
+
           <form onSubmit={anexarArquivo}>
             <h3>Anexar arquivo</h3>
             <div className="form-grid">
               <label>Arquivo
-                <input type="file" onChange={e=>setArquivoForm({...arquivoForm,arquivo:e.target.files?.[0]??null})}/>
+                <input type="file" accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.doc,.docx" onChange={e=>setArquivoForm({...arquivoForm,arquivo:e.target.files?.[0]??null})}/>
               </label>
               <label>Categoria
                 <select value={arquivoForm.categoria} onChange={e=>setArquivoForm({...arquivoForm,categoria:e.target.value})}>
