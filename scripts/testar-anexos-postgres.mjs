@@ -10,8 +10,9 @@ import pg from 'pg';
 assert.equal(process.env.CI,'true');assert.equal(process.env.GITHUB_ACTIONS,'true');assert.equal(process.env.PGDATABASE,'homologacao_ci');assert.ok(['localhost','127.0.0.1','postgres'].includes(process.env.PGHOST));assert.equal(Number(process.env.PGPORT),5432);
 const pool=new pg.Pool({host:process.env.PGHOST,port:5432,user:process.env.PGUSER,password:process.env.PGPASSWORD,database:'homologacao_ci',max:3});
 const schema='ci_anexos_'+randomUUID().replaceAll('-',''),q='"'+schema+'"',root=await fs.mkdtemp(path.join(tmpdir(),'fdc-anexos-'));
-const actor=randomUUID(),pedido=randomUUID(),outro=randomUUID();let created=false,session={userId:actor},passed=0,failInsert=false,calls=0;
+const actor=randomUUID(),pedido=randomUUID(),outro=randomUUID();let created=false,session={userId:actor},passed=0,failInsert=false,failCommit=false,calls=0;
 const db={async query(sql,args){calls++;const c=await pool.connect();try{await c.query('BEGIN');await c.query(`SET LOCAL search_path TO ${q},pg_catalog`);await c.query("SET LOCAL statement_timeout='10s'");if(failInsert&&/INSERT INTO processo_anexos/.test(sql))throw Error('CI falha ao gravar anexo');const r=await c.query(sql,args);await c.query('COMMIT');return r}catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}}};
+db.connect=async()=>{const c=await pool.connect();return {async query(sql,args){calls++;if(sql==='BEGIN'){await c.query('BEGIN');await c.query(`SET LOCAL search_path TO ${q},pg_catalog`);return c.query("SET LOCAL statement_timeout='10s'")}if(failInsert&&/INSERT INTO processo_anexos/.test(sql))throw Error('CI falha ao gravar anexo');const result=await c.query(sql,args);if(sql==='COMMIT'&&failCommit)throw Error('CI resposta de commit perdida');return result},release(){c.release()}}};
 const compile=(file)=>{const exports={};const deps={crypto:{randomUUID},'fs/promises':fs,path:{default:path},'@/lib/db':{db},'@/lib/auth':{getSession:async()=>session}};vm.runInNewContext(ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{exports,File,FormData,Request,Response,Buffer,process:{env:{UPLOAD_DIR:root}},require(name){assert.ok(Object.hasOwn(deps,name),name);return deps[name]}},{filename:file});return exports};
 const files=compile('app/api/processos/[id]/arquivos/route.ts'),download=compile('app/api/processos/[id]/arquivos/[arquivoId]/route.ts'),receipt=compile('app/api/processos/[id]/pagamentos/[pagamentoId]/comprovante/route.ts');
 const params=id=>({params:Promise.resolve({id})}),req=new Request('http://ci.invalid/arquivo');
@@ -40,7 +41,12 @@ try{
  assert.equal(await count(),1);assert.deepEqual(await disk(),beforeDisk);ok('Falha de banco remove arquivo órfão');
  const stored=(await db.query('SELECT * FROM processo_anexos WHERE id=$1',[record.id])).rows[0];assert.equal(stored.enviado_por,actor);ok('Responsável pelo upload preservado');
  await fs.unlink(stored.arquivo_path);assert.equal((await download.GET(req,{params:Promise.resolve({id:pedido,arquivoId:record.id})})).status,404);ok('Arquivo perdido retorna erro controlado');
+ const beforeUncertain=await count(),beforeUncertainDisk=(await disk()).length;failCommit=true;
+ try{response=await upload(file());assert.equal(response.status,503);assert.equal((await response.json()).resultado_incerto,true)}finally{failCommit=false}
+ assert.equal(await count(),beforeUncertain+1);assert.equal((await disk()).length,beforeUncertainDisk+1);ok('Resposta de COMMIT perdida preserva arquivo e vínculo confirmado');
+ session=null;beforeCalls=calls;assert.equal((await download.GET(req,{params:Promise.resolve({id:pedido,arquivoId:record.id})})).status,401);assert.equal(calls,beforeCalls);ok('Download de anexo exige sessão');
  const payment=randomUUID(),receiptPath=path.join(root,'comprovante.png');await fs.writeFile(receiptPath,png);await db.query('INSERT INTO pagamentos VALUES($1,$2,$3,$4)',[payment,pedido,'comprovante.png',receiptPath]);
+ assert.equal((await receipt.GET(req,{params:Promise.resolve({id:pedido,pagamentoId:payment})})).status,401);assert.equal(calls,beforeCalls+1);ok('Download de comprovante exige sessão');session={userId:actor};
  response=await receipt.GET(req,{params:Promise.resolve({id:pedido,pagamentoId:payment})});assert.equal(response.status,200);assert.deepEqual(Buffer.from(await response.arrayBuffer()),png);assert.equal(response.headers.get('cache-control'),'private, no-store');ok('Comprovante preserva bytes e usa cache privado');
  assert.equal((await receipt.GET(req,{params:Promise.resolve({id:outro,pagamentoId:payment})})).status,404);ok('Comprovante vinculado ao pedido correto');
  console.log('ANEXOS_POSTGRES_REAL:',passed,'cenários aprovados');

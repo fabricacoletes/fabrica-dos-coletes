@@ -27,8 +27,9 @@ export async function GET(
     return new Response(bytes,{
       headers:{
         "Content-Type":row.mime_type||"application/octet-stream",
-        "Content-Disposition":`inline; filename="${String(row.nome_arquivo).replace(/"/g,"")}"`,
-        "Cache-Control":"private, no-store"
+        "Content-Disposition":`inline; filename*=UTF-8\'\'${encodeURIComponent(String(row.nome_arquivo))}`,
+        "Cache-Control":"private, no-store",
+        "X-Content-Type-Options":"nosniff"
       }
     });
   }catch{

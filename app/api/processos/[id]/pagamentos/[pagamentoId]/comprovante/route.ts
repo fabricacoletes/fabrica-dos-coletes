@@ -37,6 +37,8 @@ export async function GET(
     return new Response(file, {
       headers: {
         "Content-Type": tipo,
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
         "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(nome)}`,
       },
     });

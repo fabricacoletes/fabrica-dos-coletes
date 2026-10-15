@@ -1,7 +1,7 @@
 export const runtime="nodejs";
 
 import { randomUUID } from "crypto";
-import { mkdir, writeFile } from "fs/promises";
+import { mkdir, writeFile, unlink } from "fs/promises";
 import path from "path";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
@@ -40,6 +40,7 @@ export async function GET(
   _request:Request,
   context:{params:Promise<{id:string}>}
 ){
+  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await ensureTable();
   const {id}=await context.params;
   const r=await db.query(`
@@ -73,33 +74,44 @@ export async function POST(
   if(arquivo.size>MAX_FILE_SIZE){
     return Response.json({ok:false,erro:"O arquivo deve ter no máximo 20 MB."},{status:400});
   }
-  if(arquivo.type&&!TIPOS.has(arquivo.type)){
+  if(!TIPOS.has(arquivo.type)){
     return Response.json({ok:false,erro:"Formato de arquivo não permitido."},{status:400});
   }
 
-  const existe=await db.query("SELECT id FROM processos WHERE id=$1 AND ativo=true LIMIT 1",[id]);
-  if(!existe.rowCount)return Response.json({ok:false,erro:"Processo não encontrado."},{status:404});
-
-  const ext=path.extname(arquivo.name).toLowerCase()||".bin";
-  const dir=path.join(UPLOAD_DIR,"processos",id);
-  await mkdir(dir,{recursive:true});
-  const destino=path.join(dir,randomUUID()+ext);
-  await writeFile(destino,Buffer.from(await arquivo.arrayBuffer()));
-
-  const r=await db.query(`
-    INSERT INTO processo_anexos
-      (processo_id,nome_arquivo,mime_type,arquivo_path,categoria,observacao,enviado_por)
-    VALUES ($1,$2,$3,$4,$5,$6,$7)
-    RETURNING id,nome_arquivo,mime_type,categoria,observacao,criado_em
-  `,[
-    id,
-    arquivo.name,
-    arquivo.type||null,
-    destino,
-    categoria,
-    observacao,
-    session.userId
-  ]);
-
-  return Response.json({ok:true,arquivo:r.rows[0]},{status:201});
+  const client=await db.connect();
+  let destino:string|null=null;
+  let commitIniciado=false;
+  try{
+    await client.query("BEGIN");
+    const existe=await client.query("SELECT id FROM processos WHERE id=$1 AND ativo=true FOR UPDATE",[id]);
+    if(!existe.rowCount){
+      await client.query("ROLLBACK");
+      return Response.json({ok:false,erro:"Processo não encontrado."},{status:404});
+    }
+    const ext=path.extname(arquivo.name).toLowerCase()||".bin";
+    const dir=path.join(UPLOAD_DIR,"processos",id);
+    await mkdir(dir,{recursive:true});
+    destino=path.join(dir,randomUUID()+ext);
+    await writeFile(destino,Buffer.from(await arquivo.arrayBuffer()));
+    const r=await client.query(`
+      INSERT INTO processo_anexos
+        (processo_id,nome_arquivo,mime_type,arquivo_path,categoria,observacao,enviado_por)
+      VALUES ($1,$2,$3,$4,$5,$6,$7)
+      RETURNING id,nome_arquivo,mime_type,categoria,observacao,criado_em
+    `,[id,arquivo.name,arquivo.type,destino,categoria,observacao,session.userId]);
+    commitIniciado=true;
+    await client.query("COMMIT");
+    return Response.json({ok:true,arquivo:r.rows[0]},{status:201});
+  }catch{
+    await client.query("ROLLBACK").catch(()=>{});
+    // Após início do COMMIT, uma resposta perdida não prova que houve rollback.
+    // Preserve o arquivo: ele pode estar vinculado por uma transação confirmada.
+    if(commitIniciado){
+      return Response.json({ok:false,resultado_incerto:true,erro:"Não foi possível confirmar o resultado. Consulte a lista de anexos antes de reenviar."},{status:503});
+    }
+    if(destino)await unlink(destino).catch(()=>{});
+    return Response.json({ok:false,erro:"Não foi possível salvar o arquivo."},{status:500});
+  }finally{
+    client.release();
+  }
 }
