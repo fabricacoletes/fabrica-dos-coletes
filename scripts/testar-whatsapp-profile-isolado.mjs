@@ -19,7 +19,8 @@ const requireMock=name=>{
  if(name==='qrcode')return {toBuffer:async()=>Buffer.from('QR')};
  throw Error('Import inesperado '+name);
 };
-vm.runInNewContext(ts.transpileModule(readFileSync('lib/whatsapp-profile-local.ts','utf8'),{
+const testedSource=readFileSync('lib/whatsapp-profile-local.ts','utf8').replace('async function ensureBrowser(){','export const __testUpdateState=updateState;\nasync function ensureBrowser(){');
+vm.runInNewContext(ts.transpileModule(testedSource,{
  compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}
 }).outputText,{exports:moduleExports,require:requireMock,process:{env:{WHATSAPP_WEB_PROFILE_PATH:dir}},globalThis:globalRef,Buffer,console,setTimeout,fetch:()=>{throw Error('rede nao permitida')},Map,Date});
 try{
@@ -33,5 +34,23 @@ try{
  assert.equal((region.match(/markLinked\(\)/g)||[]).length,1);
  assert.match(region,/if\(await isConnected\(page\)\)\{/);
  assert.doesNotMatch(region,/if\(rt\.sawQr\)\{\s*markLinked\(\)/);
- console.log('WHATSAPP_PROFILE_ISOLADO: 5 verificacoes aprovadas; sem Chromium, rede ou sessao real');
+ let stage='qr',evals=0;
+ const page={
+   async evaluate(){evals++;return stage==='connected'?true:(stage==='qr'&&evals===2?'QR_TEST_DATA':false)},
+   async $(selector){return null}
+ };
+ const state={browser:{},page,state:'INATIVO',error:null,qrData:null,sawQr:false,starting:false,cache:new Map()};
+ globalRef.__whatsappWebProfileRuntime=state;
+ await moduleExports.__testUpdateState();
+ assert.equal(state.state,'AGUARDANDO_QR');
+ assert.equal(fs.existsSync(path.join(dir,'.fabrica-linked')),false);
+ stage='gone';evals=0;
+ await moduleExports.__testUpdateState();
+ assert.equal(state.state,'SINCRONIZANDO');
+ assert.equal(fs.existsSync(path.join(dir,'.fabrica-linked')),false);
+ stage='connected';evals=0;
+ await moduleExports.__testUpdateState();
+ assert.equal(state.state,'CONECTADO');
+ assert.equal(fs.existsSync(path.join(dir,'.fabrica-linked')),true);
+ console.log('WHATSAPP_PROFILE_ISOLADO: 11 verificacoes aprovadas; QR, desaparecimento e conexao simulados, sem rede');
 }finally{await rm(dir,{recursive:true,force:true});console.log('WHATSAPP_PROFILE_LIMPEZA: SUCCESS')}
