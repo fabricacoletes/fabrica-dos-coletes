@@ -67,5 +67,11 @@ try{
   const after=await snap(f);if(expected===400){assert.match(body.erro,/quitado/);assert.deepEqual(after,before)}else{assert.equal(after.p.status,'ENTREGUE');assert.equal(after.p.status_financeiro,'PAGO');assert.equal(after.eventos[0].concluido,true);assert.equal(after.historico[0].usuario_id,actor);assert.deepEqual(after.movimentos,before.movimentos)}
   passed++;console.log('OK_PRODUCAO_POSTGRES:',nome);
  }
+ const statusRoute=compile('app/api/processos/[id]/status/route.ts',{'@/lib/db':{db},'@/lib/auth':{getSession:async()=>({userId:actor,nome:'CI fictício'})},'@/lib/processo':compile('lib/processo.ts',{'@/lib/financeiro':financeiro}),'@/lib/ensure-process-lifecycle-schema':{ensureProcessLifecycleSchema:async()=>{}},'@/lib/production-start':production,'@/lib/material-em-loja-notification':{notificarMaterialEmLoja:async()=>{throw Error('Mensagens externas proibidas no CI')}}});
+ for(const [nome,pago,ledger,expected] of [['Status entrega parcial bloqueado',60,60,400],['Status cabeçalho quitado sem recebimento bloqueado',100,0,400],['Status entrega quitada autorizada',100,100,200]]){
+  const f=await fixture({pago,ledger,status:'MATERIAL_EM_LOJA'}),before=await snap(f);
+  const response=await statusRoute.POST(new Request('http://ci.invalid/api/processos/'+f.id+'/status',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({status:'ENTREGUE'})}),{params:Promise.resolve({id:f.id})});const body=await response.json();assert.equal(response.status,expected,JSON.stringify(body));
+  const after=await snap(f);if(expected===400){assert.match(body.erro,/quitado|diverg/i);assert.deepEqual(after,before)}else{assert.equal(after.p.status,'ENTREGUE');assert.equal(after.historico[0].usuario_id,actor)}passed++;console.log('OK_PRODUCAO_POSTGRES:',nome);
+ }
  console.log('PRODUCAO_POSTGRES_REAL:',passed,'cenários aprovados');
 }finally{if(created){await pool.query(`DROP SCHEMA ${q} CASCADE`);assert.equal((await pool.query('SELECT 1 FROM pg_namespace WHERE nspname=$1',[schema])).rowCount,0);console.log('PRODUCAO_POSTGRES_LIMPEZA: SUCCESS')}await pool.end()}
