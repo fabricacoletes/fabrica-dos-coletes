@@ -52,13 +52,13 @@ try{
  await caso('Cartão quitado',{pago:100,forma:'CARTAO'});
  await caso('Reposição parcial não libera com exceção',{pago:60,reposicao:true,manual:true},/Pagamento insuficiente/);
  await caso('Reposição quitada',{pago:100,reposicao:true});
- await caso('Estoque insuficiente desfaz todos os efeitos',{pago:60,stock:1},/Estoque insuficiente/);
+ await caso('Estoque insuficiente registra saldo negativo e inicia producao',{pago:60,stock:1});
  await caso('Estoque exatamente igual ao consumo libera',{pago:60,stock:2});
  await caso('Estoque acima do consumo deixa saldo correto',{pago:60,stock:3});
  await caso('Estoque com saldo alto deixa quantidade correta',{pago:60,stock:100});
- await caso('Estoque com valor negativo bloqueia',{pago:60,stock:-1},/Estoque insuficiente/);
- await caso('Estoque zero bloqueia sem efeitos',{pago:60,stock:0},/Estoque insuficiente/);
- await caso('Estoque um item abaixo do consumo bloqueia',{pago:60,stock:1},/Estoque insuficiente/);
+ await caso('Estoque com valor negativo permite produzir',{pago:60,stock:-1});
+ await caso('Estoque zero permite produzir com saldo negativo',{pago:60,stock:0});
+ await caso('Estoque um item abaixo do consumo permite produzir',{pago:60,stock:1});
  const f=await fixture({pago:60});await Promise.all([tx(c=>production.iniciarProducaoProcesso(c,f.id,actor)),tx(c=>production.iniciarProducaoProcesso(c,f.id,actor))]);const a=await snap(f);assert.equal(a.movimentos.length,1);assert.equal(a.eventos.length,1);assert.equal(a.historico.length,1);assert.equal(Number(a.estoque.quantidade_atual),8);passed++;console.log('OK_PRODUCAO_POSTGRES: duas liberações simultâneas sem duplicidade');
  const limit=await fixture({pago:60,stock:2});
  await Promise.all([tx(c=>production.iniciarProducaoProcesso(c,limit.id,actor)),tx(c=>production.iniciarProducaoProcesso(c,limit.id,actor))]);
