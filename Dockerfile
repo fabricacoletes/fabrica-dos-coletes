@@ -22,7 +22,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm install
+RUN npm install --include=dev --no-audit --no-fund
 
 COPY . .
 # Verificar componentes compartilhados exigidos pelo Next.js no build Railway.
