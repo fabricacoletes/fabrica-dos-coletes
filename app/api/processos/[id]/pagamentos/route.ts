@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { calcularStatusFinanceiro } from "@/lib/financeiro";
 
-const UPLOAD_DIR = process.env.UPLOAD_DIR || "/data/uploads";
+const UPLOAD_DIR = process.env.UPLOAD_DIR||process.env.UPLOADS_DIR||"/data/uploads";
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const TIPOS = new Set(["application/pdf", "image/jpeg", "image/png"]);
 

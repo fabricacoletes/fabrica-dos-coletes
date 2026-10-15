@@ -5,7 +5,7 @@ import { getSession } from "@/lib/auth";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 
-const ROOT="/data/uploads";
+const ROOT=process.env.UPLOAD_DIR||process.env.UPLOADS_DIR||"/data/uploads";
 const MAX_ENTRIES=40000;
 const PROTECTED=[".wwebjs_auth",".waweb_profile","session","sessions","auth","comprovantes","clientes","documentos"];
 const TEMP_EXT=/\.(tmp|temp|part|partial)$/i;

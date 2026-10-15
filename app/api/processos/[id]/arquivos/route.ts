@@ -6,7 +6,7 @@ import path from "path";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 
-const UPLOAD_DIR=process.env.UPLOAD_DIR||"/data/uploads";
+const UPLOAD_DIR=process.env.UPLOAD_DIR||process.env.UPLOADS_DIR||"/data/uploads";
 const MAX_FILE_SIZE=20*1024*1024;
 const TIPOS=new Set([
   "application/pdf",

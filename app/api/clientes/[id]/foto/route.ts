@@ -45,7 +45,7 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
   if(!MIME_EXT[arquivo.type])return Response.json({ok:false,erro:"Use uma imagem JPG, PNG ou WEBP."},{status:400});
   if(arquivo.size>5*1024*1024)return Response.json({ok:false,erro:"A foto deve ter no máximo 5 MB."},{status:400});
 
-  const dir="/data/uploads/clientes";
+  const dir=path.join(process.env.UPLOAD_DIR||process.env.UPLOADS_DIR||"/data/uploads","clientes");
   await fs.mkdir(dir,{recursive:true});
   const destino=path.join(dir,id+"."+MIME_EXT[arquivo.type]);
   await fs.writeFile(destino,Buffer.from(await arquivo.arrayBuffer()));

@@ -21,6 +21,8 @@ jobs:
           node-version: "22"
       - name: Instalar dependencias
         run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Verificar prova isolada de volume sem rede ou banco
+        run: node scripts/testar-storage-volume-probe.mjs
       - name: Verificar contrato de pagamentos exclusivamente manuais
         run: node scripts/verificar-pagamentos-manuais.mjs
       - name: Executar cenarios da conversao financeira simulada
