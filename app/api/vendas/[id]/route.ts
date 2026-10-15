@@ -242,7 +242,9 @@ export async function PATCH(
       const etapas=["LAYOUT_APROVACAO","PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"];
       const anterior=etapas.indexOf(String(atual.rows[0].status||""));
       const proxima=etapas.indexOf(String(novoStatus||""));
-      if(atual.rows[0].estoque_baixado_em && (novoStatus==="CANCELADA" || (atual.rows[0].status==="CANCELADA" && novoStatus==="LAYOUT_APROVACAO"))){
+      const producaoIniciada=Boolean(atual.rows[0].estoque_baixado_em) ||
+        ["PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"].includes(statusAtual);
+      if(producaoIniciada && (novoStatus==="CANCELADA" || (atual.rows[0].status==="CANCELADA" && novoStatus==="LAYOUT_APROVACAO"))){
         throw new Error("Pedido com estoque já baixado exige procedimento específico de cancelamento ou reativação.");
       }
       if(atual.rows[0].status==="CANCELADA"&&novoStatus!=="LAYOUT_APROVACAO"){

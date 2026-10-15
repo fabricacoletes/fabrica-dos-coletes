@@ -45,7 +45,7 @@ export async function POST(
               reposicao, estoque_baixado_em, liberacao_financeira_manual,
               (to_jsonb(processos)->>'valor_entrada_acordado') AS entrada_acordada_lida
          FROM processos
-        WHERE id=$1
+        WHERE id=$1 AND fase='VENDA' AND ativo=true
         FOR UPDATE`,
       [id]
     );
@@ -56,7 +56,9 @@ export async function POST(
 
     const processo = processoResult.rows[0];
 
-    if(novoStatus!==processo.status && processo.estoque_baixado_em &&
+    const producaoIniciada=Boolean(processo.estoque_baixado_em) ||
+      ["PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"].includes(String(processo.status));
+    if(novoStatus!==processo.status && producaoIniciada &&
       (novoStatus==="CANCELADA" || (processo.status==="CANCELADA" && novoStatus==="LAYOUT_APROVACAO"))){
       throw new Error("Pedido com estoque já baixado exige procedimento específico de cancelamento ou reativação.");
     }
