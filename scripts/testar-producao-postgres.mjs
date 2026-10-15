@@ -56,6 +56,11 @@ try{
  await caso('Estoque exatamente igual ao consumo libera',{pago:60,stock:2});
  await caso('Estoque acima do consumo deixa saldo correto',{pago:60,stock:3});
  await caso('Estoque com saldo alto deixa quantidade correta',{pago:60,stock:100});
+ await caso('Estoque negativo com recebimento insuficiente bloqueia',{pago:59.99,stock:-5},/Pagamento insuficiente/);
+ await caso('Estoque zero com recebimento divergente bloqueia',{pago:60,ledger:59.99,stock:0},/diverg/i);
+ await caso('Estoque negativo com entrada negociada libera',{pago:30,ledger:30,entrada:30,stock:-2});
+ await caso('Estoque negativo com cartao parcial bloqueia',{pago:60,forma:'CARTAO',stock:-2},/Pagamento insuficiente/);
+ await caso('Estoque negativo com cartao quitado libera',{pago:100,forma:'CARTAO',stock:-2});
  await caso('Estoque com valor negativo permite produzir',{pago:60,stock:-1});
  await caso('Estoque zero permite produzir com saldo negativo',{pago:60,stock:0});
  await caso('Estoque um item abaixo do consumo permite produzir',{pago:60,stock:1});
