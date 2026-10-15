@@ -38,11 +38,10 @@ export async function movimentarEstoque(
        ELSE $3::numeric END,
        atualizado_em=now()
      WHERE produto_id=$1
-       AND ($2<>'SAIDA_AUTOMATICA' OR quantidade_atual >= $3::numeric)
      RETURNING quantidade_atual`,
     [produtoId,tipo,String(quantidade)]
   );
-  if(novoResult.rowCount!==1)throw new Error("Estoque insuficiente para realizar a saída automática.");
+  if(novoResult.rowCount!==1)throw new Error("Não foi possível atualizar o saldo de estoque.");
   const novoTexto=String(novoResult.rows[0].quantidade_atual);
   const movimentoQuantidade=tipo==="AJUSTE_MANUAL"
     ?(await client.query("SELECT ($1::numeric-$2::numeric)::text AS diferenca",[novoTexto,atualTexto])).rows[0].diferenca
