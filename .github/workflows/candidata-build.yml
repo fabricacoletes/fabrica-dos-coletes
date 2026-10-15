@@ -29,6 +29,8 @@ jobs:
         run: node scripts/testar-storage-volume-probe.mjs
       - name: Testar exclusao segura de midias do catalogo
         run: node scripts/testar-catalogo-delete-isolado.mjs
+      - name: Validar perfil WhatsApp sem pareamento
+        run: node scripts/testar-whatsapp-profile-isolado.mjs
       - name: Verificar contrato de pagamentos exclusivamente manuais
         run: node scripts/verificar-pagamentos-manuais.mjs
       - name: Executar cenarios da conversao financeira simulada
