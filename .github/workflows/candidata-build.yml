@@ -70,6 +70,8 @@ jobs:
         run: node scripts/testar-conversao-postgres.mjs
       - name: Verificar bloqueios financeiros e estoque de producao no PostgreSQL real
         run: node scripts/testar-producao-postgres.mjs
+      - name: Verificar anexos reais no PostgreSQL e disco temporario
+        run: node scripts/testar-anexos-postgres.mjs
       - name: Preservar catalogo em leituras repetidas com PostgreSQL real
         run: node scripts/testar-catalogo-get-postgres.mjs
       - name: Validar indice unico por pedido e solicitacao
