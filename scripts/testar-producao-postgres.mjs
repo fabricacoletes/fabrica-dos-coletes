@@ -35,8 +35,10 @@ try{
  `));
  await caso('PIX sem entrada',{},/Pagamento insuficiente/);
  await caso('PIX abaixo de 60%',{pago:59.99},/Pagamento insuficiente/);
+ await caso('PIX exatamente 60% libera',{pago:60});
  await caso('PIX 60%, estoque e calendário apenas uma vez',{pago:60});
  await caso('Entrada negociada abaixo do acordo',{pago:29.99,entrada:30},/Pagamento insuficiente/);
+ await caso('Entrada negociada exatamente 30% libera',{pago:30,entrada:30});
  await caso('Entrada negociada de 30%',{pago:30,entrada:30});
  await caso('Exceção manual sem recebimento',{manual:true},/Pagamento insuficiente/);
  await caso('Exceção manual PIX com recebimento',{pago:10,manual:true});
