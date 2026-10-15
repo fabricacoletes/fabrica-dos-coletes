@@ -49,6 +49,8 @@ try{
  await caso('Estoque insuficiente desfaz todos os efeitos',{pago:60,stock:1},/Estoque insuficiente/);
  const f=await fixture({pago:60});await Promise.all([tx(c=>production.iniciarProducaoProcesso(c,f.id,actor)),tx(c=>production.iniciarProducaoProcesso(c,f.id,actor))]);const a=await snap(f);assert.equal(a.movimentos.length,1);assert.equal(a.eventos.length,1);assert.equal(a.historico.length,1);assert.equal(Number(a.estoque.quantidade_atual),8);passed++;console.log('OK_PRODUCAO_POSTGRES: duas liberações simultâneas sem duplicidade');
  await caso('Cabeçalho pago sem recebimento não libera',{pago:60,ledger:0},/diverg/i);
+ await caso('Cabeçalho PIX 60% com recebimento um centavo inferior não libera',{pago:60,ledger:59.99},/diverg/i);
+ await caso('Cabeçalho de entrada negociada com recebimento um centavo inferior não libera',{pago:30,ledger:29.99,entrada:30},/diverg/i);
  await caso('Recebimentos acima do total não liberam',{pago:101},/incompatíveis/);
  const interrupted=await fixture({pago:60}),beforeInterrupted=await snap(interrupted);
  await tx(c=>c.query(`CREATE FUNCTION falhar_historico() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'CI falha de histórico'; END $$; CREATE TRIGGER ci_falha_historico BEFORE INSERT ON processo_historico FOR EACH ROW EXECUTE FUNCTION falhar_historico()`));
