@@ -10,7 +10,9 @@ assert.equal(process.env.CI,'true');
 assert.equal(process.env.GITHUB_ACTIONS,'true');
 const dir=await mkdtemp(path.join(tmpdir(),'fdc-waprof-ci-'));
 const globalRef={};
-const mockedPuppeteer={launch:async()=>{throw Error('Chromium nao deve iniciar durante consulta sem pareamento')}};
+let launchCalls=0, allowLaunch=false;
+const mockedPuppeteer={launch:async()=>{launchCalls++;if(!allowLaunch)throw Error('Chromium nao deve iniciar durante consulta sem pareamento');return {pages:async()=>[restoredPage],close:async()=>{}}}};
+let restoredPage;
 const moduleExports={};
 const requireMock=name=>{
  if(name==='fs')return fs;
@@ -52,5 +54,18 @@ try{
  await moduleExports.__testUpdateState();
  assert.equal(state.state,'CONECTADO');
  assert.equal(fs.existsSync(path.join(dir,'.fabrica-linked')),true);
- console.log('WHATSAPP_PROFILE_ISOLADO: 11 verificacoes aprovadas; QR, desaparecimento e conexao simulados, sem rede');
+ allowLaunch=true;
+ restoredPage={
+   ...page,
+   async evaluate(){return true},
+   async setUserAgent(){},async setExtraHTTPHeaders(){},
+   async evaluateOnNewDocument(){},on(){},async goto(){return null}
+ };
+ globalRef.__whatsappWebProfileRuntime=null;
+ const restored=await moduleExports.getWhatsappProfileStatus();
+ assert.equal(restored.savedSession,true);
+ assert.equal(restored.ready,true);
+ assert.equal(restored.needsPairing,false);
+ assert.equal(launchCalls,1);
+ console.log('WHATSAPP_PROFILE_ISOLADO: 15 verificacoes aprovadas; QR, desaparecimento e conexao simulados, sem rede');
 }finally{await rm(dir,{recursive:true,force:true});console.log('WHATSAPP_PROFILE_LIMPEZA: SUCCESS')}
