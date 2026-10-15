@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+import pg from 'pg';
+
+assert.equal(process.env.CI,'true');
+assert.equal(process.env.GITHUB_ACTIONS,'true');
+assert.equal(process.env.PGDATABASE,'homologacao_ci');
+assert.ok(['localhost','127.0.0.1','postgres'].includes(process.env.PGHOST));
+assert.equal(Number(process.env.PGPORT),5432);
+const pool=new pg.Pool({host:process.env.PGHOST,port:5432,user:process.env.PGUSER,password:process.env.PGPASSWORD,database:'homologacao_ci',max:4});
+const schema='ci_producao_'+randomUUID().replaceAll('-',''),q='"'+schema+'"';
+const compile=(path,deps={})=>{const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{exports,Date,Intl,Request,Response,require(name){if(Object.hasOwn(deps,name))return deps[name];throw Error('Dependência inesperada: '+name)}},{filename:path});return exports};
+const financeiro=compile('lib/financeiro.ts');
+const production=compile('lib/production-start.ts',{'@/lib/financeiro':financeiro,'@/lib/prazo':compile('lib/prazo.ts'),'@/lib/estoque':compile('lib/estoque.ts')});
+const tx=async(fn)=>{const c=await pool.connect();try{await c.query('BEGIN');await c.query(`SET LOCAL search_path TO ${q},pg_catalog`);await c.query("SET LOCAL lock_timeout='3s'");await c.query("SET LOCAL statement_timeout='10s'");const out=await fn(c);const commit=await c.query('COMMIT');assert.equal(commit.command,'COMMIT','Transação abortada não pode parecer sucesso');return out}catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}};
+let created=false,passed=0,numero=4000;
+const actor=randomUUID();
+async function fixture({pago=0,ledger=pago,forma='PIX',reposicao=false,entrada=null,manual=false,stock=10,status='LAYOUT_APROVACAO'}={}){const id=randomUUID(),produto=randomUUID();await tx(async c=>{await c.query(`INSERT INTO processos(id,numero,fase,status,ativo,valor_total,valor_pago,forma_pagamento,reposicao,valor_entrada_acordado,liberacao_financeira_manual,prazo_dias_uteis) VALUES($1,$2,'VENDA',$3,true,100,$4,$5,$6,$7,$8,8)`,[id,numero++,status,pago,forma,reposicao,entrada,manual]);await c.query('INSERT INTO processo_itens(processo_id,produto_id,quantidade) VALUES($1,$2,2)',[id,produto]);await c.query('INSERT INTO estoque(produto_id,quantidade_atual) VALUES($1,$2)',[produto,stock]);if(ledger)await c.query('INSERT INTO pagamentos(processo_id,valor) VALUES($1,$2)',[id,ledger])});return{id,produto}}
+const snap=f=>tx(async c=>(await c.query(`SELECT jsonb_build_object('p',(SELECT to_jsonb(p) FROM processos p WHERE id=$1),'estoque',(SELECT to_jsonb(e) FROM estoque e WHERE produto_id=$2),'movimentos',(SELECT COALESCE(jsonb_agg(to_jsonb(m)),'[]') FROM movimentacoes_estoque m WHERE produto_id=$2),'eventos',(SELECT COALESCE(jsonb_agg(to_jsonb(e)),'[]') FROM eventos_calendario e WHERE processo_id=$1),'historico',(SELECT COALESCE(jsonb_agg(to_jsonb(h)),'[]') FROM processo_historico h WHERE processo_id=$1)) AS data`,[f.id,f.produto])).rows[0].data);
+async function caso(name,options,blocked){const f=await fixture(options),before=await snap(f);if(blocked){await assert.rejects(tx(c=>production.iniciarProducaoProcesso(c,f.id,actor)),blocked);assert.deepEqual(await snap(f),before)}else{await tx(c=>production.iniciarProducaoProcesso(c,f.id,actor));const after=await snap(f);assert.equal(after.p.status,'PRENSA');assert.equal(Number(after.estoque.quantidade_atual),8);assert.equal(after.movimentos.length,1);assert.equal(after.eventos.length,1);assert.equal(after.historico.length,1);assert.equal(after.historico[0].usuario_id,actor);await tx(c=>production.iniciarProducaoProcesso(c,f.id,actor));assert.deepEqual(await snap(f),after)}passed++;console.log('OK_PRODUCAO_POSTGRES:',name)}
+try{
+ await pool.query(`CREATE SCHEMA ${q}`);created=true;
+ await tx(c=>c.query(`
+ CREATE TABLE clientes(id uuid PRIMARY KEY,nome text);
+ CREATE TABLE processos(id uuid PRIMARY KEY,numero integer,fase text,status text,ativo boolean,valor_total numeric(12,2),valor_pago numeric(12,2),forma_pagamento text,reposicao boolean,valor_entrada_acordado numeric(12,2),liberacao_financeira_manual boolean,prazo_dias_uteis integer,cliente_id uuid,equipe_empresa text,estoque_baixado_em timestamptz,data_inicio_producao timestamptz,data_prevista_entrega date,atualizado_em timestamptz);
+ CREATE TABLE pagamentos(id uuid DEFAULT gen_random_uuid(),processo_id uuid REFERENCES processos(id),valor numeric(12,2));
+ CREATE TABLE processo_itens(processo_id uuid REFERENCES processos(id),produto_id uuid,quantidade numeric);
+ CREATE TABLE estoque(produto_id uuid PRIMARY KEY,quantidade_atual numeric,atualizado_em timestamptz);
+ CREATE TABLE movimentacoes_estoque(id uuid DEFAULT gen_random_uuid(),produto_id uuid,tipo text,quantidade numeric,fornecedor_id uuid,valor numeric,usuario_id uuid,observacao text);
+ CREATE TABLE eventos_calendario(id uuid DEFAULT gen_random_uuid(),processo_id uuid REFERENCES processos(id),titulo text,tipo text,data_inicio timestamptz,data_fim timestamptz,descricao text,cliente_id uuid,origem text,concluido boolean,ativo boolean,criado_em timestamptz DEFAULT now(),atualizado_em timestamptz);
+ CREATE TABLE processo_historico(id uuid DEFAULT gen_random_uuid(),processo_id uuid REFERENCES processos(id),tipo_evento text,descricao text,usuario_id uuid,dados_novos jsonb);
+ `));
+ await caso('PIX sem entrada',{},/Pagamento insuficiente/);
+ await caso('PIX abaixo de 60%',{pago:59.99},/Pagamento insuficiente/);
+ await caso('PIX 60%, estoque e calendário apenas uma vez',{pago:60});
+ await caso('Entrada negociada abaixo do acordo',{pago:29.99,entrada:30},/Pagamento insuficiente/);
+ await caso('Entrada negociada de 30%',{pago:30,entrada:30});
+ await caso('Exceção manual sem recebimento',{manual:true},/Pagamento insuficiente/);
+ await caso('Exceção manual PIX com recebimento',{pago:10,manual:true});
+ await caso('Cartão parcial não libera com exceção PIX',{pago:60,forma:'CARTAO',manual:true},/Pagamento insuficiente/);
+ await caso('Cartão quitado',{pago:100,forma:'CARTAO'});
+ await caso('Reposição parcial não libera com exceção',{pago:60,reposicao:true,manual:true},/Pagamento insuficiente/);
+ await caso('Reposição quitada',{pago:100,reposicao:true});
+ await caso('Estoque insuficiente desfaz todos os efeitos',{pago:60,stock:1},/Estoque insuficiente/);
+ const f=await fixture({pago:60});await Promise.all([tx(c=>production.iniciarProducaoProcesso(c,f.id,actor)),tx(c=>production.iniciarProducaoProcesso(c,f.id,actor))]);const a=await snap(f);assert.equal(a.movimentos.length,1);assert.equal(a.eventos.length,1);assert.equal(a.historico.length,1);assert.equal(Number(a.estoque.quantidade_atual),8);passed++;console.log('OK_PRODUCAO_POSTGRES: duas liberações simultâneas sem duplicidade');
+ await caso('Cabeçalho pago sem recebimento não libera',{pago:60,ledger:0},/diverg/i);
+ console.log('PRODUCAO_POSTGRES_REAL:',passed,'cenários aprovados');
+}finally{if(created){await pool.query(`DROP SCHEMA ${q} CASCADE`);assert.equal((await pool.query('SELECT 1 FROM pg_namespace WHERE nspname=$1',[schema])).rowCount,0);console.log('PRODUCAO_POSTGRES_LIMPEZA: SUCCESS')}await pool.end()}
