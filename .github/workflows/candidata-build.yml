@@ -72,6 +72,8 @@ jobs:
         run: node scripts/testar-producao-postgres.mjs
       - name: Verificar anexos reais no PostgreSQL e disco temporario
         run: node scripts/testar-anexos-postgres.mjs
+      - name: Gerar PDF real com Chromium e validar totais
+        run: node scripts/testar-pdf-real.mjs
       - name: Preservar catalogo em leituras repetidas com PostgreSQL real
         run: node scripts/testar-catalogo-get-postgres.mjs
       - name: Validar indice unico por pedido e solicitacao
