@@ -66,6 +66,8 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Verificar concorrencia real de mensagens no PostgreSQL de CI
         run: node scripts/testar-concorrencia-whatsapp-postgres.mjs
+      - name: Verificar conversao real, concorrencia e rollback no PostgreSQL de CI
+        run: node scripts/testar-conversao-postgres.mjs
       - name: Validar indice unico por pedido e solicitacao
         run: |
           psql -v ON_ERROR_STOP=1 <<'SQL'
