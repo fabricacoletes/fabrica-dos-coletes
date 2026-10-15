@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,createHash} from 'node:crypto';
+import nodePath from 'node:path';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
@@ -16,7 +17,7 @@ const schema='ci_conversao_'+randomUUID().replaceAll('-',''),quoted='"'+schema+'
 const compile=(path,deps={})=>{
  const exports={};
  const code=ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
- vm.runInNewContext(code,{exports,Date,Request,Response,require(name){if(Object.hasOwn(deps,name))return deps[name];throw Error('Dependência inesperada: '+name)}},{filename:path});return exports;
+ vm.runInNewContext(code,{exports,Date,Request,Response,File,FormData,Buffer,process:{env:{UPLOAD_DIR:'/ci-sem-arquivos'}},require(name){if(Object.hasOwn(deps,name))return deps[name];throw Error('Dependência inesperada: '+name)}},{filename:path});return exports;
 };
 const {converterOrcamento}=compile('lib/orcamento-conversao.ts',{'@/lib/quote-total':compile('lib/quote-total.ts'),'@/lib/financeiro':compile('lib/financeiro.ts')});
 let created=false,numero=3000,passed=0;
@@ -49,7 +50,7 @@ try{
  await transaction(async c=>{await c.query(`
  CREATE TABLE processos(id uuid PRIMARY KEY,numero integer UNIQUE NOT NULL,fase text NOT NULL,status text NOT NULL,ativo boolean NOT NULL,valor_total numeric(12,2) NOT NULL,valor_pago numeric(12,2) NOT NULL,desconto_total numeric(12,2),prazo_dias_uteis integer,data_fechamento timestamptz,data_prevista_entrega timestamptz,forma_pagamento text,parcelas_cartao integer,reposicao boolean,status_financeiro text,atualizado_em timestamptz);
  CREATE TABLE processo_itens(id uuid PRIMARY KEY,processo_id uuid NOT NULL REFERENCES processos(id),subtotal numeric(12,2) NOT NULL);
- CREATE TABLE pagamentos(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),processo_id uuid NOT NULL REFERENCES processos(id),valor numeric(12,2) NOT NULL,usuario_id uuid,forma text,parcelas integer,comprovante_nome text,comprovante_path text,observacao text,registrado_por uuid);
+ CREATE TABLE pagamentos(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),processo_id uuid NOT NULL REFERENCES processos(id),valor numeric(12,2) NOT NULL,usuario_id uuid,forma text,parcelas integer,comprovante_nome text,comprovante_path text,observacao text,registrado_por uuid,solicitacao_id uuid,solicitacao_hash text);
  CREATE TABLE processo_historico(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,processo_id uuid NOT NULL REFERENCES processos(id),tipo_evento text NOT NULL,descricao text NOT NULL,usuario_id uuid NOT NULL,dados_anteriores jsonb,dados_novos jsonb);
  CREATE TABLE whatsapp_threads(id uuid PRIMARY KEY,processo_id uuid REFERENCES processos(id));
  CREATE TABLE whatsapp_thread_mensagens(id uuid PRIMARY KEY,thread_id uuid REFERENCES whatsapp_threads(id),direcao text,tipo text,media_id text,media_path text,mime_type text,nome_arquivo text,texto text,excluido_em timestamptz);
@@ -141,6 +142,29 @@ try{
  paymentInserted=false;conversionUpdated=false;failHistory=true;
  try{assert.equal((await send(rm,60)).status,400)}finally{failHistory=false}
  assert.equal(paymentInserted,true);assert.equal(conversionUpdated,true);assert.deepEqual(await snapshot(rollback.id),rollbackBefore);ok('Falha SQL após pagamento e conversão reverte ledger, venda e históricos');
+
+ // Endpoint real de pagamentos manuais: idempotência e concorrência com PostgreSQL.
+ await transaction(c=>c.query('CREATE UNIQUE INDEX pagamentos_solicitacao_unica ON pagamentos(processo_id,solicitacao_id) WHERE solicitacao_id IS NOT NULL'));
+ const cryptoDeps={randomUUID,createHash};
+ const idempotency=compile('lib/payment-idempotency.ts',{'@/lib/db':{db},crypto:cryptoDeps});
+ const noFile=async()=>{throw Error('Acesso a arquivos proibido nesta bateria')};
+ const {POST:manualPOST}=compile('app/api/processos/[id]/pagamentos/route.ts',{
+  '@/lib/payment-idempotency':idempotency,crypto:cryptoDeps,'fs/promises':{mkdir:noFile,writeFile:noFile,unlink:noFile},path:{default:nodePath},
+  '@/lib/db':{db},'@/lib/auth':{getSession:async()=>({userId:actor})},'@/lib/financeiro':compile('lib/financeiro.ts')
+ });
+ const manualSale=async()=>{const f=await fixture();await transaction(c=>converterOrcamento(c,f.id,actor,'PIX',1,false));return f};
+ const manualSend=async(f,key,valor,extras={})=>{const data=new FormData();for(const [k,v] of Object.entries({forma:'PIX',valor,parcelas:1,recebimento_conferido:'true',solicitacao_id:key,...extras}))data.set(k,String(v));const r=await manualPOST(new Request('http://ci.invalid/pagamentos',{method:'POST',body:data}),{params:Promise.resolve({id:f.id})});return{status:r.status,body:await r.json()}};
+ const manual=await manualSale(),manualKey=randomUUID(),manualBefore=await snapshot(manual.id);
+ assert.equal((await manualSend(manual,manualKey,30,{recebimento_conferido:'false'})).status,400);assert.deepEqual(await snapshot(manual.id),manualBefore);ok('Pagamento manual exige conferência no handler real');
+ assert.equal((await manualSend(manual,manualKey,30)).status,200);let manualAfter=await snapshot(manual.id);assert.equal(manualAfter.pagamentos.length,1);assert.equal(Number(manualAfter.processo.valor_pago),30);ok('Pagamento manual grava ledger e saldo transacional');
+ const repeat=await manualSend(manual,manualKey,30);assert.equal(repeat.status,200);assert.equal(repeat.body.ja_registrado,true);assert.deepEqual(await snapshot(manual.id),manualAfter);ok('Reenvio da mesma solicitação não duplica pagamento');
+ assert.equal((await manualSend(manual,manualKey,20)).status,400);assert.deepEqual(await snapshot(manual.id),manualAfter);ok('Mesma solicitação com valor diferente rejeitada sem efeitos');
+ const same=await manualSale(),sameKey=randomUUID(),sameResults=await Promise.all([manualSend(same,sameKey,10),manualSend(same,sameKey,10)]);
+ assert.ok(sameResults.every(r=>r.status===200));assert.equal(sameResults.filter(r=>r.body.ja_registrado).length,1);manualAfter=await snapshot(same.id);assert.equal(manualAfter.pagamentos.length,1);assert.equal(Number(manualAfter.processo.valor_pago),10);ok('Duas solicitações manuais simultâneas idênticas geram um recebimento');
+ const excess=await manualSale(),excessResults=await Promise.all([manualSend(excess,randomUUID(),60),manualSend(excess,randomUUID(),60)]);
+ assert.equal(excessResults.filter(r=>r.status===200).length,1);assert.equal(excessResults.filter(r=>r.status===400).length,1);manualAfter=await snapshot(excess.id);assert.equal(manualAfter.pagamentos.length,1);assert.equal(Number(manualAfter.processo.valor_pago),60);ok('Pagamentos manuais simultâneos não ultrapassam saldo');
+ const invalidCard=await manualSale(),invalidBefore=await snapshot(invalidCard.id);
+ assert.equal((await manualSend(invalidCard,randomUUID(),100,{forma:'CARTAO',parcelas:4})).status,400);assert.deepEqual(await snapshot(invalidCard.id),invalidBefore);ok('Handler manual rejeita cartão acima de três parcelas');
 }finally{
  try{if(created){await pool.query(`DROP SCHEMA ${quoted} CASCADE`);const r=await pool.query('SELECT oid FROM pg_namespace WHERE nspname=$1',[schema]);assert.equal(r.rows.length,0);console.log('LIMPEZA_POSTGRES: schema e todas as fixtures removidos')}}finally{await pool.end()}
 }
