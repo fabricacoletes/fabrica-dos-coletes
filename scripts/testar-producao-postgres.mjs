@@ -73,5 +73,25 @@ try{
   const response=await statusRoute.POST(new Request('http://ci.invalid/api/processos/'+f.id+'/status',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({status:'ENTREGUE'})}),{params:Promise.resolve({id:f.id})});const body=await response.json();assert.equal(response.status,expected,JSON.stringify(body));
   const after=await snap(f);if(expected===400){assert.match(body.erro,/quitado|diverg/i);assert.deepEqual(after,before)}else{assert.equal(after.p.status,'ENTREGUE');assert.equal(after.historico[0].usuario_id,actor)}passed++;console.log('OK_PRODUCAO_POSTGRES:',nome);
  }
+
+ // Cancelamento não representa estorno bancário nem devolução automática de material.
+ for(const [nome,options,body,expected] of [
+  ['Cancelar venda sem produção',{},{status:'CANCELADA'},200],
+  ['Cancelar preserva entrada já recebida',{pago:60},{status:'CANCELADA'},200],
+  ['Cancelar após baixa de estoque bloqueado',{pago:60,baixado:true,status:'PRENSA'},{status:'CANCELADA'},400],
+  ['Reativar com estoque já baixado bloqueado',{pago:60,baixado:true,status:'CANCELADA'},{status:'LAYOUT_APROVACAO'},400],
+  ['Venda inativa não pode mudar status',{inactive:true},{status:'CANCELADA'},400],
+  ['Orçamento não usa endpoint de status da venda',{orcamento:true},{status:'CANCELADA'},400],
+  ['Produção legada sem marcador não permite cancelamento direto',{pago:60,status:'COSTURA'},{status:'CANCELADA'},400]
+ ]){
+  const f=await fixture(options);
+  await tx(async c=>{if(options.baixado)await c.query('UPDATE processos SET estoque_baixado_em=now() WHERE id=$1',[f.id]);if(options.inactive)await c.query('UPDATE processos SET ativo=false WHERE id=$1',[f.id]);if(options.orcamento)await c.query("UPDATE processos SET fase='ORCAMENTO' WHERE id=$1",[f.id])});
+  const before=await snap(f),ledgerBefore=await tx(async c=>(await c.query('SELECT * FROM pagamentos WHERE processo_id=$1 ORDER BY id',[f.id])).rows);
+  const response=await statusRoute.POST(new Request('http://ci.invalid/api/processos/'+f.id+'/status',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),{params:Promise.resolve({id:f.id})});const result=await response.json();assert.equal(response.status,expected,nome+': '+JSON.stringify(result));
+  const after=await snap(f);if(expected===400)assert.deepEqual(after,before);else{assert.equal(after.p.status,body.status);assert.equal(after.historico.length,1);assert.equal(after.historico[0].usuario_id,actor);assert.deepEqual(after.estoque,before.estoque);assert.deepEqual(after.movimentos,before.movimentos);assert.equal(after.p.valor_pago,before.p.valor_pago)}
+  assert.deepEqual(await tx(async c=>(await c.query('SELECT * FROM pagamentos WHERE processo_id=$1 ORDER BY id',[f.id])).rows),ledgerBefore);
+  passed++;console.log('OK_PRODUCAO_POSTGRES:',nome);
+ }
+
  console.log('PRODUCAO_POSTGRES_REAL:',passed,'cenários aprovados');
 }finally{if(created){await pool.query(`DROP SCHEMA ${q} CASCADE`);assert.equal((await pool.query('SELECT 1 FROM pg_namespace WHERE nspname=$1',[schema])).rowCount,0);console.log('PRODUCAO_POSTGRES_LIMPEZA: SUCCESS')}await pool.end()}
