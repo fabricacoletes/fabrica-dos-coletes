@@ -50,6 +50,14 @@ try{
  await caso('Estoque exatamente igual ao consumo libera',{pago:60,stock:2});
  await caso('Estoque um item abaixo do consumo bloqueia',{pago:60,stock:1},/Estoque insuficiente/);
  const f=await fixture({pago:60});await Promise.all([tx(c=>production.iniciarProducaoProcesso(c,f.id,actor)),tx(c=>production.iniciarProducaoProcesso(c,f.id,actor))]);const a=await snap(f);assert.equal(a.movimentos.length,1);assert.equal(a.eventos.length,1);assert.equal(a.historico.length,1);assert.equal(Number(a.estoque.quantidade_atual),8);passed++;console.log('OK_PRODUCAO_POSTGRES: duas liberações simultâneas sem duplicidade');
+ const limit=await fixture({pago:60,stock:2});
+ await Promise.all([tx(c=>production.iniciarProducaoProcesso(c,limit.id,actor)),tx(c=>production.iniciarProducaoProcesso(c,limit.id,actor))]);
+ const limitAfter=await snap(limit);
+ assert.equal(Number(limitAfter.estoque.quantidade_atual),0);
+ assert.equal(limitAfter.movimentos.length,1);
+ assert.equal(limitAfter.eventos.length,1);
+ assert.equal(limitAfter.historico.length,1);
+ passed++;console.log('OK_PRODUCAO_POSTGRES: liberacoes simultaneas no limite exato sem estoque negativo');
  await caso('Cabeçalho pago sem recebimento não libera',{pago:60,ledger:0},/diverg/i);
  await caso('Cabeçalho PIX 60% com recebimento um centavo inferior não libera',{pago:60,ledger:59.99},/diverg/i);
  await caso('Cabeçalho de entrada negociada com recebimento um centavo inferior não libera',{pago:30,ledger:29.99,entrada:30},/diverg/i);
