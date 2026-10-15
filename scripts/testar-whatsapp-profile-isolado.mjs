@@ -67,5 +67,12 @@ try{
  assert.equal(restored.ready,true);
  assert.equal(restored.needsPairing,false);
  assert.equal(launchCalls,1);
- console.log('WHATSAPP_PROFILE_ISOLADO: 15 verificacoes aprovadas; QR, desaparecimento e conexao simulados, sem rede');
+ allowLaunch=false;
+ globalRef.__whatsappWebProfileRuntime=null;
+ const failedRestore=await moduleExports.getWhatsappProfileStatus();
+ assert.equal(failedRestore.state,'ERRO');
+ assert.equal(failedRestore.savedSession,true);
+ assert.equal(failedRestore.ready,false);
+ assert.equal(fs.existsSync(path.join(dir,'.fabrica-linked')),true);
+ console.log('WHATSAPP_PROFILE_ISOLADO: 19 verificacoes aprovadas; QR, desaparecimento e conexao simulados, sem rede');
 }finally{await rm(dir,{recursive:true,force:true});console.log('WHATSAPP_PROFILE_LIMPEZA: SUCCESS')}
