@@ -160,12 +160,21 @@ export async function DELETE(request:Request){
   const body=await request.json().catch(()=>null);
   if(!body?.id)return Response.json({ok:false,erro:"Mídia inválida."},{status:400});
 
-  const r=await db.query(
-    "DELETE FROM whatsapp_catalogo_midias WHERE id=$1 RETURNING arquivo_path",
+  // Primeiro remova o arquivo. Se falhar, preserve o vínculo para nova tentativa.
+  // A ausência física (ENOENT) é aceita para recuperar um registro legado órfão.
+  const registro=await db.query(
+    "SELECT arquivo_path FROM whatsapp_catalogo_midias WHERE id=$1",
     [body.id]
   );
+  if(!registro.rowCount)return Response.json({ok:false,erro:"Mídia não encontrada."},{status:404});
+  try{
+    await unlink(registro.rows[0].arquivo_path);
+  }catch(error:any){
+    if(error?.code!=="ENOENT"){
+      return Response.json({ok:false,erro:"Não foi possível remover o arquivo físico; o cadastro foi preservado."},{status:503});
+    }
+  }
+  const r=await db.query("DELETE FROM whatsapp_catalogo_midias WHERE id=$1 RETURNING id",[body.id]);
   if(!r.rowCount)return Response.json({ok:false,erro:"Mídia não encontrada."},{status:404});
-
-  try{await unlink(r.rows[0].arquivo_path)}catch{}
   return Response.json({ok:true});
 }
