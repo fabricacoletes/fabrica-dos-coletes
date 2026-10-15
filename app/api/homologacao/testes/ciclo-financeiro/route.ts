@@ -2,7 +2,7 @@ import {getSession} from "@/lib/auth";
 import {db} from "@/lib/db";
 import {iniciarHomologacao} from "@/lib/homologacao-init";
 import {ensureProcessLifecycleSchema} from "@/lib/ensure-process-lifecycle-schema";
-import {iniciarProducaoProcesso} from "@/lib/production-start";
+import {aprovarLayoutEIniciarProducao} from "@/lib/production-start";
 import {calcularStatusFinanceiro} from "@/lib/financeiro";
 import {validarAvancoStatus} from "@/lib/processo";
 export const runtime="nodejs";export const dynamic="force-dynamic";
@@ -36,13 +36,14 @@ export async function POST(){
    const total=Number(r.rows[0].pago);await client.query("UPDATE processos SET valor_pago=$1,status_financeiro=$2 WHERE id=$3",[total,calcularStatusFinanceiro(1000,total),id]);return total;
   }
   const pago1=await pagar(300);
-  let bloqueado=false;try{await iniciarProducaoProcesso(client,id)}catch(e:any){bloqueado=/Pagamento insuficiente/.test(String(e?.message))}
-  testes.push({nome:"Pagamento de R$ 300 registrado mas produção bloqueada",passou:pago1===300&&bloqueado});
+  let bloqueado=false;try{await aprovarLayoutEIniciarProducao(client,id)}catch(e:any){bloqueado=/Pagamento insuficiente/.test(String(e?.message))}
+  const antesDaEntrada=(await client.query("SELECT status,data_aprovacao_layout,data_inicio_producao,estoque_baixado_em FROM processos WHERE id=$1",[id])).rows[0];
+  testes.push({nome:"Layout aprovado com R$ 300 não dispensa entrada de R$ 400 nem inicia produção",passou:pago1===300&&bloqueado&&Boolean(antesDaEntrada.data_aprovacao_layout)&&antesDaEntrada.status==="LAYOUT_APROVACAO"&&!antesDaEntrada.data_inicio_producao&&!antesDaEntrada.estoque_baixado_em});
   const pago2=await pagar(100);
   const parcial=(await client.query("SELECT valor_pago,status_financeiro FROM processos WHERE id=$1",[id])).rows[0];
   testes.push({nome:"Pagamento complementar totaliza R$ 400 e status PARCIAL",passou:pago2===400&&parcial.status_financeiro==="PARCIAL"});
-  const inicio=await iniciarProducaoProcesso(client,id);
-  testes.push({nome:"Produção inicia após atingir entrada acordada",passou:inicio.ok===true});
+  const inicio=await aprovarLayoutEIniciarProducao(client,id);
+  testes.push({nome:"Layout aprovado inicia produção somente após atingir entrada acordada",passou:inicio.ok===true});
   const mov=(await client.query("SELECT quantidade_atual FROM estoque WHERE produto_id=$1",[prod.id])).rows[0];
   const eventos=(await client.query("SELECT count(*)::int n FROM eventos_calendario WHERE processo_id=$1",[id])).rows[0].n;
   testes.push({nome:"Estoque e calendário atualizados pela rotina real",passou:Number(mov.quantidade_atual)===6&&eventos===1});
