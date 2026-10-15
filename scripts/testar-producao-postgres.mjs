@@ -48,7 +48,7 @@ try{
  await caso('Reposição quitada',{pago:100,reposicao:true});
  await caso('Estoque insuficiente desfaz todos os efeitos',{pago:60,stock:1},/Estoque insuficiente/);
  await caso('Estoque exatamente igual ao consumo libera',{pago:60,stock:2});
- await caso('Estoque um item abaixo do consumo bloqueia',{pago:60,stock:1});
+ await caso('Estoque um item abaixo do consumo bloqueia',{pago:60,stock:1},/Estoque insuficiente/);
  const f=await fixture({pago:60});await Promise.all([tx(c=>production.iniciarProducaoProcesso(c,f.id,actor)),tx(c=>production.iniciarProducaoProcesso(c,f.id,actor))]);const a=await snap(f);assert.equal(a.movimentos.length,1);assert.equal(a.eventos.length,1);assert.equal(a.historico.length,1);assert.equal(Number(a.estoque.quantidade_atual),8);passed++;console.log('OK_PRODUCAO_POSTGRES: duas liberações simultâneas sem duplicidade');
  await caso('Cabeçalho pago sem recebimento não libera',{pago:60,ledger:0},/diverg/i);
  await caso('Cabeçalho PIX 60% com recebimento um centavo inferior não libera',{pago:60,ledger:59.99},/diverg/i);
