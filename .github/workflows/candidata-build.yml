@@ -21,8 +21,7 @@ jobs:
           node-version: "22"
       - name: Instalar dependencias
         run: npm install --ignore-scripts --no-audit --no-fund
-      - name: Auditar dependencias de runtime (diagnostico)
-        continue-on-error: true
+      - name: Bloquear vulnerabilidades altas de runtime
         run: |
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm audit --omit=dev --audit-level=high
