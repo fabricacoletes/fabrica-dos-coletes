@@ -56,3 +56,9 @@ O navegador não estava disponível nas ferramentas desta sessão. Portanto, tes
 ## Próximas pendências
 
 Validar produção/entrega pela interface quando o navegador estiver disponível; testar estornos/cancelamentos e reposição de estoque; anexos/comprovantes e PDFs com persistência; concorrência HTTP entre sessões distintas. Backup restaurável, restauração e requisitos de segurança permanecem gates obrigatórios de produção. Nenhuma promoção para main autorizada por este relatório.
+
+## Complemento — segundo endpoint de entrega
+
+Após os 19 cenários, foi identificado o endpoint app/api/processos/[id]/status/route.ts, que também permite entrega. Teste de reprodução no commit 4fb05827772df5113f2e00a8ffa427262839f534, run 38720349679, job migration 116373083192: os 19 cenários anteriores e a entrega parcial passaram; o pedido com cabeçalho quitado e histórico vazio retornou indevidamente HTTP 200/ENTREGUE, quando esperado HTTP 400. Limpeza confirmada.
+
+Correção adicional neste commit: consultar SUM(pagamentos.valor) sob a trava já existente e rejeitar divergência antes de validar entrega. Sem atualização silenciosa de recebimentos. Três cenários adicionais cobrem este endpoint; bateria completa passa a conter 22 cenários. Resultados de CI e deployment deste complemento precisam ser consultados no commit que contém esta atualização; os estados SUCCESS descritos acima referem-se explicitamente ao commit 55c8ca3, não antecipam a conclusão deste complemento.

@@ -61,6 +61,18 @@ export async function POST(
       throw new Error("Pedido com estoque já baixado exige procedimento específico de cancelamento ou reativação.");
     }
 
+    if(novoStatus==="ENTREGUE"){
+      const recebimentos=await client.query(
+        "SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",
+        [id]
+      );
+      const totalPago=Number(recebimentos.rows[0]?.total??0);
+      if(!Number.isFinite(totalPago)||Math.abs(totalPago-Number(processo.valor_pago??0))>0.005){
+        throw new Error("Pagamentos divergentes do histórico de recebimentos. Confira o financeiro antes da entrega.");
+      }
+      processo.valor_pago=totalPago;
+    }
+
     validarAvancoStatus({
       statusAtual: processo.status,
       novoStatus,
