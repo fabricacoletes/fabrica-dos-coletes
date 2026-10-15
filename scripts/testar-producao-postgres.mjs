@@ -73,6 +73,12 @@ try{
  await caso('Reposicao um centavo pendente com estoque zero bloqueia',{pago:99.99,reposicao:true,stock:0},/Pagamento insuficiente/);
  await caso('PIX liberacao manual com estoque negativo libera',{pago:10,manual:true,stock:-7});
  await caso('PIX liberacao manual sem pagamento e estoque negativo bloqueia',{pago:0,manual:true,stock:-7},/Pagamento insuficiente/);
+ await caso('Reposicao quitada com saldo muito negativo libera',{pago:100,reposicao:true,stock:-100});
+ await caso('PIX exatamente 60 com saldo muito negativo libera',{pago:60,stock:-100});
+ await caso('PIX entrada abaixo 60 com saldo muito negativo bloqueia',{pago:59.99,stock:-100},/Pagamento insuficiente/);
+ await caso('Entrada negociada de 30 com saldo muito negativo libera',{pago:30,entrada:30,stock:-100});
+ await caso('Cartao quitado com saldo muito negativo libera',{pago:100,forma:'CARTAO',stock:-100});
+ await caso('Cartao parcial com saldo muito negativo bloqueia',{pago:99.99,forma:'CARTAO',stock:-100},/Pagamento insuficiente/);
  await caso('Estoque com valor negativo permite produzir',{pago:60,stock:-1});
  await caso('Estoque zero permite produzir com saldo negativo',{pago:60,stock:0});
  await caso('Estoque um item abaixo do consumo permite produzir',{pago:60,stock:1});
@@ -85,7 +91,7 @@ try{
  assert.equal(limitAfter.eventos.length,1);
  assert.equal(limitAfter.historico.length,1);
  passed++;console.log('OK_PRODUCAO_POSTGRES: liberacoes simultaneas no limite exato sem estoque negativo');
- for(const saldoInicial of [0,1,-3]){
+ for(const saldoInicial of [0,1,-3,-100,100]){
   const concorrente=await fixture({pago:60,stock:saldoInicial});
   await Promise.all([tx(c=>production.iniciarProducaoProcesso(c,concorrente.id,actor)),tx(c=>production.iniciarProducaoProcesso(c,concorrente.id,actor))]);
   const depois=await snap(concorrente);
