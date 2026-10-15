@@ -35,8 +35,18 @@ Recuperação real da sessão WhatsApp não executada; nenhuma sessão foi abert
 
 Volume não substitui backup restaurável. Módulo 1 não deve ser declarado 100% concluído enquanto os critérios pendentes não tiverem evidência real.
 
-## Complemento — fotos
+## Evidências adicionais e incidente da prova
 
-A escrita anterior usava nome determinístico e podia sobrescrever a foto anterior antes de atualizar o banco. A nova gravação usa nome UUID exclusivo e transação por cliente. Erro anterior ao COMMIT reverte vínculo e remove somente o arquivo novo; resultado incerto do COMMIT preserva arquivo. Arquivos antigos não são apagados automaticamente; retenção e auditoria de órfãos permanecem pendentes. Foto vazia rejeitada, cache no-store e nosniff.
+Commit 45216e7: 24 cenários de anexos/fotos aprovados no job 116516768339, run 38762386685; 34 conversão/recebimento, 35 produção/entrega/cancelamento e 6 PDF também aprovados com limpeza. Run 38762397104 igualmente aprovado. Sete requisições HTTP sem sessão a listagem/anexo/comprovante/foto/catálogo/mídia/perfil retornaram 401.
 
-Seis cenários adicionais em scripts/testar-anexos-postgres.mjs cobrem sessão, vazio, MIME proibido, limite 5 MB, raiz/bytes e preservação da foto anterior em falha de UPDATE. A bateria passa de 18 para 24 cenários, sem antecipar seu resultado de CI. O commit anterior d144d44 passou nos jobs build e migration do run 38761967637; a prova real do volume ainda aguarda logs de startup/redeploy.
+O startup da prova bloqueou o deployment e686e4f1-07ad-433d-a74a-41bbbabca370 ao detectar raízes divergentes. Isso deixou a homologação temporariamente em 502; foi falha da integração da prova ao startup. Corrigido no commit dd8b7c28: a prova passa a registrar falha sem impedir início do app. Rollback 50e7c880-96d5-41f5-a24b-5c05aa459fa6 em SUCCESS e HTTP 200/database connected às 15:52:34 UTC recuperou o acesso. A versão dd8b7c28 depois foi publicada no deployment b392b442-3fc4-4b4b-a034-9bce97935436, SUCCESS, com jobs build/migration aprovados nos runs 38763062757 e 38763072263.
+
+Logs reais da versão diagnóstica mostraram UPLOAD_DIR=/tmp/fdc-teste-uploads e volume=/data/uploads. Interface autenticada /sistema/armazenamento, após publicação da versão com raiz configurável: 0 arquivos e ENOENT na raiz temporária. Portanto, não havia diretório atual a migrar; nenhum conteúdo foi movido/apagado. Valores anteriores a redeploys já ocorridos não foram recuperados nem declarados preservados.
+
+Configuração de homologação corrigida para UPLOAD_DIR=/data/uploads e UPLOADS_DIR=/data/uploads. A prova deve confirmar criação/leitura/limpeza em deployments distintos antes de aprovação. Valores alterados com skipDeploys e aplicados pelo próximo deployment deste commit.
+
+Navegador CUA foi encontrado e está funcional; a indisponibilidade descrita inicialmente era uma identificação incorreta da ferramenta. A sessão de Teste Automatizado estava autenticada e foi reutilizada sem ler credenciais. Navegação direta a /api foi bloqueada pelo cliente do navegador; interfaces normais funcionam. Logs de telemetria do navegador com 403 não são bloqueio do ERP. Interface confirmou Chave Geral, IA e Fluxo da IA desligados; nenhuma chave foi alterada.
+
+Foi identificado também que abrirConexaoFotos existia, mas nenhum botão o acionava. Este commit recoloca Conectar Fotos, que apenas abre o diagnóstico/pareamento já existente. Não gera QR automaticamente nem apaga sessão. Pareamento/reconexão real permanece pendente.
+
+Auditoria isolada das dependências declaradas: npm audit identificou 11 ocorrências (10 altas, 1 moderada), incluindo cadeias puppeteer/extract-zip/basic-ftp e postcss/next. Correções propostas incluem majors; não foi executado npm audit fix --force. Compatibilidade, atualização e nova auditoria são pendências de segurança; não declarar módulo completo.

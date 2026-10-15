@@ -941,6 +941,7 @@ export default function WhatsappPage(){
           <a className="button-secondary" href="/whatsapp/aprendizado">Aprendizado da IA</a>
           <button className="button-secondary" onClick={abrirEtiquetas}>Etiqueta</button>
           <button className="button-secondary" onClick={abrirCatalogo}>Catálogo</button>
+          <button className="button-secondary" onClick={abrirConexaoFotos}>Conectar Fotos</button>
           <button className="button-secondary" onClick={()=>setModalAutomacao(true)}>Automação</button>
         </div>
       </div>
