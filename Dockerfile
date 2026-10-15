@@ -25,6 +25,10 @@ COPY package*.json ./
 RUN npm install
 
 COPY . .
+# Verificar componentes compartilhados exigidos pelo Next.js no build Railway.
+COPY components/ ./components/
+COPY lib/ ./lib/
+RUN test -f components/ui/AppShell.tsx && test -f components/ui/ActionsMenu.tsx && test -f lib/phone.ts
 RUN npm run build
 
 EXPOSE 3000
