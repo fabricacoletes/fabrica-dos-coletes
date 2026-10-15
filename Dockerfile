@@ -29,6 +29,7 @@ COPY . .
 COPY components/ ./components/
 COPY lib/ ./lib/
 RUN test -f components/ui/AppShell.tsx && test -f components/ui/ActionsMenu.tsx && test -f lib/phone.ts
+RUN node -e "const fs=require('fs');const p=require('./tsconfig.json');console.log('FDC_DOCKER_DIAG',JSON.stringify({cwd:process.cwd(),aliases:p.compilerOptions.paths,baseUrl:p.compilerOptions.baseUrl,appShell:fs.readdirSync('components/ui').slice(0,25),libPhone:fs.existsSync('lib/phone.ts'),appPage:fs.existsSync('app/calendario/page.tsx')}))"
 RUN npm run build
 
 EXPOSE 3000
