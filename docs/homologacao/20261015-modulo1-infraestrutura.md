@@ -50,3 +50,19 @@ Navegador CUA foi encontrado e está funcional; a indisponibilidade descrita ini
 Foi identificado também que abrirConexaoFotos existia, mas nenhum botão o acionava. Este commit recoloca Conectar Fotos, que apenas abre o diagnóstico/pareamento já existente. Não gera QR automaticamente nem apaga sessão. Pareamento/reconexão real permanece pendente.
 
 Auditoria isolada das dependências declaradas: npm audit identificou 11 ocorrências (10 altas, 1 moderada), incluindo cadeias puppeteer/extract-zip/basic-ftp e postcss/next. Correções propostas incluem majors; não foi executado npm audit fix --force. Compatibilidade, atualização e nova auditoria são pendências de segurança; não declarar módulo completo.
+
+## Retomada WORK 02 — evidências de 15/10/2026 16:20 UTC
+
+Main relida e preservada em e7d218a38fe06f1277846f5c4736037695b88394. Alterações somente na candidata e no ambiente isolado.
+
+Sessão existente de Teste Automatizado reutilizada pelo navegador. Pedido fictício 3004 (c1150000-0000-4000-8000-000000000002), marcador QA_STORAGE_20261015. TXT recusado com HTTP 400; nenhum anexo foi criado. Isso revelou erro invisível na aba Arquivos; corrigido em fb25400ada2b8784bf5618ef64137b17be61bd3f, com role=alert e filtro de formatos permitidos. Workflows 38767115648 e 38767105224 concluídos success.
+
+Upload autenticado de PNG: anexo 1aadd54a-65b5-41ac-82a4-4e59b47207ae. Comprovante no pagamento fictício fe37d956-c66e-41f2-b1db-e5258e1e2112, R$1,00, observação explícita SEM TRANSACAO REAL. Não houve pagamento externo, envio WhatsApp ou quitação integral.
+
+Ambos baixados antes e depois do deployment e7e0b942-2de5-4962-9015-bb48f8c9424d, observado SUCCESS. SHA-256 em todas as cópias: 392b080aea5854cb5f9a9ec811afa0d0e11e4ccde776789853f3545f7550e3fd. Isso comprova persistência dos arquivos e dos vínculos no banco nesse redeploy. Fixtures mantidas identificadas para acompanhamento; não declarar limpeza concluída.
+
+O redeploy f3f2ee56 foi supersedido pelo commit e terminou REMOVED, sem aprovação. A prova de startup de e7e0b942 registrou VERIFIED, differentDeployment=true e hashes dos três arquivos preservados. Perfil dentro do volume, mas profileExists=false: restauração de sessão real continua sem evidência.
+
+Auditoria local isolada das mesmas dependências: 11 ocorrências (10 altas e 1 moderada). Overrides postcss 8.5.30 e basic-ftp 6.2.1 reduziram para 5 altas, nenhuma moderada/crítica. Instalação e smoke offline de parse/stringify PostCSS, construção/fechamento basic-ftp, import Puppeteer e construção WhatsApp Client passaram sem inicializar sessão ou rede. Este commit aplica esses overrides; a aprovação de build/CI/deploy deve ser conferida nas execuções associadas. Não afirmar auditoria zerada. Restam extract-zip e sua cadeia Puppeteer/WhatsApp; migração major requer validar Node/Chromium e API.
+
+Pendentes: nova leitura autenticada pós-atualização; confirmação visual da mensagem de erro corrigida; fotos/catálogo/mídias pela interface; limpeza estritamente identificada das fixtures; restauração real de sessão (não existe sessão salva neste ambiente); backup/restauração (anteriormente adiado pelo usuário). Módulo não está 100% concluído.
