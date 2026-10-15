@@ -60,7 +60,7 @@ try{
  const db={connect:async()=>{const c=await pool.connect();await c.query(`SET search_path TO ${q},pg_catalog`);return c},query:async(...args)=>tx(c=>c.query(...args))};
  const vendas=compile('app/api/vendas/[id]/route.ts',{'@/lib/db':{db},'@/lib/auth':{getSession:async()=>({userId:actor,nome:'CI fictício'})},'@/lib/commercial-name':{nomeOuNull:()=>{throw Error('Não utilizado neste cenário')}},'@/lib/ensure-process-lifecycle-schema':{ensureProcessLifecycleSchema:async()=>{}},'@/lib/production-start':production,'@/lib/financeiro':financeiro,'@/lib/material-em-loja-notification':{notificarMaterialEmLoja:async()=>{throw Error('Mensagens externas proibidas no CI')}}});
  await tx(c=>c.query('ALTER TABLE processos ADD COLUMN vendedor_id uuid, ADD COLUMN observacoes text, ADD COLUMN status_financeiro text; ALTER TABLE processo_historico ADD COLUMN dados_anteriores jsonb'));
- for(const [nome,pago,ledger,expected] of [['Entrega parcial bloqueada',60,60,400],['Cabeçalho quitado sem recebimento bloqueado',100,0,400],['Entrega quitada autorizada',100,100,200]]){
+ for(const [nome,pago,ledger,expected] of [['Entrega com 1 centavo pendente bloqueada',99.99,99.99,400],['Entrega parcial bloqueada',60,60,400],['Cabeçalho quitado sem recebimento bloqueado',100,0,400],['Entrega quitada autorizada',100,100,200]]){
   const f=await fixture({pago,ledger,status:'MATERIAL_EM_LOJA'});
   await tx(c=>c.query("INSERT INTO eventos_calendario(processo_id,origem,ativo,concluido) VALUES($1,'ENTREGA_AUTOMATICA',true,false)",[f.id]));
   const before=await snap(f);
@@ -70,7 +70,7 @@ try{
   passed++;console.log('OK_PRODUCAO_POSTGRES:',nome);
  }
  const statusRoute=compile('app/api/processos/[id]/status/route.ts',{'@/lib/db':{db},'@/lib/auth':{getSession:async()=>({userId:actor,nome:'CI fictício'})},'@/lib/processo':compile('lib/processo.ts',{'@/lib/financeiro':financeiro}),'@/lib/ensure-process-lifecycle-schema':{ensureProcessLifecycleSchema:async()=>{}},'@/lib/production-start':production,'@/lib/material-em-loja-notification':{notificarMaterialEmLoja:async()=>{throw Error('Mensagens externas proibidas no CI')}}});
- for(const [nome,pago,ledger,expected] of [['Status entrega parcial bloqueado',60,60,400],['Status cabeçalho quitado sem recebimento bloqueado',100,0,400],['Status entrega quitada autorizada',100,100,200]]){
+ for(const [nome,pago,ledger,expected] of [['Status com 1 centavo pendente bloqueado',99.99,99.99,400],['Status entrega parcial bloqueado',60,60,400],['Status cabeçalho quitado sem recebimento bloqueado',100,0,400],['Status entrega quitada autorizada',100,100,200]]){
   const f=await fixture({pago,ledger,status:'MATERIAL_EM_LOJA'}),before=await snap(f);
   const response=await statusRoute.POST(new Request('http://ci.invalid/api/processos/'+f.id+'/status',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({status:'ENTREGUE'})}),{params:Promise.resolve({id:f.id})});const body=await response.json();assert.equal(response.status,expected,JSON.stringify(body));
   const after=await snap(f);if(expected===400){assert.match(body.erro,/quitado|diverg/i);assert.deepEqual(after,before)}else{assert.equal(after.p.status,'ENTREGUE');assert.equal(after.historico[0].usuario_id,actor)}passed++;console.log('OK_PRODUCAO_POSTGRES:',nome);
