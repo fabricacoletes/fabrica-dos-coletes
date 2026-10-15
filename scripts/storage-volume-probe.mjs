@@ -13,7 +13,7 @@ export async function runStorageProbe(env=process.env){
  const root=await fs.realpath(env.RAILWAY_VOLUME_MOUNT_PATH||'/data/uploads');
  const upload=path.resolve(env.UPLOAD_DIR||env.UPLOADS_DIR||'/data/uploads');
  const media=path.resolve(env.UPLOADS_DIR||env.UPLOAD_DIR||'/data/uploads');
- if(upload!==root||media!==root)throw Error('Raízes de upload divergentes do volume');
+ if(upload!==root||media!==root)throw Error('Raízes de upload divergentes do volume: '+JSON.stringify({upload,media,volume:root}));
  const dir=path.join(root,'.fdc-storage-probe-'+run),manifestPath=path.join(dir,'manifest.json');
  const payloads=Object.fromEntries(['anexo.txt','comprovante.txt','midia.bin'].map(name=>[name,Buffer.from('FDC FIXTURE ISOLADA '+run+' '+name+'\n')]));
  const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
