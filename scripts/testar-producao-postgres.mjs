@@ -68,6 +68,17 @@ try{
  assert.equal(limitAfter.eventos.length,1);
  assert.equal(limitAfter.historico.length,1);
  passed++;console.log('OK_PRODUCAO_POSTGRES: liberacoes simultaneas no limite exato sem estoque negativo');
+ for(const saldoInicial of [0,1,-3]){
+  const concorrente=await fixture({pago:60,stock:saldoInicial});
+  await Promise.all([tx(c=>production.iniciarProducaoProcesso(c,concorrente.id,actor)),tx(c=>production.iniciarProducaoProcesso(c,concorrente.id,actor))]);
+  const depois=await snap(concorrente);
+  assert.equal(Number(depois.estoque.quantidade_atual),saldoInicial-2);
+  assert.equal(depois.movimentos.length,1);
+  assert.equal(depois.eventos.length,1);
+  assert.equal(depois.historico.length,1);
+  passed++;console.log('OK_PRODUCAO_POSTGRES: concorrencia com estoque inicial',saldoInicial,'sem baixa duplicada');
+ }
+
  await caso('Cabeçalho pago sem recebimento não libera',{pago:60,ledger:0},/diverg/i);
  await caso('Cabeçalho PIX 60% com recebimento um centavo inferior não libera',{pago:60,ledger:59.99},/diverg/i);
  await caso('Cabeçalho de entrada negociada com recebimento um centavo inferior não libera',{pago:30,ledger:29.99,entrada:30},/diverg/i);
