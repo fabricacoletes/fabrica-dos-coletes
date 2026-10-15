@@ -47,5 +47,25 @@ try{
  await caso('Estoque insuficiente desfaz todos os efeitos',{pago:60,stock:1},/Estoque insuficiente/);
  const f=await fixture({pago:60});await Promise.all([tx(c=>production.iniciarProducaoProcesso(c,f.id,actor)),tx(c=>production.iniciarProducaoProcesso(c,f.id,actor))]);const a=await snap(f);assert.equal(a.movimentos.length,1);assert.equal(a.eventos.length,1);assert.equal(a.historico.length,1);assert.equal(Number(a.estoque.quantidade_atual),8);passed++;console.log('OK_PRODUCAO_POSTGRES: duas liberações simultâneas sem duplicidade');
  await caso('Cabeçalho pago sem recebimento não libera',{pago:60,ledger:0},/diverg/i);
+ await caso('Recebimentos acima do total não liberam',{pago:101},/incompatíveis/);
+ const interrupted=await fixture({pago:60}),beforeInterrupted=await snap(interrupted);
+ await tx(c=>c.query(`CREATE FUNCTION falhar_historico() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'CI falha de histórico'; END $$; CREATE TRIGGER ci_falha_historico BEFORE INSERT ON processo_historico FOR EACH ROW EXECUTE FUNCTION falhar_historico()`));
+ await assert.rejects(tx(c=>production.iniciarProducaoProcesso(c,interrupted.id,actor)),/CI falha de histórico/);
+ assert.deepEqual(await snap(interrupted),beforeInterrupted);
+ await tx(c=>c.query('DROP TRIGGER ci_falha_historico ON processo_historico; DROP FUNCTION falhar_historico()'));
+ passed++;console.log('OK_PRODUCAO_POSTGRES: falha de histórico propaga erro e desfaz estoque, status e calendário');
+ // Handler HTTP real; sessão fictícia somente neste processo de CI.
+ const db={connect:async()=>{const c=await pool.connect();await c.query(`SET search_path TO ${q},pg_catalog`);return c},query:async(...args)=>tx(c=>c.query(...args))};
+ const vendas=compile('app/api/vendas/[id]/route.ts',{'@/lib/db':{db},'@/lib/auth':{getSession:async()=>({userId:actor,nome:'CI fictício'})},'@/lib/commercial-name':{nomeOuNull:()=>{throw Error('Não utilizado neste cenário')}},'@/lib/ensure-process-lifecycle-schema':{ensureProcessLifecycleSchema:async()=>{}},'@/lib/production-start':production,'@/lib/financeiro':financeiro,'@/lib/material-em-loja-notification':{notificarMaterialEmLoja:async()=>{throw Error('Mensagens externas proibidas no CI')}}});
+ await tx(c=>c.query('ALTER TABLE processos ADD COLUMN vendedor_id uuid, ADD COLUMN observacoes text, ADD COLUMN status_financeiro text; ALTER TABLE processo_historico ADD COLUMN dados_anteriores jsonb'));
+ for(const [nome,pago,ledger,expected] of [['Entrega parcial bloqueada',60,60,400],['Cabeçalho quitado sem recebimento bloqueado',100,0,400],['Entrega quitada autorizada',100,100,200]]){
+  const f=await fixture({pago,ledger,status:'MATERIAL_EM_LOJA'});
+  await tx(c=>c.query("INSERT INTO eventos_calendario(processo_id,origem,ativo,concluido) VALUES($1,'ENTREGA_AUTOMATICA',true,false)",[f.id]));
+  const before=await snap(f);
+  const response=await vendas.PATCH(new Request('http://ci.invalid/api/vendas/'+f.id,{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({status:'ENTREGUE'})}),{params:Promise.resolve({id:f.id})});
+  const body=await response.json();assert.equal(response.status,expected,JSON.stringify(body));
+  const after=await snap(f);if(expected===400){assert.match(body.erro,/quitado/);assert.deepEqual(after,before)}else{assert.equal(after.p.status,'ENTREGUE');assert.equal(after.p.status_financeiro,'PAGO');assert.equal(after.eventos[0].concluido,true);assert.equal(after.historico[0].usuario_id,actor);assert.deepEqual(after.movimentos,before.movimentos)}
+  passed++;console.log('OK_PRODUCAO_POSTGRES:',nome);
+ }
  console.log('PRODUCAO_POSTGRES_REAL:',passed,'cenários aprovados');
 }finally{if(created){await pool.query(`DROP SCHEMA ${q} CASCADE`);assert.equal((await pool.query('SELECT 1 FROM pg_namespace WHERE nspname=$1',[schema])).rowCount,0);console.log('PRODUCAO_POSTGRES_LIMPEZA: SUCCESS')}await pool.end()}
