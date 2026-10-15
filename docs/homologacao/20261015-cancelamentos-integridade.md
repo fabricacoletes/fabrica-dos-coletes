@@ -38,3 +38,7 @@ Nenhum pagamento real, transferência bancária, baixa financeira real ou opera�
 ## Pendências seguintes
 
 Validar telas quando o navegador voltar a estar disponível; concluir especificação e implementação do procedimento explícito de estorno/devolução; anexos/comprovantes e PDFs com persistência; concorrência HTTP com sessões diferentes. Backup restaurável e teste de recuperação continuam requisitos para produção. Não promover automaticamente para main.
+
+## Correção do executor
+
+Run 38721474068, job 116376808823: 34 cenários aprovados antes do último teste; a função SQL de injeção de falha foi publicada com delimitador $ em vez de $$ por expansão de String.replace. Falha do executor, não aprovação de rollback. Fixture/schema removidos. Delimitador corrigido no commit deste complemento e bateria integral reenviada ao CI. Consultar a execução associada para o resultado conclusivo.

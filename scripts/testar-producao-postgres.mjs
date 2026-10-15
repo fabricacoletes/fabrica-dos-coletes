@@ -108,7 +108,7 @@ try{
   assert.deepEqual(await tx(async c=>(await c.query('SELECT * FROM pagamentos WHERE processo_id=$1 ORDER BY id',[f.id])).rows),paymentsBefore);passed++;console.log('OK_PRODUCAO_POSTGRES:',nome);
  }
  const cancelInterrupted=await fixture({pago:60}),cancelBefore=await snap(cancelInterrupted);
- await tx(c=>c.query(`CREATE FUNCTION falhar_cancelamento() RETURNS trigger LANGUAGE plpgsql AS $ BEGIN RAISE EXCEPTION 'CI falha cancelamento'; END $; CREATE TRIGGER ci_falha_cancelamento BEFORE INSERT ON processo_historico FOR EACH ROW EXECUTE FUNCTION falhar_cancelamento()`));
+ await tx(c=>c.query(`CREATE FUNCTION falhar_cancelamento() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'CI falha cancelamento'; END $$; CREATE TRIGGER ci_falha_cancelamento BEFORE INSERT ON processo_historico FOR EACH ROW EXECUTE FUNCTION falhar_cancelamento()`));
  const canceledResponse=await statusRoute.POST(new Request('http://ci.invalid/status',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({status:'CANCELADA'})}),{params:Promise.resolve({id:cancelInterrupted.id})});
  assert.equal(canceledResponse.status,400);assert.match((await canceledResponse.json()).erro,/CI falha cancelamento/);assert.deepEqual(await snap(cancelInterrupted),cancelBefore);
  await tx(c=>c.query('DROP TRIGGER ci_falha_cancelamento ON processo_historico; DROP FUNCTION falhar_cancelamento()'));passed++;console.log('OK_PRODUCAO_POSTGRES: falha de histórico reverte cancelamento');
