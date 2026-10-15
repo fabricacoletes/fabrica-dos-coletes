@@ -12,7 +12,7 @@ export async function GET(request: Request) {
     "e.ativo=true",
     // Eventos de entrega derivados de pedidos cancelados/inativos não devem aparecer.
     // Eventos manuais permanecem visíveis, mesmo quando vinculados a esses pedidos.
-    "(e.origem NOT IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA') OR (p.ativo=true AND p.status <> 'CANCELADA'))"
+    "(COALESCE(e.origem,'MANUAL') NOT IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA') OR (p.ativo=true AND p.status <> 'CANCELADA'))"
   ];
 
   if (inicio) {
