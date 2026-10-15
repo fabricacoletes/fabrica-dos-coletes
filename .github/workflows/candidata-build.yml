@@ -23,7 +23,9 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Auditar dependencias de runtime (diagnostico)
         continue-on-error: true
-        run: npm audit --omit=dev --audit-level=high
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm audit --omit=dev --audit-level=high
       - name: Verificar prova isolada de volume sem rede ou banco
         run: node scripts/testar-storage-volume-probe.mjs
       - name: Testar exclusao segura de midias do catalogo
