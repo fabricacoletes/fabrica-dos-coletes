@@ -1,8 +1,8 @@
 # Fábrica dos Coletes - inclui Chromium para whatsapp-web.js
-FROM node:20-bookworm-slim
+FROM node:22-bookworm-slim
 
 ENV NODE_ENV=production
-ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+ENV PUPPETEER_SKIP_DOWNLOAD=true
 ENV CHROME_PATH=/usr/bin/chromium
 ENV WWEBJS_AUTH_PATH=/data/uploads/.wwebjs_auth
 
