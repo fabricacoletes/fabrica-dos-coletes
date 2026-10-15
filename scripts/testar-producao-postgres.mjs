@@ -97,7 +97,7 @@ try{
  assert.equal(limitAfter.eventos.length,1);
  assert.equal(limitAfter.historico.length,1);
  passed++;console.log('OK_PRODUCAO_POSTGRES: liberacoes simultaneas no limite exato sem estoque negativo');
- for(const saldoInicial of [0,1,-3,-100,100]){
+ for(const saldoInicial of [0,1,-3,-100,100,-1000,1000]){
   const concorrente=await fixture({pago:60,stock:saldoInicial});
   await Promise.all([tx(c=>production.iniciarProducaoProcesso(c,concorrente.id,actor)),tx(c=>production.iniciarProducaoProcesso(c,concorrente.id,actor))]);
   const depois=await snap(concorrente);
