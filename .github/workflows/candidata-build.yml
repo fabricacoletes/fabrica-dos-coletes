@@ -68,6 +68,8 @@ jobs:
         run: node scripts/testar-concorrencia-whatsapp-postgres.mjs
       - name: Verificar conversao real, concorrencia e rollback no PostgreSQL de CI
         run: node scripts/testar-conversao-postgres.mjs
+      - name: Preservar catalogo em leituras repetidas com PostgreSQL real
+        run: node scripts/testar-catalogo-get-postgres.mjs
       - name: Validar indice unico por pedido e solicitacao
         run: |
           psql -v ON_ERROR_STOP=1 <<'SQL'

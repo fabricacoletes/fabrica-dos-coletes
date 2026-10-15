@@ -1,5 +1,4 @@
 import { db } from "@/lib/db";
-import { migrarCatalogoProdutos20261005 } from "@/lib/migrate-product-catalog-20261005";
 import { ensureProdutoAutomacoesSchema } from "@/lib/ensure-produto-automacoes-schema";
 
 async function proximoCodigo() {
@@ -13,7 +12,7 @@ async function proximoCodigo() {
 }
 
 export async function GET(request: Request) {
-  await migrarCatalogoProdutos20261005();
+  // Migração de catálogo exige execução administrativa explícita; leitura não substitui produtos.
   await ensureProdutoAutomacoesSchema();
   const url = new URL(request.url);
 
