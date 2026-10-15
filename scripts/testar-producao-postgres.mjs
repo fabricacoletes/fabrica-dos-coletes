@@ -67,6 +67,12 @@ try{
  await caso('PIX exatamente 60% e estoque negativo libera',{pago:60,stock:-5});
  await caso('Entrada negociada um centavo abaixo e estoque negativo bloqueia',{pago:29.99,entrada:30,stock:-5},/Pagamento insuficiente/);
  await caso('Entrada negociada exatamente paga com estoque zero libera',{pago:30,entrada:30,stock:0});
+ await caso('Cartao quitado e estoque zero libera',{pago:100,forma:'CARTAO',stock:0});
+ await caso('Cartao parcial e estoque zero bloqueia',{pago:99.99,forma:'CARTAO',stock:0},/Pagamento insuficiente/);
+ await caso('Reposicao quitada e estoque zero libera',{pago:100,reposicao:true,stock:0});
+ await caso('Reposicao um centavo pendente com estoque zero bloqueia',{pago:99.99,reposicao:true,stock:0},/Pagamento insuficiente/);
+ await caso('PIX liberacao manual com estoque negativo libera',{pago:10,manual:true,stock:-7});
+ await caso('PIX liberacao manual sem pagamento e estoque negativo bloqueia',{pago:0,manual:true,stock:-7},/Pagamento insuficiente/);
  await caso('Estoque com valor negativo permite produzir',{pago:60,stock:-1});
  await caso('Estoque zero permite produzir com saldo negativo',{pago:60,stock:0});
  await caso('Estoque um item abaixo do consumo permite produzir',{pago:60,stock:1});
