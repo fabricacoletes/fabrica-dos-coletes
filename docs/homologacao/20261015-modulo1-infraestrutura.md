@@ -34,3 +34,9 @@ Navegador ChatGPT Work indisponível nesta sessão: nenhum recurso CUA/browser d
 Recuperação real da sessão WhatsApp não executada; nenhuma sessão foi aberta, apagada ou desconectada. Pareamento manual, se necessário, deve ocorrer pela interface. Não ativar Chave Geral, IA ou follow-ups.
 
 Volume não substitui backup restaurável. Módulo 1 não deve ser declarado 100% concluído enquanto os critérios pendentes não tiverem evidência real.
+
+## Complemento — fotos
+
+A escrita anterior usava nome determinístico e podia sobrescrever a foto anterior antes de atualizar o banco. A nova gravação usa nome UUID exclusivo e transação por cliente. Erro anterior ao COMMIT reverte vínculo e remove somente o arquivo novo; resultado incerto do COMMIT preserva arquivo. Arquivos antigos não são apagados automaticamente; retenção e auditoria de órfãos permanecem pendentes. Foto vazia rejeitada, cache no-store e nosniff.
+
+Seis cenários adicionais em scripts/testar-anexos-postgres.mjs cobrem sessão, vazio, MIME proibido, limite 5 MB, raiz/bytes e preservação da foto anterior em falha de UPDATE. A bateria passa de 18 para 24 cenários, sem antecipar seu resultado de CI. O commit anterior d144d44 passou nos jobs build e migration do run 38761967637; a prova real do volume ainda aguarda logs de startup/redeploy.
