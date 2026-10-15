@@ -167,8 +167,15 @@ export async function DELETE(request:Request){
     [body.id]
   );
   if(!registro.rowCount)return Response.json({ok:false,erro:"Mídia não encontrada."},{status:404});
+  // Nunca permita que um caminho persistido no banco remova arquivos fora do catalogo.
+  const raizCatalogo=path.resolve(UPLOAD_DIR,"whatsapp-catalogo");
+  const arquivoPath=path.resolve(String(registro.rows[0].arquivo_path||""));
+  const relativo=path.relative(raizCatalogo,arquivoPath);
+  if(!relativo||relativo.startsWith(".."+path.sep)||relativo===".."||path.isAbsolute(relativo)){
+    return Response.json({ok:false,erro:"Caminho da mídia inválido; exclusão bloqueada."},{status:409});
+  }
   try{
-    await unlink(registro.rows[0].arquivo_path);
+    await unlink(arquivoPath);
   }catch(error:any){
     if(error?.code!=="ENOENT"){
       return Response.json({ok:false,erro:"Não foi possível remover o arquivo físico; o cadastro foi preservado."},{status:503});
