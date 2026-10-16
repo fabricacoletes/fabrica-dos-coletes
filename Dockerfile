@@ -33,4 +33,4 @@ RUN node -e "const fs=require('fs');const p=require('./tsconfig.json');console.l
 RUN npm run build
 
 EXPOSE 3000
-CMD ["sh","-c","node scripts/ambiente-isolado/preparar-estoque.mjs; node scripts/storage-volume-probe.mjs; exec npm start"]
+CMD ["sh","-c","node scripts/ambiente-isolado/preparar-estoque.mjs; node scripts/ambiente-isolado/verificar-pedido-3005.mjs; node scripts/storage-volume-probe.mjs; exec npm start"]
