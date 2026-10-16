@@ -431,6 +431,7 @@ async function processMessageEcho(echo:any,phoneNumberId?:string|null){
     texto="Esta mensagem foi apagada.";
   }
 
+  const tipoGravado=type==="REACTION"?"TEXT":type;
   const inserted=await db.query(`
     INSERT INTO whatsapp_thread_mensagens
       (thread_id,meta_message_id,direcao,tipo,texto,media_id,mime_type,nome_arquivo,status,raw_json)
@@ -525,6 +526,12 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   let legenda:string|null=null;
   let midiaBaixada:any=null;
 
+  // Reação é um evento de interface, não uma nova mensagem para a IA.
+  // Representar como texto legível para evitar "Tipo de mensagem: REACTION".
+  if(message?.type==="reaction"){
+    const emoji=String(message?.reaction?.emoji??"").trim();
+    texto=emoji ? "Reagiu com "+emoji : "Removeu uma reação";
+  }
   if(message?.type==="text")texto=String(message?.text?.body??"");
   else if(["image","document","audio","video","sticker"].includes(message?.type)){
     const obj=message[message.type]??{};
@@ -541,11 +548,12 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     VALUES ($1,$2,'ENTRADA',$3,$4,$5,$6,$7,'RECEBIDA',$8)
     ON CONFLICT (meta_message_id) DO NOTHING
     RETURNING id
-  `,[thread.id,message.id??null,type,texto,mediaId,mimeType,nomeArquivo,message]);
+  `,[thread.id,message.id??null,tipoGravado,texto,mediaId,mimeType,nomeArquivo,message]);
 
   if(!inserted.rowCount)return;
   // Revogação não é novo conteúdo do cliente e nunca deve disparar IA, orçamento ou pagamento.
   if(type==="REVOKE")return;
+  if(type==="REACTION")return;
 
   const primeiraEntrada=await db.query(
     "SELECT count(*)::int AS total FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND direcao=\'ENTRADA\'",
