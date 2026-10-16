@@ -17,4 +17,6 @@ assert.doesNotMatch(relatorio,/ensureFiscalSchema|fiscal_documentos/);
 assert.doesNotMatch(page,/reports-fiscal-section|Fiscal<\/h2>/);
 assert.match(page,/Exportar CSV/);
 assert.match(page,/charset=utf-8/);
-console.log("RELATORIOS_SEGURANCA: 14 verificacoes aprovadas");
+assert.match(relatorio,/Intervalo de datas inválido/);
+assert.match(relatorio,/status:400/);
+console.log("RELATORIOS_SEGURANCA: 16 verificacoes aprovadas");
