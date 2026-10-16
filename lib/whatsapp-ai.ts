@@ -327,7 +327,7 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
       // Para arrays, exigir confirmação da alteração de itens; os campos
       // escalares podem ser explicitamente identificados em campos_alterados.
       const confirmado=camposAlterados.includes(campo) ||
-        (campo==="itens_orcamento" && camposAlterados.some(c=>["produto","modelo","quantidade","itens_orcamento"].includes(c)));
+        (campo==="itens_orcamento" && camposAlterados.some((c:string)=>["produto","modelo","quantidade","itens_orcamento"].includes(c)));
       if(confirmado){
         dadosBase[campo]=novo;
         delete pendenciasResolvidas[campo];
