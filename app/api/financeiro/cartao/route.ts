@@ -1,3 +1,4 @@
+import { createHash } from "crypto";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { dataCalendario } from "@/lib/data-calendario";
@@ -54,6 +55,10 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(()=>null);
   const processoId = String(body?.processo_id ?? "");
+  const key = body?.solicitacao_id;
+  if (typeof key !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key)) {
+    return Response.json({ok:false,erro:"Atualize a página para identificar a solicitação."},{status:400});
+  }
   const modoTaxa = String(body?.modo_taxa ?? "LIQUIDO").toUpperCase();
   const valorBruto = Number(body?.valor_bruto);
   const dataRepasse = String(body?.data_repasse ?? "");
@@ -93,8 +98,13 @@ export async function POST(request: Request) {
   }
   taxa = Math.round(taxa*100)/100;
   valorLiquido = Math.round(valorLiquido*100)/100;
+  const observation = String(body?.observacao || "").trim() || null;
+  const hash = createHash("sha256").update(JSON.stringify({
+    valorBruto,valorLiquido,taxa,modoTaxa,dataRepasse,observacao:observation
+  })).digest("hex");
   await ensureFinanceSchema();
   const client = await db.connect();
+  let commitStarted = false;
 
   try {
     await client.query("BEGIN");
@@ -110,6 +120,19 @@ export async function POST(request: Request) {
     );
 
     if (!processo.rowCount) throw new Error("Venda no cartão não encontrada.");
+
+    const prior = await client.query(
+      "SELECT solicitacao_hash, solicitacao_resultado FROM repasses_cartao WHERE processo_id=$1 AND solicitacao_id=$2",
+      [processoId,key]
+    );
+    if (prior.rowCount) {
+      if (prior.rows[0].solicitacao_hash !== hash) {
+        await client.query("ROLLBACK");
+        return Response.json({ok:false,erro:"Solicitação já utilizada com dados diferentes."},{status:409});
+      }
+      await client.query("ROLLBACK");
+      return Response.json({...prior.rows[0].solicitacao_resultado,ja_registrado:true});
+    }
 
     const soma = await client.query(
       "SELECT COALESCE(SUM(COALESCE(valor_bruto, valor)),0) AS total FROM repasses_cartao WHERE processo_id=$1",
@@ -127,11 +150,16 @@ export async function POST(request: Request) {
       throw new Error("O valor bruto liquidado é maior que o saldo ainda não repassado da venda.");
     }
 
+    const resultado = {
+      ok:true,valor_bruto:valorBruto,valor_liquido:valorLiquido,taxa,
+      repassado:Math.round((repassado+valorBruto)*100)/100,
+      saldo:Math.max(0,Math.round((total-repassado-valorBruto)*100)/100)
+    };
     await client.query(
       `INSERT INTO repasses_cartao
         (processo_id, valor, valor_bruto, valor_liquido, taxa, modo_taxa,
-         data_repasse, observacao, registrado_por)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+         data_repasse, observacao, registrado_por, solicitacao_id, solicitacao_hash, solicitacao_resultado)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
       [
         processoId,
         valorLiquido,
@@ -140,23 +168,17 @@ export async function POST(request: Request) {
         taxa,
         modoTaxa,
         dataRepasse,
-        body.observacao || null,
-        session.userId
+        observation,
+        session.userId,key,hash,JSON.stringify(resultado)
       ]
     );
 
+    commitStarted = true;
     await client.query("COMMIT");
-
-    return Response.json({
-      ok:true,
-      valor_bruto:valorBruto,
-      valor_liquido:valorLiquido,
-      taxa,
-      repassado:repassado+valorBruto,
-      saldo:Math.max(0,total-repassado-valorBruto)
-    });
+    return Response.json(resultado);
   } catch (error:any) {
-    await client.query("ROLLBACK");
+    await client.query("ROLLBACK").catch(()=>{});
+    if (commitStarted) return Response.json({ok:false,resultado_incerto:true,erro:"Não foi possível confirmar o resultado. Reenvie a mesma solicitação para consultar sem duplicar o repasse."},{status:503});
     return Response.json({ ok:false, erro:error?.message ?? "Não foi possível registrar o repasse." }, { status:400 });
   } finally {
     client.release();

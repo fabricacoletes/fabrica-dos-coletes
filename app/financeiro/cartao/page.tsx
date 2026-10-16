@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 
 import {formatarDataCalendario} from "@/lib/data-calendario";
 import AppShell from "@/components/ui/AppShell";
@@ -27,6 +27,10 @@ export default function CartaoPage(){
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
 
+  const tentativa = useRef<any>(null);
+  const [incerto,setIncerto] = useState(false);
+  function fechar(){ if(!salvando && !incerto) setModal(false); }
+
   async function carregar(){
     try {
       const r=await fetch("/api/financeiro/cartao",{cache:"no-store"});
@@ -43,6 +47,8 @@ export default function CartaoPage(){
   useEffect(()=>{carregar()},[]);
 
   function abrir(p?:Pendente){
+    if(salvando || incerto){setModal(true);return;}
+    tentativa.current=null;
     const hoje=new Date().toISOString().slice(0,10);
     const bruto=p?String(Number(p.saldo_repasse||0)):"";
     setErro("");
@@ -65,23 +71,30 @@ export default function CartaoPage(){
   }
 
   async function salvar(e:FormEvent){
-    e.preventDefault();setSalvando(true);setErro("");
+    e.preventDefault();
+    if(salvando)return;
+    setSalvando(true);setErro("");
+    if(!tentativa.current)tentativa.current={...form,solicitacao_id:crypto.randomUUID()};
 
     try {
       const r=await fetch("/api/financeiro/cartao",{
         method:"POST",
         headers:{"Content-Type":"application/json"},
-        body:JSON.stringify(form)
+        body:JSON.stringify(tentativa.current)
       });
       const d=await r.json().catch(()=>({}));
-      if (!r.ok) {
+      if (!r.ok || d.ok!==true) {
+        if(r.status>=500 || r.ok || d.resultado_incerto) setIncerto(true);
+        else {tentativa.current=null;setIncerto(false);}
         setErro(d.erro??"Não foi possível registrar o repasse.");
         return;
       }
+      tentativa.current=null;setIncerto(false);
       setModal(false);
       await carregar();
     } catch {
-      setErro("Não foi possível confirmar o resultado. Feche esta janela e atualize o histórico antes de tentar um novo lançamento.");
+      setIncerto(true);
+      setErro("Não foi possível confirmar o resultado. Clique em Verificar registro para reenviar os mesmos dados sem duplicar o repasse. Mantenha esta janela aberta.");
     } finally {
       setSalvando(false);
     }
@@ -146,11 +159,11 @@ export default function CartaoPage(){
       {!repasses.length&&<tr><td colSpan={8} className="empty">Nenhum repasse registrado.</td></tr>}
     </tbody></table></div>
 
-    {modal&&<div className="modal-backdrop" onMouseDown={()=>setModal(false)}>
+    {modal&&<div className="modal-backdrop" onMouseDown={fechar}>
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2>Registrar Repasse do cartão</h2><button onClick={()=>setModal(false)}>✕</button></div>
+        <div className="modal-head"><h2>Registrar Repasse do cartão</h2><button onClick={fechar}>✕</button></div>
         <form onSubmit={salvar}>
-          <div className="form-grid">
+          <fieldset disabled={salvando||incerto} style={{border:0,padding:0,margin:0}}><div className="form-grid">
             <label className="span2">Venda *
               <select required value={form.processo_id} onChange={e=>selecionar(e.target.value)}>
                 <option value="">Selecione</option>
@@ -195,11 +208,12 @@ export default function CartaoPage(){
           <h3>Observação</h3>
           <textarea rows={3} value={form.observacao} onChange={e=>setForm({...form,observacao:e.target.value})}/>
 
+          </fieldset>
           {erro&&<div className="login-error">{erro}</div>}
 
           <div className="modal-footer">
-            <button type="button" onClick={()=>setModal(false)}>Cancelar</button>
-            <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Registrar Repasse"}</button>
+            <button type="button" onClick={fechar}>Cancelar</button>
+            <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":incerto?"Verificar registro":"Registrar Repasse"}</button>
           </div>
         </form>
       </div>

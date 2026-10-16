@@ -78,6 +78,12 @@ export async function ensureFinanceSchema() {
     ALTER TABLE repasses_cartao ADD COLUMN IF NOT EXISTS taxa NUMERIC(12,2) DEFAULT 0;
     ALTER TABLE repasses_cartao ADD COLUMN IF NOT EXISTS modo_taxa TEXT DEFAULT 'LIQUIDO';
 
+    ALTER TABLE repasses_cartao ADD COLUMN IF NOT EXISTS solicitacao_id UUID;
+    ALTER TABLE repasses_cartao ADD COLUMN IF NOT EXISTS solicitacao_hash TEXT;
+    ALTER TABLE repasses_cartao ADD COLUMN IF NOT EXISTS solicitacao_resultado JSONB;
+    CREATE UNIQUE INDEX IF NOT EXISTS repasses_cartao_solicitacao_unica
+      ON repasses_cartao(processo_id,solicitacao_id) WHERE solicitacao_id IS NOT NULL;
+
     UPDATE repasses_cartao
        SET valor_bruto = COALESCE(valor_bruto, valor),
            valor_liquido = COALESCE(valor_liquido, valor),
