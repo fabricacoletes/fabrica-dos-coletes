@@ -24,7 +24,7 @@ export default function RelatoriosPage(){
   const primeiro=new Date(hoje.getFullYear(),hoje.getMonth(),1);
   const [inicio,setInicio]=useState(primeiro.toISOString().slice(0,10));
   const [fim,setFim]=useState(hoje.toISOString().slice(0,10));
-  const [dados,setDados]=useState<any>({vendas:[],produtos:[],estoque:[],financeiro:{},fiscal:{},clientes:{}});
+  const [dados,setDados]=useState<any>({vendas:[],produtos:[],estoque:[],financeiro:{},clientes:{}});
 
   async function carregar(){
     const ini=new Date(inicio+"T00:00:00").toISOString();
@@ -45,7 +45,7 @@ export default function RelatoriosPage(){
 
   return <AppShell title="Painel de Controle"><main className="content standalone bs-page reports-page">
     <div className="page-head bs-page-head">
-      <div><h1>Relatórios</h1><p className="muted">Vendas, produtos, estoque, financeiro e fiscal.</p></div>
+      <div><h1>Relatórios</h1><p className="muted">Vendas, produtos, estoque e financeiro.</p></div>
     </div>
 
     <div className="reports-filter-card">
@@ -125,14 +125,6 @@ export default function RelatoriosPage(){
     </section>
     </div>
 
-    <section className="report-section reports-fiscal-section">
-      <div className="report-section-head"><h2>Fiscal</h2></div>
-    <div className="bp-kpi-grid reports-fiscal-kpis">
-      <KpiCard label="Documentos" value={dados.fiscal?.total??0} tone="primary" icon="file"/>
-      <KpiCard label="Rascunhos" value={dados.fiscal?.rascunhos??0} tone="secondary" icon="file"/>
-      <KpiCard label="Autorizadas" value={dados.fiscal?.autorizadas??0} tone="success" icon="check"/>
-      <KpiCard label="Erros / Rejeições" value={dados.fiscal?.erros??0} tone="danger" icon="error"/>
-    </div>
-    </section>
+
   </main></AppShell>
 }
