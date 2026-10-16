@@ -2,6 +2,7 @@ import { quoteTotal } from "@/lib/quote-total";
 import { COMPANY_LOGO_DATA_URI } from "@/lib/company-logo";
 import puppeteer from "puppeteer-core";
 import { formatPhone } from "@/lib/phone";
+import { nomeArquivoOrcamento } from "@/lib/orcamento-filename";
 
 function esc(v:any){
   return String(v??"")
@@ -32,7 +33,7 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
   const empresaEndereco=[emp.logradouro,emp.numero,emp.complemento,emp.bairro].filter(Boolean).join(", ");
   const empresaCidade=[emp.cidade,emp.uf].filter(Boolean).join("/");
   const clienteEndereco=[o.cliente_logradouro,o.cliente_numero,o.cliente_complemento,o.cliente_bairro].filter(Boolean).join(", ");
-  const previsao="8 dias úteis a partir do início da produção, após aprovação do layout e confirmação da entrada.";
+  const previsao="8 dias úteis a partir da aprovação do layout.";
   const dadosWhatsapp=(whatsapp as any).rows?.[0]?.dados_coletados??{};
   const equipeWhatsapp=String(
     dadosWhatsapp?.equipe_empresa??dadosWhatsapp?.equipe??dadosWhatsapp?.time??dadosWhatsapp?.empresa??""
@@ -103,7 +104,7 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
       <td class="num">${numero(i.subtotal)}</td>
     </tr>`).join("");
 
-  const pagamento="PIX: 60% de entrada para iniciar a produção e 40% restantes antes da entrega ou retirada. Cartão de crédito: até 3x sem juros. A produção só começa após a confirmação da entrada e o material só é liberado com o pedido integralmente quitado.";
+  const pagamento="PIX: 60% de entrada e os 40% restantes antes da entrega ou retirada. Cartão de crédito: até 3x sem juros. A produção será iniciada após a aprovação do layout, e o material será liberado somente após a quitação integral do pedido.";
 
   const temValor=(v:any)=>{
     if(v==null||v==="")return false;
@@ -412,7 +413,7 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
     return new Response(pdf as any,{
       headers:{
         "Content-Type":"application/pdf",
-        "Content-Disposition":`inline; filename="orcamento-${o.numero}.pdf"`,
+        "Content-Disposition":`inline; filename="${nomeArquivoOrcamento(o)}"`,
         "Cache-Control":"no-store"
       }
     });
