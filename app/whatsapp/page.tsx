@@ -38,8 +38,8 @@ function formatarErroIa(erro:string){
     const retry=texto.match(/try again in\s+([^\.]+)/i)?.[1]?.trim();
     return "Limite de uso da IA atingido. O atendimento pelo WhatsApp continua funcionando, mas as respostas automáticas da IA estão temporariamente indisponíveis"+(retry?" por aproximadamente "+retry:"")+".";
   }
-  if(/insufficient_quota|quota/i.test(texto)){
-    return "A cota da IA está indisponível no momento. O WhatsApp continua funcionando normalmente; apenas as respostas automáticas da IA foram pausadas.";
+  if(/insufficient_quota|quota|you have no credits remaining|add credits to continue/i.test(texto)){
+    return "Houve falta de créditos na última tentativa da IA. Se você já recarregou a API, envie uma nova mensagem de teste; o aviso será removido após uma resposta bem-sucedida.";
   }
   return texto;
 }
