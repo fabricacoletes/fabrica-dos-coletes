@@ -1028,6 +1028,17 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
         // Não envie mensagens extras anunciando número de orçamento, nem mensagens
         // legadas de reposição. O cliente recebe somente a resposta da etapa atual.
         let respostaFinal=ai.resposta;
+        const alteracoesPendentes=(ai.dados_coletados as any)?.__controle?.alteracoes_pendentes||{};
+        const camposPendentes=Object.keys(alteracoesPendentes);
+        const pediuPdf=/\b(pdf|orcamento)\b/i.test(String(texto||"")) &&
+          /\b(envi|mand|ger|quero|preciso)\w*/i.test(String(texto||""));
+        if(camposPendentes.length && (pediuPdf||ai.orcamento_confirmado)){
+          respostaFinal="Ainda não posso enviar o PDF: há alteração de dados aguardando confirmação ("+
+            camposPendentes.join(", ")+
+            "). Confirme o modelo e a quantidade corretos para eu atualizar o orçamento.";
+        }else if(pediuPdf && !ai.orcamento_confirmado){
+          respostaFinal="Recebi seu pedido do PDF. Preciso validar sua confirmação e os itens do orçamento antes do envio. Confira o resumo do pedido e confirme explicitamente o modelo e a quantidade.";
+        }
         if(ai.orcamento_confirmado){
           if(orcamento && !orcamento.itensIncompletos){
             try{
