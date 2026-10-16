@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { camposProduto } from "@/lib/produto-campos";
 
 export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
@@ -24,32 +25,14 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
     return Response.json({ ok: false, erro: "Este código de produto já está em uso." }, { status: 409 });
   }
 
-  const preco = body.preco === "" || body.preco == null ? null : Number(body.preco);
-
-  await db.query(
-    `UPDATE produtos SET
-      codigo=$1, nome=$2, tipo=$3, tecido=$4, publico=$5, manga=$6, tamanho=$7,
-      preco=$8, unidade=$9, ncm=$10, cfop_padrao=$11, cst_csosn=$12,
-      dados_fiscais=$13, ativo=$14, atualizado_em=now()
-      WHERE id=$15`,
-    [
-      codigo,
-      nome,
-      body.tipo || null,
-      body.tecido || null,
-      body.publico || null,
-      body.manga || null,
-      body.tamanho || null,
-      Number.isFinite(preco) ? preco : null,
-      body.unidade || "UN",
-      body.ncm || null,
-      body.cfop_padrao || null,
-      body.cst_csosn || null,
-      body.dados_fiscais || {},
-      body.ativo !== false,
-      id,
-    ]
+  let campos:Record<string,unknown>;
+  try{campos=await camposProduto(body,codigo,nome)}catch(error:any){return Response.json({ok:false,erro:error.message},{status:400})}
+  const nomes=Object.keys(campos);
+  const result=await db.query(
+    `UPDATE produtos SET ${nomes.map((nome,i)=>nome+"=$"+(i+1)).join(",")},atualizado_em=now() WHERE id=${nomes.length+1} RETURNING id`,
+    [...Object.values(campos),id]
   );
+  if(!result.rowCount)return Response.json({ok:false,erro:"Produto não encontrado."},{status:404});
 
   return Response.json({ ok: true });
 }

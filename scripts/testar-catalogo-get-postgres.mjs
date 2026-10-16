@@ -10,7 +10,7 @@ const pool=new pg.Pool({host:process.env.PGHOST,port:5432,user:process.env.PGUSE
 const schema='ci_catalogo_'+randomUUID().replaceAll('-',''),quoted='"'+schema+'"';let created=false;
 const db={async query(sql,args){const c=await pool.connect();try{await c.query('BEGIN');await c.query(`SET LOCAL search_path TO ${quoted},pg_catalog`);await c.query("SET LOCAL statement_timeout='10s'");const r=await c.query(sql,args);await c.query('COMMIT');return r}catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}},
 async connect(){const c=await pool.connect();return{async query(sql,args){if(sql.trim()==='BEGIN'){await c.query('BEGIN');return c.query(`SET LOCAL search_path TO ${quoted},pg_catalog`)}return c.query(sql,args)},release(){c.release()}}}};
-const compile=(file,deps)=>{const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,URL,Response,require:n=>{if(Object.hasOwn(deps,n))return deps[n];throw Error('Dependência não prevista '+n)}},{filename:file});return exports};
+const compile=(file,deps)=>{const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,URL,Request,Response,require:n=>{if(Object.hasOwn(deps,n))return deps[n];throw Error('Dependência não prevista '+n)}},{filename:file});return exports};
 try{
 await pool.query(`CREATE SCHEMA ${quoted}`);created=true;
 await db.query(`CREATE TABLE produtos(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),codigo text UNIQUE,nome text,preco numeric(12,2),ativo boolean,tipo text,tecido text,publico text,manga text,tamanho text,unidade text,ncm text,cfop_padrao text,cst_csosn text,dados_fiscais jsonb,atualizado_em timestamptz);
@@ -23,8 +23,39 @@ const before=await snapshot();
 const deps={'@/lib/db':{db}};
 const automation=compile('lib/ensure-produto-automacoes-schema.ts',deps);
 const migration=compile('lib/migrate-product-catalog-20261005.ts',deps);
-const {GET}=compile('app/api/produtos/route.ts',{'@/lib/db':{db},'@/lib/ensure-produto-automacoes-schema':automation,'@/lib/migrate-product-catalog-20261005':migration});
+const fields=compile('lib/produto-campos.ts',deps);
+const {GET,POST}=compile('app/api/produtos/route.ts',{'@/lib/db':{db},'@/lib/produto-campos':fields,'@/lib/ensure-produto-automacoes-schema':automation,'@/lib/migrate-product-catalog-20261005':migration});
 for(let i=0;i<2;i++){const r=await GET(new Request('http://ci.invalid/api/produtos'));assert.equal(r.status,200);const body=await r.json();assert.equal(body.produtos.length,1);assert.equal(body.produtos[0].codigo,'9986');assert.equal(body.produtos[0].nome,'QA_CATALOGO_CLIENTE_EXISTENTE');assert.equal(Number(body.produtos[0].preco),123.45);assert.deepEqual(await snapshot(),before);}
 assert.equal((await db.query("SELECT to_regclass('catalogo_migracoes') AS tabela")).rows[0].tabela,null);
+
+const {PUT}=compile('app/api/produtos/[id]/route.ts',{'@/lib/db':{db},'@/lib/produto-campos':fields});
+const send=body=>POST(new Request('http://ci.invalid/produtos',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}));
+const edit=(id,body)=>PUT(new Request('http://ci.invalid/produtos/'+id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),{params:Promise.resolve({id})});
+let passed=0;
+const ok=name=>{passed++;console.log('OK_CATALOGO_ESCRITA:',name)};
+const body={codigo:'9987',nome:'QA_ESCRITA',preco:100,unidade:'und',tamanho:'P AO GG'};
+let response=await send({...body,ncm:'12345678',dados_fiscais:{origem:'CI'}});
+assert.equal(response.status,201);const createdProduct=await response.json();
+ok('Cadastro com schema legado e campos fiscais');
+response=await edit(createdProduct.id,{...body,nome:'QA_EDITADO'});
+assert.equal(response.status,200);
+let saved=(await db.query('SELECT * FROM produtos WHERE id=$1',[createdProduct.id])).rows[0];
+assert.equal(saved.ncm,'12345678');assert.deepEqual(saved.dados_fiscais,{origem:'CI'});assert.equal(saved.nome,'QA_EDITADO');
+ok('Edicao simplificada preserva fiscal omitido');
+assert.equal((await send(body)).status,409);ok('Codigo duplicado recusado');
+assert.equal((await edit(randomUUID(),{...body,codigo:'9988'})).status,404);ok('Edicao inexistente retorna 404');
+await db.query('ALTER TABLE produtos DROP COLUMN tipo,DROP COLUMN tecido,DROP COLUMN publico,DROP COLUMN manga,DROP COLUMN ncm,DROP COLUMN cfop_padrao,DROP COLUMN cst_csosn,DROP COLUMN dados_fiscais');
+response=await send({...body,codigo:'9988'});
+assert.equal(response.status,201);const minimal=await response.json();
+ok('Cadastro em schema simplificado sem colunas antigas ou fiscais');
+assert.equal((await edit(minimal.id,{...body,codigo:'9988',preco:90})).status,200);
+saved=(await db.query('SELECT * FROM produtos WHERE id=$1',[minimal.id])).rows[0];
+assert.equal(Number(saved.preco),90);ok('Edicao no schema simplificado');
+const beforeUnsupported=await snapshot();
+assert.equal((await send({...body,codigo:'9989',ncm:'12345678'})).status,400);
+assert.deepEqual(await snapshot(),beforeUnsupported);ok('Fiscal sem suporte recusado sem gravacao');
+assert.equal((await send({...body,codigo:'9989',ncm:'',dados_fiscais:{}})).status,201);ok('Campos fiscais vazios aceitos sem schema fiscal');
+console.log('CATALOGO_ESCRITA_POSTGRES:',passed,'cenarios aprovados');
+
 console.log('CATALOGO_GET_POSTGRES: SUCCESS - duas leituras preservam produto, preco, atividade e vinculo; migracao de substituicao nao executada');
 }finally{try{if(created){await pool.query(`DROP SCHEMA ${quoted} CASCADE`);assert.equal((await pool.query('SELECT oid FROM pg_namespace WHERE nspname=$1',[schema])).rows.length,0);console.log('CATALOGO_GET_LIMPEZA: SUCCESS')}}finally{await pool.end()}}
