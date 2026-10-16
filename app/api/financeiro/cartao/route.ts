@@ -46,7 +46,7 @@ export async function GET() {
     `)
   ]);
 
-  return Response.json({ pendentes:pendentes.rows, repasses:repasses.rows });
+  return Response.json({ pendentes:pendentes.rows, repasses:repasses.rows, usuario_id:session.userId });
 }
 
 export async function POST(request: Request) {
@@ -122,10 +122,14 @@ export async function POST(request: Request) {
     if (!processo.rowCount) throw new Error("Venda no cartão não encontrada.");
 
     const prior = await client.query(
-      "SELECT solicitacao_hash, solicitacao_resultado FROM repasses_cartao WHERE processo_id=$1 AND solicitacao_id=$2",
+      "SELECT solicitacao_hash, solicitacao_resultado, registrado_por FROM repasses_cartao WHERE processo_id=$1 AND solicitacao_id=$2",
       [processoId,key]
     );
     if (prior.rowCount) {
+      if (String(prior.rows[0].registrado_por) !== String(session.userId)) {
+        await client.query("ROLLBACK");
+        return Response.json({ok:false,erro:"Esta solicitação pertence a outro usuário."},{status:409});
+      }
       if (prior.rows[0].solicitacao_hash !== hash) {
         await client.query("ROLLBACK");
         return Response.json({ok:false,erro:"Solicitação já utilizada com dados diferentes."},{status:409});
