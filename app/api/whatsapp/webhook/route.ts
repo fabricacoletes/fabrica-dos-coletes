@@ -565,6 +565,18 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     return;
   }
 
+  // Modo seguro de implantação: registra toda mensagem, mas não executa
+  // qualquer etapa automática para contatos diferentes do número autorizado.
+  // A configuração global da IA permanece sob controle humano no painel.
+  if(process.env.WHATSAPP_IA_TEST_ONLY==="true"){
+    const autorizado=String(process.env.WHATSAPP_IA_TEST_WA_ID||"").replace(/\D/g,"");
+    const remetente=waId.replace(/\D/g,"");
+    if(!autorizado||remetente!==autorizado){
+      console.info("[whatsapp-ia-teste] automação ignorada para conversa não autorizada",JSON.stringify({threadId:thread.id}));
+      return;
+    }
+  }
+
   const automacaoCfg=await db.query(`
     SELECT automacao_ativa,ia_24h,comandos_ativos,mensagens_automaticas_ativas,fluxo_ia_ativo,followups_ativos
     FROM whatsapp_configuracao
