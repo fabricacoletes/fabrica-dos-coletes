@@ -105,6 +105,33 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
     ?consecutivas.join("\n")
     :String(textoRecebido||"").trim();
 
+  // Saudações mapeadas no editor visual: executar diretamente o bloco publicado,
+  // sem permitir que o modelo substitua a saudação por um menu do catálogo.
+  const normalizar=(valor:string)=>valor.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]/g,"").trim();
+  const ultimaEntrada=String(textoRecebido||"").trim();
+  const saudacao=normalizar(ultimaEntrada);
+  if(fluxoPublicado.disponivel && ["oi","ola","bom dia","boa tarde","boa noite"].includes(saudacao)){
+    const inicio=fluxoPublicado.nodes.find((n:any)=>n.type==="start");
+    const primeiraConexao=fluxoPublicado.edges.find((e:any)=>e.from===inicio?.id);
+    const primeiraMensagem=fluxoPublicado.nodes.find((n:any)=>n.id===primeiraConexao?.to);
+    const escolha=(primeiraMensagem?.choices||[]).find((c:string)=>normalizar(c)===saudacao);
+    const destino=escolha && fluxoPublicado.edges.find((e:any)=>
+      e.from===primeiraMensagem.id && (normalizar(String(e.sourceHandle||""))===saudacao || normalizar(String(e.label||""))===saudacao)
+    );
+    const proximo=fluxoPublicado.nodes.find((n:any)=>n.id===destino?.to);
+    if(proximo && (proximo.text||"").trim()){
+      console.info("[whatsapp-flow-executado]",JSON.stringify({threadId,bloco:proximo.id,origem:"saudacao"}));
+      return {
+        resposta:String(proximo.text).trim(),
+        resumo:String(ctx.resumo_ia||""),
+        dados_coletados:ctx.dados_coletados||{},
+        precisa_humano:false,motivo_humano:null,
+        solicitou_orcamento:false,solicitou_reposicao:false,orcamento_confirmado:false,
+        alteracao_confirmada:false,campos_alterados:[],entendimento_confiavel:true,motivo_duvida:null
+      };
+    }
+  }
+
   const instructions=[
     "Você é a assistente virtual da Fábrica dos Coletes, uma confecção de materiais esportivos.",
     "Atenda em português do Brasil, de forma objetiva, cordial, natural e GUIADA.",
