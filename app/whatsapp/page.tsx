@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { CSSProperties, FormEvent, PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
 import { formatPhone } from "@/lib/phone";
 import { normalizarNomeCadastro } from "@/lib/commercial-name";
@@ -141,6 +141,28 @@ function moedaInputParaNumero(valor:string){
 }
 
 export default function WhatsappPage(){
+  const [larguraLista,setLarguraLista]=useState(340);
+  const redimensionandoLista=useRef<{inicioX:number;largura:number}|null>(null);
+  useEffect(()=>{
+    const salvo=Number(window.localStorage.getItem("fdc-whatsapp-list-width"));
+    if(Number.isFinite(salvo)&&salvo>=240&&salvo<=620)setLarguraLista(salvo);
+  },[]);
+  function iniciarRedimensionamento(e:PointerEvent<HTMLDivElement>){
+    if(e.button!==0)return;
+    redimensionandoLista.current={inicioX:e.clientX,largura:larguraLista};
+    e.currentTarget.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  }
+  function moverRedimensionamento(e:PointerEvent<HTMLDivElement>){
+    const inicio=redimensionandoLista.current;
+    if(!inicio)return;
+    const limite=Math.max(240,Math.min(620,window.innerWidth-620));
+    setLarguraLista(Math.max(240,Math.min(limite,inicio.largura+e.clientX-inicio.inicioX)));
+  }
+  function finalizarRedimensionamento(){redimensionandoLista.current=null;}
+  useEffect(()=>{
+    window.localStorage.setItem("fdc-whatsapp-list-width",String(larguraLista));
+  },[larguraLista]);
   const [config,setConfig]=useState<any>(null);
   const [conversas,setConversas]=useState<any[]>([]);
   const [selecionada,setSelecionada]=useState<any>(null);
@@ -956,7 +978,7 @@ export default function WhatsappPage(){
         <span>Webhook: {diagnostico.webhook?.verify_token&&diagnostico.webhook?.app_secret?"protegido":"incompleto"}</span>
       </div>:null}
 
-      <div className="whatsapp-shell">
+      <div className="whatsapp-shell wa-resizable" style={{"--wa-list-width":larguraLista+"px"} as CSSProperties}>
         <section className="wa-list">
           <div className="wa-list-head">
             <strong>Atendimentos</strong>
@@ -992,6 +1014,17 @@ export default function WhatsappPage(){
           </div>
         </section>
 
+        <div className="wa-list-resizer" role="separator" aria-label="Ajustar largura da lista de conversas" aria-orientation="vertical" tabIndex={0}
+          onPointerDown={iniciarRedimensionamento} onPointerMove={moverRedimensionamento}
+          onPointerUp={finalizarRedimensionamento} onPointerCancel={finalizarRedimensionamento}
+          onKeyDown={e=>{
+            if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
+              e.preventDefault();
+              setLarguraLista(v=>Math.max(240,Math.min(620,v+(e.key==="ArrowRight"?20:-20))));
+            }
+          }}
+          title="Arraste para ajustar a largura das conversas"
+        />
         <section className="wa-chat">
           {selecionada?<>
             <header className="wa-chat-head">
