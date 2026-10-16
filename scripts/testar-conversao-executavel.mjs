@@ -50,4 +50,8 @@ await caso("Pagamento parcial de 30 reais",{pago:30,ledger:30});
 await caso("Pagamento parcial de 60 reais",{pago:60,ledger:60});
 await caso("Divergencia negativa de um centavo",{pago:60,ledger:59.99,erro:"diverge"});
 await caso("Pagamento maior que total com diferenca de dez centavos",{pago:100.1,ledger:100.1,erro:"divergentes"});
+await caso("Cartao duas parcelas parcialmente recebido",{forma:"CARTAO",parcelas:2,pago:50,ledger:50});
+await caso("Orcamento cancelado ainda que quitado",{status:"CANCELADA",pago:100,ledger:100,erro:"cancelado"});
+await caso("Orcamento inativo ainda que quitado",{ativo:false,pago:100,ledger:100,erro:"não encontrado"});
+await caso("Recebimento maior que cabecalho",{pago:59.99,ledger:60,erro:"diverge"});
 console.log("TESTES_CONVERSAO_EXECUTAVEIS:",testes,"cenários aprovados");
