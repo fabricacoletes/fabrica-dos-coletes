@@ -1032,7 +1032,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
           if(orcamento && !orcamento.itensIncompletos){
             try{
               const pdf=await enviarPdfOrcamentoConfirmado({
-                processoId:orcamento.id,threadId:thread.id,waId,phoneNumberId
+                processoId:orcamento.id,threadId:thread.id,waId,phoneNumberId,dadosConfirmados:ai.dados_coletados as Record<string,any>
               });
               respostaFinal=pdf.repetido
                 ?"O PDF deste orçamento já foi enviado nesta conversa."
