@@ -1,0 +1,60 @@
+import { db } from "@/lib/db";
+import { renderizarOrcamentoPdf } from "@/lib/orcamento-pdf-renderer";
+import { enviarDocumentoWhatsapp, metaWhatsappConfigured } from "@/lib/meta-whatsapp";
+
+export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threadId:string;waId:string;phoneNumberId?:string|null}){
+  if(!metaWhatsappConfigured())throw new Error("WhatsApp Meta não configurado.");
+  const jaEnviado=await db.query(`
+    SELECT 1 FROM whatsapp_thread_mensagens
+    WHERE thread_id=$1 AND tipo='DOCUMENT'
+      AND nome_arquivo=(SELECT 'orcamento-'||numero||'.pdf' FROM processos WHERE id=$2)
+      AND excluido_em IS NULL LIMIT 1
+  `,[args.threadId,args.processoId]);
+  if(jaEnviado.rowCount)return {enviado:true,repetido:true};
+  const id=args.processoId;
+  const [p,itens,empresa,whatsapp]=await Promise.all([
+    db.query(`
+      SELECT
+        p.numero,p.data_criacao,p.prazo_dias_uteis,p.observacoes,p.valor_total,p.desconto_total,p.equipe_empresa,
+        p.forma_pagamento,p.parcelas_cartao,p.data_prevista_entrega,
+        c.nome AS cliente_nome,c.equipe_empresa AS cliente_equipe_empresa,c.cpf_cnpj AS cliente_documento,c.telefone AS cliente_telefone,
+        c.whatsapp AS cliente_whatsapp,c.email AS cliente_email,c.cep AS cliente_cep,
+        c.logradouro AS cliente_logradouro,c.numero AS cliente_numero,c.complemento AS cliente_complemento,
+        c.bairro AS cliente_bairro,c.cidade AS cliente_cidade,c.uf AS cliente_uf,
+        v.nome AS vendedor_nome
+      FROM processos p
+      LEFT JOIN clientes c ON c.id=p.cliente_id
+      LEFT JOIN vendedores v ON v.id=p.vendedor_id
+      WHERE p.id=$1 AND p.fase='ORCAMENTO' AND p.ativo=true
+      LIMIT 1
+    `,[id]),
+    db.query(`
+      SELECT
+        pi.descricao,pi.quantidade,pi.valor_unitario,pi.desconto,pi.subtotal,
+        pr.codigo,pr.nome AS produto_nome,pr.tamanho,pr.unidade
+      FROM processo_itens pi
+      LEFT JOIN produtos pr ON pr.id=pi.produto_id
+      WHERE pi.processo_id=$1
+      ORDER BY pi.id
+    `,[id]),
+    db.query("SELECT * FROM empresa_configuracao WHERE id=1").catch(()=>({rows:[] as any[]})),
+    db.query(`SELECT dados_coletados,resumo_ia FROM whatsapp_threads WHERE processo_id=$1 ORDER BY atualizado_em DESC LIMIT 1`,[id]).catch(()=>({rows:[] as any[]}))
+  ]);
+
+  const o=p.rows[0];
+  if(!o)throw new Error("Orçamento não encontrado.");
+  if(!itens.rows.length||itens.rows.some((i:any)=>!i.quantidade||Number(i.quantidade)<=0||!i.valor_unitario||Number(i.valor_unitario)<=0))
+    throw new Error("Orçamento sem itens válidos e precificados.");
+  const resposta=await renderizarOrcamentoPdf(o,itens,empresa,whatsapp);
+  if(!resposta.ok)throw new Error("Falha ao renderizar PDF do orçamento.");
+  const bytes=Buffer.from(await resposta.arrayBuffer());
+  const filename="orcamento-"+o.numero+".pdf";
+  const caption="Orçamento #"+o.numero+" - Fábrica dos Coletes";
+  const envio=await enviarDocumentoWhatsapp({waId:args.waId,bytes,filename,mimeType:"application/pdf",caption,phoneNumberIdOverride:args.phoneNumberId});
+  await db.query(`
+    INSERT INTO whatsapp_thread_mensagens
+    (thread_id,meta_message_id,direcao,tipo,texto,mime_type,nome_arquivo,status,raw_json)
+    VALUES ($1,$2,'SAIDA','DOCUMENT',$3,'application/pdf',$4,'ENVIADA',$5)
+  `,[args.threadId,envio?.messages?.[0]?.id??null,caption,filename,envio]);
+  return {enviado:true,repetido:false};
+}
