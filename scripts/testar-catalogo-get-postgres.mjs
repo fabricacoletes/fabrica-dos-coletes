@@ -44,7 +44,7 @@ assert.equal(saved.ncm,'12345678');assert.deepEqual(saved.dados_fiscais,{origem:
 ok('Edicao simplificada preserva fiscal omitido');
 assert.equal((await send(body)).status,409);ok('Codigo duplicado recusado');
 assert.equal((await edit(randomUUID(),{...body,codigo:'9988'})).status,404);ok('Edicao inexistente retorna 404');
-await db.query('ALTER TABLE produtos DROP COLUMN tipo,DROP COLUMN tecido,DROP COLUMN publico,DROP COLUMN manga,DROP COLUMN ncm,DROP COLUMN cfop_padrao,DROP COLUMN cst_csosn,DROP COLUMN dados_fiscais');
+await db.query('ALTER TABLE produtos DROP COLUMN unidade,DROP COLUMN tipo,DROP COLUMN tecido,DROP COLUMN publico,DROP COLUMN manga,DROP COLUMN ncm,DROP COLUMN cfop_padrao,DROP COLUMN cst_csosn,DROP COLUMN dados_fiscais');
 response=await send({...body,codigo:'9988'});
 assert.equal(response.status,201);const minimal=await response.json();
 ok('Cadastro em schema simplificado sem colunas antigas ou fiscais');

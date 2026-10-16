@@ -13,6 +13,9 @@ export async function camposProduto(body:any, codigo:string, nome:string){
     "SELECT attname AS nome FROM pg_attribute WHERE attrelid='produtos'::regclass AND attnum>0 AND NOT attisdropped"
   );
   const colunas=new Set(result.rows.map((r:any)=>r.nome));
+  if(!colunas.has("unidade")){
+    await db.query("ALTER TABLE produtos ADD COLUMN IF NOT EXISTS unidade text NOT NULL DEFAULT 'und'");
+  }
   for(const campo of opcionais){
     if(!Object.prototype.hasOwnProperty.call(body,campo))continue;
     if(!colunas.has(campo)){
