@@ -53,7 +53,7 @@ export default function FluxoCaixaPage(){
       <th>Data</th><th>Tipo</th><th>Origem</th><th>Pedido</th><th>Cliente / Fornecedor</th><th>Forma</th><th>Descrição</th><th>Valor</th>
     </tr></thead><tbody>
       {movimentos.map(m=><tr key={m.origem+"-"+m.id}>
-        <td>{new Date(m.data).toLocaleString("pt-BR")}</td>
+        <td>{m.origem==="CARTAO"||m.origem==="TAXA_CARTAO" ? new Date(m.data).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"}) : new Date(m.data).toLocaleString("pt-BR")}</td>
         <td><span className={m.natureza==="ENTRADA"?"badge ok":"badge danger"}>{m.natureza==="ENTRADA"?"Entrada":"Saída"}</span></td>
         <td>{m.origem==="VENDA"?"Venda":m.origem==="MANUAL"?"Recebimento manual":m.origem==="CARTAO"?"Repasse do cartão":m.origem==="TAXA_CARTAO"?"Taxa do cartão":"Conta a pagar"}</td>
         <td>{m.processo_numero?"#"+m.processo_numero:"-"}</td>

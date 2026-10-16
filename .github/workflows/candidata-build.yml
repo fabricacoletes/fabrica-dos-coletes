@@ -80,6 +80,8 @@ jobs:
         run: node scripts/testar-stock-schema-postgres.mjs
       - name: Validar repasses de cartao com PostgreSQL isolado
         run: node scripts/testar-cartao-postgres.mjs
+      - name: Validar dia do repasse e totais do fluxo de caixa
+        run: node scripts/testar-fluxo-caixa-postgres.mjs
       - name: Validar baixas manuais, reenvio, concorrencia e resposta incerta
         run: node scripts/testar-contas-manuais-postgres.mjs
       - name: Verificar concorrencia real de mensagens no PostgreSQL de CI
