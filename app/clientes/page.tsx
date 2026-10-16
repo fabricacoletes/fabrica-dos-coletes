@@ -60,8 +60,13 @@ export default function ClientesPage() {
 
   async function carregar() {
     const response = await fetch("/api/clientes", { cache: "no-store" });
-    const data = await response.json();
-    setClientes(data.clientes ?? []);
+    const data = await response.json().catch(()=>null);
+    if(!response.ok||!data||!Array.isArray(data.clientes)){
+      setErro(data?.erro??"Não foi possível carregar os clientes. Tente novamente.");
+      return;
+    }
+    setErro("");
+    setClientes(data.clientes);
   }
 
   useEffect(() => { carregar(); }, []);
@@ -187,6 +192,7 @@ export default function ClientesPage() {
         <button className="primary" onClick={abrirNovo}>+ Novo Cliente</button>
       </div>
 
+      {erro&&!modal&&<div role="alert" className="login-error">{erro}</div>}
       <div className="summary-strip">
         <div><span>Total de Clientes</span><strong>{clientes.length}</strong></div>
         <div><span>Ativos</span><strong>{clientes.filter(c=>c.ativo).length}</strong></div>

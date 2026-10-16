@@ -8,10 +8,9 @@ export async function GET() {
   await Promise.all([ensureClientPhotoSchema(),ensureCommercialNamesNormalized()]);
   const [clientes, vendedores] = await Promise.all([
     db.query(`
-      SELECT c.*, v.nome AS vendedor_nome
+      SELECT c.*
       FROM clientes c
-      LEFT JOIN vendedores v ON v.id = c.vendedor_padrao_id
-      ORDER BY c.criado_em DESC
+      ORDER BY c.nome, c.id
     `),
     db.query(`
       SELECT id, nome

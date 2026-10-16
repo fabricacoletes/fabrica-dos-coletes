@@ -57,5 +57,21 @@ assert.deepEqual(await snapshot(),beforeUnsupported);ok('Fiscal sem suporte recu
 assert.equal((await send({...body,codigo:'9989',ncm:'',dados_fiscais:{}})).status,201);ok('Campos fiscais vazios aceitos sem schema fiscal');
 console.log('CATALOGO_ESCRITA_POSTGRES:',passed,'cenarios aprovados');
 
+
+ // A listagem deve funcionar sem campos de vendedor ou timestamps legados.
+ await db.query(`CREATE TABLE clientes(id uuid PRIMARY KEY,nome text,ativo boolean);CREATE TABLE vendedores(id uuid PRIMARY KEY,nome text,ativo boolean);
+ INSERT INTO clientes VALUES('00000000-0000-4000-8000-000000000011','QA_CLIENTE',true);
+ INSERT INTO vendedores VALUES('00000000-0000-4000-8000-000000000012','QA_VENDEDOR',true);`);
+ // Inicializadores de outros schemas não fazem parte desta regressão SQL.
+ const clientesRoute=compile('app/api/clientes/route.ts',{'@/lib/db':{db},'@/lib/ensure-client-photo-schema':{ensureClientPhotoSchema:async()=>{}},'@/lib/ensure-commercial-names':{ensureCommercialNamesNormalized:async()=>{}},'@/lib/phone':{formatPhone:()=>{throw Error('Nao utilizado no GET')}},'@/lib/commercial-name':{nomeOuNull:()=>{throw Error('Nao utilizado no GET')},normalizarNomeCadastro:()=>{throw Error('Nao utilizado no GET')}}});
+ const clientsBefore=(await db.query('SELECT to_jsonb(c) AS data FROM clientes c ORDER BY id')).rows;
+ let clientsResponse=await clientesRoute.GET();assert.equal(clientsResponse.status,200);let clientsBody=await clientsResponse.json();assert.equal(clientsBody.clientes.length,1);assert.equal(clientsBody.clientes[0].nome,'QA_CLIENTE');assert.equal(clientsBody.vendedores.length,1);
+ console.log('OK_CLIENTES_LISTAGEM: schema sem vendedor_padrao_id e sem criado_em');
+ await clientesRoute.GET();assert.deepEqual((await db.query('SELECT to_jsonb(c) AS data FROM clientes c ORDER BY id')).rows,clientsBefore);
+ console.log('OK_CLIENTES_LISTAGEM: leituras repetidas preservam dados');
+ await db.query('DELETE FROM clientes');clientsResponse=await clientesRoute.GET();clientsBody=await clientsResponse.json();assert.equal(clientsResponse.status,200);assert.deepEqual(clientsBody.clientes,[]);
+ console.log('OK_CLIENTES_LISTAGEM: lista vazia valida');
+ console.log('CLIENTES_LISTAGEM_POSTGRES: 3 cenarios aprovados');
+
 console.log('CATALOGO_GET_POSTGRES: SUCCESS - duas leituras preservam produto, preco, atividade e vinculo; migracao de substituicao nao executada');
 }finally{try{if(created){await pool.query(`DROP SCHEMA ${quoted} CASCADE`);assert.equal((await pool.query('SELECT oid FROM pg_namespace WHERE nspname=$1',[schema])).rows.length,0);console.log('CATALOGO_GET_LIMPEZA: SUCCESS')}}finally{await pool.end()}}
