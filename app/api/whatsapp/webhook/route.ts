@@ -10,6 +10,7 @@ import { entenderMidiaWhatsapp } from "@/lib/whatsapp-media-understanding";
 import { resolverProcessoParaMensagem, resolverSelecaoPedido } from "@/lib/whatsapp-process-resolver";
 import { registrarArquivoWhatsapp } from "@/lib/whatsapp-file-router";
 import { processarMensagemIA } from "@/lib/whatsapp-ai";
+import { enviarPdfOrcamentoConfirmado } from "@/lib/whatsapp-orcamento-pdf-send";
 import { aprenderGatilhoSeguro, observarPossivelAjusteFluxo } from "@/lib/whatsapp-learning";
 import { atendimentoHumanoDisponivel } from "@/lib/whatsapp-hours";
 import { classificarArquivoWhatsapp } from "@/lib/whatsapp-automation";
@@ -1027,6 +1028,23 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
         // Não envie mensagens extras anunciando número de orçamento, nem mensagens
         // legadas de reposição. O cliente recebe somente a resposta da etapa atual.
         let respostaFinal=ai.resposta;
+        if(ai.orcamento_confirmado){
+          if(orcamento && !orcamento.itensIncompletos){
+            try{
+              const pdf=await enviarPdfOrcamentoConfirmado({
+                processoId:orcamento.id,threadId:thread.id,waId,phoneNumberId
+              });
+              respostaFinal=pdf.repetido
+                ?"O PDF deste orçamento já foi enviado nesta conversa."
+                :"Seu orçamento foi gerado e o PDF foi enviado aqui no WhatsApp.";
+            }catch(error:any){
+              console.error("[whatsapp-orcamento-pdf]",String(error?.message??error));
+              respostaFinal="Recebi sua confirmação, mas não consegui enviar o PDF automaticamente. Nossa equipe vai conferir o orçamento antes do envio.";
+            }
+          }else{
+            respostaFinal="Recebi sua confirmação, mas ainda preciso validar o modelo e o preço do produto no orçamento. Não vou gerar um PDF com dados incompletos.";
+          }
+        }
         if(ai.precisa_humano){
           const conf=await db.query("SELECT * FROM whatsapp_configuracao WHERE id=1");
           const w=conf.rows[0];
