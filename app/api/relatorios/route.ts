@@ -64,18 +64,30 @@ export async function GET(request: Request) {
       ORDER BY p.nome
     `),
     db.query(`
-      SELECT
-        COALESCE((SELECT SUM(valor) FROM pagamentos WHERE forma <> 'CARTAO'),0) +
-        COALESCE((SELECT SUM(valor) FROM recebimentos_manuais),0) +
-        COALESCE((SELECT SUM(
-          CASE WHEN COALESCE(modo_taxa,'LIQUIDO')='SEPARAR'
-            THEN COALESCE(valor_bruto,valor)
-            ELSE COALESCE(valor_liquido,valor)
-          END
-        ) FROM repasses_cartao),0) AS entradas,
-        COALESCE((SELECT SUM(valor) FROM pagamentos_contas_pagar),0) +
-        COALESCE((SELECT SUM(COALESCE(taxa,0)) FROM repasses_cartao WHERE COALESCE(modo_taxa,'LIQUIDO')='SEPARAR'),0) AS saidas
-    `),
+      WITH movimentos AS (
+        SELECT pg.criado_em AS data, 'ENTRADA'::text AS natureza,pg.valor AS valor
+          FROM pagamentos pg WHERE pg.forma <> 'CARTAO'
+        UNION ALL
+        SELECT rm.criado_em,'ENTRADA',rm.valor FROM recebimentos_manuais rm
+        UNION ALL
+        SELECT rc.data_repasse::timestamp AT TIME ZONE 'America/Sao_Paulo','ENTRADA',
+          CASE WHEN COALESCE(rc.modo_taxa,'LIQUIDO')='SEPARAR' THEN COALESCE(rc.valor_bruto,rc.valor)
+               ELSE COALESCE(rc.valor_liquido,rc.valor) END
+          FROM repasses_cartao rc
+        UNION ALL
+        SELECT rc.data_repasse::timestamp AT TIME ZONE 'America/Sao_Paulo','SAIDA',COALESCE(rc.taxa,0)
+          FROM repasses_cartao rc
+          WHERE COALESCE(rc.modo_taxa,'LIQUIDO')='SEPARAR' AND COALESCE(rc.taxa,0)>0
+        UNION ALL
+        SELECT pp.criado_em,'SAIDA',pp.valor FROM pagamentos_contas_pagar pp
+      )
+      SELECT COALESCE(SUM(valor) FILTER (WHERE natureza='ENTRADA'),0) AS entradas,
+             COALESCE(SUM(valor) FILTER (WHERE natureza='SAIDA'),0) AS saidas
+      FROM movimentos
+      WHERE 1=1
+        ${inicio ? "AND data >= $1::timestamptz" : ""}
+        ${fim ? "AND data < $" + params.length + "::timestamptz" : ""}
+    `,params),
     db.query(`
       SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE ativo=true)::int AS ativos
       FROM clientes
