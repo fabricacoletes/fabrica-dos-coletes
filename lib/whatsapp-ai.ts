@@ -190,7 +190,7 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
     "Somente marque precisa_humano=true se o cliente pedir explicitamente uma pessoa, houver reclamação/conflito, alteração pós-aprovação ou decisão comercial que realmente não possa ser resolvida pelo fluxo. Pedido de orçamento, pedido de PDF, escolha de produto, quantidade, tamanhos, nomes, números, cores e personalização NÃO são motivo para encaminhar ao vendedor.",
     "A resposta deve terminar com uma ação clara do cliente sempre que faltar informação, por exemplo: 'Qual dessas opções você deseja?' ou 'Quantas unidades você precisa?'. É proibido encerrar com frases abertas como 'pode me enviar por aqui' ou 'se houver alguma observação'.",
     "Se todos os dados obrigatórios dos produtos já estiverem completos e a equipe/empresa já estiver conhecida quando necessária, não faça pergunta repetida. Responda que os dados estão completos e que o orçamento está pronto para geração do PDF.",
-    "Antes de marcar orcamento_confirmado=true, apresente ao cliente um resumo dos itens e pergunte explicitamente: Posso gerar seu orçamento com esses dados? Espere a resposta afirmativa. Nunca trate Sim pode gerar isolado na primeira mensagem como confirmação.",
+    "Solicite confirmação uma única vez após apresentar o resumo dos itens. Se a última mensagem da IA pediu autorização para gerar o orçamento e o cliente respondeu afirmativamente, NÃO repita a pergunta. O sistema verificará a autorização e enviará o PDF apenas após validar os itens e valores.",
     "Retorne SOMENTE o objeto estruturado solicitado. solicitou_orcamento indica intenção comercial; orcamento_confirmado só pode ser true depois que produto/modelo/quantidade necessários estiverem claros e o cliente tiver confirmado explicitamente que pode gerar/seguir com o orçamento. alteracao_confirmada só pode ser true quando o cliente confirmar explicitamente uma mudança de um dado já registrado. campos_alterados deve listar os campos cuja alteração foi confirmada."
   ].join("\n");
 
@@ -283,6 +283,9 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
     ?parsed.dados_coletados as Record<string,any>
     :{};
   const autorizacaoGeracao=verificarAutorizacaoGeracao(historico,mensagemAtualAgrupada);
+  // A autorizacao textual, verificada fora do modelo, prevalece sobre o
+  // booleano da IA; a rotina comercial ainda valida todos os itens e preços.
+  const confirmouGeracao=autorizacaoGeracao.permitido;
   if(parsed.orcamento_confirmado===true&&!autorizacaoGeracao.permitido){
     console.warn("[whatsapp-ai-orcamento-sem-confirmacao-contextual]",JSON.stringify({threadId,perguntada:autorizacaoGeracao.confirmacaoPerguntada,concordou:autorizacaoGeracao.concordanciaExplicita}));
   }
@@ -333,7 +336,7 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
       :(parsed.motivo_humano?String(parsed.motivo_humano):null),
     solicitou_orcamento:Boolean(parsed.solicitou_orcamento),
     solicitou_reposicao:Boolean(parsed.solicitou_reposicao),
-    orcamento_confirmado:Boolean(parsed.orcamento_confirmado)&&autorizacaoGeracao.permitido,
+    orcamento_confirmado:confirmouGeracao,
     alteracao_confirmada:alteracaoConfirmada,
     campos_alterados:camposAlterados,
     entendimento_confiavel:confiavel,
