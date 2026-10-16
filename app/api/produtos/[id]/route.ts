@@ -29,7 +29,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
   try{campos=await camposProduto(body,codigo,nome)}catch(error:any){return Response.json({ok:false,erro:error.message},{status:400})}
   const nomes=Object.keys(campos);
   const result=await db.query(
-    `UPDATE produtos SET ${nomes.map((nome,i)=>nome+"=$"+(i+1)).join(",")},atualizado_em=now() WHERE id=${nomes.length+1} RETURNING id`,
+    `UPDATE produtos SET ${nomes.map((nome,i)=>nome+"=$"+(i+1)).join(",")},atualizado_em=now() WHERE id=$${nomes.length+1} RETURNING id`,
     [...Object.values(campos),id]
   );
   if(!result.rowCount)return Response.json({ok:false,erro:"Produto não encontrado."},{status:404});
