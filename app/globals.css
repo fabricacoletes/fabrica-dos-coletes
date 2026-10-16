@@ -3473,3 +3473,6 @@ body{
   background:#a8bfdc;
 }
 @media(max-width:760px){.wa-list-resizer{display:none}}
+
+/* WhatsApp: leitura do chat ampliada em 2px, preservando metadados. */
+.whatsapp-page .wa-msg{font-size:15.5px!important}
