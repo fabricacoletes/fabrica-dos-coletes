@@ -69,7 +69,7 @@ export default function ContasPagarPage(){
 
   function abrirPagamento(c:Conta){
     setSelecionada(c);setErro("");
-    setPagamento({valor:String(Number(c.saldo||0)),observacao:""});
+    setPagamento({valor:String(Number(c.saldo||0)),observacao:"",solicitacao_id:crypto.randomUUID()});
     setModal("pagamento");
   }
 
@@ -94,24 +94,15 @@ export default function ContasPagarPage(){
   }
 
   async function pagar(e:FormEvent){
-    e.preventDefault();
-    if(!selecionada)return;
+    e.preventDefault();if(!selecionada)return;
     setSalvando(true);setErro("");
-
-    const r=await fetch("/api/financeiro/pagar/"+selecionada.id+"/pagamento",{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify(pagamento)
-    });
-    const d=await r.json().catch(()=>({}));
-
-    if(!r.ok){
-      setErro(d.erro??"Não foi possível registrar o pagamento.");
-      setSalvando(false);
-      return;
-    }
-
-    setModal(null);setSalvando(false);await carregar();
+    try{
+      const r=await fetch("/api/financeiro/pagar/"+selecionada.id+"/pagamento",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(pagamento)});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok){setErro(d.erro??"Resposta não confirmada. Consulte o saldo antes de tentar novamente.");return}
+      await carregar();setModal(null);
+    }catch{setErro("Resposta não confirmada. Consulte o saldo antes de tentar novamente.")}
+    finally{setSalvando(false)}
   }
 
   async function excluir(c:Conta){

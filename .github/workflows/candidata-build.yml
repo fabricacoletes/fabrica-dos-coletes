@@ -78,6 +78,8 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Preparar schema de estoque e validar saldo negativo isoladamente
         run: node scripts/testar-stock-schema-postgres.mjs
+      - name: Validar baixas manuais, reenvio, concorrencia e resposta incerta
+        run: node scripts/testar-contas-manuais-postgres.mjs
       - name: Verificar concorrencia real de mensagens no PostgreSQL de CI
         run: node scripts/testar-concorrencia-whatsapp-postgres.mjs
       - name: Verificar conversao real, concorrencia e rollback no PostgreSQL de CI
