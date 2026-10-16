@@ -9,7 +9,7 @@ const compile=(file,deps)=>{const exports={};vm.runInNewContext(ts.transpileModu
 const actor=randomUUID(),otherActor=randomUUID();let currentActor=actor;const ok=name=>{passed++;console.log('OK_CONTAS_MANUAIS:',name)};
 try{
  await pool.query('CREATE SCHEMA '+q);created=true;
- await db.query('CREATE TABLE processos(id uuid PRIMARY KEY);CREATE TABLE vendedores(id uuid PRIMARY KEY);CREATE TABLE contas_pagar(id uuid PRIMARY KEY,valor numeric(12,2),status text);CREATE TABLE contas_receber(id uuid PRIMARY KEY,valor numeric(12,2),status text)');
+ await db.query('CREATE TABLE processos(id uuid PRIMARY KEY);CREATE TABLE vendedores(id uuid PRIMARY KEY);CREATE TABLE contas_pagar(id uuid PRIMARY KEY,fornecedor_id uuid,descricao text,valor numeric(12,2),vencimento date,status text,observacoes text);CREATE TABLE contas_receber(id uuid PRIMARY KEY,cliente_id uuid,cliente_nome_manual text,descricao text,valor numeric(12,2),vencimento date,status text,observacoes text,origem text)');
  await db.query('INSERT INTO vendedores VALUES($1),($2)',[actor,otherActor]);
  const init=compile('lib/ensure-finance-schema.ts',{'@/lib/db':{db}});await init.ensureFinanceSchema();
  const migration=readFileSync('docs/migrations/20261016-contas-manuais-idempotencia.sql','utf8');await db.query(migration);await db.query(migration);
