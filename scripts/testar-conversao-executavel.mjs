@@ -54,4 +54,10 @@ await caso("Cartao duas parcelas parcialmente recebido",{forma:"CARTAO",parcelas
 await caso("Orcamento cancelado ainda que quitado",{status:"CANCELADA",pago:100,ledger:100,erro:"cancelado"});
 await caso("Orcamento inativo ainda que quitado",{ativo:false,pago:100,ledger:100,erro:"não encontrado"});
 await caso("Recebimento maior que cabecalho",{pago:59.99,ledger:60,erro:"diverge"});
+await caso("PIX sem pagamento e parcela unica",{forma:"PIX",parcelas:1});
+await caso("PIX quitado e parcela unica",{forma:"PIX",parcelas:1,pago:100,ledger:100});
+await caso("Cartao duas parcelas quitado",{forma:"CARTAO",parcelas:2,pago:100,ledger:100});
+await caso("Cartao tres parcelas parcial",{forma:"CARTAO",parcelas:3,pago:60,ledger:60});
+await caso("Saldo negativo informado diverge",{pago:-0.01,ledger:0,erro:"diverge"});
+await caso("Recebimentos acima do total",{pago:101,ledger:101,erro:"divergentes"});
 console.log("TESTES_CONVERSAO_EXECUTAVEIS:",testes,"cenários aprovados");
