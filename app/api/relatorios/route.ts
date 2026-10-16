@@ -1,13 +1,12 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureFinanceSchema } from "@/lib/ensure-finance-schema";
-import { ensureFiscalSchema } from "@/lib/ensure-fiscal-schema";
 
 export async function GET(request: Request) {
   const session = await getSession();
   if (!session) return Response.json({ ok:false, erro:"Não autorizado." }, { status:401 });
 
-  await Promise.all([ensureFinanceSchema(), ensureFiscalSchema()]);
+  await ensureFinanceSchema();
 
   const url = new URL(request.url);
   const inicio = url.searchParams.get("inicio");
@@ -26,7 +25,7 @@ export async function GET(request: Request) {
     filtros.push(`COALESCE(p.data_fechamento,p.data_criacao) < $${params.length}::timestamptz`);
   }
 
-  const [vendas, produtos, estoque, financeiro, fiscal, clientes] = await Promise.all([
+  const [vendas, produtos, estoque, financeiro, clientes] = await Promise.all([
     db.query(`
       SELECT
         p.numero, p.fase, p.status, p.status_financeiro, p.valor_total, p.valor_pago,
@@ -48,10 +47,12 @@ export async function GET(request: Request) {
       JOIN processos p ON p.id=pi.processo_id
       LEFT JOIN produtos pr ON pr.id=pi.produto_id
       WHERE p.fase='VENDA' AND p.ativo=true AND p.status <> 'CANCELADA'
+        ${inicio ? "AND COALESCE(p.data_fechamento,p.data_criacao) >= $1::timestamptz" : ""}
+        ${fim ? "AND COALESCE(p.data_fechamento,p.data_criacao) < $" + params.length + "::timestamptz" : ""}
       GROUP BY pr.codigo, pr.nome
       ORDER BY valor_vendido DESC
       LIMIT 100
-    `),
+    `,params),
     db.query(`
       SELECT
         p.codigo, p.nome, p.unidade,
@@ -76,14 +77,6 @@ export async function GET(request: Request) {
         COALESCE((SELECT SUM(COALESCE(taxa,0)) FROM repasses_cartao WHERE COALESCE(modo_taxa,'LIQUIDO')='SEPARAR'),0) AS saidas
     `),
     db.query(`
-      SELECT
-        COUNT(*)::int AS total,
-        COUNT(*) FILTER (WHERE status='RASCUNHO')::int AS rascunhos,
-        COUNT(*) FILTER (WHERE status='AUTORIZADA')::int AS autorizadas,
-        COUNT(*) FILTER (WHERE status IN ('ERRO','REJEITADA'))::int AS erros
-      FROM fiscal_documentos
-    `),
-    db.query(`
       SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE ativo=true)::int AS ativos
       FROM clientes
     `)
@@ -94,7 +87,6 @@ export async function GET(request: Request) {
     produtos:produtos.rows,
     estoque:estoque.rows,
     financeiro:financeiro.rows[0] ?? {entradas:0,saidas:0},
-    fiscal:fiscal.rows[0] ?? {},
     clientes:clientes.rows[0] ?? {},
   });
 }
