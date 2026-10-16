@@ -11,6 +11,10 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const inicio = url.searchParams.get("inicio");
   const fim = url.searchParams.get("fim");
+  const dataValida=(valor:string|null)=>!valor||(!Number.isNaN(Date.parse(valor))&&/^\d{4}-\d{2}-\d{2}T/.test(valor));
+  if(!dataValida(inicio)||!dataValida(fim)||inicio&&fim&&new Date(inicio)>=new Date(fim)){
+    return Response.json({ok:false,erro:"Intervalo de datas inválido."},{status:400});
+  }
 
   const params:any[] = [];
   const filtros:string[] = ["p.ativo=true"];
