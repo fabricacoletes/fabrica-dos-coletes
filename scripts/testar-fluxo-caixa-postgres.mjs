@@ -24,6 +24,7 @@ try{
   const exports={};
   vm.runInNewContext(ts.transpileModule(readFileSync("app/api/financeiro/fluxo-caixa/route.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,Response,URL,require:n=>{
    if(n==="@/lib/db")return{db:{query:(sql,args)=>client.query(sql,args)}};
+   if(n==="@/lib/auth")return{getSession:async()=>({userId:id})};
    if(n==="@/lib/ensure-finance-schema")return{ensureFinanceSchema:async()=>{}};
    throw Error(n);
   }});
