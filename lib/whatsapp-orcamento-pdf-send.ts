@@ -1,3 +1,4 @@
+import { nomeArquivoOrcamento } from "@/lib/orcamento-filename";
 import { db } from "@/lib/db";
 import { renderizarOrcamentoPdf } from "@/lib/orcamento-pdf-renderer";
 import { enviarDocumentoWhatsapp, metaWhatsappConfigured } from "@/lib/meta-whatsapp";
@@ -70,8 +71,8 @@ export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threa
   const resposta=await renderizarOrcamentoPdf(o,itens,empresa,whatsapp);
   if(!resposta.ok)throw new Error("Falha ao renderizar PDF do orçamento.");
   const bytes=Buffer.from(await resposta.arrayBuffer());
-  const filename="orcamento-"+o.numero+".pdf";
-  const caption="Orçamento #"+o.numero+" - Fábrica dos Coletes";
+  const filename=nomeArquivoOrcamento(o);
+  const caption=filename.replace(/\.pdf$/i,"");
   const envio=await enviarDocumentoWhatsapp({waId:args.waId,bytes,filename,mimeType:"application/pdf",caption,phoneNumberIdOverride:args.phoneNumberId});
   await db.query(`
     INSERT INTO whatsapp_thread_mensagens
