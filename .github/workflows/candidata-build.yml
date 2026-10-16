@@ -74,6 +74,8 @@ jobs:
           node-version: "22"
       - name: Instalar biblioteca PostgreSQL para testes isolados
         run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Preparar schema de estoque e validar saldo negativo isoladamente
+        run: node scripts/testar-stock-schema-postgres.mjs
       - name: Verificar concorrencia real de mensagens no PostgreSQL de CI
         run: node scripts/testar-concorrencia-whatsapp-postgres.mjs
       - name: Verificar conversao real, concorrencia e rollback no PostgreSQL de CI
