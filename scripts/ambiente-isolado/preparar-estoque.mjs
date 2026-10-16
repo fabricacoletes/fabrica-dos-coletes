@@ -12,6 +12,7 @@ async function hashes(client,names){
  return out;
 }
 export async function prepararEstoque(client){
+ const eventBefore=(await client.query("SELECT COALESCE(jsonb_agg(to_jsonb(e)-'criado_em'-'atualizado_em' ORDER BY id)::text,'[]') AS data FROM eventos_calendario e")).rows[0].data;
  const before=await hashes(client,[...CORE,'estoque','movimentacoes_estoque']);
  await client.query(`
  CREATE TABLE IF NOT EXISTS estoque(
@@ -30,6 +31,9 @@ export async function prepararEstoque(client){
   observacao text,
   criado_em timestamptz NOT NULL DEFAULT now()
  );`);
+ await client.query("ALTER TABLE eventos_calendario ADD COLUMN IF NOT EXISTS criado_em timestamptz NOT NULL DEFAULT now(); ALTER TABLE eventos_calendario ADD COLUMN IF NOT EXISTS atualizado_em timestamptz");
+ const eventAfter=(await client.query("SELECT COALESCE(jsonb_agg(to_jsonb(e)-'criado_em'-'atualizado_em' ORDER BY id)::text,'[]') AS data FROM eventos_calendario e")).rows[0].data;
+ if(eventBefore!==eventAfter)throw Error('Eventos prévios alterados');
  const required={estoque:['produto_id','quantidade_atual','atualizado_em'],movimentacoes_estoque:['id','produto_id','tipo','quantidade','fornecedor_id','valor','usuario_id','observacao','criado_em']};
  for(const [table,fields] of Object.entries(required)){
   const r=await client.query("SELECT attname FROM pg_attribute WHERE attrelid=$1::regclass AND attnum>0 AND NOT attisdropped",[table]);

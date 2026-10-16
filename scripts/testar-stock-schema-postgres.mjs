@@ -11,9 +11,9 @@ const ok=name=>{passed++;console.log('OK_STOCK_SCHEMA:',name)};
 try{
  await assert.rejects(()=>main({FDC_PREPARE_STOCK_SCHEMA:'1'}),/não autorizado/);ok('Ambiente incorreto bloqueado antes de conectar');
  await c.query('BEGIN');await c.query('CREATE SCHEMA "'+schema+'"');await c.query('SET LOCAL search_path TO "'+schema+'",pg_catalog');
- await c.query(`CREATE TABLE produtos(id uuid PRIMARY KEY,nome text);CREATE TABLE vendedores(id uuid PRIMARY KEY,nome text);CREATE TABLE fornecedores(id uuid PRIMARY KEY,nome text);CREATE TABLE processos(id uuid PRIMARY KEY,numero integer);CREATE TABLE pagamentos(id uuid PRIMARY KEY,valor numeric);
+ await c.query(`CREATE TABLE produtos(id uuid PRIMARY KEY,nome text);CREATE TABLE vendedores(id uuid PRIMARY KEY,nome text);CREATE TABLE fornecedores(id uuid PRIMARY KEY,nome text);CREATE TABLE processos(id uuid PRIMARY KEY,numero integer);CREATE TABLE pagamentos(id uuid PRIMARY KEY,valor numeric);CREATE TABLE eventos_calendario(id uuid PRIMARY KEY,titulo text);
  INSERT INTO produtos VALUES('00000000-0000-4000-8000-000000000001','QA_SCHEMA');INSERT INTO processos VALUES('00000000-0000-4000-8000-000000000002',3005);INSERT INTO pagamentos VALUES('00000000-0000-4000-8000-000000000003',60);`);
- let result=await prepararEstoque(c);assert.deepEqual(result.created,['estoque','movimentacoes_estoque']);assert.equal(result.preserved,true);ok('Cria apenas estruturas ausentes e preserva dados');
+ let result=await prepararEstoque(c);assert.equal((await c.query("SELECT count(*)::int AS n FROM pg_attribute WHERE attrelid='eventos_calendario'::regclass AND attname IN ('criado_em','atualizado_em')")).rows[0].n,2);ok('Calendario preparado para inicio de producao');assert.deepEqual(result.created,['estoque','movimentacoes_estoque']);assert.equal(result.preserved,true);ok('Cria apenas estruturas ausentes e preserva dados');
  result=await prepararEstoque(c);assert.equal(result.created.length,0);ok('Reaplicacao idempotente');
  const exports={};vm.runInNewContext(ts.transpileModule(readFileSync('lib/estoque.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,require:()=>{throw Error('Import inesperado')}});const move=exports.movimentarEstoque;
  const args={produtoId:'00000000-0000-4000-8000-000000000001',tipo:'SAIDA_AUTOMATICA',quantidade:2,observacao:'QA_SCHEMA'};
