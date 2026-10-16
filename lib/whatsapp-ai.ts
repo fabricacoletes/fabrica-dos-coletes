@@ -107,7 +107,7 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
 
   // Saudações mapeadas no editor visual: executar diretamente o bloco publicado,
   // sem permitir que o modelo substitua a saudação por um menu do catálogo.
-  const normalizar=(valor:string)=>valor.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]/g,"").trim();
+  const normalizar=(valor:string)=>valor.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]/g,"").trim();
   const ultimaEntrada=String(textoRecebido||"").trim();
   const saudacao=normalizar(ultimaEntrada);
   if(fluxoPublicado.disponivel && ["oi","ola","bom dia","boa tarde","boa noite"].includes(saudacao)){
