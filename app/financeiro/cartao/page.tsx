@@ -26,18 +26,35 @@ export default function CartaoPage(){
   });
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
+  const [usuarioId,setUsuarioId]=useState("");
 
   const tentativa = useRef<any>(null);
   const [incerto,setIncerto] = useState(false);
-  function fechar(){ if(!salvando && !incerto) setModal(false); }
+  const chave=(uid:string)=>"fdc:financeiro:"+uid+":cartao";
+  function fechar(){ if(!salvando) setModal(false); }
 
   async function carregar(){
     try {
       const r=await fetch("/api/financeiro/cartao",{cache:"no-store"});
       const d=await r.json();
       if (!r.ok) throw new Error(d.erro??"Não foi possível consultar os repasses.");
-      setPendentes(d.pendentes??[]);
+      const lista=d.pendentes??[];
+      setPendentes(lista);
       setRepasses(d.repasses??[]);
+      setUsuarioId(d.usuario_id??"");
+      if(d.usuario_id&&!tentativa.current){
+        try{
+          const raw=localStorage.getItem(chave(d.usuario_id));
+          if(raw){
+            const p=JSON.parse(raw);
+            if(p.usuario_id===d.usuario_id&&p.tipo==="CARTAO"){
+              tentativa.current=p.payload;setForm(p.payload);setIncerto(true);setModal(true);
+              setErro("Há uma solicitação de repasse sem confirmação. Verifique o registro antes de criar outro lançamento.");
+              return;
+            }
+          }
+        }catch{localStorage.removeItem(chave(d.usuario_id));}
+      }
       setErro("");
     } catch (error:any) {
       setErro(error?.message??"Não foi possível consultar os repasses.");
@@ -73,8 +90,10 @@ export default function CartaoPage(){
   async function salvar(e:FormEvent){
     e.preventDefault();
     if(salvando)return;
+    if(!usuarioId){setErro("Não foi possível identificar o usuário da solicitação. Atualize a página.");return;}
     setSalvando(true);setErro("");
     if(!tentativa.current)tentativa.current={...form,solicitacao_id:crypto.randomUUID()};
+    localStorage.setItem(chave(usuarioId),JSON.stringify({usuario_id:usuarioId,tipo:"CARTAO",payload:tentativa.current}));
 
     try {
       const r=await fetch("/api/financeiro/cartao",{
@@ -85,16 +104,16 @@ export default function CartaoPage(){
       const d=await r.json().catch(()=>({}));
       if (!r.ok || d.ok!==true) {
         if(r.status>=500 || r.ok || d.resultado_incerto) setIncerto(true);
-        else {tentativa.current=null;setIncerto(false);}
+        else {localStorage.removeItem(chave(usuarioId));tentativa.current=null;setIncerto(false);}
         setErro(d.erro??"Não foi possível registrar o repasse.");
         return;
       }
-      tentativa.current=null;setIncerto(false);
+      localStorage.removeItem(chave(usuarioId));tentativa.current=null;setIncerto(false);
       setModal(false);
       await carregar();
     } catch {
       setIncerto(true);
-      setErro("Não foi possível confirmar o resultado. Clique em Verificar registro para reenviar os mesmos dados sem duplicar o repasse. Mantenha esta janela aberta.");
+      setErro("Não foi possível confirmar o resultado. A solicitação foi preservada; você pode fechar ou recarregar e depois usar Verificar registro.");
     } finally {
       setSalvando(false);
     }
@@ -115,6 +134,7 @@ export default function CartaoPage(){
     </div>
 
     {erro&&!modal&&<div role="alert" className="login-error">{erro}</div>}
+    {incerto&&tentativa.current&&!modal&&<div role="alert" className="login-error">Há uma solicitação de repasse sem confirmação. <button type="button" onClick={()=>setModal(true)}>Recuperar solicitação</button></div>}
     <div className="summary-strip">
       <div><span>A receber da operadora</span><strong>{totalPendente.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
       <div><span>Vendas aguardando repasse</span><strong>{pendentes.length}</strong></div>
