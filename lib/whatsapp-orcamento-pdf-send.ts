@@ -30,7 +30,7 @@ export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threa
     `,[id]),
     db.query(`
       SELECT
-        pi.descricao,pi.quantidade,pi.valor_unitario,pi.desconto,pi.subtotal,
+        pi.produto_id,pi.descricao,pi.quantidade,pi.valor_unitario,pi.desconto,pi.subtotal,
         pr.codigo,pr.nome AS produto_nome,pr.tamanho,pr.unidade
       FROM processo_itens pi
       LEFT JOIN produtos pr ON pr.id=pi.produto_id
