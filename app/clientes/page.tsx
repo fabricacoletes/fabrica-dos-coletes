@@ -10,7 +10,6 @@ type Cliente = {
   tipo_pessoa: string | null;
   nome: string;
   cpf_cnpj: string | null;
-  email: string | null;
   telefone: string | null;
   whatsapp: string | null;
   equipe_empresa: string | null;
@@ -32,7 +31,6 @@ const vazio = {
   tipo_pessoa: "PF",
   nome: "",
   cpf_cnpj: "",
-  email: "",
   telefone: "",
   whatsapp: "",
   equipe_empresa: "",
@@ -95,7 +93,6 @@ export default function ClientesPage() {
       tipo_pessoa: c.tipo_pessoa ?? "PF",
       nome: c.nome ?? "",
       cpf_cnpj: c.cpf_cnpj ?? "",
-      email: c.email ?? "",
       telefone: formatPhone(c.telefone),
       whatsapp: formatPhone(c.whatsapp),
       equipe_empresa: c.equipe_empresa ?? "",
@@ -216,7 +213,7 @@ export default function ClientesPage() {
           <thead>
             <tr>
               <th>Nome</th><th>Tipo</th><th>Documento</th><th>WhatsApp</th>
-              <th>Equipe / Empresa</th><th>Situação</th><th>Ações</th>
+              <th>Equipe / Empresa</th><th>Status</th><th>Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -270,9 +267,6 @@ export default function ClientesPage() {
                 <label>CPF / CNPJ
                   <input value={form.cpf_cnpj} onChange={(e)=>setForm({...form,cpf_cnpj:e.target.value})}/>
                 </label>
-                <label>E-mail
-                  <input type="email" value={form.email} onChange={(e)=>setForm({...form,email:e.target.value})}/>
-                </label>
                 <label>Telefone
                   <input inputMode="tel" value={form.telefone} onChange={(e)=>setForm({...form,telefone:formatPhoneInput(e.target.value)})}/>
                 </label>
@@ -319,7 +313,7 @@ export default function ClientesPage() {
               <textarea rows={4} value={form.observacoes} onChange={(e)=>setForm({...form,observacoes:e.target.value})}/>
 
               <div className="cliente-status-editor">
-                <span>Situação do cliente</span>
+                <span>Status do cliente</span>
                 <button
                   type="button"
                   className={"cliente-status-switch "+(form.ativo?"ativo":"inativo")}
@@ -329,7 +323,7 @@ export default function ClientesPage() {
                   <span className="cliente-status-switch-knob" aria-hidden="true"/>
                   <span>{form.ativo?"Ativo":"Inativo"}</span>
                 </button>
-                <small>{form.ativo?"Cliente apto a receber mensagens e campanhas.":"Cliente não receberá mensagens nem campanhas."}</small>
+                <small>{form.ativo?"Cliente ativo para atendimento e envios.":"Cliente não receberá envios automáticos."}</small>
               </div>
 
               {erro && <div className="login-error">{erro}</div>}

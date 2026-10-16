@@ -63,7 +63,8 @@ console.log('CATALOGO_ESCRITA_POSTGRES:',passed,'cenarios aprovados');
  INSERT INTO clientes VALUES('00000000-0000-4000-8000-000000000011','QA_CLIENTE',true);
  INSERT INTO vendedores VALUES('00000000-0000-4000-8000-000000000012','QA_VENDEDOR',true);`);
  // Inicializadores de outros schemas não fazem parte desta regressão SQL.
- const clientesRoute=compile('app/api/clientes/route.ts',{'@/lib/db':{db},'@/lib/ensure-client-photo-schema':{ensureClientPhotoSchema:async()=>{}},'@/lib/ensure-commercial-names':{ensureCommercialNamesNormalized:async()=>{}},'@/lib/phone':{formatPhone:()=>{throw Error('Nao utilizado no GET')}},'@/lib/commercial-name':{nomeOuNull:()=>{throw Error('Nao utilizado no GET')},normalizarNomeCadastro:()=>{throw Error('Nao utilizado no GET')}}});
+ const clientCad=compile('lib/client-cadastro.ts',{'@/lib/db':{db},'@/lib/phone':compile('lib/phone.ts',{}),'@/lib/commercial-name':compile('lib/commercial-name.ts',{})});
+ const clientesRoute=compile('app/api/clientes/route.ts',{'@/lib/client-cadastro':clientCad,'@/lib/db':{db},'@/lib/ensure-client-photo-schema':{ensureClientPhotoSchema:async()=>{}},'@/lib/ensure-commercial-names':{ensureCommercialNamesNormalized:async()=>{}},'@/lib/phone':{formatPhone:()=>{throw Error('Nao utilizado no GET')}},'@/lib/commercial-name':{nomeOuNull:()=>{throw Error('Nao utilizado no GET')},normalizarNomeCadastro:()=>{throw Error('Nao utilizado no GET')}}});
  const clientsBefore=(await db.query('SELECT to_jsonb(c) AS data FROM clientes c ORDER BY id')).rows;
  let clientsResponse=await clientesRoute.GET();assert.equal(clientsResponse.status,200);let clientsBody=await clientsResponse.json();assert.equal(clientsBody.clientes.length,1);assert.equal(clientsBody.clientes[0].nome,'QA_CLIENTE');assert.equal(clientsBody.vendedores.length,1);
  console.log('OK_CLIENTES_LISTAGEM: schema sem vendedor_padrao_id e sem criado_em');
@@ -72,6 +73,28 @@ console.log('CATALOGO_ESCRITA_POSTGRES:',passed,'cenarios aprovados');
  await db.query('DELETE FROM clientes');clientsResponse=await clientesRoute.GET();clientsBody=await clientsResponse.json();assert.equal(clientsResponse.status,200);assert.deepEqual(clientsBody.clientes,[]);
  console.log('OK_CLIENTES_LISTAGEM: lista vazia valida');
  console.log('CLIENTES_LISTAGEM_POSTGRES: 3 cenarios aprovados');
+
+
+ await db.query('ALTER TABLE clientes ALTER COLUMN id SET DEFAULT gen_random_uuid()');
+ const clientDetail=compile('app/api/clientes/[id]/route.ts',{'@/lib/db':{db},'@/lib/client-cadastro':clientCad,'@/lib/ensure-client-photo-schema':{ensureClientPhotoSchema:async()=>{}}});
+ const newBody={nome:'Cliente Ficticio CI',tipo_pessoa:'PF',equipe_empresa:'Equipe CI',observacoes:'QA_CLIENTE_CI',ativo:true};
+ const createClient=body=>clientesRoute.POST(new Request('http://ci.invalid/clientes',{method:'POST',body:JSON.stringify(body),headers:{'content-type':'application/json'}}));
+ const updateClient=(method,id,body)=>clientDetail[method](new Request('http://ci.invalid/clientes/'+id,{method,body:JSON.stringify(body),headers:{'content-type':'application/json'}}),{params:Promise.resolve({id})});
+ const readClients=async()=>(await db.query('SELECT to_jsonb(c) AS data FROM clientes c ORDER BY id')).rows;
+ let crudPassed=0;const crudOk=name=>{crudPassed++;console.log('OK_CLIENTES_CADASTRO:',name)};
+ let res=await createClient(newBody);assert.equal(res.status,201);const clientId=(await res.json()).id;assert.ok(clientId);crudOk('Cadastro em schema minimo sem colunas legadas');
+ let originalClient=await readClients();await clientCad.ensureClientCadastroSchema();assert.deepEqual(await readClients(),originalClient);crudOk('Preparacao idempotente preserva cliente');
+ await db.query("ALTER TABLE clientes ADD COLUMN email text,ADD COLUMN vendedor_padrao_id uuid,ADD COLUMN recebe_campanhas boolean");
+ await db.query("UPDATE clientes SET email='qa@example.invalid',vendedor_padrao_id='00000000-0000-4000-8000-000000000012',recebe_campanhas=true WHERE id=$1",[clientId]);
+ res=await updateClient('PUT',clientId,{...newBody,nome:'Cliente Editado CI'});assert.equal(res.status,200);
+ let current=(await readClients())[0].data;assert.equal(current.email,'qa@example.invalid');assert.equal(current.vendedor_padrao_id,'00000000-0000-4000-8000-000000000012');assert.equal(current.recebe_campanhas,true);crudOk('Edicao preserva campos legados omitidos');
+ res=await updateClient('PATCH',clientId,{ativo:false});assert.equal(res.status,200);current=(await readClients())[0].data;assert.equal(current.ativo,false);assert.equal(current.recebe_campanhas,true);crudOk('Inativacao usa somente status atual');
+ assert.equal((await updateClient('PATCH',clientId,{ativo:true})).status,200);assert.equal((await readClients())[0].data.ativo,true);crudOk('Reativacao preserva cadastro');
+ originalClient=await readClients();assert.equal((await updateClient('PATCH',clientId,{vendedor_padrao_id:null})).status,400);assert.deepEqual(await readClients(),originalClient);crudOk('Vendedor legado recusado sem efeitos');
+ assert.equal((await createClient({...newBody,nome:''})).status,400);assert.deepEqual(await readClients(),originalClient);crudOk('Nome vazio recusado sem gravacao');
+ assert.equal((await updateClient('PUT',randomUUID(),newBody)).status,404);assert.deepEqual(await readClients(),originalClient);crudOk('Edicao inexistente retorna 404');
+ assert.equal((await updateClient('PATCH',clientId,{ativo:'false'})).status,400);assert.deepEqual(await readClients(),originalClient);crudOk('Status invalido recusado sem gravacao');
+ console.log('CLIENTES_CADASTRO_POSTGRES:',crudPassed,'cenarios aprovados');
 
 console.log('CATALOGO_GET_POSTGRES: SUCCESS - duas leituras preservam produto, preco, atividade e vinculo; migracao de substituicao nao executada');
 }finally{try{if(created){await pool.query(`DROP SCHEMA ${quoted} CASCADE`);assert.equal((await pool.query('SELECT oid FROM pg_namespace WHERE nspname=$1',[schema])).rows.length,0);console.log('CATALOGO_GET_LIMPEZA: SUCCESS')}}finally{await pool.end()}}
