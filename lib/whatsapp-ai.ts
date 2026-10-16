@@ -312,13 +312,35 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
   const confiavel=parsed.entendimento_confiavel===true;
   const falhas=confiavel?0:Number(controleAnterior.falhas_entendimento||0)+1;
   const motivoDuvida=parsed.motivo_duvida?String(parsed.motivo_duvida):null;
+  // Alterações pendentes não podem sobreviver indefinidamente a uma confirmação.
+  // Aceitar apenas quando o classificador identifica confirmação explícita da
+  // alteração. Sem confirmação, continuar bloqueando o PDF.
+  const pendenciasAnteriores:Record<string,any>=
+    controleAnterior.alteracoes_pendentes &&
+    typeof controleAnterior.alteracoes_pendentes==="object"
+      ?controleAnterior.alteracoes_pendentes:{};
+  const pendenciasResolvidas:Record<string,any>={...pendenciasAnteriores};
+  if(alteracaoConfirmada){
+    for(const [campo,pendencia] of Object.entries(pendenciasResolvidas)){
+      const novo=(pendencia as any)?.novo;
+      if(novo===undefined)continue;
+      // Para arrays, exigir confirmação da alteração de itens; os campos
+      // escalares podem ser explicitamente identificados em campos_alterados.
+      const confirmado=camposAlterados.includes(campo) ||
+        (campo==="itens_orcamento" && camposAlterados.some(c=>["produto","modelo","quantidade","itens_orcamento"].includes(c)));
+      if(confirmado){
+        dadosBase[campo]=novo;
+        delete pendenciasResolvidas[campo];
+      }
+    }
+  }
   const dadosColetados={
     ...dadosBase,
     __controle:{
       ...controleAnterior,
       falhas_entendimento:falhas,
       ultima_duvida:motivoDuvida,
-      alteracoes_pendentes:Object.keys(pendentes).length?pendentes:(controleAnterior.alteracoes_pendentes??{}),
+      alteracoes_pendentes:{...pendenciasResolvidas,...pendentes},
       atualizado_em:new Date().toISOString()
     }
   };
