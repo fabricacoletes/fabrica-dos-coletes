@@ -359,6 +359,28 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
       }
     }
   }
+  // Resolver uma pendência antiga de itens quando o cliente escreveu
+  // explicitamente a quantidade e o nome COMPLETO do item proposto.
+  // Isto independe do booleano instável alteracao_confirmada do modelo.
+  const norm=(v:unknown)=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+  const confirmacaoTexto=norm(String(textoRecebido||""));
+  const confirmacaoExplicita=/\b(confirmo|confirmado|correto|pode atualizar|pode gerar|pode enviar)\b/.test(confirmacaoTexto);
+  const pendenciaItens=pendenciasResolvidas.itens_orcamento;
+  const itensPropostos=pendenciaItens?.novo;
+  if(confirmacaoExplicita && Array.isArray(itensPropostos) && itensPropostos.length===1){
+    const item=itensPropostos[0];
+    const qtd=Number(item?.quantidade);
+    const descricao=norm(item?.descricao??item?.produto??item?.nome);
+    const quantidadeCitada=Number.isInteger(qtd) && qtd>0 &&
+      new RegExp("\\b"+qtd+"\\s*(unidades?|pecas?|coletes?)?\\b").test(confirmacaoTexto);
+    const descricaoCitada=descricao.length>=10 && confirmacaoTexto.includes(descricao);
+    if(quantidadeCitada && descricaoCitada){
+      dadosBase.itens_orcamento=itensPropostos;
+      delete pendenciasResolvidas.itens_orcamento;
+      delete pendentes.itens_orcamento;
+      console.info("[whatsapp-ai-itens-confirmados]",JSON.stringify({threadId,quantidade:qtd}));
+    }
+  }
   const dadosColetados={
     ...dadosBase,
     __controle:{
