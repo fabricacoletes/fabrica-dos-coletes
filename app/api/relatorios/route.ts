@@ -1,17 +1,20 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureFinanceSchema } from "@/lib/ensure-finance-schema";
-import { ensureFiscalSchema } from "@/lib/ensure-fiscal-schema";
 
 export async function GET(request: Request) {
   const session = await getSession();
   if (!session) return Response.json({ ok:false, erro:"Não autorizado." }, { status:401 });
 
-  await Promise.all([ensureFinanceSchema(), ensureFiscalSchema()]);
+  await ensureFinanceSchema();
 
   const url = new URL(request.url);
   const inicio = url.searchParams.get("inicio");
   const fim = url.searchParams.get("fim");
+  const dataValida=(valor:string|null)=>!valor||(!Number.isNaN(Date.parse(valor))&&/^\d{4}-\d{2}-\d{2}T/.test(valor));
+  if(!dataValida(inicio)||!dataValida(fim)||inicio&&fim&&new Date(inicio)>=new Date(fim)){
+    return Response.json({ok:false,erro:"Intervalo de datas inválido."},{status:400});
+  }
 
   const params:any[] = [];
   const filtros:string[] = ["p.ativo=true"];
@@ -26,7 +29,7 @@ export async function GET(request: Request) {
     filtros.push(`COALESCE(p.data_fechamento,p.data_criacao) < $${params.length}::timestamptz`);
   }
 
-  const [vendas, produtos, estoque, financeiro, fiscal, clientes] = await Promise.all([
+  const [vendas, produtos, estoque, financeiro, clientes] = await Promise.all([
     db.query(`
       SELECT
         p.numero, p.fase, p.status, p.status_financeiro, p.valor_total, p.valor_pago,
@@ -48,10 +51,12 @@ export async function GET(request: Request) {
       JOIN processos p ON p.id=pi.processo_id
       LEFT JOIN produtos pr ON pr.id=pi.produto_id
       WHERE p.fase='VENDA' AND p.ativo=true AND p.status <> 'CANCELADA'
+        ${inicio ? "AND COALESCE(p.data_fechamento,p.data_criacao) >= $1::timestamptz" : ""}
+        ${fim ? "AND COALESCE(p.data_fechamento,p.data_criacao) < $" + params.length + "::timestamptz" : ""}
       GROUP BY pr.codigo, pr.nome
       ORDER BY valor_vendido DESC
       LIMIT 100
-    `),
+    `,params),
     db.query(`
       SELECT
         p.codigo, p.nome, p.unidade,
@@ -63,26 +68,30 @@ export async function GET(request: Request) {
       ORDER BY p.nome
     `),
     db.query(`
-      SELECT
-        COALESCE((SELECT SUM(valor) FROM pagamentos WHERE forma <> 'CARTAO'),0) +
-        COALESCE((SELECT SUM(valor) FROM recebimentos_manuais),0) +
-        COALESCE((SELECT SUM(
-          CASE WHEN COALESCE(modo_taxa,'LIQUIDO')='SEPARAR'
-            THEN COALESCE(valor_bruto,valor)
-            ELSE COALESCE(valor_liquido,valor)
-          END
-        ) FROM repasses_cartao),0) AS entradas,
-        COALESCE((SELECT SUM(valor) FROM pagamentos_contas_pagar),0) +
-        COALESCE((SELECT SUM(COALESCE(taxa,0)) FROM repasses_cartao WHERE COALESCE(modo_taxa,'LIQUIDO')='SEPARAR'),0) AS saidas
-    `),
-    db.query(`
-      SELECT
-        COUNT(*)::int AS total,
-        COUNT(*) FILTER (WHERE status='RASCUNHO')::int AS rascunhos,
-        COUNT(*) FILTER (WHERE status='AUTORIZADA')::int AS autorizadas,
-        COUNT(*) FILTER (WHERE status IN ('ERRO','REJEITADA'))::int AS erros
-      FROM fiscal_documentos
-    `),
+      WITH movimentos AS (
+        SELECT pg.criado_em AS data, 'ENTRADA'::text AS natureza,pg.valor AS valor
+          FROM pagamentos pg WHERE pg.forma <> 'CARTAO'
+        UNION ALL
+        SELECT rm.criado_em,'ENTRADA',rm.valor FROM recebimentos_manuais rm
+        UNION ALL
+        SELECT rc.data_repasse::timestamp AT TIME ZONE 'America/Sao_Paulo','ENTRADA',
+          CASE WHEN COALESCE(rc.modo_taxa,'LIQUIDO')='SEPARAR' THEN COALESCE(rc.valor_bruto,rc.valor)
+               ELSE COALESCE(rc.valor_liquido,rc.valor) END
+          FROM repasses_cartao rc
+        UNION ALL
+        SELECT rc.data_repasse::timestamp AT TIME ZONE 'America/Sao_Paulo','SAIDA',COALESCE(rc.taxa,0)
+          FROM repasses_cartao rc
+          WHERE COALESCE(rc.modo_taxa,'LIQUIDO')='SEPARAR' AND COALESCE(rc.taxa,0)>0
+        UNION ALL
+        SELECT pp.criado_em,'SAIDA',pp.valor FROM pagamentos_contas_pagar pp
+      )
+      SELECT COALESCE(SUM(valor) FILTER (WHERE natureza='ENTRADA'),0) AS entradas,
+             COALESCE(SUM(valor) FILTER (WHERE natureza='SAIDA'),0) AS saidas
+      FROM movimentos
+      WHERE 1=1
+        ${inicio ? "AND data >= $1::timestamptz" : ""}
+        ${fim ? "AND data < $" + params.length + "::timestamptz" : ""}
+    `,params),
     db.query(`
       SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE ativo=true)::int AS ativos
       FROM clientes
@@ -94,7 +103,6 @@ export async function GET(request: Request) {
     produtos:produtos.rows,
     estoque:estoque.rows,
     financeiro:financeiro.rows[0] ?? {entradas:0,saidas:0},
-    fiscal:fiscal.rows[0] ?? {},
     clientes:clientes.rows[0] ?? {},
   });
 }

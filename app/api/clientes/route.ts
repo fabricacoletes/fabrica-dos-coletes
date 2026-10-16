@@ -1,3 +1,4 @@
+import {ensureClientCadastroSchema,camposCadastroCliente} from "@/lib/client-cadastro";
 import { db } from "@/lib/db";
 import { ensureClientPhotoSchema } from "@/lib/ensure-client-photo-schema";
 import { formatPhone } from "@/lib/phone";
@@ -8,10 +9,9 @@ export async function GET() {
   await Promise.all([ensureClientPhotoSchema(),ensureCommercialNamesNormalized()]);
   const [clientes, vendedores] = await Promise.all([
     db.query(`
-      SELECT c.*, v.nome AS vendedor_nome
+      SELECT c.*
       FROM clientes c
-      LEFT JOIN vendedores v ON v.id = c.vendedor_padrao_id
-      ORDER BY c.criado_em DESC
+      ORDER BY c.nome, c.id
     `),
     db.query(`
       SELECT id, nome
@@ -27,45 +27,14 @@ export async function GET() {
   });
 }
 
-export async function POST(request: Request) {
-  await ensureClientPhotoSchema();
-  const body = await request.json().catch(() => null);
-
-  if (!body?.nome?.trim()) {
-    return Response.json({ ok: false, erro: "Nome é obrigatório." }, { status: 400 });
-  }
-
-  const result = await db.query(
-    `INSERT INTO clientes (
-      tipo_pessoa, nome, cpf_cnpj, email, telefone, whatsapp, equipe_empresa,
-      vendedor_padrao_id, endereco_tipo, cep, logradouro, numero, complemento,
-      bairro, cidade, uf, observacoes, foto_url, recebe_campanhas, ativo
-    ) VALUES (
-      $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20
-    ) RETURNING id`,
-    [
-      body.tipo_pessoa || null,
-      normalizarNomeCadastro(body.nome),
-      body.cpf_cnpj || null,
-      body.email || null,
-      body.telefone ? formatPhone(body.telefone) : null,
-      body.whatsapp ? formatPhone(body.whatsapp) : null,
-      nomeOuNull(body.equipe_empresa),
-      body.vendedor_padrao_id || null,
-      body.endereco_tipo || null,
-      body.cep || null,
-      body.logradouro || null,
-      body.numero || null,
-      body.complemento || null,
-      body.bairro || null,
-      body.cidade || null,
-      body.uf || null,
-      body.observacoes || null,
-      body.foto_url || null,
-      body.ativo !== false,
-      body.ativo !== false,
-    ]
-  );
-
-  return Response.json({ ok: true, id: result.rows[0].id }, { status: 201 });
+export async function POST(request:Request){
+ const body=await request.json().catch(()=>null);
+ if(!body?.nome?.trim())return Response.json({ok:false,erro:"Nome é obrigatório."},{status:400});
+ await Promise.all([ensureClientPhotoSchema(),ensureClientCadastroSchema()]);
+ const campos=camposCadastroCliente(body),nomes=Object.keys(campos);
+ const result=await db.query(
+  `INSERT INTO clientes (${nomes.join(",")}) VALUES (${nomes.map((_,i)=>"$"+(i+1)).join(",")}) RETURNING id`,
+  Object.values(campos)
+ );
+ return Response.json({ok:true,id:result.rows[0].id},{status:201});
 }

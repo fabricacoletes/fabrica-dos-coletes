@@ -1,0 +1,122 @@
+name: Candidata producao - build seguro
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [candidata-producao-segura]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      PUPPETEER_SKIP_DOWNLOAD: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Instalar dependencias
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Bloquear vulnerabilidades altas de runtime
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm audit --omit=dev --audit-level=high
+      - name: Verificar datas de calendario sem Invalid Date
+        run: node scripts/testar-data-calendario.mjs
+      - name: Verificar prova isolada de volume sem rede ou banco
+        run: node scripts/testar-storage-volume-probe.mjs
+      - name: Testar exclusao segura de midias do catalogo
+        run: node scripts/testar-catalogo-delete-isolado.mjs
+      - name: Validar perfil WhatsApp sem pareamento
+        run: node scripts/testar-whatsapp-profile-isolado.mjs
+      - name: Verificar contrato de pagamentos exclusivamente manuais
+        run: node scripts/verificar-pagamentos-manuais.mjs
+      - name: Executar cenarios da conversao financeira simulada
+        run: node scripts/testar-conversao-executavel.mjs
+      - name: Verificar relatorios e acesso ao fluxo de caixa
+        run: node scripts/testar-relatorios-seguranca.mjs
+      - name: Verificar tipos
+        run: npx tsc --noEmit
+      - name: Compilar aplicacao sem credenciais de producao
+        run: npm run build
+  migration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: homologacao_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: homologacao_ci
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar tabela ficticia sem dados reais
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "CREATE TABLE pagamentos (id uuid PRIMARY KEY, processo_id uuid NOT NULL, valor numeric(12,2) NOT NULL);"
+      - name: Aplicar migracao e reaplicar para conferir idempotencia DDL
+        run: |
+          psql -v ON_ERROR_STOP=1 -f docs/migrations/20261014-pagamentos-idempotencia.sql
+          psql -v ON_ERROR_STOP=1 -f docs/migrations/20261014-pagamentos-idempotencia.sql
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Instalar biblioteca PostgreSQL para testes isolados
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Preparar schema de estoque e validar saldo negativo isoladamente
+        run: node scripts/testar-stock-schema-postgres.mjs
+      - name: Validar repasses de cartao com PostgreSQL isolado
+        run: node scripts/testar-cartao-postgres.mjs
+      - name: Validar dia do repasse e totais do fluxo de caixa
+        run: node scripts/testar-fluxo-caixa-postgres.mjs
+      - name: Validar baixas manuais, reenvio, concorrencia e resposta incerta
+        run: node scripts/testar-contas-manuais-postgres.mjs
+      - name: Verificar concorrencia real de mensagens no PostgreSQL de CI
+        run: node scripts/testar-concorrencia-whatsapp-postgres.mjs
+      - name: Verificar conversao real, concorrencia e rollback no PostgreSQL de CI
+        run: node scripts/testar-conversao-postgres.mjs
+      - name: Verificar bloqueios financeiros e estoque de producao no PostgreSQL real
+        run: node scripts/testar-producao-postgres.mjs
+      - name: Verificar anexos reais no PostgreSQL e disco temporario
+        run: node scripts/testar-anexos-postgres.mjs
+      - name: Gerar PDF real com Chromium e validar totais
+        run: node scripts/testar-pdf-real.mjs
+      - name: Preservar catalogo em leituras repetidas com PostgreSQL real
+        run: node scripts/testar-catalogo-get-postgres.mjs
+      - name: Validar indice unico por pedido e solicitacao
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE pedido uuid := '00000000-0000-4000-8000-000000000001';
+                  req uuid := '00000000-0000-4000-8000-000000000002';
+          BEGIN
+            INSERT INTO pagamentos (id, processo_id, valor, solicitacao_id, solicitacao_hash)
+            VALUES ('00000000-0000-4000-8000-000000000003',pedido,10,req,'abc');
+            BEGIN
+              INSERT INTO pagamentos (id, processo_id, valor, solicitacao_id, solicitacao_hash)
+              VALUES ('00000000-0000-4000-8000-000000000004',pedido,10,req,'abc');
+              RAISE EXCEPTION 'Falha: a solicitacao duplicada foi aceita';
+            EXCEPTION WHEN unique_violation THEN NULL;
+            END;
+            INSERT INTO pagamentos (id, processo_id, valor, solicitacao_id, solicitacao_hash)
+            VALUES ('00000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000006',10,req,'abc');
+            IF (SELECT count(*) FROM pagamentos) <> 2 THEN
+              RAISE EXCEPTION 'Quantidade inesperada de pagamentos';
+            END IF;
+          END $$;
+          SQL

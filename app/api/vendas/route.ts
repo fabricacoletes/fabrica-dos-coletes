@@ -8,6 +8,7 @@ export async function GET() {
     SELECT
       p.id, p.numero, p.data_fechamento, p.data_prevista_entrega, p.data_aprovacao_layout, p.status,
       p.valor_total, p.valor_pago, p.status_financeiro, p.forma_pagamento,
+      (to_jsonb(p)->>'valor_entrada_acordado') AS valor_entrada_acordado,
       p.parcelas_cartao, p.reposicao, p.equipe_empresa, p.vendedor_id,
       p.liberacao_financeira_manual, p.liberacao_financeira_motivo, p.atualizado_em,
       c.nome AS cliente_nome, c.whatsapp AS cliente_whatsapp,

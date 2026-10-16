@@ -14,32 +14,39 @@ export async function movimentarEstoque(
 ) {
   const { produtoId, tipo, quantidade } = args;
 
-  const atualResult = await client.query(
+  if(!Number.isFinite(quantidade)||quantidade<0||(tipo!=="ENTRADA"&&tipo!=="SAIDA_AUTOMATICA"&&tipo!=="AJUSTE_MANUAL")){
+    throw new Error("Quantidade ou tipo de movimentação inválidos.");
+  }
+
+  // A primeira movimentação também precisa de uma linha bloqueável.
+  // O INSERT concorrente espera a resolução da chave única produto_id.
+  await client.query(
+    "INSERT INTO estoque (produto_id,quantidade_atual,atualizado_em) VALUES ($1,0,now()) ON CONFLICT (produto_id) DO NOTHING",
+    [produtoId]
+  );
+  const atualResult=await client.query(
     "SELECT quantidade_atual FROM estoque WHERE produto_id=$1 FOR UPDATE",
     [produtoId]
   );
-
-  const atual = Number(atualResult.rows[0]?.quantidade_atual ?? 0);
-  let novo = atual;
-
-  if (tipo === "ENTRADA") novo = atual + quantidade;
-  if (tipo === "SAIDA_AUTOMATICA") novo = atual - quantidade;
-  if (tipo === "AJUSTE_MANUAL") novo = quantidade;
-
-  if (tipo === "SAIDA_AUTOMATICA" && novo < 0) {
-    throw new Error("Estoque insuficiente para realizar a saída automática.");
-  }
-
-  await client.query(
-    `INSERT INTO estoque (produto_id, quantidade_atual, atualizado_em)
-     VALUES ($1,$2,now())
-     ON CONFLICT (produto_id)
-     DO UPDATE SET quantidade_atual=EXCLUDED.quantidade_atual, atualizado_em=now()`,
-    [produtoId, novo]
+  if(atualResult.rowCount!==1)throw new Error("Saldo do produto indisponível.");
+  const atualTexto=String(atualResult.rows[0].quantidade_atual);
+  // PostgreSQL NUMERIC executa o cálculo e evita erros de ponto flutuante JS.
+  const novoResult=await client.query(
+    `UPDATE estoque SET quantidade_atual=CASE
+       WHEN $2='ENTRADA' THEN quantidade_atual+$3::numeric
+       WHEN $2='SAIDA_AUTOMATICA' THEN quantidade_atual-$3::numeric
+       ELSE $3::numeric END,
+       atualizado_em=now()
+     WHERE produto_id=$1
+     RETURNING quantidade_atual`,
+    [produtoId,tipo,String(quantidade)]
   );
-
-  const movimentoQuantidade =
-    tipo === "AJUSTE_MANUAL" ? novo - atual : quantidade;
+  if(novoResult.rowCount!==1)throw new Error("Não foi possível atualizar o saldo de estoque.");
+  const novoTexto=String(novoResult.rows[0].quantidade_atual);
+  const movimentoQuantidade=tipo==="AJUSTE_MANUAL"
+    ?(await client.query("SELECT ($1::numeric-$2::numeric)::text AS diferenca",[novoTexto,atualTexto])).rows[0].diferenca
+    :String(quantidade);
+  const atual=Number(atualTexto),novo=Number(novoTexto);
 
   await client.query(
     `INSERT INTO movimentacoes_estoque

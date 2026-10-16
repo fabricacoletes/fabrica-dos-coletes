@@ -283,7 +283,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .badge.ok{background:#198754;color:#fff}.badge.partial{background:#ffc107;color:#212529}.badge.off{background:#6c757d;color:#fff}.badge.danger{background:#dc3545;color:#fff}
 
 /* Modal */
-.modal-backdrop{background:rgba(0,0,0,.45);backdrop-filter:none}
+/* Modais devem cobrir a navegação fixa e o cabeçalho. */
+.modal-backdrop{background:rgba(0,0,0,.45);backdrop-filter:none;z-index:1000!important}
 .modal{border:0;border-radius:12px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.15)}
 .modal-head{padding-bottom:8px;border-bottom:0;margin-bottom:14px}
 .modal-head h2{font-size:18px;font-weight:700;color:#212529}

@@ -15,7 +15,6 @@ import { atendimentoHumanoDisponivel } from "@/lib/whatsapp-hours";
 import { classificarArquivoWhatsapp } from "@/lib/whatsapp-automation";
 import { classificarImagemPagamentoWhatsapp } from "@/lib/whatsapp-payment-vision";
 import { reconciliarWhatsappOperacao } from "@/lib/whatsapp-reconcile";
-import { registrarPagamentoWhatsappAutomatico } from "@/lib/whatsapp-payment-register";
 import { garantirClienteWhatsapp, criarOuAtualizarOrcamentoWhatsapp } from "@/lib/whatsapp-customer-flow";
 import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
 import { aprovarLayoutEIniciarProducao } from "@/lib/production-start";
@@ -1086,50 +1085,17 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
 
       if(resolved.tipo==="UNICO" && resolved.processoId){
         await db.query("UPDATE whatsapp_threads SET processo_id=$1 WHERE id=$2",[resolved.processoId,thread.id]);
-        const visualPagamento=(classificacao as any).visual;
-        const pagamentoAutomaticoSeguro=
-          Boolean(visualPagamento?.pagamento) &&
-          Number(visualPagamento?.valor||0)>0 &&
-          Number(visualPagamento?.confianca||0)>=85;
-
-        if(pagamentoAutomaticoSeguro && (resolved as any).processo?.fase==="ORCAMENTO"){
-          await db.query(`
-            UPDATE processos
-               SET fase='VENDA',
-                   status='LAYOUT_APROVACAO',
-                   data_fechamento=COALESCE(data_fechamento,now()),
-                   atualizado_em=now()
-             WHERE id=$1 AND fase='ORCAMENTO' AND ativo=true
-          `,[resolved.processoId]);
-        }
-
-        if(pagamentoAutomaticoSeguro){
-          const registroPagamento=await registrarPagamentoWhatsappAutomatico({
-            processoId:resolved.processoId,
-            conversaId:thread.id,
-            mensagemId:inserted.rows[0].id,
-            valor:Number(visualPagamento.valor),
-            confianca:Number(visualPagamento.confianca),
-            nomeArquivo:nomeArquivo||media.filename,
-            mimeType:media.mimeType,
-            arquivoPath:media.path,
-            legenda,
-            origem:"IA_VISAO"
-          });
-          if(registroPagamento?.registrado){
-            await definirEtiquetaEtapaWhatsapp(thread.id,"LAYOUT EM DESENVOLVIMENTO");
-          }
-        }else{
-          await registrarArquivoWhatsapp({
-            processoId:resolved.processoId,
-            conversaId:thread.id,
-            mensagemId:inserted.rows[0].id,
-            nomeArquivo:nomeArquivo||media.filename,
-            mimeType:media.mimeType,
-            arquivoPath:media.path,
-            legenda
-          });
-        }
+        // Comprovante no WhatsApp exige conferência humana; não confirma recebimento.
+        // Não converter orçamento, registrar pagamento nem liberar produção automaticamente.
+        await registrarArquivoWhatsapp({
+          processoId:resolved.processoId,
+          conversaId:thread.id,
+          mensagemId:inserted.rows[0].id,
+          nomeArquivo:nomeArquivo||media.filename,
+          mimeType:media.mimeType,
+          arquivoPath:media.path,
+          legenda
+        });
       }else if(resolved.tipo==="MULTIPLOS"){
         await db.query(`
           UPDATE whatsapp_threads
@@ -1217,6 +1183,24 @@ export async function POST(request:Request){
             await processMessageEcho(echo,value?.metadata?.phone_number_id??null);
           }
           continue;
+        }
+
+        for(const receipt of (Array.isArray(value.statuses)?value.statuses:[])){
+          const metaId=String(receipt?.id??"").trim();
+          const estado=String(receipt?.status??"").toLowerCase();
+          const estados:Record<string,string>={sent:"ENVIADA",delivered:"ENTREGUE",read:"LIDA",failed:"FALHA"};
+          const proximo=estados[estado];
+          if(!metaId||!proximo)continue;
+          await db.query(`
+            UPDATE whatsapp_thread_mensagens
+               SET status=CASE
+                 WHEN status='LIDA' THEN status
+                 WHEN status='ENTREGUE' AND $2 IN ('ENVIADA','FALHA') THEN status
+                 WHEN status='FALHA' AND $2='ENVIADA' THEN status
+                 ELSE $2
+               END
+             WHERE meta_message_id=$1 AND direcao='SAIDA'
+          `,[metaId,proximo]);
         }
 
         for(const message of value.messages??[]){

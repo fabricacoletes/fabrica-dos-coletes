@@ -1,0 +1,53 @@
+name: Laboratorio seguro WhatsApp Puppeteer 25
+on:
+  push:
+    branches: [candidata-producao-segura]
+    paths: [.github/workflows/whatsapp-puppeteer25-lab.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  puppeteer25:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Preparar Chromium isolado
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y chromium
+      - name: Testar resolucao de dependencias futura, sem mudar aplicacao
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
+        run: |
+          mkdir -p /tmp/fdc-puppeteer-lab
+          cd /tmp/fdc-puppeteer-lab
+          npm init -y >/dev/null
+          node - <<'JS'
+          const fs = require('node:fs');
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          pkg.dependencies = {'whatsapp-web.js': '1.34.7', 'puppeteer': '25.14.0', 'puppeteer-core': '25.14.0'};
+          pkg.overrides = {'puppeteer': '25.14.0'};
+          fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));
+          JS
+          npm install --ignore-scripts --no-audit --no-fund
+          npm ls puppeteer puppeteer-core @puppeteer/browsers extract-zip
+          npm audit --omit=dev --audit-level=high
+      - name: Abrir Chromium sem sessao do WhatsApp
+        run: |
+          cd /tmp/fdc-puppeteer-lab
+          node --input-type=module - <<'JS'
+          import puppeteer from 'puppeteer';
+          import {Client} from 'whatsapp-web.js';
+          if(typeof Client!=='function') throw Error('Cliente WhatsApp indisponivel');
+          const browser=await puppeteer.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-setuid-sandbox']});
+          try{
+            const page=await browser.newPage();
+            await page.setContent('<html><body>FDC_LAB_ISOLADO</body></html>');
+            if(!(await page.content()).includes('FDC_LAB_ISOLADO'))throw Error('Chromium nao renderizou');
+            console.log('PUPPETEER25_ISOLADO: SUCCESS; sem sessao WhatsApp, sem envio externo');
+          }finally{await browser.close()}
+          JS

@@ -22,6 +22,7 @@ export function validarAvancoStatus(args: {
   valorPago: number;
   reposicao: boolean;
   liberacaoFinanceiraManual?: boolean;
+  valorEntradaAcordado?: number | null;
 }) {
   const {
     statusAtual,
@@ -31,7 +32,21 @@ export function validarAvancoStatus(args: {
     valorPago,
     reposicao,
     liberacaoFinanceiraManual = false,
+    valorEntradaAcordado,
   } = args;
+
+  // Evita pular etapas ou regredir acidentalmente sem alterar dados existentes.
+  const etapaAtual = ORDEM[statusAtual ?? ""];
+  const etapaNova = ORDEM[novoStatus];
+  if (statusAtual === "CANCELADA" && novoStatus !== "CANCELADA" && novoStatus !== "LAYOUT_APROVACAO") {
+    throw new Error("Pedido cancelado precisa ser reativado em Layout Aprovação antes de avançar.");
+  }
+  if (etapaAtual !== undefined && etapaNova !== undefined && etapaNova > etapaAtual + 1) {
+    throw new Error("Avance a produção uma etapa por vez.");
+  }
+  if (etapaAtual !== undefined && etapaNova !== undefined && etapaNova < etapaAtual) {
+    throw new Error("Retorno de etapa exige procedimento de correção específico.");
+  }
 
   if (entrouEmProducao(statusAtual, novoStatus)) {
     const liberado = podeEntrarProducao({
@@ -39,6 +54,7 @@ export function validarAvancoStatus(args: {
       valorTotal,
       valorPago,
       reposicao,
+      valorEntradaAcordado,
     });
 
     const excecaoPermitida =

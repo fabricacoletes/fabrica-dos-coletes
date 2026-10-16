@@ -1,0 +1,40 @@
+import {SQL} from "bun";
+if(Bun.env.RAILWAY_PROJECT_ID!=="0eca9c65-548e-4363-85eb-4cb19edc7d7a"||Bun.env.RAILWAY_ENVIRONMENT_ID!=="aa8a3446-da13-45e0-9f38-886743a0308a")throw Error("Ambiente não autorizado");
+const sql=new SQL(Bun.env.DATABASE_URL);
+try{await sql.begin(async tx=>{
+await tx.unsafe("SET LOCAL lock_timeout='3s'");await tx.unsafe("SET LOCAL statement_timeout='15s'");
+await tx.unsafe("SELECT pg_advisory_xact_lock(20261015,131)");
+if(!(await tx.unsafe("SELECT to_regclass('public.qa_ui_orcamento_20261015') AS t"))[0].t){console.log("LIMPEZA_JA_EXECUTADA");return;}
+const rawBaseline=(await tx.unsafe("SELECT baseline FROM public.qa_ui_orcamento_20261015"))[0].baseline;
+ const baseline=typeof rawBaseline==="string"?JSON.parse(rawBaseline):rawBaseline;
+ if(!baseline||!(/^[0-9a-f]{32}$/).test(baseline.processos)||!(/^[0-9a-f]{32}$/).test(baseline.pagamentos))throw Error("Manifesto de integridade inválido");
+const quotes=await tx.unsafe("SELECT id,numero,fase,status,valor_total,valor_pago,observacoes FROM processos WHERE cliente_id='c1300000-0000-4000-8000-000000000001' ORDER BY numero FOR UPDATE");
+if(quotes.length!==2||quotes[0].numero!==3000||quotes[1].numero!==3001)throw Error("Número ou quantidade de fixtures divergentes");
+if(quotes.some(q=>q.fase!=="ORCAMENTO"||Number(q.valor_pago)!==0||!q.observacoes.startsWith("QA_UI_20261015")))throw Error("Escopo de limpeza divergente");
+if(Number(quotes[0].valor_total)!==200||Number(quotes[1].valor_total)!==100||quotes[0].status!=="EM_ABERTO"||quotes[1].status!=="EM_NEGOCIACAO")throw Error("Totais ou status divergentes");
+console.log("UI_ORCAMENTOS_NUMEROS_TOTAIS_STATUS_OK");
+const sums=await tx.unsafe("SELECT p.numero,count(i.id)::int AS itens,SUM(i.quantidade)::numeric AS quantidade,SUM(i.subtotal)::numeric AS total FROM processos p JOIN processo_itens i ON i.processo_id=p.id WHERE p.cliente_id='c1300000-0000-4000-8000-000000000001' AND i.produto_id='c1300000-0000-4000-8000-000000000002' GROUP BY p.numero ORDER BY p.numero");
+if(sums.length!==2||sums.some(s=>s.itens!==1)||Number(sums[0].quantidade)!==2||Number(sums[0].total)!==200||Number(sums[1].quantidade)!==1||Number(sums[1].total)!==100)throw Error("Itens divergentes");
+console.log("UI_ORCAMENTOS_ITENS_PERSISTIDOS_OK");
+const history=await tx.unsafe("SELECT h.tipo_evento,h.usuario_id FROM processo_historico h JOIN processos p ON p.id=h.processo_id WHERE p.cliente_id='c1300000-0000-4000-8000-000000000001'");
+const actor=(await tx.unsafe("SELECT id FROM vendedores WHERE usuario='teste-isolado'"))[0].id;
+if(history.length!==3||history.filter(h=>h.tipo_evento==="CRIACAO").length!==2||history.filter(h=>h.tipo_evento==="EDICAO").length!==1||history.some(h=>h.usuario_id!==actor))throw Error("Histórico ou responsável divergente");
+console.log("UI_ORCAMENTOS_HISTORICO_RESPONSAVEL_OK");
+const paid=await tx.unsafe("SELECT count(*)::int AS total FROM pagamentos g JOIN processos p ON p.id=g.processo_id WHERE p.cliente_id='c1300000-0000-4000-8000-000000000001'");
+if(paid[0].total!==0)throw Error("Não remover fixture com pagamentos inesperados");
+await tx.unsafe("DELETE FROM processo_historico WHERE processo_id IN(SELECT id FROM processos WHERE cliente_id='c1300000-0000-4000-8000-000000000001')");
+await tx.unsafe("DELETE FROM processo_itens WHERE processo_id IN(SELECT id FROM processos WHERE cliente_id='c1300000-0000-4000-8000-000000000001')");
+await tx.unsafe("DELETE FROM processos WHERE cliente_id='c1300000-0000-4000-8000-000000000001'");
+await tx.unsafe("DELETE FROM clientes WHERE id='c1300000-0000-4000-8000-000000000001' AND nome='QA_UI_20261015 CLIENTE FICTICIO'");
+await tx.unsafe("DELETE FROM produtos WHERE id='c1300000-0000-4000-8000-000000000002' AND codigo='9988' AND nome='QA_UI_20261015 PRODUTO FICTICIO'");
+const after=(await tx.unsafe("SELECT md5((SELECT jsonb_agg(to_jsonb(p) ORDER BY id)::text FROM processos p)) AS processos,md5((SELECT jsonb_agg(to_jsonb(g) ORDER BY id)::text FROM pagamentos g)) AS pagamentos"))[0];
+if(after.processos!==baseline.processos||after.pagamentos!==baseline.pagamentos)throw Error("Dados prévios divergentes; rollback da limpeza");
+const remain=(await tx.unsafe("SELECT (SELECT count(*)::int FROM clientes WHERE id='c1300000-0000-4000-8000-000000000001')+(SELECT count(*)::int FROM produtos WHERE id='c1300000-0000-4000-8000-000000000002') AS total"))[0].total;
+if(remain!==0)throw Error("Fixtures remanescentes");
+console.log("LIMPEZA_UI_OK_DADOS_ANTERIORES_PRESERVADOS");
+console.log("NUMERACAO_SEGUINTE",JSON.stringify(await tx.unsafe("SELECT last_value+1 AS proximo FROM public.processos_numero_teste_seq")));
+const flags=await tx.unsafe("SELECT automacao_ativa,fluxo_ia_ativo,followups_ativos FROM whatsapp_configuracao");
+if(flags.some(f=>f.automacao_ativa||f.fluxo_ia_ativo||f.followups_ativos))throw Error("Automações ativas");
+await tx.unsafe("DROP TABLE public.qa_ui_orcamento_20261015");
+console.log("AUTOMACOES_DESLIGADAS_E_MANIFESTO_REMOVIDO");
+});}finally{await sql.close();}

@@ -1,8 +1,8 @@
 # Fábrica dos Coletes - inclui Chromium para whatsapp-web.js
-FROM node:20-bookworm-slim
+FROM node:22-bookworm-slim
 
 ENV NODE_ENV=production
-ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+ENV PUPPETEER_SKIP_DOWNLOAD=true
 ENV CHROME_PATH=/usr/bin/chromium
 ENV WWEBJS_AUTH_PATH=/data/uploads/.wwebjs_auth
 
@@ -22,10 +22,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm install
+RUN npm install --include=dev --no-audit --no-fund
 
 COPY . .
+# Verificar componentes compartilhados exigidos pelo Next.js no build Railway.
+COPY components/ ./components/
+COPY lib/ ./lib/
+RUN test -f components/ui/AppShell.tsx && test -f components/ui/ActionsMenu.tsx && test -f lib/phone.ts
+RUN node -e "const fs=require('fs');const p=require('./tsconfig.json');console.log('FDC_DOCKER_DIAG',JSON.stringify({cwd:process.cwd(),aliases:p.compilerOptions.paths,baseUrl:p.compilerOptions.baseUrl,appShell:fs.readdirSync('components/ui').slice(0,25),libPhone:fs.existsSync('lib/phone.ts'),appPage:fs.existsSync('app/calendario/page.tsx')}))"
 RUN npm run build
 
 EXPOSE 3000
-CMD ["npm","start"]
+CMD ["sh","-c","node scripts/ambiente-isolado/preparar-estoque.mjs; node scripts/ambiente-isolado/verificar-pedido-3005.mjs; node scripts/ambiente-isolado/preparar-contas-manuais.mjs; node scripts/storage-volume-probe.mjs; exec npm start"]

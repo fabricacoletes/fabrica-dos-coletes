@@ -25,13 +25,22 @@ export default function EstoquePage(){
   const [form,setForm]=useState<any>({produto_id:"",quantidade:"",fornecedor_id:"",valor:"",observacao:""});
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
+  const [erroLeitura,setErroLeitura]=useState("");
+  const [carregando,setCarregando]=useState(true);
+  const [gravacaoIncerta,setGravacaoIncerta]=useState(false);
 
   async function carregar(){
-    const r=await fetch("/api/estoque",{cache:"no-store"});
-    const d=await r.json();
-    setEstoque(d.estoque??[]);
-    setMovimentos(d.movimentacoes??[]);
-    setFornecedores(d.fornecedores??[]);
+    setCarregando(true);setErroLeitura("");
+    try{
+      const r=await fetch("/api/estoque",{cache:"no-store"});
+      if(!r.ok)throw new Error("A consulta do estoque falhou.");
+      const d=await r.json();
+      if(!Array.isArray(d.estoque)||!Array.isArray(d.movimentacoes)||!Array.isArray(d.fornecedores))
+        throw new Error("Resposta de estoque incompleta.");
+      setEstoque(d.estoque);setMovimentos(d.movimentacoes);setFornecedores(d.fornecedores);
+    }catch{
+      setErroLeitura("Não foi possível carregar o estoque. Os saldos não estão disponíveis.");
+    }finally{setCarregando(false)}
   }
 
   useEffect(()=>{carregar()},[]);
@@ -43,21 +52,31 @@ export default function EstoquePage(){
   },[estoque,busca]);
 
   function abrir(tipo:"entrada"|"ajuste", produtoId?:string){
-    setErro("");
+    if(carregando||erroLeitura)return;
+    setErro("");setGravacaoIncerta(false);
     setForm({produto_id:produtoId??"",quantidade:"",fornecedor_id:"",valor:"",observacao:""});
     setModal(tipo);
   }
 
   async function salvar(e:FormEvent){
-    e.preventDefault();setSalvando(true);setErro("");
-    const payload={
-      ...form,
-      tipo:modal==="entrada"?"ENTRADA":"AJUSTE_MANUAL"
-    };
-    const r=await fetch("/api/estoque/movimentar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-    const d=await r.json().catch(()=>({}));
-    if(!r.ok){setErro(d.erro??"Não foi possível movimentar o estoque.");setSalvando(false);return}
-    setModal(null);setSalvando(false);await carregar();
+    e.preventDefault();
+    if(salvando||gravacaoIncerta)return;
+    setSalvando(true);setErro("");
+    const payload={...form,tipo:modal==="entrada"?"ENTRADA":"AJUSTE_MANUAL"};
+    try{
+      const r=await fetch("/api/estoque/movimentar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});
+      const d=await r.json().catch(()=>null);
+      if(!r.ok){
+        if(r.status>=500){setGravacaoIncerta(true);setErro("Resposta incerta. A movimentação pode ter sido registrada. Feche o formulário e confira o histórico antes de qualquer nova tentativa.");}
+        else setErro(d?.erro??"Não foi possível movimentar o estoque.");
+        return;
+      }
+      setModal(null);
+      await carregar();
+    }catch{
+      setGravacaoIncerta(true);
+      setErro("Conexão interrompida. A movimentação pode ter sido registrada. Confira o saldo e o histórico antes de tentar novamente.");
+    }finally{setSalvando(false)}
   }
 
   function nomeTipo(tipo:string){
@@ -79,21 +98,23 @@ export default function EstoquePage(){
       </div>
     </div>
 
-    <div className="summary-strip">
+    {erroLeitura&&<div className="login-error" role="alert">{erroLeitura} <button type="button" onClick={()=>void carregar()}>Atualizar lista</button></div>}
+    {carregando&&<p role="status">Carregando estoque...</p>}
+    {!carregando&&!erroLeitura&&<div className="summary-strip">
       <div><span>Produtos no Estoque</span><strong>{estoque.length}</strong></div>
       <div><span>Com Saldo</span><strong>{estoque.filter(i=>Number(i.quantidade_atual||0)>0).length}</strong></div>
       <div><span>Sem Saldo</span><strong>{estoque.filter(i=>Number(i.quantidade_atual||0)<=0).length}</strong></div>
       <div><span>Saldo Total</span><strong>{estoque.reduce((s,i)=>s+Number(i.quantidade_atual||0),0).toLocaleString("pt-BR")}</strong></div>
-    </div>
+    </div>}
 
-    <div className="toolbar">
+    {!carregando&&!erroLeitura&&<div className="toolbar">
       <input className="search" placeholder="Buscar produto ou código..." value={busca} onChange={e=>setBusca(e.target.value)}/>
     
       <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")}>Limpar</button>
       <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
-    </div>
+    </div>}
 
-    <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
+    {!carregando&&!erroLeitura&&<div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Código</th><th>Produto</th><th>Unidade</th><th>Estoque atual</th><th>Última atualização</th><th>Ações</th>
     </tr></thead><tbody>
       {filtrados.map(i=><tr key={i.produto_id}>
@@ -110,10 +131,10 @@ export default function EstoquePage(){
         </td>
       </tr>)}
       {!filtrados.length&&<tr><td colSpan={6} className="empty">Nenhum produto encontrado.</td></tr>}
-    </tbody></table></div>
+    </tbody></table></div>}
 
-    <h2 style={{marginTop:32}}>Últimas movimentações</h2>
-    <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
+    {!carregando&&!erroLeitura&&<h2 style={{marginTop:32}}>Últimas movimentações</h2>}
+    {!carregando&&!erroLeitura&&<div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Data</th><th>Produto</th><th>Tipo</th><th>Quantidade</th><th>Fornecedor</th><th>Usuário</th><th>Observação</th>
     </tr></thead><tbody>
       {movimentos.map(m=><tr key={m.id}>
@@ -126,11 +147,11 @@ export default function EstoquePage(){
         <td>{m.observacao||"-"}</td>
       </tr>)}
       {!movimentos.length&&<tr><td colSpan={7} className="empty">Nenhuma movimentação registrada.</td></tr>}
-    </tbody></table></div>
+    </tbody></table></div>}
 
-    {modal&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
+    {modal&&<div className="modal-backdrop" onMouseDown={()=>{if(!salvando)setModal(null)}}>
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2>{modal==="entrada"?"Registrar Entrada":"Ajustar Estoque"}</h2><button onClick={()=>setModal(null)}>✕</button></div>
+        <div className="modal-head"><h2>{modal==="entrada"?"Registrar Entrada":"Ajustar Estoque"}</h2><button disabled={salvando} onClick={()=>setModal(null)}>✕</button></div>
         <form onSubmit={salvar}>
           <div className="form-grid">
             <label className="span2">Produto *
@@ -163,8 +184,8 @@ export default function EstoquePage(){
           {erro&&<div className="login-error">{erro}</div>}
 
           <div className="modal-footer">
-            <button type="button" onClick={()=>setModal(null)}>Cancelar</button>
-            <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Confirmar"}</button>
+            <button type="button" disabled={salvando} onClick={()=>setModal(null)}>Cancelar</button>
+            <button className="primary" type="submit" disabled={salvando||gravacaoIncerta}>{salvando?"Salvando...":"Confirmar"}</button>
           </div>
         </form>
       </div>

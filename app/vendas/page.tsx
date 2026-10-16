@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { dataCalendario, formatarDataCalendario } from "@/lib/data-calendario";
 import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
 
@@ -8,6 +9,7 @@ type Venda = {
   id:string; numero:number; data_fechamento:string|null; data_prevista_entrega:string|null; data_aprovacao_layout:string|null;
   status:string|null; valor_total:string|number; valor_pago:string|number; status_financeiro:string|null;
   forma_pagamento:string|null; parcelas_cartao:number|null; reposicao:boolean; equipe_empresa:string|null;
+  valor_entrada_acordado:string|number|null;
   cliente_nome:string|null; cliente_whatsapp:string|null; vendedor_id:string|null; vendedor_nome:string|null; quantidade_pecas:string|number;
   liberacao_financeira_manual:boolean; liberacao_financeira_motivo:string|null; atualizado_em:string;
 };
@@ -48,6 +50,11 @@ export default function VendasPage(){
     cliente:{nome:"",whatsapp:"",telefone:"",email:"",cpf_cnpj:"",equipe_empresa:""},
     itens:[]
   });
+  const [entradaNegociada,setEntradaNegociada]=useState("");
+  const [entradaEditada,setEntradaEditada]=useState(false);
+  const [pagamentoIncerto,setPagamentoIncerto]=useState(false);
+  const [recebimentoConferido,setRecebimentoConferido]=useState(false);
+  const [solicitacaoPagamento,setSolicitacaoPagamento]=useState("");
   const [linkProcessoAberto,setLinkProcessoAberto]=useState(false);
 
   async function carregar(){
@@ -68,8 +75,8 @@ export default function VendasPage(){
     const q=busca.trim().toLowerCase();
     return vendas.filter(v=>{
       if(filtroStatus==="ATRASADOS"){
-        if(!v.data_prevista_entrega||v.status==="ENTREGUE")return false;
-        if(new Date(v.data_prevista_entrega+"T12:00:00").getTime()>=new Date().setHours(0,0,0,0))return false;
+        if(!dataCalendario(v.data_prevista_entrega)||v.status==="ENTREGUE")return false;
+        if(new Date(dataCalendario(v.data_prevista_entrega)+"T12:00:00").getTime()>=new Date().setHours(0,0,0,0))return false;
       }else if(filtroStatus && v.status!==filtroStatus)return false;
       if(!q)return true;
       return [v.numero,v.cliente_nome,v.equipe_empresa,v.vendedor_nome,statusLabel[v.status||""],v.status_financeiro]
@@ -85,9 +92,13 @@ export default function VendasPage(){
       v.forma_pagamento==="PIX" &&
       !v.reposicao &&
       Number(v.valor_pago||0)>0 &&
-      Number(v.valor_pago||0)+0.005<Number(v.valor_total||0)*0.6
+      Number(v.valor_pago||0)+0.005<(
+        v.valor_entrada_acordado != null && Number(v.valor_entrada_acordado)>0 && Number(v.valor_entrada_acordado)<=Number(v.valor_total||0)
+          ? Number(v.valor_entrada_acordado)
+          : Number(v.valor_total||0)*0.6
+      )
     ){
-      const confirmar=confirm("O PIX está abaixo de 60%. Deseja liberar manualmente para produção?");
+      const confirmar=confirm("O PIX está abaixo da entrada exigida. Deseja solicitar liberação financeira manual?");
       if(!confirmar){await carregar();return}
       const motivo=prompt("Informe o motivo da liberação manual:");
       if(!motivo?.trim()){alert("A liberação manual exige um motivo.");await carregar();return}
@@ -128,6 +139,11 @@ export default function VendasPage(){
   }
 
   async function abrirEdicao(v:Venda){
+    setPagamentoIncerto(false);
+    setRecebimentoConferido(false);
+    setSolicitacaoPagamento(crypto.randomUUID());
+    setEntradaNegociada("");
+    setEntradaEditada(false);
     setSelecionada(v);
     setErro("");
     setAbaVenda("pedido");
@@ -152,6 +168,8 @@ export default function VendasPage(){
     setDetalheVenda(d);
     setPagamentos(d.pagamentos??[]);
     if(d.venda){
+      setEntradaNegociada(d.venda.valor_entrada_acordado == null ? "" : String(d.venda.valor_entrada_acordado));
+      setEntradaEditada(false);
       setSelecionada((atual:any)=>({...atual,...d.venda}));
       setEditForm({
         equipe_empresa:d.venda.equipe_empresa||"",
@@ -232,7 +250,7 @@ export default function VendasPage(){
     const r=await fetch("/api/vendas/"+selecionada.id,{
       method:"PATCH",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify(editForm)
+      body:JSON.stringify({...editForm,...(entradaEditada?{valor_entrada_acordado:entradaNegociada}:{})})
     });
     const d=await r.json().catch(()=>({}));
     if(!r.ok){setErro(d.erro??"Não foi possível editar a venda.");setSalvando(false);return}
@@ -243,6 +261,8 @@ export default function VendasPage(){
       setDetalheVenda(atualizado);
       setPagamentos(atualizado.pagamentos??[]);
       if(atualizado.venda){
+        setEntradaNegociada(atualizado.venda.valor_entrada_acordado == null ? "" : String(atualizado.venda.valor_entrada_acordado));
+        setEntradaEditada(false);
         setSelecionada((atual:any)=>({...atual,...atualizado.venda}));
         setEditForm({
           equipe_empresa:atualizado.venda.equipe_empresa||"",
@@ -275,33 +295,50 @@ export default function VendasPage(){
 
   async function registrarPagamento(e:FormEvent){
     e.preventDefault();
-    if(!selecionada)return;
+    if(!selecionada||salvando||pagamentoIncerto||!recebimentoConferido)return;
     setSalvando(true);setErro("");
 
     const fd=new FormData();
+    fd.set("solicitacao_id",solicitacaoPagamento||crypto.randomUUID());
     fd.set("forma",form.forma);
+    fd.set("recebimento_conferido",recebimentoConferido?"true":"false");
     fd.set("valor",form.valor);
     fd.set("parcelas",form.parcelas);
     fd.set("observacao",form.observacao);
     if(form.comprovante)fd.set("comprovante",form.comprovante);
 
-    const r=await fetch("/api/processos/"+selecionada.id+"/pagamentos",{method:"POST",body:fd});
+    let r:Response;
+    try { r=await fetch("/api/processos/"+selecionada.id+"/pagamentos" ,{method:"POST",body:fd});
+    } catch {
+      setPagamentoIncerto(true);
+      setErro("Não foi possível confirmar se o pagamento foi registrado. Feche o pedido, confira o histórico e não repita o lançamento antes da conferência.");
+      setSalvando(false);
+      return;
+    }
     const d=await r.json().catch(()=>({}));
-    if(!r.ok){setErro(d.erro??"Não foi possível registrar o pagamento.");setSalvando(false);return}
+    if(!r.ok){if(d.resultado_incerto)setPagamentoIncerto(true);setErro(d.erro??"Não foi possível registrar o pagamento.");setSalvando(false);return}
 
-    const detail=await fetch("/api/processos/"+selecionada.id+"/pagamentos",{cache:"no-store"});
-    const dd=await detail.json();
-    setPagamentos(dd.pagamentos??[]);
-    if(dd.processo){
+    try {
+      const detail=await fetch("/api/processos/"+selecionada.id+"/pagamentos",{cache:"no-store"});
+      if(!detail.ok)throw new Error("Não foi possível atualizar o histórico de pagamentos.");
+      const dd=await detail.json();
+      if(!dd.processo||!Array.isArray(dd.pagamentos))throw new Error("Histórico de pagamentos incompleto.");
+      setPagamentos(dd.pagamentos);
       setSelecionada((atual)=>atual?{
         ...atual,
         valor_pago:dd.processo.valor_pago ?? atual.valor_pago,
         status_financeiro:dd.processo.status_financeiro ?? atual.status_financeiro,
       }:atual);
+      setForm((atual:any)=>({...atual,valor:String(dd.processo.saldo??""),comprovante:null,observacao:""}));
+      setSolicitacaoPagamento(crypto.randomUUID());
+      setRecebimentoConferido(false);
+      await carregar();
+    } catch {
+      setPagamentoIncerto(true);
+      setErro("O registro pode ter sido concluído, mas não foi possível conferir o histórico. Feche o pedido e consulte os pagamentos antes de tentar novo lançamento.");
+    } finally {
+      setSalvando(false);
     }
-    setForm((f:any)=>({...f,valor:String(dd.processo?.saldo??""),comprovante:null,observacao:""}));
-    setSalvando(false);
-    await carregar();
   }
 
   async function anexarArquivo(e:FormEvent){
@@ -332,8 +369,8 @@ export default function VendasPage(){
   }
 
   function atraso(v:Venda){
-    if(!v.data_prevista_entrega||v.status==="ENTREGUE")return false;
-    return new Date(v.data_prevista_entrega+"T12:00:00").getTime()<new Date().setHours(0,0,0,0);
+    if(!dataCalendario(v.data_prevista_entrega)||v.status==="ENTREGUE")return false;
+    return new Date(dataCalendario(v.data_prevista_entrega)+"T12:00:00").getTime()<new Date().setHours(0,0,0,0);
   }
 
   return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
@@ -373,7 +410,7 @@ export default function VendasPage(){
         <td data-label="Equipe/Empresa"><strong>{v.equipe_empresa||"-"}</strong></td>
         <td data-label="Nº"><strong>#{v.numero}</strong>{atraso(v)?<div><span className="badge danger">Atrasado</span></div>:null}</td>
         <td data-label="Cliente"><strong>{v.cliente_nome||"-"}</strong></td>
-        <td data-label="Entrega">{v.data_prevista_entrega?new Date(v.data_prevista_entrega+"T12:00:00").toLocaleDateString("pt-BR"):v.data_aprovacao_layout?"Calculando":"Aguardando layout"}</td>
+        <td data-label="Entrega">{formatarDataCalendario(v.data_prevista_entrega)??(v.data_aprovacao_layout?"Calculando":"Aguardando layout")}</td>
         <td data-label="Vendedor">
           <select
             value={v.vendedor_id||""}
@@ -507,6 +544,10 @@ export default function VendasPage(){
             <label>Valor total do pedido
               <input type="number" min="0" step="0.01" value={editForm.valor_total} onChange={e=>setEditForm({...editForm,valor_total:e.target.value})}/>
             </label>
+            <label>Entrada negociada (R$)
+              <input type="number" min="0.01" step="0.01" placeholder="Padrão: 60%" value={entradaNegociada} disabled={editForm.status!=="LAYOUT_APROVACAO"} onChange={e=>{setEntradaNegociada(e.target.value);setEntradaEditada(true)}}/>
+              <small>Opcional. Se não alterar, permanece a regra atual. O banco precisa oferecer suporte a entradas negociadas.</small>
+            </label>
             <label>Previsão de entrega
               <input type="date" value={editForm.data_prevista_entrega||""} onChange={e=>setEditForm({...editForm,data_prevista_entrega:e.target.value})}/>
             </label>
@@ -567,11 +608,13 @@ export default function VendasPage(){
             <a className="button-secondary" href={"/api/orcamentos/"+selecionada.id+"/pdf"} target="_blank">Abrir PDF do orçamento/pedido</a>
           </div>
 
+          {erro&&<div className="login-error" role="alert">{erro}</div>}
+
           <form onSubmit={anexarArquivo}>
             <h3>Anexar arquivo</h3>
             <div className="form-grid">
               <label>Arquivo
-                <input type="file" onChange={e=>setArquivoForm({...arquivoForm,arquivo:e.target.files?.[0]??null})}/>
+                <input type="file" accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.doc,.docx" onChange={e=>setArquivoForm({...arquivoForm,arquivo:e.target.files?.[0]??null})}/>
               </label>
               <label>Categoria
                 <select value={arquivoForm.categoria} onChange={e=>setArquivoForm({...arquivoForm,categoria:e.target.value})}>
@@ -627,13 +670,14 @@ export default function VendasPage(){
             <h3>Registrar Pagamento</h3>
             <div className="form-grid">
               <label>Forma<select value={form.forma} onChange={e=>setForm({...form,forma:e.target.value})}><option value="PIX">PIX</option><option value="CARTAO">Cartão</option></select></label>
-              {form.forma==="PIX"?<label>Valor recebido<input required type="number" step="0.01" min="0.01" value={form.valor} onChange={e=>setForm({...form,valor:e.target.value})}/></label>:<label>Parcelas<select value={form.parcelas} onChange={e=>setForm({...form,parcelas:e.target.value})}><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option></select></label>}
+              <label>Valor recebido e conferido<input required type="number" step="0.01" min="0.01" value={form.valor} onChange={e=>setForm({...form,valor:e.target.value})}/></label>{form.forma==="CARTAO"&&<label>Parcelas<select value={form.parcelas} onChange={e=>setForm({...form,parcelas:e.target.value})}><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option></select></label>}
               <label>Comprovante (opcional)<input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e=>setForm({...form,comprovante:e.target.files?.[0]??null})}/></label>
             </div>
+            <label><input type="checkbox" checked={recebimentoConferido} onChange={e=>setRecebimentoConferido(e.target.checked)}/> Confirmo que conferi pessoalmente o recebimento fora do sistema.</label>
             <h3>Observação</h3>
             <textarea rows={2} value={form.observacao} onChange={e=>setForm({...form,observacao:e.target.value})}/>
             {erro&&<div className="login-error">{erro}</div>}
-            <div className="modal-footer"><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Registrar Pagamento"}</button></div>
+            <div className="modal-footer"><button className="primary" type="submit" disabled={salvando||pagamentoIncerto||!recebimentoConferido}>{pagamentoIncerto?"Conferir histórico antes de novo lançamento":salvando?"Salvando...":"Registrar Pagamento"}</button></div>
           </form>
 
           <h3>Histórico de pagamentos</h3>

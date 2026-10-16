@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import {formatarDataCalendario} from "@/lib/data-calendario";
 import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
 
@@ -23,12 +24,29 @@ export default function ContasReceberPage(){
   const [pagamento,setPagamento]=useState<any>({valor:"",observacao:""});
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
+  const [usuarioId,setUsuarioId]=useState("");
+  const [incerto,setIncerto]=useState(false);
+  const tentativa=useRef<any>(null);
+  const chave=(uid:string)=>"fdc:financeiro:"+uid+":receber";
 
   async function carregar(){
     const r=await fetch("/api/financeiro/receber",{cache:"no-store"});
     const d=await r.json();
-    setContas(d.contas??[]);
-    setClientes(d.clientes??[]);
+    if(!r.ok)throw new Error(d.erro??"Não foi possível consultar as contas.");
+    const lista=d.contas??[];
+    setContas(lista);setClientes(d.clientes??[]);setUsuarioId(d.usuario_id??"");
+    if(d.usuario_id&&!tentativa.current){
+      try{
+        const raw=localStorage.getItem(chave(d.usuario_id));
+        if(raw){
+          const p=JSON.parse(raw);
+          if(p.usuario_id===d.usuario_id&&p.tipo==="RECEBER"){
+            tentativa.current=p;setPagamento(p.payload);setSelecionada(lista.find((c:Conta)=>c.id===p.conta.id)??p.conta);
+            setIncerto(true);setErro("Há uma solicitação de recebimento sem confirmação. Verifique o registro antes de criar outra baixa.");setModal("pagamento");
+          }
+        }
+      }catch{localStorage.removeItem(chave(d.usuario_id));}
+    }
   }
   useEffect(()=>{carregar()},[]);
 
@@ -50,8 +68,8 @@ export default function ContasReceberPage(){
   function abrirNova(){setErro("");setForm(vazio);setModal("nova")}
   function abrirPagamento(c:Conta){
     if(c.origem!=="MANUAL")return;
-    setSelecionada(c);setErro("");
-    setPagamento({valor:String(Number(c.saldo||0)),observacao:""});
+    setSelecionada(c);setErro("");setIncerto(false);tentativa.current=null;
+    setPagamento({valor:String(Number(c.saldo||0)),observacao:"",solicitacao_id:crypto.randomUUID()});
     setModal("pagamento");
   }
 
@@ -64,13 +82,21 @@ export default function ContasReceberPage(){
   }
 
   async function receber(e:FormEvent){
-    e.preventDefault();
-    if(!selecionada)return;
+    e.preventDefault();if(!selecionada||!usuarioId||salvando)return;
     setSalvando(true);setErro("");
-    const r=await fetch("/api/financeiro/receber/"+selecionada.id+"/pagamento",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(pagamento)});
-    const d=await r.json().catch(()=>({}));
-    if(!r.ok){setErro(d.erro??"Não foi possível registrar o recebimento.");setSalvando(false);return}
-    setModal(null);setSalvando(false);await carregar();
+    const persistida=tentativa.current??{usuario_id:usuarioId,tipo:"RECEBER",conta:{id:selecionada.id,origem:"MANUAL",cliente_nome:selecionada.cliente_nome,saldo:selecionada.saldo,valor:selecionada.valor,valor_pago:selecionada.valor_pago,status:selecionada.status},payload:{...pagamento}};
+    tentativa.current=persistida;localStorage.setItem(chave(usuarioId),JSON.stringify(persistida));
+    try{
+      const r=await fetch("/api/financeiro/receber/"+persistida.conta.id+"/pagamento",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(persistida.payload)});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok){
+        if(r.status>=500||d.resultado_incerto){setIncerto(true);setErro(d.erro??"Resultado incerto. Use Verificar registro.");}
+        else{localStorage.removeItem(chave(usuarioId));tentativa.current=null;setIncerto(false);setErro(d.erro??"Não foi possível registrar o recebimento.");}
+        return;
+      }
+      localStorage.removeItem(chave(usuarioId));tentativa.current=null;setIncerto(false);setModal(null);await carregar();
+    }catch{setIncerto(true);setErro("Não foi possível confirmar o resultado. A solicitação foi preservada; use Verificar registro.")}
+    finally{setSalvando(false)}
   }
 
   function statusBadge(c:Conta){
@@ -86,6 +112,7 @@ export default function ContasReceberPage(){
       <button className="primary" onClick={abrirNova}>+ Nova Conta Manual</button>
     </div>
 
+    {incerto&&tentativa.current&&modal!=="pagamento"&&<div role="alert" className="login-error">Há uma solicitação de recebimento sem confirmação. <button type="button" onClick={()=>setModal("pagamento")}>Recuperar solicitação</button></div>}
     <div className="summary-strip">
       <div><span>Total</span><strong>{totais.total.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
       <div><span>Recebido</span><strong>{totais.pago.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
@@ -109,7 +136,7 @@ export default function ContasReceberPage(){
         <td>{Number(c.valor||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td>{Number(c.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td><strong>{Number(c.saldo||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></td>
-        <td>{c.vencimento?new Date(c.vencimento+"T12:00:00").toLocaleDateString("pt-BR"):"-"}</td>
+        <td>{formatarDataCalendario(c.vencimento)??"-"}</td>
         <td>{statusBadge(c)}</td>
         <td className="actions">
           <ActionsMenu items={[
@@ -144,15 +171,15 @@ export default function ContasReceberPage(){
       </div>
     </div>}
 
-    {modal==="pagamento"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
+    {modal==="pagamento"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>!salvando&&setModal(null)}>
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2>Registrar Recebimento</h2><button onClick={()=>setModal(null)}>✕</button></div>
+        <div className="modal-head"><h2>Registrar Recebimento</h2><button onClick={()=>!salvando&&setModal(null)}>✕</button></div>
         <form onSubmit={receber}>
           <p><strong>{selecionada.cliente_nome}</strong> · saldo {Number(selecionada.saldo||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p>
-          <label>Valor recebido *<input required type="number" min="0.01" step="0.01" value={pagamento.valor} onChange={e=>setPagamento({...pagamento,valor:e.target.value})}/></label>
-          <h3>Observação</h3><textarea rows={3} value={pagamento.observacao} onChange={e=>setPagamento({...pagamento,observacao:e.target.value})}/>
+          <fieldset disabled={salvando||incerto} style={{border:0,padding:0,margin:0}}><label>Valor recebido *<input required type="number" min="0.01" step="0.01" value={pagamento.valor} onChange={e=>setPagamento({...pagamento,valor:e.target.value})}/></label>
+          <h3>Observação</h3><textarea rows={3} value={pagamento.observacao} onChange={e=>setPagamento({...pagamento,observacao:e.target.value})}/></fieldset>
           {erro&&<div className="login-error">{erro}</div>}
-          <div className="modal-footer"><button type="button" onClick={()=>setModal(null)}>Cancelar</button><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Confirmar"}</button></div>
+          <div className="modal-footer"><button type="button" onClick={()=>!salvando&&setModal(null)}>Fechar</button><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":incerto?"Verificar registro":"Confirmar"}</button></div>
         </form>
       </div>
     </div>}

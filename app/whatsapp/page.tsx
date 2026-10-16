@@ -177,7 +177,8 @@ export default function WhatsappPage(){
   const [salvandoMensagem,setSalvandoMensagem]=useState(false);
   const [visualizandoMidia,setVisualizandoMidia]=useState<any>(null);
   const [pagamentoMensagem,setPagamentoMensagem]=useState<any>(null);
-  const [pagamentoForm,setPagamentoForm]=useState({valor:"",forma:"PIX"});
+  const [recebimentoConferido,setRecebimentoConferido]=useState(false);
+  const [pagamentoForm,setPagamentoForm]=useState({valor:"",forma:"PIX",parcelas:"1"});
   const [salvandoPagamento,setSalvandoPagamento]=useState(false);
   const [modalEvento,setModalEvento]=useState(false);
   const [salvandoEvento,setSalvandoEvento]=useState(false);
@@ -586,18 +587,19 @@ export default function WhatsappPage(){
   function abrirPagamentoMensagem(m:any){
     setVisualizandoMidia(null);
     setPagamentoMensagem(m);
-    setPagamentoForm({valor:"",forma:"PIX"});
+    setRecebimentoConferido(false);
+    setPagamentoForm({valor:"",forma:"PIX",parcelas:"1"});
   }
 
   async function registrarPagamentoMensagem(e:FormEvent){
     e.preventDefault();
-    if(!pagamentoMensagem?.id)return;
+    if(!pagamentoMensagem?.id||!recebimentoConferido)return;
     setSalvandoPagamento(true);
     const valor=moedaInputParaNumero(pagamentoForm.valor);
     const r=await fetch("/api/whatsapp/mensagens/"+pagamentoMensagem.id+"/pagamento",{
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({valor,forma:pagamentoForm.forma})
+      body:JSON.stringify({valor,forma:pagamentoForm.forma,parcelas:pagamentoForm.forma==="CARTAO"?Number(pagamentoForm.parcelas):null,recebimento_conferido:recebimentoConferido})
     });
     const d=await r.json().catch(()=>({}));
     setSalvandoPagamento(false);
@@ -939,6 +941,7 @@ export default function WhatsappPage(){
           <a className="button-secondary" href="/whatsapp/aprendizado">Aprendizado da IA</a>
           <button className="button-secondary" onClick={abrirEtiquetas}>Etiqueta</button>
           <button className="button-secondary" onClick={abrirCatalogo}>Catálogo</button>
+          <button className="button-secondary" onClick={abrirConexaoFotos}>Conectar Fotos</button>
           <button className="button-secondary" onClick={()=>setModalAutomacao(true)}>Automação</button>
         </div>
       </div>
@@ -1031,9 +1034,9 @@ export default function WhatsappPage(){
                   title="Marcar esta conversa como não lida"
                 >Não lida</button>
                 <div className="wa-mode">
-                <button className={selecionada.modo_atendimento==="IA"?"active":""} onClick={()=>modo("IA")}>IA</button>
+                <button className={selecionada.modo_atendimento==="IA"?"active":""} onClick={()=>modo("IA")}>IA ligada</button>
                 {selecionada.modo_atendimento==="AGUARDANDO"?<span className="wa-waiting">Aguardando</span>:null}
-                <button className={selecionada.modo_atendimento==="HUMANO"?"active":""} onClick={()=>modo("HUMANO")}>HU</button>
+                <button className={selecionada.modo_atendimento==="HUMANO"?"active":""} onClick={()=>modo("HUMANO")}>IA desligada</button>
                 </div>
               </div>
             </header>
@@ -1097,6 +1100,7 @@ export default function WhatsappPage(){
                     <span className="wa-msg-meta">
                       <time>{new Date(m.criado_em).toLocaleString("pt-BR",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})}</time>
                       {m.editado_em?<em>editada</em>:null}
+                      {m.direcao==="SAIDA" && ["ENVIADA","ENTREGUE","LIDA","FALHA"].includes(String(m.status||"").toUpperCase())?<span title={"Status da mensagem: "+String(m.status).toUpperCase()} style={{fontSize:11,opacity:.8}}>{({ENVIADA:"✓ Enviada",ENTREGUE:"✓✓ Entregue",LIDA:"✓✓ Lida",FALHA:"⚠ Falha"} as Record<string,string>)[String(m.status).toUpperCase()]}</span>:null}
                     </span>
                     {m.direcao==="SAIDA"&&m.tipo!=="SYSTEM"?<span className="wa-msg-actions">
                       {m.tipo==="TEXT"?<button type="button" className="wa-msg-edit" onClick={()=>setEditandoMensagem({id:m.id,texto:m.texto||""})}>✎ Editar</button>:null}
@@ -1529,6 +1533,17 @@ export default function WhatsappPage(){
                 </label>
               </div>
 
+              <label style={{display:"flex",alignItems:"flex-start",gap:10,marginTop:12,fontSize:13}}>
+                <input type="checkbox" checked={recebimentoConferido} onChange={e=>setRecebimentoConferido(e.target.checked)} style={{marginTop:3}} />
+                Confirmo que conferi o recebimento efetivo deste valor. O anexo sozinho não comprova pagamento.
+              </label>
+              {pagamentoForm.forma==="CARTAO"?<label style={{display:"block",marginTop:12}}>Parcelas do cartão
+                <select value={pagamentoForm.parcelas} onChange={e=>setPagamentoForm({...pagamentoForm,parcelas:e.target.value})}>
+                  <option value="1">1x sem juros</option>
+                  <option value="2">2x sem juros</option>
+                  <option value="3">3x sem juros</option>
+                </select>
+              </label>:null}
               {selecionada?.processo_fase==="ORCAMENTO"?<div style={{marginTop:12,padding:10,border:"1px solid #fde68a",borderRadius:10,background:"#fffbeb",fontSize:13}}>
                 Ao registrar este pagamento, o orçamento será convertido automaticamente em venda.
               </div>:null}
@@ -1541,7 +1556,7 @@ export default function WhatsappPage(){
 
             <div className="modal-footer">
               <button type="button" className="button-secondary" disabled={salvandoPagamento} onClick={()=>setPagamentoMensagem(null)}>Cancelar</button>
-              <button type="submit" className="primary" disabled={salvandoPagamento||!pagamentoForm.valor}>
+              <button type="submit" className="primary" disabled={salvandoPagamento||!pagamentoForm.valor||!recebimentoConferido}>
                 {salvandoPagamento?"Registrando...":"Registrar pagamento"}
               </button>
             </div>

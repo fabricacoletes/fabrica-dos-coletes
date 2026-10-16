@@ -4,6 +4,7 @@ import { nomeOuNull } from "@/lib/commercial-name";
 import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
 import { iniciarProducaoProcesso } from "@/lib/production-start";
 import { calcularStatusFinanceiro } from "@/lib/financeiro";
+import { notificarMaterialEmLoja } from "@/lib/material-em-loja-notification";
 
 const STATUS_VENDA=["LAYOUT_APROVACAO","PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE","CANCELADA"];
 
@@ -29,6 +30,7 @@ export async function GET(
   _request:Request,
   context:{params:Promise<{id:string}>}
 ){
+  if (!await getSession()) return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await Promise.all([ensureProcessLifecycleSchema(),ensureProcessoAnexos()]);
   const {id}=await context.params;
 
@@ -84,17 +86,9 @@ export async function GET(
   const valorTotal=Number(venda.valor_total??0);
   const statusFinanceiro=calcularStatusFinanceiro(valorTotal,totalPago);
 
-  if(
-    Math.abs(Number(venda.valor_pago??0)-totalPago)>0.005 ||
-    String(venda.status_financeiro||"")!==statusFinanceiro
-  ){
-    await db.query(
-      "UPDATE processos SET valor_pago=$1,status_financeiro=$2,atualizado_em=now() WHERE id=$3",
-      [totalPago,statusFinanceiro,id]
-    );
-    venda.valor_pago=totalPago;
-    venda.status_financeiro=statusFinanceiro;
-  }
+  // Conferência somente na resposta: consultas GET nunca reconciliam o banco.
+  venda.valor_pago=totalPago;
+  venda.status_financeiro=statusFinanceiro;
 
   return Response.json({
     ok:true,
@@ -126,10 +120,15 @@ export async function PATCH(
   const temDataPrevista=Object.prototype.hasOwnProperty.call(body,"data_prevista_entrega");
   const temCliente=body?.cliente&&typeof body.cliente==="object";
   const temItens=Array.isArray(body?.itens);
-  if(!temVendedor&&!temEquipe&&!temStatus&&!temValorTotal&&!temObservacoes&&!temDataPrevista&&!temCliente&&!temItens){
+  const temEntradaAcordada=Object.prototype.hasOwnProperty.call(body,"valor_entrada_acordado");
+  if(!temVendedor&&!temEquipe&&!temStatus&&!temValorTotal&&!temObservacoes&&!temDataPrevista&&!temCliente&&!temItens&&!temEntradaAcordada){
     return Response.json({ok:false,erro:"Nenhuma alteração informada."},{status:400});
   }
 
+  const entradaAcordada=temEntradaAcordada?Number(body.valor_entrada_acordado):undefined;
+  if(temEntradaAcordada&&(body.valor_entrada_acordado==null||body.valor_entrada_acordado===""||!Number.isFinite(entradaAcordada)||Number(entradaAcordada)<=0)){
+    return Response.json({ok:false,erro:"Entrada negociada inválida."},{status:400});
+  }
   const vendedorId=temVendedor?(body.vendedor_id?String(body.vendedor_id):null):undefined;
   const equipe=temEquipe?nomeOuNull(body.equipe_empresa):undefined;
   const status=temStatus?String(body.status||"").toUpperCase():undefined;
@@ -155,7 +154,7 @@ export async function PATCH(
   try{
     await client.query("BEGIN");
     const atual=await client.query(
-      "SELECT vendedor_id,equipe_empresa,status,numero,cliente_id,valor_total,observacoes,data_prevista_entrega FROM processos WHERE id=$1 AND fase='VENDA' AND ativo=true FOR UPDATE",
+      "SELECT vendedor_id,equipe_empresa,status,numero,cliente_id,valor_total,observacoes,data_prevista_entrega,estoque_baixado_em FROM processos WHERE id=$1 AND fase='VENDA' AND ativo=true FOR UPDATE",
       [id]
     );
     if(!atual.rowCount){
@@ -163,6 +162,25 @@ export async function PATCH(
       return Response.json({ok:false,erro:"Venda não encontrada."},{status:404});
     }
 
+    // Itens afetam o consumo de estoque; alterações após início exigem
+    // ajuste operacional próprio, não uma edição comercial silenciosa.
+    const statusAtual=String(atual.rows[0].status||"");
+    if(temItens&&(atual.rows[0].estoque_baixado_em || ["PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"].includes(statusAtual))){
+      throw new Error("Itens de pedido com produção iniciada não podem ser alterados nesta tela; utilize procedimento específico de ajuste de produção e estoque.");
+    }
+    if(temValorTotal && statusAtual==="ENTREGUE" &&
+       Math.abs(Number(valorTotal)-Number(atual.rows[0].valor_total??0))>0.005){
+      throw new Error("Valor total de pedido entregue não pode ser alterado nesta tela.");
+    }
+
+    if(temEntradaAcordada){
+      const coluna=await client.query("SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='processos' AND column_name='valor_entrada_acordado'");
+      if(!coluna.rowCount)throw new Error("Cadastro de entrada negociada indisponível neste banco; migração ainda não autorizada.");
+      if(atual.rows[0].status!=="LAYOUT_APROVACAO")throw new Error("Entrada negociada só pode ser alterada antes do início da produção.");
+      const totalFinal=temValorTotal?Number(valorTotal):Number(atual.rows[0].valor_total??0);
+      if(Number(entradaAcordada)>totalFinal)throw new Error("Entrada negociada supera o valor total.");
+      await client.query("UPDATE processos SET valor_entrada_acordado=$1,atualizado_em=now() WHERE id=$2",[entradaAcordada,id]);
+    }
     const novoVendedor=temVendedor?vendedorId:atual.rows[0].vendedor_id;
     const novaEquipe=temEquipe?equipe:atual.rows[0].equipe_empresa;
     const novoStatus=temStatus?status:atual.rows[0].status;
@@ -220,6 +238,31 @@ export async function PATCH(
       }
     }
 
+    if(temStatus&&novoStatus!==atual.rows[0].status){
+      const etapas=["LAYOUT_APROVACAO","PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"];
+      const anterior=etapas.indexOf(String(atual.rows[0].status||""));
+      const proxima=etapas.indexOf(String(novoStatus||""));
+      const producaoIniciada=Boolean(atual.rows[0].estoque_baixado_em) ||
+        ["PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"].includes(statusAtual);
+      if(producaoIniciada && (novoStatus==="CANCELADA" || (atual.rows[0].status==="CANCELADA" && novoStatus==="LAYOUT_APROVACAO"))){
+        throw new Error("Pedido com estoque já baixado exige procedimento específico de cancelamento ou reativação.");
+      }
+      if(atual.rows[0].status==="CANCELADA"&&novoStatus!=="LAYOUT_APROVACAO"){
+        throw new Error("Reative o pedido em Layout Aprovação antes de avançar.");
+      }
+      if(anterior>=0&&proxima>=0&&(proxima>anterior+1||proxima<anterior)){
+        throw new Error("Altere a produção uma etapa por vez, sem retroceder.");
+      }
+    }
+
+    if(novoStatus==="ENTREGUE"&&atual.rows[0].status!=="ENTREGUE"){
+      const recebimentos=await client.query("SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",[id]);
+      const pago=Number(recebimentos.rows[0]?.total??0);
+      if(novoValorTotal<=0||pago+0.005<novoValorTotal){
+        throw new Error("O pedido precisa estar totalmente quitado antes da entrega.");
+      }
+    }
+
     if(novoStatus==="PRENSA"&&atual.rows[0].status!=="PRENSA"){
       await client.query(`
         UPDATE processos
@@ -249,6 +292,9 @@ export async function PATCH(
 
     const pago=await client.query("SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",[id]);
     const valorPago=Number(pago.rows[0]?.total??0);
+    if(novoValorTotal+0.005<valorPago){
+      throw new Error("O valor total não pode ser inferior aos pagamentos já registrados.");
+    }
     const statusFinanceiro=calcularStatusFinanceiro(novoValorTotal,valorPago);
     await client.query(
       "UPDATE processos SET valor_pago=$1,status_financeiro=$2 WHERE id=$3",
@@ -275,13 +321,26 @@ export async function PATCH(
           valor_total:novoValorTotal,
           data_prevista_entrega:novaDataPrevista,
           itens_editados:temItens,
-          cliente_editado:temCliente
+          cliente_editado:temCliente,
+          entrada_acordada_editada:temEntradaAcordada
         }
       ]
     );
 
+    if(novoStatus==="ENTREGUE"&&atual.rows[0].status!=="ENTREGUE"){
+      await client.query(`
+        UPDATE eventos_calendario SET concluido=true,atualizado_em=now()
+        WHERE processo_id=$1 AND origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA')
+          AND ativo=true AND concluido=false
+      `,[id]);
+    }
     await client.query("COMMIT");
-    return Response.json({ok:true});
+    let avisoRetirada:any=null;
+    if(novoStatus==="MATERIAL_EM_LOJA"&&atual.rows[0].status!=="MATERIAL_EM_LOJA"){
+      avisoRetirada=await notificarMaterialEmLoja(id,session.userId,session.nome)
+        .catch((error:any)=>({ok:false,error:error?.message??"Falha no aviso"}));
+    }
+    return Response.json({ok:true,aviso_retirada:avisoRetirada});
   }catch(error:any){
     await client.query("ROLLBACK");
     return Response.json({ok:false,erro:error?.message??"Não foi possível editar a venda."},{status:400});

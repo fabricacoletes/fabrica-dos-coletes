@@ -9,7 +9,6 @@ export async function iniciarProducaoProcesso(
   processoId:string,
   usuarioId?:string|null,
   options?:{
-    ignorarFinanceiro?:boolean;
     prazoDiasOverride?:number;
     origem?:string;
   }
@@ -17,8 +16,9 @@ export async function iniciarProducaoProcesso(
   const r=await client.query(`
     SELECT
       p.id,p.numero,p.status,p.valor_total,p.valor_pago,p.forma_pagamento,p.reposicao,
-      p.estoque_baixado_em,p.data_inicio_producao,p.data_prevista_entrega,
-      p.prazo_dias_uteis,p.cliente_id,p.equipe_empresa,c.nome AS cliente_nome
+      p.estoque_baixado_em,p.data_inicio_producao,p.data_prevista_entrega,p.liberacao_financeira_manual,
+      p.prazo_dias_uteis,p.cliente_id,p.equipe_empresa,c.nome AS cliente_nome,
+      (to_jsonb(p)->>'valor_entrada_acordado') AS entrada_acordada_lida
     FROM processos p
     LEFT JOIN clientes c ON c.id=p.cliente_id
     WHERE p.id=$1 AND p.ativo=true AND p.fase='VENDA'
@@ -30,13 +30,36 @@ export async function iniciarProducaoProcesso(
   const jaEmProducao=STATUS_PRODUCAO.has(String(p.status||"").toUpperCase());
 
   if(!jaEmProducao){
-    const liberado=options?.ignorarFinanceiro===true || podeEntrarProducao({
+    // A linha do pedido já está bloqueada: recebimentos manuais usam a mesma
+    // trava, impedindo uma liberação com saldo divergente durante concorrência.
+    const recebimentos=await client.query(
+      "SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",
+      [processoId]
+    );
+    const totalPago=Number(recebimentos.rows[0]?.total??0);
+    const pagoArmazenado=Number(p.valor_pago??0);
+    const valorTotal=Number(p.valor_total??0);
+    if(!Number.isFinite(totalPago)||!Number.isFinite(pagoArmazenado)||
+       Math.abs(totalPago-pagoArmazenado)>0.005){
+      throw new Error("Pagamentos divergentes do histórico de recebimentos. Confira o financeiro antes de liberar a produção.");
+    }
+    if(totalPago<0||totalPago>valorTotal+0.005){
+      throw new Error("Recebimentos incompatíveis com o valor total do pedido.");
+    }
+    const liberado=podeEntrarProducao({
       formaPagamento:p.forma_pagamento,
       valorTotal:Number(p.valor_total??0),
       valorPago:Number(p.valor_pago??0),
-      reposicao:Boolean(p.reposicao)
+      reposicao:Boolean(p.reposicao),
+      valorEntradaAcordado:p.entrada_acordada_lida == null ? null : Number(p.entrada_acordada_lida)
     });
-    if(!liberado){
+    const excecaoManualRegistrada =
+      p.forma_pagamento === "PIX" &&
+      !Boolean(p.reposicao) &&
+      p.liberacao_financeira_manual === true &&
+      Number(p.valor_pago??0) > 0 &&
+      Number(p.valor_total??0) > 0;
+    if(!liberado && !excecaoManualRegistrada){
       if(Number(p.valor_total??0)<=0){
         throw new Error("Defina o valor total do pedido antes de colocá-lo em produção.");
       }
@@ -126,7 +149,7 @@ export async function iniciarProducaoProcesso(
       :"Pedido colocado em produção. Prazo de entrega iniciado.",
     usuarioId??null,
     {data_inicio_producao:agora.toISOString(),prazo_dias_uteis:prazo,data_prevista_entrega:entrega}
-  ]).catch(()=>{});
+  ]);
 
   return {
     ok:true,
@@ -150,7 +173,6 @@ export async function aprovarLayoutEIniciarProducao(
   `,[usuarioId??null,processoId]);
 
   return iniciarProducaoProcesso(client,processoId,usuarioId,{
-    ignorarFinanceiro:true,
     prazoDiasOverride:8,
     origem:"APROVACAO_LAYOUT"
   });

@@ -26,7 +26,7 @@ export async function notificarMaterialEmLoja(processoId:string,usuarioId?:strin
   const [proc,empresa,config,thread]=await Promise.all([
     db.query(`
       SELECT p.id,p.numero,p.equipe_empresa,p.cliente_id,
-             c.nome AS cliente_nome,c.whatsapp,c.telefone
+             c.nome AS cliente_nome,c.whatsapp,c.telefone,c.ativo AS cliente_ativo
       FROM processos p
       LEFT JOIN clientes c ON c.id=p.cliente_id
       WHERE p.id=$1
@@ -45,6 +45,7 @@ export async function notificarMaterialEmLoja(processoId:string,usuarioId?:strin
 
   const p=proc.rows[0];
   if(!p)return {ok:false,skipped:true,reason:"processo-nao-encontrado"};
+  if(p.cliente_ativo!==true)return {ok:false,skipped:true,reason:"CLIENTE_INATIVO"};
 
   const numero=String(p.whatsapp||p.telefone||"").replace(/\D/g,"");
   if(!numero)return {ok:false,skipped:true,reason:"cliente-sem-whatsapp"};
@@ -62,10 +63,65 @@ export async function notificarMaterialEmLoja(processoId:string,usuarioId?:strin
 
   const texto=`Olá, ${p.cliente_nome||"cliente"}! Seu pedido #${p.numero}${equipe} está pronto e disponível para retirada.\n\n📍 Endereço: ${endereco}\n🕒 Horário para retirada: ${segSex}${sabado}.\n\nQuando vier retirar, informe o número do pedido #${p.numero}. Fábrica dos Coletes.`;
 
-  const t=thread.rows[0]??null;
+  const threadEncontrada=thread.rows[0]??null;
+  // Enviar sempre ao WhatsApp cadastrado; só vincular ao atendimento do mesmo número.
+  const t=threadEncontrada && String(threadEncontrada.wa_id||"").replace(/\D/g,"")===numero ? threadEncontrada : null;
+  // A Chave Geral desligada impede qualquer reserva ou tentativa de envio.
+  if(w.automacao_ativa!==true || w.ia_24h!==true){
+    return {ok:false,skipped:true,reason:"AUTOMACAO_DESATIVADA"};
+  }
+
+  // Reserva durável e única por pedido: evita duplicação entre processos e
+  // não repete automaticamente um envio cuja resposta da Meta seja incerta.
+  const reserva=await db.connect();
+  let reservado=false;
   try{
-    const enviado=await enviarTextoWhatsapp(t?.wa_id||numero,texto,t?.phone_number_id||null);
+    await reserva.query("BEGIN");
+    const pedido=await reserva.query(
+      "SELECT id FROM processos WHERE id=$1 AND ativo=true AND status='MATERIAL_EM_LOJA' FOR UPDATE",
+      [processoId]
+    );
+    if(!pedido.rowCount){
+      await reserva.query("ROLLBACK");
+      return {ok:false,skipped:true,reason:"PEDIDO_NAO_DISPONIVEL"};
+    }
+    const anterior=await reserva.query(
+      "SELECT id FROM processo_historico WHERE processo_id=$1 AND tipo_evento='AVISO_RETIRADA_RESERVADO' LIMIT 1",
+      [processoId]
+    );
+    if(anterior.rowCount){
+      await reserva.query("ROLLBACK");
+      return {ok:false,skipped:true,reason:"AVISO_JA_RESERVADO"};
+    }
+    await reserva.query(
+      `INSERT INTO processo_historico
+         (processo_id,tipo_evento,descricao,usuario_id,dados_novos)
+       VALUES ($1,'AVISO_RETIRADA_RESERVADO','Tentativa única de aviso de retirada reservada',$2,$3)`,
+      [processoId,usuarioId||null,{estado:"PENDENTE",automatico:true}]
+    );
+    await reserva.query("COMMIT");
+    reservado=true;
+  }catch(error){
+    await reserva.query("ROLLBACK").catch(()=>{});
+    throw error;
+  }finally{
+    reserva.release();
+  }
+  if(!reservado)return {ok:false,skipped:true,reason:"SEM_RESERVA"};
+  try{
+    const enviado=await enviarTextoWhatsapp(numero,texto,t?.phone_number_id||null,{automatico:true,origem:"MATERIAL_EM_LOJA"});
+    if(enviado?.blocked){
+      await db.query(`
+        INSERT INTO processo_historico
+          (processo_id,tipo_evento,descricao,usuario_id,dados_novos)
+        VALUES ($1,'WHATSAPP','Aviso de retirada bloqueado antes do envio',$2,$3)
+      `,[processoId,usuarioId||null,{estado:"BLOQUEADO",motivo:enviado.reason||"AUTOMACAO_DESATIVADA",reenvio_automatico:false}]).catch(()=>{});
+      return {ok:false,skipped:true,reason:enviado.reason||"AUTOMACAO_DESATIVADA"};
+    }
     const metaId=enviado?.messages?.[0]?.id??null;
+    if(!metaId){
+      throw new Error("WhatsApp não confirmou o identificador da mensagem de retirada.");
+    }
 
     if(t?.id){
       await db.query(`
@@ -84,8 +140,8 @@ export async function notificarMaterialEmLoja(processoId:string,usuarioId?:strin
     await db.query(`
       INSERT INTO processo_historico
         (processo_id,tipo_evento,descricao,usuario_id,dados_novos)
-      VALUES ($1,'WHATSAPP','Cliente avisado que o material está disponível para retirada',$2,$3)
-    `,[processoId,usuarioId||null,{mensagem:texto}]);
+      VALUES ($1,'WHATSAPP','Aviso de retirada aceito para envio pela Meta',$2,$3)
+    `,[processoId,usuarioId||null,{mensagem:texto,meta_message_id:metaId,estado:'ENVIADA',entrega_confirmada:false}]);
 
     return {ok:true};
   }catch(error:any){
@@ -93,7 +149,7 @@ export async function notificarMaterialEmLoja(processoId:string,usuarioId?:strin
       INSERT INTO processo_historico
         (processo_id,tipo_evento,descricao,usuario_id,dados_novos)
       VALUES ($1,'WHATSAPP','Falha ao avisar cliente sobre retirada',$2,$3)
-    `,[processoId,usuarioId||null,{erro:error?.message??"Falha no envio"}]).catch(()=>{});
+    `,[processoId,usuarioId||null,{erro:error?.message??"Falha no envio",estado:"INCERTO",reenvio_automatico:false}]).catch(()=>{});
     return {ok:false,error:error?.message??"Falha no envio"};
   }
 }

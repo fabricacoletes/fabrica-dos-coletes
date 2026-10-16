@@ -1,7 +1,10 @@
 import { db } from "@/lib/db";
+import { getSession } from "@/lib/auth";
 import { ensureFinanceSchema } from "@/lib/ensure-finance-schema";
 
 export async function GET(request: Request) {
+  const session=await getSession();
+  if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await ensureFinanceSchema();
 
   const url = new URL(request.url);
@@ -61,7 +64,7 @@ export async function GET(request: Request) {
 
       SELECT
         rc.id::text || '-entrada',
-        rc.data_repasse::timestamptz,
+        (rc.data_repasse::timestamp AT TIME ZONE 'America/Sao_Paulo'),
         'ENTRADA',
         'CARTAO',
         CASE
@@ -81,7 +84,7 @@ export async function GET(request: Request) {
 
       SELECT
         rc.id::text || '-taxa',
-        rc.data_repasse::timestamptz,
+        (rc.data_repasse::timestamp AT TIME ZONE 'America/Sao_Paulo'),
         'SAIDA',
         'TAXA_CARTAO',
         COALESCE(rc.taxa,0),

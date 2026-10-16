@@ -225,11 +225,9 @@ async function updateState(){
       return;
     }
 
-    // Se o QR estava visível e desapareceu, o celular aceitou a vinculação.
-    // Persistimos essa informação antes mesmo de a lista de conversas terminar
-    // de sincronizar, evitando perder a sessão em deploys/restarts.
+    // O QR pode desaparecer por expiração, navegação ou sincronização.
+    // Não marque uma sessão como vinculada sem confirmar a interface conectada.
     if(rt.sawQr){
-      markLinked();
       rt.qrData=null;
       rt.state="SINCRONIZANDO";
       rt.error=null;

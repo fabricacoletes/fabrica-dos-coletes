@@ -1,3 +1,4 @@
+import { quoteTotal } from "@/lib/quote-total";
 import { COMPANY_LOGO_DATA_URI } from "@/lib/company-logo";
 import puppeteer from "puppeteer-core";
 import { formatPhone } from "@/lib/phone";
@@ -83,7 +84,13 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
   const totalQuantidade=itens.rows.reduce((s:number,i:any)=>s+Number(i.quantidade||0),0);
   const totalBruto=itens.rows.reduce((s:number,i:any)=>s+(Number(i.quantidade||0)*Number(i.valor_unitario||0)),0);
   const totalDesconto=itens.rows.reduce((s:number,i:any)=>s+Number(i.desconto||0),0)+Number(o.desconto_total||0);
-  const totalLiquido=Number(o.valor_total||0)-Number(o.desconto_total||0);
+  const somaItens=itens.rows.reduce((s:number,i:any)=>s+Math.round(Number(i.subtotal||0)*100),0)/100;
+  let totalLiquido:number;
+  try{
+    totalLiquido=quoteTotal(o.valor_total,somaItens,o.desconto_total).liquido;
+  }catch(error:any){
+    return Response.json({ok:false,erro:error?.message??"Total do orçamento inválido."},{status:409});
+  }
 
   const rows=itens.rows.map((i:any,index:number)=>`
     <tr>

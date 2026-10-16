@@ -1,8 +1,9 @@
+import {ensureFornecedorSchema} from "@/lib/ensure-fornecedor-schema";
 import { db } from "@/lib/db";
 import { formatPhone } from "@/lib/phone";
 
 export async function GET() {
-  const result = await db.query(`SELECT * FROM fornecedores ORDER BY criado_em DESC`);
+  const result = await db.query(`SELECT * FROM fornecedores ORDER BY nome_razao_social,id`);
   return Response.json({ fornecedores: result.rows });
 }
 
@@ -11,6 +12,7 @@ export async function POST(request: Request) {
   if (!body?.nome_razao_social?.trim()) {
     return Response.json({ ok: false, erro: "Nome / razão social é obrigatório." }, { status: 400 });
   }
+  await ensureFornecedorSchema();
   const result = await db.query(
     `INSERT INTO fornecedores (nome_razao_social, nome_fantasia, cpf_cnpj, telefone, whatsapp, email, contato, cep, logradouro, numero, complemento, bairro, cidade, uf, tipo, observacoes, ativo)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING id`,

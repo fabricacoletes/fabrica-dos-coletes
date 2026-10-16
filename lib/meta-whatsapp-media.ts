@@ -29,7 +29,7 @@ export async function baixarMidiaWhatsapp(mediaId:string){
 
   const mime=String(meta.mime_type||fileResp.headers.get("content-type")||"application/octet-stream");
   const bytes=Buffer.from(await fileResp.arrayBuffer());
-  const base=process.env.UPLOADS_DIR||"/data/uploads";
+  const base=process.env.UPLOAD_DIR||process.env.UPLOADS_DIR||"/data/uploads";
   const dir=path.join(base,"whatsapp");
   await mkdir(dir,{recursive:true});
   const filename=randomUUID()+extensionFor(mime);

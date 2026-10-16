@@ -3,6 +3,7 @@ export const runtime="nodejs";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { calcularStatusFinanceiro } from "@/lib/financeiro";
+import { converterOrcamento } from "@/lib/orcamento-conversao";
 import { baixarMidiaWhatsapp } from "@/lib/meta-whatsapp-media";
 
 export async function POST(
@@ -16,12 +17,18 @@ export async function POST(
   const body=await request.json().catch(()=>({}));
   const valor=Number(body?.valor??0);
   const forma=String(body?.forma??"PIX").toUpperCase();
+  const parcelas=forma==="CARTAO"?Number(body?.parcelas):null;
+  if(body?.recebimento_conferido!==true)return Response.json({ok:false,erro:"Confirme que o recebimento foi conferido manualmente antes de registrar."},{status:400});
 
-  if(!Number.isFinite(valor)||valor<=0){
+  if(!Number.isFinite(valor)||valor<=0||!Number.isSafeInteger(Math.round(valor*100))||Math.abs(valor*100-Math.round(valor*100))>0.0000001){
     return Response.json({ok:false,erro:"Informe um valor de pagamento válido."},{status:400});
   }
   if(!["PIX","CARTAO"].includes(forma)){
     return Response.json({ok:false,erro:"Forma de pagamento inválida."},{status:400});
+  }
+
+  if(forma==="CARTAO"&&(!Number.isInteger(parcelas)||Number(parcelas)<1||Number(parcelas)>3)){
+    return Response.json({ok:false,erro:"Cartão permite de 1 a 3 parcelas."},{status:400});
   }
 
   const msg=await db.query(`
@@ -80,6 +87,9 @@ export async function POST(
   try{
     await client.query("BEGIN");
 
+    // Serializa o uso da mesma mensagem mesmo entre processos diferentes.
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1::text))",[id]);
+
     const proc=await client.query(`
       SELECT id,numero,fase,status,valor_total,valor_pago,status_financeiro,
              forma_pagamento,parcelas_cartao,reposicao
@@ -92,41 +102,33 @@ export async function POST(
     const p=proc.rows[0];
     const eraOrcamento=String(p.fase||"").toUpperCase()==="ORCAMENTO";
 
-    if(eraOrcamento){
-      await client.query(`
-        UPDATE processos
-           SET fase='VENDA',
-               status='LAYOUT_APROVACAO',
-               data_fechamento=now(),
-               data_prevista_entrega=NULL,
-               forma_pagamento=$1,
-               parcelas_cartao=NULL,
-               valor_pago=0,
-               status_financeiro='PENDENTE',
-               atualizado_em=now()
-         WHERE id=$2
-      `,[forma,row.processo_id]);
-
-      await client.query(`
-        INSERT INTO processo_historico
-          (processo_id,tipo_evento,descricao,usuario_id,dados_anteriores,dados_novos)
-        VALUES ($1,'CONVERSAO',$2,$3,$4,$5)
-      `,[
-        row.processo_id,
-        'Orçamento convertido automaticamente em venda ao registrar pagamento pelo WhatsApp',
-        session.userId,
-        {fase:'ORCAMENTO'},
-        {fase:'VENDA',status:'LAYOUT_APROVACAO',forma_pagamento:forma}
-      ]);
-    }
-
     const total=Number(p.valor_total??0);
-    const pagoAtual=eraOrcamento?0:Number(p.valor_pago??0);
-    const saldo=Math.max(0,total-pagoAtual);
+    const pagoAtual=Number(p.valor_pago??0);
+    const ledger=await client.query("SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",[row.processo_id]);
+    const registrado=Number(ledger.rows[0]?.total??0);
+    if(!Number.isFinite(registrado)||Math.abs(registrado-pagoAtual)>0.005||registrado>total+0.005){
+      throw new Error("Pagamentos divergentes. Reconcilie a venda antes de registrar outro recebimento.");
+    }
+    if(String(p.status||"").toUpperCase()==="CANCELADA"){
+      throw new Error("Pedido cancelado não pode receber pagamentos.");
+    }
+    const saldo=Math.max(0,total-registrado);
 
     if(total<=0)throw new Error("A venda precisa ter valor total antes de registrar o pagamento.");
     if(saldo<=0.005)throw new Error("Esta venda já está quitada.");
     if(valor>saldo+0.005)throw new Error("O valor informado é maior que o saldo da venda.");
+
+    // Uma mensagem recebida só pode financiar um lançamento.
+    // A trava do processo serializa confirmações simultâneas.
+    const duplicadoPorMensagem=await client.query(`
+      SELECT id FROM processo_historico
+      WHERE tipo_evento='PAGAMENTO_WHATSAPP_MANUAL'
+        AND dados_novos->>'mensagem_id'=$1
+      LIMIT 1
+    `,[id]);
+    if(duplicadoPorMensagem.rowCount){
+      throw new Error("Esta mensagem já foi utilizada para registrar um pagamento.");
+    }
 
     const duplicado=await client.query(`
       SELECT id,valor
@@ -144,10 +146,15 @@ export async function POST(
       },{status:409});
     }
 
+    if(eraOrcamento){
+      // A mesma conversão e validações usadas na aprovação comercial.
+      await converterOrcamento(client,row.processo_id,session.userId,forma,parcelas??1,Boolean(p.reposicao));
+    }
+
     const ins=await client.query(`
       INSERT INTO pagamentos
         (processo_id,forma,valor,parcelas,comprovante_nome,comprovante_path,observacao,registrado_por)
-      VALUES ($1,$2,$3,NULL,$4,$5,$6,$7)
+      VALUES ($1,$2,$3,$8,$4,$5,$6,$7)
       RETURNING id
     `,[
       row.processo_id,
@@ -156,10 +163,11 @@ export async function POST(
       nomeArquivo||"comprovante-whatsapp",
       arquivoPath,
       "Pagamento registrado manualmente a partir de anexo recebido no WhatsApp.",
-      session.userId
+      session.userId,
+      parcelas
     ]);
 
-    const novoPago=Math.min(total,pagoAtual+valor);
+    const novoPago=Math.min(total,registrado+valor);
     const status=calcularStatusFinanceiro(total,novoPago);
 
     await client.query(`
@@ -167,9 +175,10 @@ export async function POST(
          SET forma_pagamento=$1,
              valor_pago=$2,
              status_financeiro=$3,
+             parcelas_cartao=$5,
              atualizado_em=now()
        WHERE id=$4
-    `,[forma,novoPago,status,row.processo_id]);
+    `,[forma,novoPago,status,row.processo_id,parcelas]);
 
     await client.query(`
       INSERT INTO processo_historico
@@ -179,8 +188,8 @@ export async function POST(
       row.processo_id,
       "Pagamento registrado manualmente pelo WhatsApp",
       session.userId,
-      {valor,forma,pagamento_id:ins.rows[0].id,mensagem_id:id,status_financeiro:status}
-    ]).catch(()=>{});
+      {valor,forma,parcelas_cartao:parcelas,pagamento_id:ins.rows[0].id,mensagem_id:id,status_financeiro:status,conferido_manualmente_por:session.userId}
+    ]);
 
     await client.query("COMMIT");
 
@@ -190,6 +199,8 @@ export async function POST(
       processo_id:row.processo_id,
       numero:p.numero,
       valor,
+      forma,
+      parcelas_cartao:parcelas,
       valor_pago:novoPago,
       saldo:Math.max(0,total-novoPago),
       status_financeiro:status,

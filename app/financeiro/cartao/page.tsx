@@ -1,7 +1,8 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 
+import {formatarDataCalendario} from "@/lib/data-calendario";
 import AppShell from "@/components/ui/AppShell";
 type Pendente = {
   id:string; numero:number; valor_total:string|number; parcelas_cartao:number|null;
@@ -25,17 +26,46 @@ export default function CartaoPage(){
   });
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
+  const [usuarioId,setUsuarioId]=useState("");
+
+  const tentativa = useRef<any>(null);
+  const [incerto,setIncerto] = useState(false);
+  const chave=(uid:string)=>"fdc:financeiro:"+uid+":cartao";
+  function fechar(){ if(!salvando) setModal(false); }
 
   async function carregar(){
-    const r=await fetch("/api/financeiro/cartao",{cache:"no-store"});
-    const d=await r.json();
-    setPendentes(d.pendentes??[]);
-    setRepasses(d.repasses??[]);
+    try {
+      const r=await fetch("/api/financeiro/cartao",{cache:"no-store"});
+      const d=await r.json();
+      if (!r.ok) throw new Error(d.erro??"Não foi possível consultar os repasses.");
+      const lista=d.pendentes??[];
+      setPendentes(lista);
+      setRepasses(d.repasses??[]);
+      setUsuarioId(d.usuario_id??"");
+      if(d.usuario_id&&!tentativa.current){
+        try{
+          const raw=localStorage.getItem(chave(d.usuario_id));
+          if(raw){
+            const p=JSON.parse(raw);
+            if(p.usuario_id===d.usuario_id&&p.tipo==="CARTAO"){
+              tentativa.current=p.payload;setForm(p.payload);setIncerto(true);setModal(true);
+              setErro("Há uma solicitação de repasse sem confirmação. Verifique o registro antes de criar outro lançamento.");
+              return;
+            }
+          }
+        }catch{localStorage.removeItem(chave(d.usuario_id));}
+      }
+      setErro("");
+    } catch (error:any) {
+      setErro(error?.message??"Não foi possível consultar os repasses.");
+    }
   }
 
   useEffect(()=>{carregar()},[]);
 
   function abrir(p?:Pendente){
+    if(salvando || incerto){setModal(true);return;}
+    tentativa.current=null;
     const hoje=new Date().toISOString().slice(0,10);
     const bruto=p?String(Number(p.saldo_repasse||0)):"";
     setErro("");
@@ -58,22 +88,35 @@ export default function CartaoPage(){
   }
 
   async function salvar(e:FormEvent){
-    e.preventDefault();setSalvando(true);setErro("");
+    e.preventDefault();
+    if(salvando)return;
+    if(!usuarioId){setErro("Não foi possível identificar o usuário da solicitação. Atualize a página.");return;}
+    setSalvando(true);setErro("");
+    if(!tentativa.current)tentativa.current={...form,solicitacao_id:crypto.randomUUID()};
+    localStorage.setItem(chave(usuarioId),JSON.stringify({usuario_id:usuarioId,tipo:"CARTAO",payload:tentativa.current}));
 
-    const r=await fetch("/api/financeiro/cartao",{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify(form)
-    });
-    const d=await r.json().catch(()=>({}));
-
-    if(!r.ok){
-      setErro(d.erro??"Não foi possível registrar o repasse.");
+    try {
+      const r=await fetch("/api/financeiro/cartao",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(tentativa.current)
+      });
+      const d=await r.json().catch(()=>({}));
+      if (!r.ok || d.ok!==true) {
+        if(r.status>=500 || r.ok || d.resultado_incerto) setIncerto(true);
+        else {localStorage.removeItem(chave(usuarioId));tentativa.current=null;setIncerto(false);}
+        setErro(d.erro??"Não foi possível registrar o repasse.");
+        return;
+      }
+      localStorage.removeItem(chave(usuarioId));tentativa.current=null;setIncerto(false);
+      setModal(false);
+      await carregar();
+    } catch {
+      setIncerto(true);
+      setErro("Não foi possível confirmar o resultado. A solicitação foi preservada; você pode fechar ou recarregar e depois usar Verificar registro.");
+    } finally {
       setSalvando(false);
-      return;
     }
-
-    setModal(false);setSalvando(false);await carregar();
   }
 
   const q=busca.trim().toLowerCase();
@@ -90,6 +133,8 @@ export default function CartaoPage(){
       <button className="primary" onClick={()=>abrir()}>+ Registrar Repasse</button>
     </div>
 
+    {erro&&!modal&&<div role="alert" className="login-error">{erro}</div>}
+    {incerto&&tentativa.current&&!modal&&<div role="alert" className="login-error">Há uma solicitação de repasse sem confirmação. <button type="button" onClick={()=>setModal(true)}>Recuperar solicitação</button></div>}
     <div className="summary-strip">
       <div><span>A receber da operadora</span><strong>{totalPendente.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
       <div><span>Vendas aguardando repasse</span><strong>{pendentes.length}</strong></div>
@@ -122,7 +167,7 @@ export default function CartaoPage(){
       <th>Data</th><th>Pedido</th><th>Cliente</th><th>Modo</th><th>Bruto</th><th>Taxa</th><th>Líquido</th><th>Registrado por</th>
     </tr></thead><tbody>
       {repassesFiltrados.map(r=><tr key={r.id}>
-        <td>{new Date(r.data_repasse+"T12:00:00").toLocaleDateString("pt-BR")}</td>
+        <td>{formatarDataCalendario(r.data_repasse)??"-"}</td>
         <td>{r.processo_numero?"#"+r.processo_numero:"-"}</td>
         <td>{r.cliente_nome||"-"}</td>
         <td>{r.modo_taxa==="SEPARAR"?"Taxa separada":"Somente líquido"}</td>
@@ -134,11 +179,11 @@ export default function CartaoPage(){
       {!repasses.length&&<tr><td colSpan={8} className="empty">Nenhum repasse registrado.</td></tr>}
     </tbody></table></div>
 
-    {modal&&<div className="modal-backdrop" onMouseDown={()=>setModal(false)}>
+    {modal&&<div className="modal-backdrop" onMouseDown={fechar}>
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2>Registrar Repasse do cartão</h2><button onClick={()=>setModal(false)}>✕</button></div>
+        <div className="modal-head"><h2>Registrar Repasse do cartão</h2><button onClick={fechar}>✕</button></div>
         <form onSubmit={salvar}>
-          <div className="form-grid">
+          <fieldset disabled={salvando||incerto} style={{border:0,padding:0,margin:0}}><div className="form-grid">
             <label className="span2">Venda *
               <select required value={form.processo_id} onChange={e=>selecionar(e.target.value)}>
                 <option value="">Selecione</option>
@@ -183,11 +228,12 @@ export default function CartaoPage(){
           <h3>Observação</h3>
           <textarea rows={3} value={form.observacao} onChange={e=>setForm({...form,observacao:e.target.value})}/>
 
+          </fieldset>
           {erro&&<div className="login-error">{erro}</div>}
 
           <div className="modal-footer">
-            <button type="button" onClick={()=>setModal(false)}>Cancelar</button>
-            <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Registrar Repasse"}</button>
+            <button type="button" onClick={fechar}>Cancelar</button>
+            <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":incerto?"Verificar registro":"Registrar Repasse"}</button>
           </div>
         </form>
       </div>

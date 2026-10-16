@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { migrarCatalogoProdutos20261005 } from "@/lib/migrate-product-catalog-20261005";
+import { camposProduto } from "@/lib/produto-campos";
 import { ensureProdutoAutomacoesSchema } from "@/lib/ensure-produto-automacoes-schema";
 
 async function proximoCodigo() {
@@ -13,7 +13,7 @@ async function proximoCodigo() {
 }
 
 export async function GET(request: Request) {
-  await migrarCatalogoProdutos20261005();
+  // Migração de catálogo exige execução administrativa explícita; leitura não substitui produtos.
   await ensureProdutoAutomacoesSchema();
   const url = new URL(request.url);
 
@@ -75,30 +75,12 @@ export async function POST(request: Request) {
     return Response.json({ ok: false, erro: "Este código de produto já está em uso." }, { status: 409 });
   }
 
-  const preco = body.preco === "" || body.preco == null ? null : Number(body.preco);
-
-  const result = await db.query(
-    `INSERT INTO produtos (
-      codigo, nome, tipo, tecido, publico, manga, tamanho, preco, unidade,
-      ncm, cfop_padrao, cst_csosn, dados_fiscais, ativo
-    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
-    RETURNING id, codigo`,
-    [
-      codigo,
-      nome,
-      body.tipo || null,
-      body.tecido || null,
-      body.publico || null,
-      body.manga || null,
-      body.tamanho || null,
-      Number.isFinite(preco) ? preco : null,
-      body.unidade || "UN",
-      body.ncm || null,
-      body.cfop_padrao || null,
-      body.cst_csosn || null,
-      body.dados_fiscais || {},
-      body.ativo !== false,
-    ]
+  let campos:Record<string,unknown>;
+  try{campos=await camposProduto(body,codigo,nome)}catch(error:any){return Response.json({ok:false,erro:error.message},{status:400})}
+  const nomes=Object.keys(campos);
+  const result=await db.query(
+    `INSERT INTO produtos (${nomes.join(",")}) VALUES (${nomes.map((_,i)=>"$"+(i+1)).join(",")}) RETURNING id,codigo`,
+    Object.values(campos)
   );
 
   return Response.json({ ok: true, ...result.rows[0] }, { status: 201 });

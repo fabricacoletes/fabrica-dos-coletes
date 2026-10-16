@@ -1,7 +1,9 @@
 import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
 import { db } from "@/lib/db";
+import { getSession } from "@/lib/auth";
 
 export async function GET(request: Request) {
+  if (!await getSession()) return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await ensureProcessLifecycleSchema();
   const url = new URL(request.url);
   const status = url.searchParams.get("status");

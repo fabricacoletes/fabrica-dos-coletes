@@ -42,6 +42,10 @@ async function executar(){
 }
 
 export function startWhatsappFollowupScheduler(){
+  if(process.env.FOLLOWUPS_ENABLED!=="true"){
+    console.info("[whatsapp-followups-scheduler] desativado por FOLLOWUPS_ENABLED");
+    return;
+  }
   if(globalThis.__whatsappFollowupSchedulerStarted)return;
   globalThis.__whatsappFollowupSchedulerStarted=true;
 

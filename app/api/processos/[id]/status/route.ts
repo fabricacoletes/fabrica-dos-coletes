@@ -1,6 +1,5 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
-import { movimentarEstoque } from "@/lib/estoque";
 import { entrouEmProducao, validarAvancoStatus } from "@/lib/processo";
 import { notificarMaterialEmLoja } from "@/lib/material-em-loja-notification";
 import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
@@ -43,9 +42,10 @@ export async function POST(
 
     const processoResult = await client.query(
       `SELECT id, numero, status, valor_total, valor_pago, forma_pagamento,
-              reposicao, estoque_baixado_em, liberacao_financeira_manual
+              reposicao, estoque_baixado_em, liberacao_financeira_manual,
+              (to_jsonb(processos)->>'valor_entrada_acordado') AS entrada_acordada_lida
          FROM processos
-        WHERE id=$1
+        WHERE id=$1 AND fase='VENDA' AND ativo=true
         FOR UPDATE`,
       [id]
     );
@@ -56,6 +56,25 @@ export async function POST(
 
     const processo = processoResult.rows[0];
 
+    const producaoIniciada=Boolean(processo.estoque_baixado_em) ||
+      ["PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"].includes(String(processo.status));
+    if(novoStatus!==processo.status && producaoIniciada &&
+      (novoStatus==="CANCELADA" || (processo.status==="CANCELADA" && novoStatus==="LAYOUT_APROVACAO"))){
+      throw new Error("Pedido com estoque já baixado exige procedimento específico de cancelamento ou reativação.");
+    }
+
+    if(novoStatus==="ENTREGUE"){
+      const recebimentos=await client.query(
+        "SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",
+        [id]
+      );
+      const totalPago=Number(recebimentos.rows[0]?.total??0);
+      if(!Number.isFinite(totalPago)||Math.abs(totalPago-Number(processo.valor_pago??0))>0.005){
+        throw new Error("Pagamentos divergentes do histórico de recebimentos. Confira o financeiro antes da entrega.");
+      }
+      processo.valor_pago=totalPago;
+    }
+
     validarAvancoStatus({
       statusAtual: processo.status,
       novoStatus,
@@ -64,14 +83,19 @@ export async function POST(
       valorPago: Number(processo.valor_pago ?? 0),
       reposicao: Boolean(processo.reposicao),
       liberacaoFinanceiraManual: liberarFinanceiroManual || Boolean(processo.liberacao_financeira_manual),
+      valorEntradaAcordado: processo.entrada_acordada_lida == null ? null : Number(processo.entrada_acordada_lida),
     });
 
     const cruzandoParaProducao = entrouEmProducao(processo.status, novoStatus);
 
+    const entradaNegociada = Number(processo.entrada_acordada_lida);
+    const totalPedido = Number(processo.valor_total ?? 0);
+    const entradaExigida = processo.entrada_acordada_lida != null && Number.isFinite(entradaNegociada) && entradaNegociada > 0 && entradaNegociada <= totalPedido
+      ? entradaNegociada : totalPedido * 0.6;
     const entradaPadrao =
       processo.forma_pagamento === "PIX" &&
       !processo.reposicao &&
-      Number(processo.valor_pago ?? 0) + 0.005 >= Number(processo.valor_total ?? 0) * 0.6;
+      Number(processo.valor_pago ?? 0) + 0.005 >= entradaExigida;
 
     const precisaRegistrarExcecao =
       cruzandoParaProducao &&
@@ -101,7 +125,7 @@ export async function POST(
          VALUES ($1,'LIBERACAO_FINANCEIRA',$2,$3,$4)`,
         [
           id,
-          "Produção liberada manualmente com PIX abaixo de 60%",
+          "Produção liberada manualmente com PIX abaixo da entrada exigida",
           session.userId,
           {
             valor_total: Number(processo.valor_total ?? 0),
@@ -112,39 +136,15 @@ export async function POST(
       );
     }
 
-    if (cruzandoParaProducao && !processo.estoque_baixado_em) {
-      const itens = await client.query(
-        `SELECT produto_id, SUM(quantidade)::numeric AS quantidade
-           FROM processo_itens
-          WHERE processo_id=$1
-            AND produto_id IS NOT NULL
-          GROUP BY produto_id`,
-        [id]
-      );
-
-      for (const item of itens.rows) {
-        await movimentarEstoque(client, {
-          produtoId: item.produto_id,
-          tipo: "SAIDA_AUTOMATICA",
-          quantidade: Number(item.quantidade),
-          usuarioId: session.userId,
-          observacao: `Saída automática ao liberar processo #${processo.numero} para produção`,
-        });
-      }
-
-      await client.query(
-        "UPDATE processos SET estoque_baixado_em=now() WHERE id=$1",
-        [id]
-      );
-    }
-
-    await client.query(
-      "UPDATE processos SET status=$1, atualizado_em=now() WHERE id=$2",
-      [novoStatus, id]
-    );
-
-    if(cruzandoParaProducao){
+    if (cruzandoParaProducao) {
+      // A função central realiza validação financeira, baixa de estoque,
+      // mudança para PRENSA e início do prazo na mesma transação.
       await iniciarProducaoProcesso(client,id,session.userId);
+    } else {
+      await client.query(
+        "UPDATE processos SET status=$1, atualizado_em=now() WHERE id=$2",
+        [novoStatus, id]
+      );
     }
 
     await client.query(
@@ -160,6 +160,16 @@ export async function POST(
         { status: novoStatus },
       ]
     );
+
+    if(novoStatus==="ENTREGUE" && processo.status!=="ENTREGUE"){
+      await client.query(`
+        UPDATE eventos_calendario
+           SET concluido=true,atualizado_em=now()
+         WHERE processo_id=$1
+           AND origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA')
+           AND ativo=true AND concluido=false
+      `,[id]);
+    }
 
     await client.query("COMMIT");
 
