@@ -5,13 +5,6 @@ import { enviarDocumentoWhatsapp, metaWhatsappConfigured } from "@/lib/meta-what
 
 export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threadId:string;waId:string;phoneNumberId?:string|null;dadosConfirmados?:Record<string,any>}){
   if(!metaWhatsappConfigured())throw new Error("WhatsApp Meta não configurado.");
-  const jaEnviado=await db.query(`
-    SELECT 1 FROM whatsapp_thread_mensagens
-    WHERE thread_id=$1 AND tipo='DOCUMENT'
-      AND nome_arquivo=(SELECT 'orcamento-'||numero||'.pdf' FROM processos WHERE id=$2)
-      AND excluido_em IS NULL LIMIT 1
-  `,[args.threadId,args.processoId]);
-  if(jaEnviado.rowCount)return {enviado:true,repetido:true};
   const id=args.processoId;
   const [p,itens,empresa,whatsapp]=await Promise.all([
     db.query(`
@@ -71,6 +64,12 @@ export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threa
   const resposta=await renderizarOrcamentoPdf(o,itens,empresa,whatsapp);
   if(!resposta.ok)throw new Error("Falha ao renderizar PDF do orçamento.");
   const bytes=Buffer.from(await resposta.arrayBuffer());
+  const jaEnviado=await db.query(`
+    SELECT 1 FROM whatsapp_thread_mensagens
+    WHERE thread_id=$1 AND tipo='DOCUMENT'
+      AND nome_arquivo=$2 AND excluido_em IS NULL LIMIT 1
+  `,[args.threadId,nomeArquivoOrcamento(o)]);
+  if(jaEnviado.rowCount)return {enviado:true,repetido:true};
   const filename=nomeArquivoOrcamento(o);
   const caption=filename.replace(/\.pdf$/i,"");
   const envio=await enviarDocumentoWhatsapp({waId:args.waId,bytes,filename,mimeType:"application/pdf",caption,phoneNumberIdOverride:args.phoneNumberId});
