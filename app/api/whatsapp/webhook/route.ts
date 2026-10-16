@@ -542,6 +542,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     texto=legenda;
   }
 
+  const tipoGravado=type==="REACTION"?"TEXT":type;
   const inserted=await db.query(`
     INSERT INTO whatsapp_thread_mensagens
       (thread_id,meta_message_id,direcao,tipo,texto,media_id,mime_type,nome_arquivo,status,raw_json)
