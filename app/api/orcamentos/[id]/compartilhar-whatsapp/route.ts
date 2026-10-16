@@ -1,3 +1,4 @@
+import { nomeArquivoOrcamento } from "@/lib/orcamento-filename";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { enviarDocumentoWhatsapp } from "@/lib/meta-whatsapp";
@@ -13,7 +14,7 @@ export async function POST(
   const {id}=await context.params;
 
   const processo=await db.query(`
-    SELECT p.id,p.numero,p.cliente_id,p.fase,
+    SELECT p.id,p.numero,p.cliente_id,p.fase,p.equipe_empresa,c.equipe_empresa AS cliente_equipe_empresa,
            c.nome AS cliente_nome,c.whatsapp AS cliente_whatsapp
     FROM processos p
     LEFT JOIN clientes c ON c.id=p.cliente_id
@@ -61,8 +62,8 @@ export async function POST(
   }
 
   const bytes=Buffer.from(await pdfResponse.arrayBuffer());
-  const filename="orcamento-"+o.numero+".pdf";
-  const caption="Orçamento #"+o.numero+" - Fábrica dos Coletes";
+  const filename=nomeArquivoOrcamento(o);
+  const caption=filename.replace(/\.pdf$/i,"");
 
   try{
     const enviado=await enviarDocumentoWhatsapp({
