@@ -96,5 +96,31 @@ console.log('CATALOGO_ESCRITA_POSTGRES:',passed,'cenarios aprovados');
  assert.equal((await updateClient('PATCH',clientId,{ativo:'false'})).status,400);assert.deepEqual(await readClients(),originalClient);crudOk('Status invalido recusado sem gravacao');
  console.log('CLIENTES_CADASTRO_POSTGRES:',crudPassed,'cenarios aprovados');
 
+
+ await db.query("CREATE TABLE fornecedores(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),nome_razao_social text NOT NULL,ativo boolean NOT NULL DEFAULT true);INSERT INTO fornecedores(id,nome_razao_social) VALUES('00000000-0000-4000-8000-000000000021','QA_EXISTENTE')");
+ const supplierSchema=compile('lib/ensure-fornecedor-schema.ts',{'@/lib/db':{db}});
+ const supplierDeps={'@/lib/db':{db},'@/lib/ensure-fornecedor-schema':supplierSchema,'@/lib/phone':compile('lib/phone.ts',{})};
+ const suppliers=compile('app/api/fornecedores/route.ts',supplierDeps),supplierDetail=compile('app/api/fornecedores/[id]/route.ts',supplierDeps);
+ const supplierSend=(method,id,body)=>method==='POST'?suppliers.POST(new Request('http://ci.invalid/fornecedores',{method,body:JSON.stringify(body),headers:{'content-type':'application/json'}})):supplierDetail[method](new Request('http://ci.invalid/fornecedores/'+id,{method,...(method==='DELETE'?{}:{body:JSON.stringify(body),headers:{'content-type':'application/json'}})}),{params:Promise.resolve({id})});
+ let supplierPassed=0;const supplierOk=name=>{supplierPassed++;console.log('OK_FORNECEDORES:',name)};
+ let sr=await suppliers.GET();assert.equal(sr.status,200);assert.equal((await sr.json()).fornecedores.length,1);supplierOk('Listagem funciona sem criado_em');
+ const supplierBody={nome_razao_social:'QA_FORNECEDOR',nome_fantasia:'QA',observacoes:'QA_SUPPLIER_CI'};
+ sr=await supplierSend('POST',null,supplierBody);assert.equal(sr.status,201);const supplierId=(await sr.json()).id;supplierOk('Cadastro em schema minimo');
+ const supplierSnapshot=async()=>(await db.query('SELECT to_jsonb(f) AS data FROM fornecedores f ORDER BY id')).rows;
+ let supplierBefore=await supplierSnapshot();await supplierSchema.ensureFornecedorSchema();assert.deepEqual(await supplierSnapshot(),supplierBefore);supplierOk('Preparacao idempotente preserva dados');
+ assert.equal((await supplierSend('PUT',supplierId,{...supplierBody,ativo:false})).status,200);assert.equal((await db.query('SELECT ativo FROM fornecedores WHERE id=$1',[supplierId])).rows[0].ativo,false);supplierOk('Edicao e inativacao');
+ assert.equal((await supplierSend('PUT',randomUUID(),supplierBody)).status,404);supplierOk('Edicao inexistente');
+ supplierBefore=await supplierSnapshot();assert.equal((await supplierSend('POST',null,{nome_razao_social:''})).status,400);assert.deepEqual(await supplierSnapshot(),supplierBefore);supplierOk('Nome vazio bloqueado');
+ await db.query('ALTER TABLE movimentacoes_estoque ADD COLUMN fornecedor_id uuid REFERENCES fornecedores(id)');
+ const supplierMove=randomUUID();await db.query("INSERT INTO movimentacoes_estoque(id,produto_id,fornecedor_id) VALUES($1,'00000000-0000-4000-8000-000000000001',$2)",[supplierMove,supplierId]);
+ assert.equal((await supplierSend('DELETE',supplierId)).status,409);assert.deepEqual(await supplierSnapshot(),supplierBefore);await db.query('DELETE FROM movimentacoes_estoque WHERE id=$1',[supplierMove]);supplierOk('Exclusao com movimento bloqueada');
+ await db.query('CREATE TABLE contas_pagar(id uuid PRIMARY KEY,fornecedor_id uuid REFERENCES fornecedores(id))');
+ await db.query('INSERT INTO contas_pagar VALUES($1,$2)',[randomUUID(),supplierId]);assert.equal((await supplierSend('DELETE',supplierId)).status,409);assert.deepEqual(await supplierSnapshot(),supplierBefore);await db.query('DELETE FROM contas_pagar');supplierOk('Exclusao com conta bloqueada');
+ await db.query('CREATE TABLE xml_compras(id uuid PRIMARY KEY,fornecedor_id uuid REFERENCES fornecedores(id))');
+ await db.query('INSERT INTO xml_compras VALUES($1,$2)',[randomUUID(),supplierId]);assert.equal((await supplierSend('DELETE',supplierId)).status,409);assert.deepEqual(await supplierSnapshot(),supplierBefore);await db.query('DROP TABLE xml_compras');supplierOk('Exclusao com XML bloqueada');
+ assert.equal((await supplierSend('DELETE',supplierId)).status,200);assert.equal((await db.query('SELECT 1 FROM fornecedores WHERE id=$1',[supplierId])).rowCount,0);assert.equal((await db.query("SELECT nome_razao_social FROM fornecedores WHERE id='00000000-0000-4000-8000-000000000021'")).rows[0].nome_razao_social,'QA_EXISTENTE');supplierOk('Exclusao sem vinculos e sem tabela opcional preserva outro fornecedor');
+ assert.equal((await supplierSend('DELETE',randomUUID())).status,404);supplierOk('Exclusao inexistente');
+ console.log('FORNECEDORES_POSTGRES:',supplierPassed,'cenarios aprovados');
+
 console.log('CATALOGO_GET_POSTGRES: SUCCESS - duas leituras preservam produto, preco, atividade e vinculo; migracao de substituicao nao executada');
 }finally{try{if(created){await pool.query(`DROP SCHEMA ${quoted} CASCADE`);assert.equal((await pool.query('SELECT oid FROM pg_namespace WHERE nspname=$1',[schema])).rows.length,0);console.log('CATALOGO_GET_LIMPEZA: SUCCESS')}}finally{await pool.end()}}

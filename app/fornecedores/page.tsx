@@ -30,8 +30,9 @@ export default function FornecedoresPage() {
 
   async function carregar(){
     const r=await fetch("/api/fornecedores",{cache:"no-store"});
-    const d=await r.json();
-    setItens(d.fornecedores??[]);
+    const d=await r.json().catch(()=>null);
+    if(!r.ok||!d||!Array.isArray(d.fornecedores)){setErro(d?.erro??"Não foi possível carregar os fornecedores.");return}
+    setErro("");setItens(d.fornecedores);
   }
   useEffect(()=>{carregar()},[]);
 
@@ -87,6 +88,7 @@ export default function FornecedoresPage() {
       <button className="primary" onClick={novo}>+ Novo Fornecedor</button>
     </div>
 
+    {erro&&!modal&&<div role="alert" className="login-error">{erro}</div>}
     <div className="summary-strip">
       <div><span>Total de Fornecedores</span><strong>{itens.length}</strong></div>
       <div><span>Ativos</span><strong>{itens.filter(f=>f.ativo).length}</strong></div>
