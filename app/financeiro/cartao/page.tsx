@@ -28,10 +28,16 @@ export default function CartaoPage(){
   const [salvando,setSalvando]=useState(false);
 
   async function carregar(){
-    const r=await fetch("/api/financeiro/cartao",{cache:"no-store"});
-    const d=await r.json();
-    setPendentes(d.pendentes??[]);
-    setRepasses(d.repasses??[]);
+    try {
+      const r=await fetch("/api/financeiro/cartao",{cache:"no-store"});
+      const d=await r.json();
+      if (!r.ok) throw new Error(d.erro??"Não foi possível consultar os repasses.");
+      setPendentes(d.pendentes??[]);
+      setRepasses(d.repasses??[]);
+      setErro("");
+    } catch (error:any) {
+      setErro(error?.message??"Não foi possível consultar os repasses.");
+    }
   }
 
   useEffect(()=>{carregar()},[]);
@@ -61,20 +67,24 @@ export default function CartaoPage(){
   async function salvar(e:FormEvent){
     e.preventDefault();setSalvando(true);setErro("");
 
-    const r=await fetch("/api/financeiro/cartao",{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify(form)
-    });
-    const d=await r.json().catch(()=>({}));
-
-    if(!r.ok){
-      setErro(d.erro??"Não foi possível registrar o repasse.");
+    try {
+      const r=await fetch("/api/financeiro/cartao",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(form)
+      });
+      const d=await r.json().catch(()=>({}));
+      if (!r.ok) {
+        setErro(d.erro??"Não foi possível registrar o repasse.");
+        return;
+      }
+      setModal(false);
+      await carregar();
+    } catch {
+      setErro("Não foi possível confirmar o resultado. Feche esta janela e atualize o histórico antes de tentar um novo lançamento.");
+    } finally {
       setSalvando(false);
-      return;
     }
-
-    setModal(false);setSalvando(false);await carregar();
   }
 
   const q=busca.trim().toLowerCase();
@@ -91,6 +101,7 @@ export default function CartaoPage(){
       <button className="primary" onClick={()=>abrir()}>+ Registrar Repasse</button>
     </div>
 
+    {erro&&!modal&&<div role="alert" className="login-error">{erro}</div>}
     <div className="summary-strip">
       <div><span>A receber da operadora</span><strong>{totalPendente.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
       <div><span>Vendas aguardando repasse</span><strong>{pendentes.length}</strong></div>

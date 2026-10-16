@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { dataCalendario } from "@/lib/data-calendario";
 import { ensureFinanceSchema } from "@/lib/ensure-finance-schema";
 
 export async function GET() {
@@ -51,8 +52,6 @@ export async function POST(request: Request) {
   const session = await getSession();
   if (!session) return Response.json({ ok:false, erro:"Não autorizado." }, { status:401 });
 
-  await ensureFinanceSchema();
-
   const body = await request.json().catch(()=>null);
   const processoId = String(body?.processo_id ?? "");
   const modoTaxa = String(body?.modo_taxa ?? "LIQUIDO").toUpperCase();
@@ -65,6 +64,11 @@ export async function POST(request: Request) {
 
   if (!processoId || !Number.isFinite(valorBruto) || valorBruto <= 0 || !dataRepasse) {
     return Response.json({ ok:false, erro:"Pedido, valor bruto e data do repasse são obrigatórios." }, { status:400 });
+  }
+
+  const centavosValidos = (valor:number) => Number.isFinite(valor) && Math.abs(valor*100-Math.round(valor*100)) < 0.000001;
+  if (!centavosValidos(valorBruto) || dataCalendario(dataRepasse) !== dataRepasse) {
+    return Response.json({ok:false,erro:"Informe valores em centavos e uma data válida."},{status:400});
   }
 
   let taxa = 0;
@@ -84,15 +88,23 @@ export async function POST(request: Request) {
     valorLiquido = valorBruto - taxa;
   }
 
+  if (!centavosValidos(valorLiquido) || !centavosValidos(taxa)) {
+    return Response.json({ok:false,erro:"Valores do repasse devem ter no máximo duas casas decimais."},{status:400});
+  }
+  taxa = Math.round(taxa*100)/100;
+  valorLiquido = Math.round(valorLiquido*100)/100;
+  await ensureFinanceSchema();
   const client = await db.connect();
 
   try {
     await client.query("BEGIN");
+    await client.query("SET LOCAL lock_timeout = '3s'");
 
     const processo = await client.query(
       `SELECT id, valor_total
          FROM processos
         WHERE id=$1 AND fase='VENDA' AND forma_pagamento='CARTAO'
+          AND ativo=true AND status <> 'CANCELADA'
         FOR UPDATE`,
       [processoId]
     );
@@ -106,6 +118,9 @@ export async function POST(request: Request) {
 
     const total = Number(processo.rows[0].valor_total ?? 0);
     const repassado = Number(soma.rows[0].total ?? 0);
+    if (!Number.isFinite(total) || total <= 0 || !Number.isFinite(repassado) || repassado < 0 || repassado > total + 0.005) {
+      throw new Error("Histórico de repasses divergente. Confira os lançamentos antes de prosseguir.");
+    }
     const saldo = Math.max(0,total-repassado);
 
     if (valorBruto > saldo + 0.005) {
