@@ -47,7 +47,7 @@ try{
  assert.equal(lost.status,503);assert.equal(lost.body.resultado_incerto,true);assert.equal((await snap(uncertain)).length,1);
  assert.equal((await send(uncertain,{solicitacao_id:uncertainKey})).status,200);assert.equal((await snap(uncertain)).length,1);ok('resposta perdida apos COMMIT permite recuperacao');
  const atomic=await fixture(),atomicKey=randomUUID();
- await db.query("CREATE FUNCTION falha_depois_repasse() RETURNS trigger LANGUAGE plpgsql AS $ BEGIN RAISE EXCEPTION 'CI falha posterior'; END $;CREATE TRIGGER ci_falha_depois AFTER INSERT ON repasses_cartao FOR EACH ROW EXECUTE FUNCTION falha_depois_repasse()");
+ await db.query("CREATE FUNCTION falha_depois_repasse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'CI falha posterior'; END $$;CREATE TRIGGER ci_falha_depois AFTER INSERT ON repasses_cartao FOR EACH ROW EXECUTE FUNCTION falha_depois_repasse()");
  assert.equal((await send(atomic,{solicitacao_id:atomicKey})).status,400);assert.equal((await snap(atomic)).length,0);
  await db.query('DROP TRIGGER ci_falha_depois ON repasses_cartao');assert.equal((await send(atomic,{solicitacao_id:atomicKey})).status,200);ok('rollback depois do insert permite repetir chave');
  const broken=await fixture();await db.query("CREATE FUNCTION falha_repasse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'CI falha'; END $$;CREATE TRIGGER ci_falha BEFORE INSERT ON repasses_cartao FOR EACH ROW EXECUTE FUNCTION falha_repasse()");assert.equal((await send(broken)).status,400);assert.equal((await snap(broken)).length,0);ok('falha de insert nao grava');
