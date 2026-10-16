@@ -571,7 +571,8 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   if(process.env.WHATSAPP_IA_TEST_ONLY==="true"){
     const autorizado=String(process.env.WHATSAPP_IA_TEST_WA_ID||"").replace(/\D/g,"");
     const remetente=waId.replace(/\D/g,"");
-    if(!autorizado||remetente!==autorizado){
+    const semNonoDigito=(numero:string)=>numero.startsWith("55")&&numero.length===13&&numero[4]==="9" ? numero.slice(0,4)+numero.slice(5) : numero;
+    if(!autorizado||semNonoDigito(remetente)!==semNonoDigito(autorizado)){
       console.info("[whatsapp-ia-teste] automação ignorada para conversa não autorizada",JSON.stringify({threadId:thread.id}));
       return;
     }
