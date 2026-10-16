@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {formatarDataCalendario} from "@/lib/data-calendario";
 import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
@@ -25,12 +25,29 @@ export default function ContasPagarPage(){
   const [pagamento,setPagamento]=useState<any>({valor:"",observacao:""});
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
+  const [usuarioId,setUsuarioId]=useState("");
+  const [incerto,setIncerto]=useState(false);
+  const tentativa=useRef<any>(null);
+  const chave=(uid:string)=>"fdc:financeiro:"+uid+":pagar";
 
   async function carregar(){
     const r=await fetch("/api/financeiro/pagar",{cache:"no-store"});
     const d=await r.json();
-    setContas(d.contas??[]);
-    setFornecedores(d.fornecedores??[]);
+    if(!r.ok)throw new Error(d.erro??"Não foi possível consultar as contas.");
+    const lista=d.contas??[];
+    setContas(lista);setFornecedores(d.fornecedores??[]);setUsuarioId(d.usuario_id??"");
+    if(d.usuario_id&&!tentativa.current){
+      try{
+        const raw=localStorage.getItem(chave(d.usuario_id));
+        if(raw){
+          const p=JSON.parse(raw);
+          if(p.usuario_id===d.usuario_id&&p.tipo==="PAGAR"){
+            tentativa.current=p;setPagamento(p.payload);setSelecionada(lista.find((c:Conta)=>c.id===p.conta.id)??p.conta);
+            setIncerto(true);setErro("Há uma solicitação de pagamento sem confirmação. Verifique o registro antes de criar outra baixa.");setModal("pagamento");
+          }
+        }
+      }catch{localStorage.removeItem(chave(d.usuario_id));}
+    }
   }
   useEffect(()=>{carregar()},[]);
 
@@ -68,7 +85,7 @@ export default function ContasPagarPage(){
   }
 
   function abrirPagamento(c:Conta){
-    setSelecionada(c);setErro("");
+    setSelecionada(c);setErro("");setIncerto(false);tentativa.current=null;
     setPagamento({valor:String(Number(c.saldo||0)),observacao:"",solicitacao_id:crypto.randomUUID()});
     setModal("pagamento");
   }
@@ -94,14 +111,20 @@ export default function ContasPagarPage(){
   }
 
   async function pagar(e:FormEvent){
-    e.preventDefault();if(!selecionada)return;
+    e.preventDefault();if(!selecionada||!usuarioId||salvando)return;
     setSalvando(true);setErro("");
+    const persistida=tentativa.current??{usuario_id:usuarioId,tipo:"PAGAR",conta:{id:selecionada.id,descricao:selecionada.descricao,saldo:selecionada.saldo,valor:selecionada.valor,valor_pago:selecionada.valor_pago,status:selecionada.status},payload:{...pagamento}};
+    tentativa.current=persistida;localStorage.setItem(chave(usuarioId),JSON.stringify(persistida));
     try{
-      const r=await fetch("/api/financeiro/pagar/"+selecionada.id+"/pagamento",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(pagamento)});
+      const r=await fetch("/api/financeiro/pagar/"+persistida.conta.id+"/pagamento",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(persistida.payload)});
       const d=await r.json().catch(()=>({}));
-      if(!r.ok){setErro(d.erro??"Resposta não confirmada. Consulte o saldo antes de tentar novamente.");return}
-      await carregar();setModal(null);
-    }catch{setErro("Resposta não confirmada. Consulte o saldo antes de tentar novamente.")}
+      if(!r.ok){
+        if(r.status>=500||d.resultado_incerto){setIncerto(true);setErro(d.erro??"Resultado incerto. Use Verificar registro.");}
+        else{localStorage.removeItem(chave(usuarioId));tentativa.current=null;setIncerto(false);setErro(d.erro??"Não foi possível registrar o pagamento.");}
+        return;
+      }
+      localStorage.removeItem(chave(usuarioId));tentativa.current=null;setIncerto(false);setModal(null);await carregar();
+    }catch{setIncerto(true);setErro("Não foi possível confirmar o resultado. A solicitação foi preservada; use Verificar registro.")}
     finally{setSalvando(false)}
   }
 
@@ -130,6 +153,7 @@ export default function ContasPagarPage(){
       <button className="primary" onClick={nova}>+ Nova Conta</button>
     </div>
 
+    {incerto&&tentativa.current&&modal!=="pagamento"&&<div role="alert" className="login-error">Há uma solicitação de pagamento sem confirmação. <button type="button" onClick={()=>setModal("pagamento")}>Recuperar solicitação</button></div>}
     <div className="summary-strip">
       <div><span>Total</span><strong>{totais.total.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
       <div><span>Pago</span><strong>{totais.pago.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
@@ -192,18 +216,18 @@ export default function ContasPagarPage(){
       </div>
     </div>}
 
-    {modal==="pagamento"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
+    {modal==="pagamento"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>!salvando&&setModal(null)}>
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2>Registrar Pagamento</h2><button onClick={()=>setModal(null)}>✕</button></div>
+        <div className="modal-head"><h2>Registrar Pagamento</h2><button onClick={()=>!salvando&&setModal(null)}>✕</button></div>
         <form onSubmit={pagar}>
           <p><strong>{selecionada.descricao}</strong> · saldo {Number(selecionada.saldo||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p>
-          <label>Valor pago *<input required type="number" min="0.01" step="0.01" value={pagamento.valor} onChange={e=>setPagamento({...pagamento,valor:e.target.value})}/></label>
+          <fieldset disabled={salvando||incerto} style={{border:0,padding:0,margin:0}}><label>Valor pago *<input required type="number" min="0.01" step="0.01" value={pagamento.valor} onChange={e=>setPagamento({...pagamento,valor:e.target.value})}/></label>
           <h3>Observação</h3>
-          <textarea rows={3} value={pagamento.observacao} onChange={e=>setPagamento({...pagamento,observacao:e.target.value})}/>
+          <textarea rows={3} value={pagamento.observacao} onChange={e=>setPagamento({...pagamento,observacao:e.target.value})}/></fieldset>
           {erro&&<div className="login-error">{erro}</div>}
           <div className="modal-footer">
-            <button type="button" onClick={()=>setModal(null)}>Cancelar</button>
-            <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Confirmar pagamento"}</button>
+            <button type="button" onClick={()=>!salvando&&setModal(null)}>Fechar</button>
+            <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":incerto?"Verificar registro":"Confirmar pagamento"}</button>
           </div>
         </form>
       </div>
