@@ -334,6 +334,31 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
       }
     }
   }
+  // Se o cliente confirmou explicitamente a mudança, aceite também o valor
+  // proposto nesta mesma rodada e não volte a criar a pendência já resolvida.
+  if(alteracaoConfirmada){
+    for(const [campo,pendencia] of Object.entries(pendentes)){
+      const confirmado=camposAlterados.includes(campo) ||
+        (campo==="itens_orcamento" && camposAlterados.some((c:string)=>["produto","modelo","quantidade","itens_orcamento"].includes(c)));
+      if(confirmado){
+        dadosBase[campo]=pendencia.novo;
+        delete pendentes[campo];
+        delete pendenciasResolvidas[campo];
+      }
+    }
+  }
+  // Não manter um bloqueio antigo se o novo estado já coincide com o valor
+  // que havia sido proposto e explicitamente confirmado.
+  if(alteracaoConfirmada){
+    for(const [campo,pendencia] of Object.entries(pendenciasResolvidas)){
+      const confirmado=camposAlterados.includes(campo) ||
+        (campo==="itens_orcamento" && camposAlterados.some((c:string)=>["produto","modelo","quantidade","itens_orcamento"].includes(c)));
+      if(confirmado && pendencia?.novo!==undefined){
+        dadosBase[campo]=pendencia.novo;
+        delete pendenciasResolvidas[campo];
+      }
+    }
+  }
   const dadosColetados={
     ...dadosBase,
     __controle:{
