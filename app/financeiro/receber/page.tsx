@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import {formatarDataCalendario} from "@/lib/data-calendario";
 import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
 
@@ -109,7 +110,7 @@ export default function ContasReceberPage(){
         <td>{Number(c.valor||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td>{Number(c.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td><strong>{Number(c.saldo||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></td>
-        <td>{c.vencimento?new Date(c.vencimento+"T12:00:00").toLocaleDateString("pt-BR"):"-"}</td>
+        <td>{formatarDataCalendario(c.vencimento)??"-"}</td>
         <td>{statusBadge(c)}</td>
         <td className="actions">
           <ActionsMenu items={[

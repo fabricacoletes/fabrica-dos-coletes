@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 
+import {formatarDataCalendario} from "@/lib/data-calendario";
 import AppShell from "@/components/ui/AppShell";
 type Pendente = {
   id:string; numero:number; valor_total:string|number; parcelas_cartao:number|null;
@@ -122,7 +123,7 @@ export default function CartaoPage(){
       <th>Data</th><th>Pedido</th><th>Cliente</th><th>Modo</th><th>Bruto</th><th>Taxa</th><th>Líquido</th><th>Registrado por</th>
     </tr></thead><tbody>
       {repassesFiltrados.map(r=><tr key={r.id}>
-        <td>{new Date(r.data_repasse+"T12:00:00").toLocaleDateString("pt-BR")}</td>
+        <td>{formatarDataCalendario(r.data_repasse)??"-"}</td>
         <td>{r.processo_numero?"#"+r.processo_numero:"-"}</td>
         <td>{r.cliente_nome||"-"}</td>
         <td>{r.modo_taxa==="SEPARAR"?"Taxa separada":"Somente líquido"}</td>
