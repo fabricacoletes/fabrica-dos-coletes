@@ -3452,3 +3452,24 @@ body{
   font-size:10px;
   font-weight:700;
 }
+
+/* WhatsApp: divisória ajustável entre contatos e conversa. */
+@media (min-width:1081px){
+  .whatsapp-page .whatsapp-shell.wa-resizable{
+    grid-template-columns:var(--wa-list-width,340px) 7px minmax(0,1fr) 300px!important;
+  }
+}
+@media (min-width:761px) and (max-width:1080px){
+  .whatsapp-page .whatsapp-shell.wa-resizable{
+    grid-template-columns:var(--wa-list-width,300px) 7px minmax(0,1fr)!important;
+  }
+}
+.wa-list-resizer{
+  position:relative;cursor:col-resize;touch-action:none;user-select:none;
+  background:#eef1f4;border-left:1px solid #e1e5e9;border-right:1px solid #e1e5e9;
+  outline-offset:-2px;z-index:3;
+}
+.wa-list-resizer:hover,.wa-list-resizer:focus-visible,.wa-list-resizer:active{
+  background:#a8bfdc;
+}
+@media(max-width:760px){.wa-list-resizer{display:none}}
