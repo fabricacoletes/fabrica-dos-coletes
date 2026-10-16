@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { renderizarOrcamentoPdf } from "@/lib/orcamento-pdf-renderer";
 import { enviarDocumentoWhatsapp, metaWhatsappConfigured } from "@/lib/meta-whatsapp";
 
-export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threadId:string;waId:string;phoneNumberId?:string|null}){
+export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threadId:string;waId:string;phoneNumberId?:string|null;dadosConfirmados?:Record<string,any>}){
   if(!metaWhatsappConfigured())throw new Error("WhatsApp Meta não configurado.");
   const jaEnviado=await db.query(`
     SELECT 1 FROM whatsapp_thread_mensagens
@@ -45,6 +45,28 @@ export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threa
   if(!o)throw new Error("Orçamento não encontrado.");
   if(!itens.rows.length||itens.rows.some((i:any)=>!i.quantidade||Number(i.quantidade)<=0||!i.valor_unitario||Number(i.valor_unitario)<=0))
     throw new Error("Orçamento sem itens válidos e precificados.");
+  // A conversa pode estar ligada a um orçamento anterior: nunca enviar PDF
+  // de itens antigos se eles não correspondem aos dados recém-confirmados.
+  const declarados=Array.isArray(args.dadosConfirmados?.itens_orcamento)
+    ?args.dadosConfirmados.itens_orcamento:[];
+  if(!declarados.length||declarados.length!==itens.rows.length)
+    throw new Error("Itens confirmados não correspondem ao orçamento gravado.");
+  const usarTexto=(v:unknown)=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+  const pendentes=[...itens.rows];
+  for(const declarado of declarados){
+    const quantidade=Number(declarado?.quantidade);
+    const codigo=usarTexto(declarado?.codigo);
+    const produtoId=String(declarado?.produto_id??"");
+    const nome=usarTexto(declarado?.descricao??declarado?.produto??declarado?.nome);
+    const idx=pendentes.findIndex((i:any)=>
+      Number(i.quantidade)===quantidade &&
+      ((codigo && codigo===usarTexto(i.codigo)) ||
+       (produtoId && produtoId===String(i.produto_id??"")) ||
+       (nome && nome===usarTexto(i.descricao)))
+    );
+    if(idx<0)throw new Error("Modelo ou quantidade diferente dos dados confirmados.");
+    pendentes.splice(idx,1);
+  }
   const resposta=await renderizarOrcamentoPdf(o,itens,empresa,whatsapp);
   if(!resposta.ok)throw new Error("Falha ao renderizar PDF do orçamento.");
   const bytes=Buffer.from(await resposta.arrayBuffer());
