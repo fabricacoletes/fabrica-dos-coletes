@@ -1039,7 +1039,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
         }else if(pediuPdf && !ai.orcamento_confirmado){
           respostaFinal="Recebi seu pedido do PDF. Preciso validar sua confirmação e os itens do orçamento antes do envio. Confira o resumo do pedido e confirme explicitamente o modelo e a quantidade.";
         }
-        if(ai.orcamento_confirmado){
+        if(ai.orcamento_confirmado && camposPendentes.length===0){
           if(orcamento && !orcamento.itensIncompletos){
             try{
               const pdf=await enviarPdfOrcamentoConfirmado({
