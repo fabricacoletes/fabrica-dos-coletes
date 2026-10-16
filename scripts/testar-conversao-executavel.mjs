@@ -40,4 +40,8 @@ await caso("Quitacao informada sem recebimento",{pago:100,ledger:0,erro:"diverge
 await caso("Pagamento parcial com ledger zero",{pago:60,ledger:0,erro:"diverge"});
 await caso("Pagamento exatamente igual ao total",{pago:100,ledger:100});
 await caso("Pagamento excedente de um centavo",{pago:100.01,ledger:100.01,erro:"divergentes"});
+await caso("Pagamento de um centavo registrado",{pago:0.01,ledger:0.01});
+await caso("Pagamento de 99,99 registrado",{pago:99.99,ledger:99.99});
+await caso("Cartao em tres parcelas",{pago:100,ledger:100,forma:"CARTAO",parcelas:3});
+await caso("Cartao em uma parcela",{pago:100,ledger:100,forma:"CARTAO",parcelas:1});
 console.log("TESTES_CONVERSAO_EXECUTAVEIS:",testes,"cenários aprovados");
