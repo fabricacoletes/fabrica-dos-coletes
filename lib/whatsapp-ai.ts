@@ -105,30 +105,36 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
     ?consecutivas.join("\n")
     :String(textoRecebido||"").trim();
 
-  // Saudações mapeadas no editor visual: executar diretamente o bloco publicado,
-  // sem permitir que o modelo substitua a saudação por um menu do catálogo.
+  // Boas-vindas da versao PUBLICADA do fluxo: a primeira mensagem do cliente
+  // costuma ser um bloco "customer" com examples, e nao um bloco de choices.
+  // Executar somente em uma conversa sem resposta anterior, sem mexer no pedido.
   const normalizar=(valor:string)=>valor.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]/g,"").trim();
-  const ultimaEntrada=String(textoRecebido||"").trim();
-  const saudacao=normalizar(ultimaEntrada);
-  if(fluxoPublicado.disponivel && ["oi","ola","bom dia","boa tarde","boa noite"].includes(saudacao)){
+  const primeiraInteracao=!historico.some(m=>m.role==="assistant");
+  const saudacao=normalizar(String(textoRecebido||""));
+  if(primeiraInteracao && fluxoPublicado.disponivel && /^(oi|ola|bom dia|boa tarde|boa noite)$/.test(saudacao)){
     const inicio=fluxoPublicado.nodes.find((n:any)=>n.type==="start");
-    const primeiraConexao=fluxoPublicado.edges.find((e:any)=>e.from===inicio?.id);
-    const primeiraMensagem=fluxoPublicado.nodes.find((n:any)=>n.id===primeiraConexao?.to);
-    const escolha=(primeiraMensagem?.choices||[]).find((c:string)=>normalizar(c)===saudacao);
-    const destino=escolha && fluxoPublicado.edges.find((e:any)=>
-      e.from===primeiraMensagem.id && (normalizar(String(e.sourceHandle||""))===saudacao || normalizar(String(e.label||""))===saudacao)
-    );
-    const proximo=fluxoPublicado.nodes.find((n:any)=>n.id===destino?.to);
-    if(proximo && (proximo.text||"").trim()){
-      console.info("[whatsapp-flow-executado]",JSON.stringify({threadId,bloco:proximo.id,origem:"saudacao"}));
-      return {
-        resposta:String(proximo.text).trim(),
-        resumo:String(ctx.resumo_ia||""),
-        dados_coletados:ctx.dados_coletados||{},
-        precisa_humano:false,motivo_humano:null,
-        solicitou_orcamento:false,solicitou_reposicao:false,orcamento_confirmado:false,
-        alteracao_confirmada:false,campos_alterados:[],entendimento_confiavel:true,motivo_duvida:null
-      };
+    let atual=inicio;
+    const visitados=new Set<string>();
+    for(let passo=0;atual&&passo<5;passo++){
+      if(visitados.has(atual.id))break;
+      visitados.add(atual.id);
+      const aresta=fluxoPublicado.edges.find((e:any)=>e.from===atual.id);
+      if(!aresta)break;
+      const proximo=fluxoPublicado.nodes.find((n:any)=>n.id===aresta.to);
+      if(!proximo)break;
+      if(proximo.type==="ai" && String(proximo.text||"").trim()){
+        console.info("[whatsapp-flow-executado]",JSON.stringify({threadId,bloco:proximo.id,origem:"primeira_saudacao"}));
+        return {
+          resposta:String(proximo.text).trim(),
+          resumo:String(ctx.resumo_ia||""),
+          dados_coletados:ctx.dados_coletados||{},
+          precisa_humano:false,motivo_humano:null,
+          solicitou_orcamento:false,solicitou_reposicao:false,orcamento_confirmado:false,
+          alteracao_confirmada:false,campos_alterados:[],entendimento_confiavel:true,motivo_duvida:null
+        };
+      }
+      if(proximo.type!=="customer" && proximo.type!=="start")break;
+      atual=proximo;
     }
   }
 
