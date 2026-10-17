@@ -13,7 +13,7 @@ import { registrarArquivoWhatsapp } from "@/lib/whatsapp-file-router";
 import { processarMensagemIA } from "@/lib/whatsapp-ai";
 import { planejarAtendimentoPublicado } from "@/lib/whatsapp-flow-execution-plan";
 import { prepararComandosFluxo } from "@/lib/whatsapp-flow-command-builder";
-import { lerEstadoFluxo } from "@/lib/whatsapp-flow-experimental-state";
+import { lerEstadoFluxo, salvarEstadoFluxoExperimental } from "@/lib/whatsapp-flow-experimental-state";
 import { enviarPdfOrcamentoConfirmado } from "@/lib/whatsapp-orcamento-pdf-send";
 import { aprenderGatilhoSeguro, observarPossivelAjusteFluxo } from "@/lib/whatsapp-learning";
 import { atendimentoHumanoDisponivel } from "@/lib/whatsapp-hours";
@@ -955,7 +955,8 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
               {...envio,origem:"NOVO_FLUXO_HOMOLOGACAO",bloco:no.id}]);
             await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now(),atualizado_em=now() WHERE id=$2",
               [textos[0].texto,thread.id]);
-            console.info("[whatsapp-novo-fluxo-executor]",JSON.stringify({threadId:thread.id,bloco:no.id,envios:1}));
+            const estadoSalvo=await salvarEstadoFluxoExperimental({threadId:thread.id,estado:plano.proximoEstado,publicadoEm:publicado.publicado_em,esperadoEm:estado.atualizado_em||null});
+            console.info("[whatsapp-novo-fluxo-executor]",JSON.stringify({threadId:thread.id,bloco:no.id,envios:1,estadoSalvo}));
             return;
           }
           console.info("[whatsapp-novo-fluxo-executor-bloqueado]",JSON.stringify({
