@@ -25,7 +25,14 @@ export async function GET(){
       comandos:comandos.map(c=>({tipo:c.tipo,blocoId:c.blocoId,...(c.tipo==="CATALOGO"?{categoria:c.categoria}:{} )})),
       proximoEstado:plano.proximoEstado,motivoPlano:plano.motivo};
   });
-  return Response.json({ok:true,somenteLeitura:true,enviosRealizados:0,
+  const testesContinuacao=["1","2","3","Ver outra categoria","Quero um orçamento","Tenho uma dúvida"].map(mensagem=>{
+    const plano=planejarAtendimentoPublicado(mensagem,fluxo,{
+      bloco_atual:"pos-catalogo",aguardando_cliente:true
+    });
+    return {mensagem,seguro:plano.seguro,blocoDestino:plano.inicio,
+      comandos:prepararComandosFluxo(plano).map(c=>c.tipo),motivo:plano.motivo};
+  });
+  return Response.json({ok:true,somenteLeitura:true,enviosRealizados:0,testesContinuacao,
     versaoPublicadoEm:fluxo.publicado_em,problemasFluxo:fluxo.problemas,
     resultados},{headers:{"Cache-Control":"no-store"}});
 }
