@@ -13,7 +13,7 @@ import { registrarArquivoWhatsapp } from "@/lib/whatsapp-file-router";
 import { processarMensagemIA } from "@/lib/whatsapp-ai";
 import { planejarAtendimentoPublicado } from "@/lib/whatsapp-flow-execution-plan";
 import { prepararComandosFluxo } from "@/lib/whatsapp-flow-command-builder";
-import { lerEstadoFluxo, salvarEstadoFluxoExperimental } from "@/lib/whatsapp-flow-experimental-state";
+import { lerEstadoFluxo } from "@/lib/whatsapp-flow-experimental-state";
 import { enviarPdfOrcamentoConfirmado } from "@/lib/whatsapp-orcamento-pdf-send";
 import { aprenderGatilhoSeguro, observarPossivelAjusteFluxo } from "@/lib/whatsapp-learning";
 import { atendimentoHumanoDisponivel } from "@/lib/whatsapp-hours";
@@ -1015,13 +1015,10 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
           const plano=planejarAtendimentoPublicado(texto,publicado,estado);
           const comandos=prepararComandosFluxo(plano);
           if(plano.seguro && comandos.length>0 && !comandos.some(c=>c.tipo==="BLOQUEADO")){
-            const gravado=await salvarEstadoFluxoExperimental({
-              threadId:thread.id,estado:plano.proximoEstado,publicadoEm:publicado.publicado_em,
-              esperadoEm:estado.atualizado_em||null
-            });
+            // Modo sombra: planejamento não equivale a execução; não avançar estado.
             console.info("[whatsapp-novo-fluxo-sombra]",JSON.stringify({
               threadId:thread.id,intencao:plano.intencao,bloco:plano.inicio,
-              comandos:comandos.map(c=>c.tipo),estadoGravado:gravado,envios:0
+              comandos:comandos.map(c=>c.tipo),estadoGravado:false,envios:0
             }));
           }else{
             console.info("[whatsapp-novo-fluxo-sombra-pendente]",JSON.stringify({
