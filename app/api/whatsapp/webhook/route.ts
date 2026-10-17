@@ -926,7 +926,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     if(process.env.WHATSAPP_NOVO_FLUXO_EXECUTOR==="true" &&
        process.env.WHATSAPP_IA_TEST_ONLY==="true" &&
        atendimentoIaAtivo && !atendimentoHumanoAtivo &&
-       message?.type==="text" && String(texto||"").trim().toLowerCase()==="oi" && metaWhatsappConfigured()){
+       message?.type==="text" && ["oi","1"].includes(String(texto||"").trim().toLowerCase()) && metaWhatsappConfigured()){
       const permitido=String(process.env.WHATSAPP_IA_TEST_WA_ID||"").replace(/[^0-9]/g,"");
       const remetente=String(waId).replace(/[^0-9]/g,"");
       const canon=(v:string)=>v.startsWith("55")&&v.length===13&&v[4]==="9"?v.slice(0,4)+v.slice(5):v;
@@ -950,9 +950,16 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
           const plano=planejarAtendimentoPublicado(texto,publicado,estado);
           const comandos=prepararComandosFluxo(plano);
           const textos=comandos.filter(c=>c.tipo==="TEXTO_APROVADO");
-          const executavel=plano.seguro && comandos.length===1 &&
+          const entradaPiloto=String(texto||"").trim().toLowerCase();
+          const passoPermitido=entradaPiloto==="oi"
+            ? plano.inicio==="boas-vindas"
+            : entradaPiloto==="1" &&
+              thread.id==="308798ea-1553-4d84-9230-f99f3f47df7c" &&
+              estado.bloco_atual==="boas-vindas" &&
+              estado.aguardando_cliente===true &&
+              plano.inicio==="escolher-categoria-produtos";
+          const executavel=passoPermitido && plano.seguro && comandos.length===1 &&
             textos.length===1 && plano.passos.length===1 &&
-            plano.inicio==="boas-vindas" &&
             !comandos.some(c=>c.tipo==="BLOQUEADO");
           if(executavel && textos[0].tipo==="TEXTO_APROVADO"){
             const no=publicado.nodes.find(n=>n.id===textos[0].blocoId);
