@@ -1091,6 +1091,34 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
             VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
           `,[thread.id,result?.messages?.[0]?.id??null,respostaFinal,result]);
           await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[respostaFinal,thread.id]);
+          // No atendimento normal da IA, a escolha de categoria deve enviar as mídias,
+          // não apenas responder que enviará o catálogo (o fluxo de anúncios é separado).
+          const categoriasEscolhidas=categoriasCatalogoDaMensagem(String(texto||""));
+          const prometeuCatalogo=/cat[aá]logo/i.test(respostaFinal) &&
+            /\b(vou|seguir|enviar|mostrar|confira|aqui)\b/i.test(respostaFinal);
+          if(!ai.precisa_humano && !ai.orcamento_confirmado &&
+             categoriasEscolhidas.length>0 && prometeuCatalogo){
+            try{
+              const envioCatalogo=await enviarCatalogos({
+                threadId:thread.id,waId,phoneNumberId,categorias:categoriasEscolhidas
+              });
+              if(envioCatalogo.enviadas===0){
+                const aviso="No momento, não encontrei imagens cadastradas para esse catálogo. Posso ajudar com os modelos e valores por aqui ou encaminhar você para nossa equipe.";
+                const retorno=await enviarTextoWhatsapp(waId,aviso,phoneNumberId,{automatico:true,origem:"CATALOGO_IA_SEM_MIDIAS"});
+                if(!(retorno as any)?.blocked){
+                  await db.query(`INSERT INTO whatsapp_thread_mensagens
+                    (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
+                    VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)`,[
+                    thread.id,(retorno as any)?.messages?.[0]?.id??null,aviso,retorno
+                  ]);
+                  await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[aviso,thread.id]);
+                }
+              }
+              console.info("[whatsapp-catalogo-ia]",JSON.stringify({threadId:thread.id,categorias:categoriasEscolhidas,enviadas:envioCatalogo.enviadas}));
+            }catch(error:any){
+              console.error("[whatsapp-catalogo-ia-erro]",String(error?.message??error));
+            }
+          }
         }
       }
     }
