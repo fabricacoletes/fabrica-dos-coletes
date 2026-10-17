@@ -11,7 +11,6 @@ import { entenderMidiaWhatsapp } from "@/lib/whatsapp-media-understanding";
 import { resolverProcessoParaMensagem, resolverSelecaoPedido } from "@/lib/whatsapp-process-resolver";
 import { registrarArquivoWhatsapp } from "@/lib/whatsapp-file-router";
 import { processarMensagemIA } from "@/lib/whatsapp-ai";
-import { obterFluxoPublicadoParaIA } from "@/lib/whatsapp-flow-runtime";
 import { planejarAtendimentoPublicado } from "@/lib/whatsapp-flow-execution-plan";
 import { prepararComandosFluxo } from "@/lib/whatsapp-flow-command-builder";
 import { lerEstadoFluxo, salvarEstadoFluxoExperimental } from "@/lib/whatsapp-flow-experimental-state";
