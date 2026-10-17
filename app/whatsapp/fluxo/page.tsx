@@ -394,6 +394,20 @@ export default function WhatsappFlowPage(){
     finally{setTesting30(false);}
   }
 
+  async function homologarRoteadorDinamico(){
+    setStatus("Validando rotas do fluxo publicado sem enviar mensagens...");
+    try{
+      const resposta=await fetch("/api/whatsapp/fluxo/testes/roteador-dinamico",{cache:"no-store"});
+      const dados=await resposta.json().catch(()=>({}));
+      if(!resposta.ok)throw new Error(dados.erro||"Falha na homologação.");
+      const h=dados.homologacao;
+      setStatus("Roteador dinâmico: "+h.aprovados+"/"+h.total+" rotas corretas; "+
+        h.rejeicoesSeguras+"/"+h.totalRejeicoes+" rejeições seguras. "+
+        (dados.aprovado?"Cenários estruturais APROVADOS.":"Existem falhas; NÃO ativar envios.")+
+        " Nenhuma mensagem enviada.");
+    }catch(e:any){setStatus("Homologação do roteador: "+String(e?.message||e));}
+  }
+
   async function revisarPrazoEGatilhos(){
     try{
       setStatus("Analisando prazo de entrega e gatilhos no rascunho salvo...");
@@ -755,6 +769,7 @@ export default function WhatsappFlowPage(){
           <button className="button-secondary" onClick={()=>setModalFollowups(true)}>Editar Follow-ups</button>
           <button className="button-secondary" onClick={startSimulator}>▶ Testar fluxo</button>
           <button className="button-secondary" onClick={executar30Testes} disabled={testing30}>{testing30?"Verificando...":"Executar 30 cenários"}</button>
+          <button className="button-secondary" onClick={homologarRoteadorDinamico}>Testar IA Dinâmica (sem envio)</button>
           <button className="button-secondary" onClick={executarTesteCatalogo} disabled={testingCatalog}>{testingCatalog?"Validando...":"Testar catálogo real (sem gravação)"}</button>
           <button className="button-secondary" onClick={analisarCorrecoes} disabled={repairBusy}>{repairBusy?"Analisando...":"Analisar 4 conectores"}</button>
           <button className="button-secondary" onClick={revisarPrazoEGatilhos}>Revisar prazo e gatilhos (rascunho)</button>
