@@ -25,7 +25,7 @@ export async function salvarEstadoFluxoExperimental(args:{
  ON CONFLICT(thread_id) DO UPDATE SET
  bloco_atual=EXCLUDED.bloco_atual,aguardando_cliente=EXCLUDED.aguardando_cliente,
  versao_publicada_em=EXCLUDED.versao_publicada_em,atualizado_em=now()
- WHERE $5::timestamptz IS NULL OR whatsapp_fluxo_estados_experimentais.atualizado_em=$5::timestamptz
+ WHERE $5::timestamptz IS NULL OR date_trunc('milliseconds',whatsapp_fluxo_estados_experimentais.atualizado_em)=date_trunc('milliseconds',$5::timestamptz)
  RETURNING thread_id`,[
  args.threadId,args.estado.bloco_atual||null,Boolean(args.estado.aguardando_cliente),
  args.publicadoEm,args.esperadoEm||null
