@@ -28,7 +28,7 @@ export function planejarAtendimentoPublicado(mensagem:string,fluxo:FlowRuntimeSn
    destinoContextual=conexoes[0].to;
   }
  }
- const inicio=byId.get(destinoContextual||rota.blocoId);
+ const inicio=byId.get(destinoContextual||rota.blocoId||"");
  if(!inicio||(!destinoContextual && rota.confianca!=="ALTA"))return vazio("Destino incerto ou ausente no fluxo publicado.");
  const passos:PassoFluxo[]=[],visitados=new Set<string>();
  let atual:any=inicio;
