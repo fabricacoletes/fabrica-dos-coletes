@@ -394,6 +394,28 @@ export default function WhatsappFlowPage(){
     finally{setTesting30(false);}
   }
 
+  async function revisarPrazoEGatilhos(){
+    try{
+      setStatus("Analisando prazo de entrega e gatilhos no rascunho salvo...");
+      const previewRes=await fetch("/api/whatsapp/fluxo/auditoria",{cache:"no-store"});
+      const preview=await previewRes.json().catch(()=>({}));
+      if(!previewRes.ok)throw new Error(preview.erro||"Não foi possível analisar o rascunho.");
+      if(!preview.alteracoes?.length){setStatus("Prazo e gatilhos já revisados no rascunho. Fluxo publicado preservado.");return;}
+      const resumo=preview.alteracoes.join("\\n");
+      if(!window.confirm("Foram propostas "+preview.alteracoes.length+" correções:\\n\\n"+resumo+"\\n\\nAplicar SOMENTE AO RASCUNHO SALVO? Alterações abertas sem salvar serão descartadas ao recarregar. O fluxo publicado não será alterado.")){
+        setStatus("Prévia concluída sem mudanças: "+preview.alteracoes.length+" alterações propostas.");return;
+      }
+      const resp=await fetch("/api/whatsapp/fluxo/auditoria",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({acao:"corrigir-rascunho",versao:preview.versao})
+      });
+      const result=await resp.json().catch(()=>({}));
+      if(!resp.ok)throw new Error(result.erro||"Não foi possível atualizar o rascunho.");
+      await carregar();
+      setStatus("Rascunho revisado: "+result.alteracoes.length+" correções aplicadas. O fluxo publicado continua inalterado. Revise e teste antes de publicar.");
+    }catch(error:any){setStatus("Auditoria: "+String(error?.message||error));}
+  }
+
   async function analisarCorrecoes(){
     setRepairBusy(true);setRepairPreview(null);
     try{
@@ -735,6 +757,7 @@ export default function WhatsappFlowPage(){
           <button className="button-secondary" onClick={executar30Testes} disabled={testing30}>{testing30?"Verificando...":"Executar 30 cenários"}</button>
           <button className="button-secondary" onClick={executarTesteCatalogo} disabled={testingCatalog}>{testingCatalog?"Validando...":"Testar catálogo real (sem gravação)"}</button>
           <button className="button-secondary" onClick={analisarCorrecoes} disabled={repairBusy}>{repairBusy?"Analisando...":"Analisar 4 conectores"}</button>
+          <button className="button-secondary" onClick={revisarPrazoEGatilhos}>Revisar prazo e gatilhos (rascunho)</button>
           <button className="button-secondary" onClick={()=>testarIntegracaoSegura("pdf")} disabled={Boolean(integratedBusy)}>{integratedBusy==="pdf"?"Gerando PDF...":"1. Validar PDF fictício"}</button>
           <button className="button-secondary" onClick={()=>testarIntegracaoSegura("followups")} disabled={Boolean(integratedBusy)}>{integratedBusy==="followups"?"Testando...":"2. Validar 24h/72h"}</button>
           <button className="button-secondary" onClick={()=>testarIntegracaoSegura("concorrencia")} disabled={Boolean(integratedBusy)}>{integratedBusy==="concorrencia"?"Testando conexões...":"4. Testar concorrência PostgreSQL"}</button>
