@@ -32,3 +32,26 @@ export async function salvarEstadoFluxoExperimental(args:{
  ]);
  return r.rowCount===1;
 }
+
+ // Reserva idempotente por mensagem recebida, isolada do atendimento produtivo.
+ // Uma reserva permanece mesmo após falha de rede: revisão humana antes de novo envio.
+export async function reservarExecucaoFluxoExperimental(threadId:string,mensagemId:string){
+ await db.query(`CREATE TABLE IF NOT EXISTS whatsapp_fluxo_execucoes_experimentais(
+  mensagem_id TEXT PRIMARY KEY, thread_id UUID NOT NULL REFERENCES whatsapp_threads(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'RESERVADA', bloco_id TEXT, meta_message_id TEXT,
+  erro TEXT, criado_em TIMESTAMPTZ NOT NULL DEFAULT now(), atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+ )`);
+ const r=await db.query(`INSERT INTO whatsapp_fluxo_execucoes_experimentais(mensagem_id,thread_id)
+ VALUES ($1,$2) ON CONFLICT (mensagem_id) DO NOTHING RETURNING mensagem_id`,[mensagemId,threadId]);
+ return r.rowCount===1;
+}
+export async function concluirExecucaoFluxoExperimental(mensagemId:string,blocoId:string,metaMessageId:string){
+ await db.query(`UPDATE whatsapp_fluxo_execucoes_experimentais
+ SET status='ENVIADA',bloco_id=$2,meta_message_id=$3,atualizado_em=now()
+ WHERE mensagem_id=$1`,[mensagemId,blocoId,metaMessageId]);
+}
+export async function falharExecucaoFluxoExperimental(mensagemId:string,erro:string){
+ await db.query(`UPDATE whatsapp_fluxo_execucoes_experimentais
+ SET status='REVISAR',erro=$2,atualizado_em=now()
+ WHERE mensagem_id=$1 AND status='RESERVADA'`,[mensagemId,erro.slice(0,500)]);
+}
