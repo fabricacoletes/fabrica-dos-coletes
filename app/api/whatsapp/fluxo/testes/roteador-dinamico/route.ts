@@ -45,7 +45,8 @@ export async function GET(){
   });
   const homologacao={aprovados:verificacoes.filter(v=>v.aprovado).length,total:verificacoes.length,
     rejeicoesSeguras:rejeicoes.filter(v=>v.bloqueado).length,totalRejeicoes:rejeicoes.length};
-  return Response.json({ok:true,somenteLeitura:true,enviosRealizados:0,testesContinuacao,verificacoes,rejeicoes,homologacao,
+  const aprovado=homologacao.aprovados===homologacao.total&&homologacao.rejeicoesSeguras===homologacao.totalRejeicoes;
+  return Response.json({ok:true,somenteLeitura:true,enviosRealizados:0,testesContinuacao,verificacoes,rejeicoes,homologacao,aprovado,
     versaoPublicadoEm:fluxo.publicado_em,problemasFluxo:fluxo.problemas,
     resultados},{headers:{"Cache-Control":"no-store"}});
 }
