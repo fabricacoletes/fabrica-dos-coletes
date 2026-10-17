@@ -926,7 +926,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     if(process.env.WHATSAPP_NOVO_FLUXO_EXECUTOR==="true" &&
        process.env.WHATSAPP_IA_TEST_ONLY==="true" &&
        atendimentoIaAtivo && !atendimentoHumanoAtivo &&
-       message?.type==="text" && ["oi","1","reexibir categorias"].includes(String(texto||"").trim().toLowerCase()) && metaWhatsappConfigured()){
+       message?.type==="text" && ["oi","1"].includes(String(texto||"").trim().toLowerCase()) && metaWhatsappConfigured()){
       const permitido=String(process.env.WHATSAPP_IA_TEST_WA_ID||"").replace(/[^0-9]/g,"");
       const remetente=String(waId).replace(/[^0-9]/g,"");
       const canon=(v:string)=>v.startsWith("55")&&v.length===13&&v[4]==="9"?v.slice(0,4)+v.slice(5):v;
