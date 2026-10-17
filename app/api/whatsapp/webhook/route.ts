@@ -921,6 +921,56 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
       catch(error:any){console.warn("[whatsapp-learning]",String(error?.message||error));}
     }
 
+    // Executor experimental estritamente textual. Inativo sem habilitação explícita.
+    // Nunca produz texto fora do publicado; não processa catálogo, PDF ou pagamento.
+    if(process.env.WHATSAPP_NOVO_FLUXO_EXECUTOR==="true" &&
+       process.env.WHATSAPP_IA_TEST_ONLY==="true" &&
+       atendimentoIaAtivo && !atendimentoHumanoAtivo &&
+       message?.type==="text" && metaWhatsappConfigured()){
+      const permitido=String(process.env.WHATSAPP_IA_TEST_WA_ID||"").replace(/\\D/g,"");
+      const remetente=String(waId).replace(/\\D/g,"");
+      const canon=(v:string)=>v.startsWith("55")&&v.length===13&&v[4]==="9"?v.slice(0,4)+v.slice(5):v;
+      if(permitido && canon(permitido)===canon(remetente)){
+        try{
+          const publicado=await obterFluxoPublicadoParaIA();
+          const estado=await lerEstadoFluxo(thread.id);
+          const plano=planejarAtendimentoPublicado(texto,publicado,estado);
+          const comandos=prepararComandosFluxo(plano);
+          const textos=comandos.filter(c=>c.tipo==="TEXTO_APROVADO");
+          const executavel=plano.seguro && comandos.length===1 &&
+            textos.length===1 && plano.passos.length===1 &&
+            ["boas-vindas","escolher-categoria-produtos","pos-catalogo"].includes(plano.inicio||"") &&
+            !comandos.some(c=>c.tipo==="BLOQUEADO");
+          if(executavel && textos[0].tipo==="TEXTO_APROVADO"){
+            const no=publicado.nodes.find(n=>n.id===textos[0].blocoId);
+            if(!no||no.type!=="ai"||String(no.text||"").trim()!==textos[0].texto)
+              throw new Error("Texto não corresponde ao bloco publicado.");
+            const envio=await enviarTextoWhatsapp(waId,textos[0].texto,phoneNumberId);
+            if(!envio?.messages?.[0]?.id)throw new Error("Meta não confirmou identificação do envio.");
+            await db.query(`
+              INSERT INTO whatsapp_thread_mensagens
+                (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
+              VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
+            `,[thread.id,envio.messages[0].id,textos[0].texto,
+              {...envio,origem:"NOVO_FLUXO_HOMOLOGACAO",bloco:no.id}]);
+            await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now(),atualizado_em=now() WHERE id=$2",
+              [textos[0].texto,thread.id]);
+            console.info("[whatsapp-novo-fluxo-executor]",JSON.stringify({threadId:thread.id,bloco:no.id,envios:1}));
+            return;
+          }
+          console.info("[whatsapp-novo-fluxo-executor-bloqueado]",JSON.stringify({
+            threadId:thread.id,intencao:plano.intencao,motivo:plano.motivo,
+            comandos:comandos.map(c=>c.tipo),envios:0
+          }));
+          // Falha fechada: não voltar a gerar resposta livre no teste experimental.
+          return;
+        }catch(error:any){
+          console.error("[whatsapp-novo-fluxo-executor-erro]",String(error?.message||error));
+          return;
+        }
+      }
+    }
+
     // A mensagem de boas-vindas faz parte do atendimento automático da IA.
     // Se a IA dinâmica estiver desligada, não deve haver saudação automática.
     if(mensagensAutomaticasAtivas && atendimentoIaAtivo && !atendimentoHumanoAtivo && Number(primeiraEntrada.rows[0]?.total??0)===1 && metaWhatsappConfigured() && !perguntaSobreHorario(texto) && !String(texto||"").trim().startsWith("/")){
