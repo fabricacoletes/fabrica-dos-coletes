@@ -45,8 +45,27 @@ export async function GET(){
   });
   const homologacao={aprovados:verificacoes.filter(v=>v.aprovado).length,total:verificacoes.length,
     rejeicoesSeguras:rejeicoes.filter(v=>v.bloqueado).length,totalRejeicoes:rejeicoes.length};
-  const aprovado=homologacao.aprovados===homologacao.total&&homologacao.rejeicoesSeguras===homologacao.totalRejeicoes;
-  return Response.json({ok:true,somenteLeitura:true,enviosRealizados:0,testesContinuacao,verificacoes,rejeicoes,homologacao,aprovado,
+  const verificacaoTextos=resultados.map(item=>{
+    const plano=planejarAtendimentoPublicado(item.mensagem,fluxo);
+    const comandos=prepararComandosFluxo(plano);
+    const textosValidos=comandos.filter(c=>c.tipo==="TEXTO_APROVADO").every(c=>{
+      const no=fluxo.nodes.find(n=>n.id===c.blocoId);
+      return Boolean(no&&no.type==="ai"&&String(no.text||"").trim()===c.text);
+    });
+    const nenhumEfeitoReal=comandos.every(c=>["TEXTO_APROVADO","CATALOGO","AGUARDAR_CLIENTE","BLOQUEADO"].includes(c.tipo));
+    return {mensagem:item.mensagem,aprovado:textosValidos&&nenhumEfeitoReal,
+      motivo:textosValidos?"Textos correspondem ao fluxo publicado.":"Texto divergente do fluxo publicado."};
+  });
+  const verificacaoCatalogos=["camisas","coletes","shorts","abadás"].map(categoria=>{
+    const plano=planejarAtendimentoPublicado("Quero ver "+categoria,fluxo);
+    const comandos=prepararComandosFluxo(plano);
+    return {categoria,aprovado:plano.seguro&&comandos.some(c=>c.tipo==="CATALOGO")&&
+      comandos.some(c=>c.tipo==="TEXTO_APROVADO"&&c.blocoId==="pos-catalogo"),
+      comandos:comandos.map(c=>c.tipo)};
+  });
+  const aprovado=homologacao.aprovados===homologacao.total&&homologacao.rejeicoesSeguras===homologacao.totalRejeicoes&&
+    verificacaoTextos.every(v=>v.aprovado)&&verificacaoCatalogos.every(v=>v.aprovado);
+  return Response.json({ok:true,somenteLeitura:true,enviosRealizados:0,testesContinuacao,verificacoes,rejeicoes,homologacao,verificacaoTextos,verificacaoCatalogos,aprovado,
     versaoPublicadoEm:fluxo.publicado_em,problemasFluxo:fluxo.problemas,
     resultados},{headers:{"Cache-Control":"no-store"}});
 }
