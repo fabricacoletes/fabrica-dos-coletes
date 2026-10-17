@@ -13,7 +13,7 @@ import { registrarArquivoWhatsapp } from "@/lib/whatsapp-file-router";
 import { processarMensagemIA } from "@/lib/whatsapp-ai";
 import { planejarAtendimentoPublicado } from "@/lib/whatsapp-flow-execution-plan";
 import { prepararComandosFluxo } from "@/lib/whatsapp-flow-command-builder";
-import { lerEstadoFluxo, salvarEstadoFluxoExperimental } from "@/lib/whatsapp-flow-experimental-state";
+import { lerEstadoFluxo, salvarEstadoFluxoExperimental, reservarExecucaoFluxoExperimental, concluirExecucaoFluxoExperimental, falharExecucaoFluxoExperimental } from "@/lib/whatsapp-flow-experimental-state";
 import { enviarPdfOrcamentoConfirmado } from "@/lib/whatsapp-orcamento-pdf-send";
 import { aprenderGatilhoSeguro, observarPossivelAjusteFluxo } from "@/lib/whatsapp-learning";
 import { atendimentoHumanoDisponivel } from "@/lib/whatsapp-hours";
@@ -958,7 +958,21 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
             const no=publicado.nodes.find(n=>n.id===textos[0].blocoId);
             if(!no||no.type!=="ai"||String(no.text||"").trim()!==textos[0].texto)
               throw new Error("Texto não corresponde ao bloco publicado.");
-            const envio=await enviarTextoWhatsapp(waId,textos[0].texto,phoneNumberId);
+            const idEntrada=String(inserted.rows[0].id);
+            const reservado=await reservarExecucaoFluxoExperimental(thread.id,idEntrada);
+            if(!reservado){
+              console.warn("[whatsapp-novo-fluxo-executor-bloqueado]",JSON.stringify({threadId:thread.id,motivo:"Mensagem já reservada para execução.",envios:0}));
+              return;
+            }
+            let envio:any;
+            try{
+              envio=await enviarTextoWhatsapp(waId,textos[0].texto,phoneNumberId);
+              if(!envio?.messages?.[0]?.id)throw new Error("Meta não confirmou identificação do envio.");
+              await concluirExecucaoFluxoExperimental(idEntrada,no.id,envio.messages[0].id);
+            }catch(error:any){
+              await falharExecucaoFluxoExperimental(idEntrada,String(error?.message||error));
+              throw error;
+            }
             if(!envio?.messages?.[0]?.id)throw new Error("Meta não confirmou identificação do envio.");
             await db.query(`
               INSERT INTO whatsapp_thread_mensagens
@@ -969,6 +983,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
             await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now(),atualizado_em=now() WHERE id=$2",
               [textos[0].texto,thread.id]);
             const estadoSalvo=await salvarEstadoFluxoExperimental({threadId:thread.id,estado:plano.proximoEstado,publicadoEm:publicado.publicado_em,esperadoEm:estado.atualizado_em||null});
+            if(!estadoSalvo)console.error("[whatsapp-novo-fluxo-estado-inconsistente]",JSON.stringify({threadId:thread.id,mensagemId:idEntrada,bloco:no.id}));
             console.info("[whatsapp-novo-fluxo-executor]",JSON.stringify({threadId:thread.id,bloco:no.id,envios:1,estadoSalvo}));
             return;
           }
