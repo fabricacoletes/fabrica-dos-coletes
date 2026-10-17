@@ -32,7 +32,9 @@ export async function GET(){
     return {mensagem,seguro:plano.seguro,blocoDestino:plano.inicio,
       comandos:prepararComandosFluxo(plano).map(c=>c.tipo),motivo:plano.motivo};
   });
-  return Response.json({ok:true,somenteLeitura:true,enviosRealizados:0,testesContinuacao,
+  const destinosEsperados=["tag-gerar-orcamento","escolher-categoria-produtos","explicar-face-unica-dupla-face","escolher-categoria-produtos","tag-gerar-orcamento","explicar-face-unica-dupla-face"];
+  const verificacoes=testesContinuacao.map((t,i)=>({mensagem:t.mensagem,esperado:destinosEsperados[i],destino:t.blocoDestino,aprovado:t.seguro&&t.blocoDestino===destinosEsperados[i]}));
+  return Response.json({ok:true,somenteLeitura:true,enviosRealizados:0,testesContinuacao,verificacoes,
     versaoPublicadoEm:fluxo.publicado_em,problemasFluxo:fluxo.problemas,
     resultados},{headers:{"Cache-Control":"no-store"}});
 }
