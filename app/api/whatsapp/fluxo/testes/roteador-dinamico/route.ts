@@ -50,7 +50,7 @@ export async function GET(){
     const comandos=prepararComandosFluxo(plano);
     const textosValidos=comandos.filter(c=>c.tipo==="TEXTO_APROVADO").every(c=>{
       const no=fluxo.nodes.find(n=>n.id===c.blocoId);
-      return Boolean(no&&no.type==="ai"&&String(no.text||"").trim()===c.text);
+      return Boolean(no&&no.type==="ai"&&String(no.text||"").trim()===c.texto);
     });
     const nenhumEfeitoReal=comandos.every(c=>["TEXTO_APROVADO","CATALOGO","AGUARDAR_CLIENTE","BLOQUEADO"].includes(c.tipo));
     return {mensagem:item.mensagem,aprovado:textosValidos&&nenhumEfeitoReal,
