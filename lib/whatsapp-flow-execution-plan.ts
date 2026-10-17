@@ -1,5 +1,6 @@
 import type {FlowRuntimeSnapshot} from "@/lib/whatsapp-flow-runtime";
 import {rotearMensagemNoFluxo} from "@/lib/whatsapp-dynamic-router";
+import {normalizar} from "@/lib/whatsapp-flow-decision-dryrun";
 
 export type EstadoFluxo={bloco_atual?:string;aguardando_cliente?:boolean;atualizado_em?:string};
 export type PassoFluxo={id:string;tipo:string;titulo:string;texto:string|null;acao:"ENVIAR_TEXTO"|"ENVIAR_CATALOGO"|"AGUARDAR_CLIENTE"|"EXECUTOR_PENDENTE"};
@@ -10,10 +11,25 @@ export function planejarAtendimentoPublicado(mensagem:string,fluxo:FlowRuntimeSn
  const rota=rotearMensagemNoFluxo(mensagem,fluxo,estado.bloco_atual||"");
  const vazio=(motivo:string):PlanoFluxo=>({seguro:false,intencao:rota.intencao,inicio:null,passos:[],proximoEstado:estado,motivo});
  if(!fluxo.disponivel)return vazio("Não existe fluxo publicado.");
- if(rota.confianca!=="ALTA"||!rota.blocoId)return vazio("Destino não identificado com segurança.");
+ if(!rota.blocoId && !estado.aguardando_cliente)return vazio("Destino não identificado com segurança.");
  const byId=new Map(fluxo.nodes.map((n:any)=>[String(n.id),n]));
- const inicio=byId.get(rota.blocoId);
- if(!inicio)return vazio("O bloco de destino não existe no fluxo publicado.");
+ // Interpreta escolhas do último bloco, inclusive números, sem inventar conexões.
+ let destinoContextual:string|null=null;
+ const anterior=estado.bloco_atual?byId.get(estado.bloco_atual):null;
+ if(estado.aguardando_cliente && anterior?.type==="ai" && Array.isArray(anterior.choices)){
+  const entrada=normalizar(mensagem);
+  const opcoes=anterior.choices.filter((c:any)=>String(c).trim());
+  const indice=/^[1-9]$/.test(entrada)?Number(entrada)-1:-1;
+  const iguais=opcoes.filter((c:any)=>normalizar(String(c))===entrada);
+  const opcao=iguais.length===1?iguais[0]:indice>=0&&indice<opcoes.length?opcoes[indice]:null;
+  if(opcao){
+   const conexoes=fluxo.edges.filter((e:any)=>e.from===anterior.id&&(e.sourceHandle===opcao||e.label===opcao));
+   if(conexoes.length!==1 || !byId.has(conexoes[0].to))return vazio("Opção sem conexão única e válida.");
+   destinoContextual=conexoes[0].to;
+  }
+ }
+ const inicio=byId.get(destinoContextual||rota.blocoId);
+ if(!inicio||(!destinoContextual && rota.confianca!=="ALTA"))return vazio("Destino incerto ou ausente no fluxo publicado.");
  const passos:PassoFluxo[]=[],visitados=new Set<string>();
  let atual:any=inicio;
  for(let i=0;i<12&&atual;i++){
@@ -33,7 +49,7 @@ export function planejarAtendimentoPublicado(mensagem:string,fluxo:FlowRuntimeSn
   if(!proximo)break;
   atual=proximo;
  }
- return {seguro:true,intencao:rota.intencao,inicio:rota.blocoId,passos,
-  proximoEstado:{bloco_atual:passos[passos.length-1]?.id,aguardando_cliente:passos.some(p=>p.acao==="AGUARDAR_CLIENTE")},
+ return {seguro:true,intencao:rota.intencao,inicio:String(inicio.id),passos,
+  proximoEstado:{bloco_atual:passos[passos.length-1]?.id,aguardando_cliente:passos.some(p=>p.acao==="AGUARDAR_CLIENTE" || (p.tipo==="ai" && Boolean(byId.get(p.id)?.choices?.length)))},
   motivo:"Plano derivado exclusivamente de blocos e conexões publicados; nenhuma mensagem enviada."};
 }
