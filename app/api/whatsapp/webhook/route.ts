@@ -932,6 +932,19 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
       const canon=(v:string)=>v.startsWith("55")&&v.length===13&&v[4]==="9"?v.slice(0,4)+v.slice(5):v;
       if(permitido && canon(permitido)===canon(remetente)){
         try{
+          // Não responder duas vezes ao mesmo evento se outro automatismo já enviou.
+          const respostaPrevia=await db.query(`
+            SELECT EXISTS(
+              SELECT 1 FROM whatsapp_thread_mensagens saida
+              JOIN whatsapp_thread_mensagens entrada ON entrada.id=$2 AND entrada.thread_id=$1
+              WHERE saida.thread_id=$1 AND saida.direcao='SAIDA'
+                AND saida.criado_em>=entrada.criado_em
+            ) AS ja_respondeu
+          `,[thread.id,inserted.rows[0].id]);
+          if(respostaPrevia.rows[0]?.ja_respondeu){
+            console.info("[whatsapp-novo-fluxo-executor-bloqueado]",JSON.stringify({threadId:thread.id,motivo:"Já existe resposta após a mensagem recebida.",envios:0}));
+            return;
+          }
           const publicado=await obterFluxoPublicadoParaIA();
           const estado=await lerEstadoFluxo(thread.id);
           const plano=planejarAtendimentoPublicado(texto,publicado,estado);
