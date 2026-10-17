@@ -952,7 +952,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
           const textos=comandos.filter(c=>c.tipo==="TEXTO_APROVADO");
           const executavel=plano.seguro && comandos.length===1 &&
             textos.length===1 && plano.passos.length===1 &&
-            ["boas-vindas","escolher-categoria-produtos","pos-catalogo"].includes(plano.inicio||"") &&
+            plano.inicio==="boas-vindas" &&
             !comandos.some(c=>c.tipo==="BLOQUEADO");
           if(executavel && textos[0].tipo==="TEXTO_APROVADO"){
             const no=publicado.nodes.find(n=>n.id===textos[0].blocoId);
