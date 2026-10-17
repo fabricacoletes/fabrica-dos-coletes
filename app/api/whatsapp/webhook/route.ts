@@ -11,6 +11,10 @@ import { entenderMidiaWhatsapp } from "@/lib/whatsapp-media-understanding";
 import { resolverProcessoParaMensagem, resolverSelecaoPedido } from "@/lib/whatsapp-process-resolver";
 import { registrarArquivoWhatsapp } from "@/lib/whatsapp-file-router";
 import { processarMensagemIA } from "@/lib/whatsapp-ai";
+import { obterFluxoPublicadoParaIA } from "@/lib/whatsapp-flow-runtime";
+import { planejarAtendimentoPublicado } from "@/lib/whatsapp-flow-execution-plan";
+import { prepararComandosFluxo } from "@/lib/whatsapp-flow-command-builder";
+import { lerEstadoFluxo, salvarEstadoFluxoExperimental } from "@/lib/whatsapp-flow-experimental-state";
 import { enviarPdfOrcamentoConfirmado } from "@/lib/whatsapp-orcamento-pdf-send";
 import { aprenderGatilhoSeguro, observarPossivelAjusteFluxo } from "@/lib/whatsapp-learning";
 import { atendimentoHumanoDisponivel } from "@/lib/whatsapp-hours";
@@ -1002,6 +1006,35 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
       );
       await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[ultimaAuto,thread.id]);
     }else if(atendimentoIaAtivo){
+      // Primeira integração isolada: planejamento paralelo apenas para o número de teste.
+      // O executor NÃO envia mensagens, não substitui a IA atual e não modifica pedidos.
+      if(process.env.WHATSAPP_NOVO_FLUXO_SOMBRA==="true" &&
+         process.env.WHATSAPP_IA_TEST_ONLY==="true"){
+        try{
+          const estado=await lerEstadoFluxo(thread.id);
+          const publicado=await obterFluxoPublicadoParaIA();
+          const plano=planejarAtendimentoPublicado(texto,publicado,estado);
+          const comandos=prepararComandosFluxo(plano);
+          if(plano.seguro && comandos.length>0 && !comandos.some(c=>c.tipo==="BLOQUEADO")){
+            const gravado=await salvarEstadoFluxoExperimental({
+              threadId:thread.id,estado:plano.proximoEstado,publicadoEm:publicado.publicado_em,
+              esperadoEm:estado.atualizado_em||null
+            });
+            console.info("[whatsapp-novo-fluxo-sombra]",JSON.stringify({
+              threadId:thread.id,intencao:plano.intencao,bloco:plano.inicio,
+              comandos:comandos.map(c=>c.tipo),estadoGravado:gravado,envios:0
+            }));
+          }else{
+            console.info("[whatsapp-novo-fluxo-sombra-pendente]",JSON.stringify({
+              threadId:thread.id,intencao:plano.intencao,motivo:plano.motivo,
+              comandos:comandos.map(c=>c.tipo),envios:0
+            }));
+          }
+        }catch(error:any){
+          // Uma falha no modo sombra não interrompe a conversa.
+          console.warn("[whatsapp-novo-fluxo-sombra-erro]",String(error?.message??error));
+        }
+      }
       let ai=null;
       try{
         ai=await processarMensagemIA(thread.id,texto);
