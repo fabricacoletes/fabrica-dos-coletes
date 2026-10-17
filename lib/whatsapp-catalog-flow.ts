@@ -37,25 +37,16 @@ export function categoriasCatalogoDaMensagem(texto:string){
   const t=normalizarTexto(texto);
   const categorias:string[]=[];
 
-  const dupla=/dupla face|dupla-face/.test(t);
-  const unica=/face unica|face-unica|simples/.test(t);
-
   if(/\bcamisa(s)?\b|\bcamiseta(s)?\b/.test(t)){
-    if(dupla)categorias.push("CAMISA_DUPLA_FACE");
-    else if(unica)categorias.push("CAMISA_FACE_UNICA");
-    else categorias.push("CAMISA_FACE_UNICA","CAMISA_DUPLA_FACE");
+    categorias.push("CAMISA");
   }
 
   if(/\bcolete(s)?\b/.test(t)){
-    if(dupla)categorias.push("COLETE_DUPLA_FACE");
-    else if(unica)categorias.push("COLETE_FACE_UNICA");
-    else categorias.push("COLETE_FACE_UNICA","COLETE_DUPLA_FACE");
+    categorias.push("COLETE");
   }
 
   if(/\bshort(s)?\b|\bcalcao(oes)?\b/.test(t)){
-    if(dupla)categorias.push("SHORT_DUPLA_FACE");
-    else if(unica)categorias.push("SHORT_FACE_UNICA");
-    else categorias.push("SHORT_FACE_UNICA","SHORT_DUPLA_FACE");
+    categorias.push("SHORT");
   }
 
   if(/uniforme completo|uniformes completos|kit completo|kits completos/.test(t)){
