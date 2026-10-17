@@ -34,7 +34,18 @@ export async function GET(){
   });
   const destinosEsperados=["tag-gerar-orcamento","escolher-categoria-produtos","explicar-face-unica-dupla-face","escolher-categoria-produtos","tag-gerar-orcamento","explicar-face-unica-dupla-face"];
   const verificacoes=testesContinuacao.map((t,i)=>({mensagem:t.mensagem,esperado:destinosEsperados[i],destino:t.blocoDestino,aprovado:t.seguro&&t.blocoDestino===destinosEsperados[i]}));
-  return Response.json({ok:true,somenteLeitura:true,enviosRealizados:0,testesContinuacao,verificacoes,
+  const rejeicoes=[
+    {mensagem:"4",estado:{bloco_atual:"pos-catalogo",aguardando_cliente:true}},
+    {mensagem:"9",estado:{bloco_atual:"pos-catalogo",aguardando_cliente:true}},
+    {mensagem:"1",estado:{bloco_atual:"bloco-inexistente",aguardando_cliente:true}},
+    {mensagem:"sim",estado:{bloco_atual:"pos-catalogo",aguardando_cliente:true}}
+  ].map(c=>{
+    const plano=planejarAtendimentoPublicado(c.mensagem,fluxo,c.estado);
+    return {mensagem:c.mensagem,estado:c.estado.bloco_atual,bloqueado:!plano.seguro,motivo:plano.motivo};
+  });
+  const homologacao={aprovados:verificacoes.filter(v=>v.aprovado).length,total:verificacoes.length,
+    rejeicoesSeguras:rejeicoes.filter(v=>v.bloqueado).length,totalRejeicoes:rejeicoes.length};
+  return Response.json({ok:true,somenteLeitura:true,enviosRealizados:0,testesContinuacao,verificacoes,rejeicoes,homologacao,
     versaoPublicadoEm:fluxo.publicado_em,problemasFluxo:fluxo.problemas,
     resultados},{headers:{"Cache-Control":"no-store"}});
 }
