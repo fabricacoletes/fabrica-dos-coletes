@@ -1,3 +1,4 @@
+import { obterFluxoPublicadoParaIA } from "@/lib/whatsapp-flow-runtime";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { db } from "@/lib/db";
@@ -1083,6 +1084,13 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
           respostaFinal=[ai.resposta,handoff].filter(Boolean).join("\n\n");
         }
 
+        const categoriasDoCatalogo=categoriasCatalogoDaMensagem(String(texto||""));
+        const clienteSolicitouCatalogo=/cat[aá]logo|ver (as )?(fotos|imagens)|mostrar (as )?(fotos|imagens)/i.test(String(texto||""));
+        const prometeuCatalogo=/cat[aá]logo/i.test(respostaFinal) &&
+          /vou|seguir|enviar|mostrar|confira|aqui|n[aã]o encontrei/i.test(respostaFinal);
+        const executarCatalogo=!ai.precisa_humano&&!ai.orcamento_confirmado &&
+          categoriasDoCatalogo.length>0&&(clienteSolicitouCatalogo||prometeuCatalogo);
+        if(executarCatalogo)respostaFinal="Claro! Vou mostrar as imagens cadastradas do nosso catálogo.";
         if(respostaFinal && metaWhatsappConfigured()){
           const result=await enviarTextoWhatsapp(waId,respostaFinal,phoneNumberId);
           await db.query(`
@@ -1091,30 +1099,44 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
             VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
           `,[thread.id,result?.messages?.[0]?.id??null,respostaFinal,result]);
           await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[respostaFinal,thread.id]);
-          // No atendimento normal da IA, a escolha de categoria deve enviar as mídias,
-          // não apenas responder que enviará o catálogo (o fluxo de anúncios é separado).
-          const categoriasEscolhidas=categoriasCatalogoDaMensagem(String(texto||""));
-          const prometeuCatalogo=/cat[aá]logo/i.test(respostaFinal) &&
-            /\b(vou|seguir|enviar|mostrar|confira|aqui)\b/i.test(respostaFinal);
-          if(!ai.precisa_humano && !ai.orcamento_confirmado &&
-             categoriasEscolhidas.length>0 && prometeuCatalogo){
+          if(executarCatalogo){
             try{
               const envioCatalogo=await enviarCatalogos({
-                threadId:thread.id,waId,phoneNumberId,categorias:categoriasEscolhidas
+                threadId:thread.id,waId,phoneNumberId,categorias:categoriasDoCatalogo
               });
-              if(envioCatalogo.enviadas===0){
-                const aviso="No momento, não encontrei imagens cadastradas para esse catálogo. Posso ajudar com os modelos e valores por aqui ou encaminhar você para nossa equipe.";
-                const retorno=await enviarTextoWhatsapp(waId,aviso,phoneNumberId,{automatico:true,origem:"CATALOGO_IA_SEM_MIDIAS"});
-                if(!(retorno as any)?.blocked){
+              let proximoTexto="";
+              if(envioCatalogo.enviadas>0){
+                const fluxo=await obterFluxoPublicadoParaIA();
+                const categoria=categoriasDoCatalogo[0];
+                const destino=fluxo.nodes.find((n:any)=>
+                  /cat[aá]logo/i.test(n.title) &&
+                  (categoria==="CAMISA"?/camisas/i.test(n.title):
+                   categoria==="COLETE"?/coletes/i.test(n.title):
+                   categoria==="SHORT"?/shorts/i.test(n.title):
+                   /abad[aá]s/i.test(n.title)));
+                const conexao=fluxo.edges.find((e:any)=>e.from===destino?.id);
+                const seguinte=fluxo.nodes.find((n:any)=>n.id===conexao?.to);
+                if(seguinte?.type==="ai" && seguinte.text){
+                  proximoTexto=String(seguinte.text).trim();
+                  if(seguinte.choices?.length)proximoTexto+="\\n\\n"+seguinte.choices.map((v:string,i:number)=>(i+1)+". "+v).join("\\n");
+                }else{
+                  console.warn("[whatsapp-catalogo-proximo-passo-ausente]",JSON.stringify({threadId:thread.id,categoria,origem:destino?.id,destino:conexao?.to}));
+                }
+              }else{
+                proximoTexto="Não consegui enviar as imagens deste catálogo agora. Posso ajudar com os modelos e valores por aqui.";
+              }
+              if(proximoTexto){
+                const retorno=await enviarTextoWhatsapp(waId,proximoTexto,phoneNumberId,{automatico:true,origem:"CATALOGO_IA_PROXIMO_PASSO"});
+                if(!(retorno as any)?.blocked && (retorno as any)?.messages?.[0]?.id){
                   await db.query(`INSERT INTO whatsapp_thread_mensagens
                     (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
                     VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)`,[
-                    thread.id,(retorno as any)?.messages?.[0]?.id??null,aviso,retorno
+                    thread.id,(retorno as any).messages[0].id,proximoTexto,retorno
                   ]);
-                  await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[aviso,thread.id]);
+                  await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[proximoTexto,thread.id]);
                 }
               }
-              console.info("[whatsapp-catalogo-ia]",JSON.stringify({threadId:thread.id,categorias:categoriasEscolhidas,enviadas:envioCatalogo.enviadas}));
+              console.info("[whatsapp-catalogo-ia]",JSON.stringify({threadId:thread.id,categorias:categoriasDoCatalogo,enviadas:envioCatalogo.enviadas}));
             }catch(error:any){
               console.error("[whatsapp-catalogo-ia-erro]",String(error?.message??error));
             }
