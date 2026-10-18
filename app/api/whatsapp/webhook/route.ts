@@ -17,6 +17,7 @@ import { lerEstadoFluxo, salvarEstadoFluxoExperimental, reservarExecucaoFluxoExp
 import { enviarPdfOrcamentoConfirmado } from "@/lib/whatsapp-orcamento-pdf-send";
 import { aprenderGatilhoSeguro, observarPossivelAjusteFluxo } from "@/lib/whatsapp-learning";
 import { atendimentoHumanoDisponivel } from "@/lib/whatsapp-hours";
+import { respostaHorarioHumano } from "@/lib/whatsapp-human-hours-messages";
 import { classificarArquivoWhatsapp } from "@/lib/whatsapp-automation";
 import { classificarImagemPagamentoWhatsapp } from "@/lib/whatsapp-payment-vision";
 import { reconciliarWhatsappOperacao } from "@/lib/whatsapp-reconcile";
@@ -738,6 +739,18 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     thread.status_atendimento==="AGUARDANDO_HUMANO" ||
     thread.modo_atendimento==="AGUARDANDO" ||
     thread.modo_atendimento==="HUMANO";
+
+  if(atendimentoIaAtivo && !atendimentoHumanoAtivo && message?.type==="text" && metaWhatsappConfigured()){
+    const horario=respostaHorarioHumano(texto);
+    if(horario){
+      const enviado=await enviarTextoWhatsapp(waId,horario.mensagem,phoneNumberId);
+      if(enviado?.messages?.[0]?.id){
+        await db.query("INSERT INTO whatsapp_thread_mensagens(thread_id,meta_message_id,direcao,tipo,texto,status,raw_json) VALUES($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)",[thread.id,enviado.messages[0].id,horario.mensagem,{...enviado,origem:"HORARIO_HUMANO_EXPLICITO"}]);
+        await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[horario.mensagem,thread.id]);
+      }
+      return;
+    }
+  }
 
   if(atendimentoHumanoAtivo && !mediaId){
     console.info("[whatsapp-handoff] mensagem registrada sem resposta automática",JSON.stringify({
