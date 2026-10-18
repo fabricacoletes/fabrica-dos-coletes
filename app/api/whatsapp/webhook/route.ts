@@ -741,7 +741,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     thread.modo_atendimento==="HUMANO";
 
   if(atendimentoIaAtivo && !atendimentoHumanoAtivo && message?.type==="text" && metaWhatsappConfigured()){
-    const horario=respostaHorarioHumano(texto);
+    const horario=respostaHorarioHumano(texto||"");
     if(horario){
       const enviado=await enviarTextoWhatsapp(waId,horario.mensagem,phoneNumberId);
       if(enviado?.messages?.[0]?.id){
