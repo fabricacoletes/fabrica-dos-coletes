@@ -926,7 +926,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
         return null;
       })
       :null;
-    if(fluxoPublicado?.disponivel && mensagensAutomaticasAtivas && metaWhatsappConfigured()){
+    if(fluxoPublicado?.disponivel && atendimentoIaAtivo && !atendimentoHumanoAtivo && metaWhatsappConfigured()){
       const configuracaoHumana=await db.query("SELECT * FROM whatsapp_configuracao WHERE id=1");
       const horario=configuracaoHumana.rows[0];
       const disponivel=horario?atendimentoHumanoDisponivel(new Date(),{
