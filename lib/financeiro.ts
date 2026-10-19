@@ -28,8 +28,9 @@ export function podeEntrarProducao(args: {
   }
 
   if (formaPagamento === "PIX") {
-    if(valorEntradaAcordado==null || !Number.isFinite(valorEntradaAcordado) || valorEntradaAcordado<=0 || valorEntradaAcordado>valorTotal)return false;
-    return valorPago + 0.005 >= valorEntradaAcordado;
+    if(valorEntradaAcordado!=null && (!Number.isFinite(valorEntradaAcordado) || valorEntradaAcordado<=0 || valorEntradaAcordado>valorTotal))return false;
+    const entradaMinima=Math.max(valorTotal*0.6,valorEntradaAcordado??0);
+    return valorPago + 0.005 >= entradaMinima;
   }
 
   return false;
