@@ -740,14 +740,20 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     thread.modo_atendimento==="AGUARDANDO" ||
     thread.modo_atendimento==="HUMANO";
 
-  if(atendimentoIaAtivo && !atendimentoHumanoAtivo && message?.type==="text" && metaWhatsappConfigured()){
-    const horario=respostaHorarioHumano(texto||"");
-    if(horario){
-      const enviado=await enviarTextoWhatsapp(waId,horario.mensagem,phoneNumberId);
-      if(enviado?.messages?.[0]?.id){
-        await db.query("INSERT INTO whatsapp_thread_mensagens(thread_id,meta_message_id,direcao,tipo,texto,status,raw_json) VALUES($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)",[thread.id,enviado.messages[0].id,horario.mensagem,{...enviado,origem:"HORARIO_HUMANO_EXPLICITO"}]);
-        await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[horario.mensagem,thread.id]);
-      }
+  // Gatilhos de horario dependem do fluxograma publicado. Nao enviar
+  // mensagem fixa nem cair na IA livre enquanto o executor de etapas
+  // e etiquetas deste ramo nao estiver homologado.
+  if(atendimentoIaAtivo && !atendimentoHumanoAtivo && message?.type==="text"){
+    const consultaHorario=respostaHorarioHumano(texto||"");
+    if(consultaHorario){
+      const publicado=await obterFluxoPublicadoParaIA();
+      const possiveis=publicado.nodes.filter((n:any)=>
+        /hor[aá]rio|atendimento humano|consultor/i.test(String(n.title||"")));
+      console.warn("[whatsapp-horario-fluxo-pendente]",JSON.stringify({
+        threadId:thread.id,publicado:publicado.disponivel,
+        blocos:possiveis.map((n:any)=>({id:n.id,tipo:n.type})),
+        motivo:"Sem executor homologado para conexoes e etiquetas; nenhuma mensagem fixa enviada."
+      }));
       return;
     }
   }
