@@ -17,7 +17,7 @@ import { classificarArquivoWhatsapp } from "@/lib/whatsapp-automation";
 import { classificarImagemPagamentoWhatsapp } from "@/lib/whatsapp-payment-vision";
 import { reconciliarWhatsappOperacao } from "@/lib/whatsapp-reconcile";
 import { garantirClienteWhatsapp, criarOuAtualizarOrcamentoWhatsapp } from "@/lib/whatsapp-customer-flow";
-import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
+import { definirEtiquetaEtapaWhatsapp, marcarAtendimentoHumanizadoWhatsapp } from "@/lib/whatsapp-label-flow";
 import { aprovarLayoutEIniciarProducao } from "@/lib/production-start";
 import { nomeOuNull, normalizarNomeCadastro } from "@/lib/commercial-name";
 import {
@@ -951,6 +951,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
               status_atendimento='AGUARDANDO_HUMANO',motivo_humano='Solicitação explícita de atendimento humano'
           WHERE id=$2
         `,[encaminhamento.texto,thread.id]);
+        await marcarAtendimentoHumanizadoWhatsapp(thread.id);
         console.info("[whatsapp-flow-handoff]",JSON.stringify({threadId:thread.id,bloco:encaminhamento.bloco}));
         return;
       }
