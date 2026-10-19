@@ -21,12 +21,13 @@ export async function obterFluxoPublicadoParaIA():Promise<FlowRuntimeSnapshot>{
     return {disponivel:false,nome:row.nome??null,publicado_em:row.publicado_em??null,nodes:[],edges:[],problemas:["Fluxo ainda não publicado."]};
   }
 
-  const nodes:Array<{id:string;type:string;title:string;text:string;choices:string[];instruction:string|null}>=pub.nodes.map((n:any)=>({
+  const nodes:Array<{id:string;type:string;title:string;text:string;choices:string[];examples:string[];instruction:string|null}>=pub.nodes.map((n:any)=>({
     id:String(n.id),
     type:String(n.type),
     title:String(n.title||""),
     text:String(n.text||""),
     choices:Array.isArray(n.choices)?n.choices.map(String):[],
+    examples:Array.isArray(n.examples)?n.examples.map(String):[],
     instruction:n.instruction?String(n.instruction):null
   }));
   const edges:Array<{id:string;from:string;to:string;label:string|null;sourceHandle:string|null}>=pub.edges.map((e:any)=>({
