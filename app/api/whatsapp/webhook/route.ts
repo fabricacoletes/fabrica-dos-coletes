@@ -14,6 +14,7 @@ import { registrarArquivoWhatsapp } from "@/lib/whatsapp-file-router";
 import { processarMensagemIA } from "@/lib/whatsapp-ai";
 import { planejarAtendimentoPublicado } from "@/lib/whatsapp-flow-execution-plan";
 import { prepararComandosFluxo } from "@/lib/whatsapp-flow-command-builder";
+import { mensagemCatalogoAposFotos } from "@/lib/whatsapp-catalog-category-messages";
 import { lerEstadoFluxo, salvarEstadoFluxoExperimental, reservarExecucaoFluxoExperimental, concluirExecucaoFluxoExperimental, falharExecucaoFluxoExperimental } from "@/lib/whatsapp-flow-experimental-state";
 import { enviarPdfOrcamentoConfirmado } from "@/lib/whatsapp-orcamento-pdf-send";
 import { aprenderGatilhoSeguro, observarPossivelAjusteFluxo } from "@/lib/whatsapp-learning";
@@ -1265,7 +1266,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
           /vou|seguir|enviar|mostrar|confira|aqui|n[aã]o encontrei/i.test(respostaFinal);
         const executarCatalogo=!ai.precisa_humano&&!ai.orcamento_confirmado &&
           categoriasDoCatalogo.length>0&&(clienteSolicitouCatalogo||prometeuCatalogo);
-        if(executarCatalogo)respostaFinal="Claro! Vou mostrar as imagens cadastradas do nosso catálogo.";
+        if(executarCatalogo)respostaFinal="";
         if(respostaFinal && metaWhatsappConfigured()){
           const result=await enviarTextoWhatsapp(waId,respostaFinal,phoneNumberId);
           await db.query(`
@@ -1279,27 +1280,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
               const envioCatalogo=await enviarCatalogos({
                 threadId:thread.id,waId,phoneNumberId,categorias:categoriasDoCatalogo
               });
-              let proximoTexto="";
-              if(envioCatalogo.enviadas>0){
-                const fluxo=await obterFluxoPublicadoParaIA();
-                const categoria=categoriasDoCatalogo[0];
-                const destino=fluxo.nodes.find((n:any)=>
-                  /cat[aá]logo/i.test(n.title) &&
-                  (categoria==="CAMISA"?/camisas/i.test(n.title):
-                   categoria==="COLETE"?/coletes/i.test(n.title):
-                   categoria==="SHORT"?/shorts/i.test(n.title):
-                   /abad[aá]s/i.test(n.title)));
-                const conexao=fluxo.edges.find((e:any)=>e.from===destino?.id);
-                const seguinte=fluxo.nodes.find((n:any)=>n.id===conexao?.to);
-                if(seguinte?.type==="ai" && seguinte.text){
-                  proximoTexto=String(seguinte.text).trim();
-                  if(seguinte.choices?.length)proximoTexto+="\\n\\n"+seguinte.choices.map((v:string,i:number)=>(i+1)+". "+v).join("\\n");
-                }else{
-                  console.warn("[whatsapp-catalogo-proximo-passo-ausente]",JSON.stringify({threadId:thread.id,categoria,origem:destino?.id,destino:conexao?.to}));
-                }
-              }else{
-                proximoTexto="Não consegui enviar as imagens deste catálogo agora. Posso ajudar com os modelos e valores por aqui.";
-              }
+              const proximoTexto=mensagemCatalogoAposFotos(categoriasDoCatalogo,envioCatalogo.enviadas);
               if(proximoTexto){
                 const retorno=await enviarTextoWhatsapp(waId,proximoTexto,phoneNumberId,{automatico:true,origem:"CATALOGO_IA_PROXIMO_PASSO"});
                 if(!(retorno as any)?.blocked && (retorno as any)?.messages?.[0]?.id){
