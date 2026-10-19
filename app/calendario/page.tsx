@@ -127,8 +127,8 @@ export default function CalendarioPage(){
     setModal(null);await carregar();
   }
 
-  function anterior(){const d=new Date(referencia);d.setMonth(d.getMonth()-1);setReferencia(d)}
-  function proximo(){const d=new Date(referencia);d.setMonth(d.getMonth()+1);setReferencia(d)}
+  function anterior(){setReferencia(atual=>new Date(atual.getFullYear(),atual.getMonth()-1,1))}
+  function proximo(){setReferencia(atual=>new Date(atual.getFullYear(),atual.getMonth()+1,1))}
 
   const tituloPeriodo=referencia.toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
 
