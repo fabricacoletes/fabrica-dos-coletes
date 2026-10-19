@@ -10,6 +10,7 @@ import { entenderMidiaWhatsapp } from "@/lib/whatsapp-media-understanding";
 import { resolverProcessoParaMensagem, resolverSelecaoPedido } from "@/lib/whatsapp-process-resolver";
 import { registrarArquivoWhatsapp } from "@/lib/whatsapp-file-router";
 import { processarMensagemIA } from "@/lib/whatsapp-ai";
+import { obterFluxoPublicadoParaIA } from "@/lib/whatsapp-flow-runtime";
 import { aprenderGatilhoSeguro, observarPossivelAjusteFluxo } from "@/lib/whatsapp-learning";
 import { atendimentoHumanoDisponivel } from "@/lib/whatsapp-hours";
 import { classificarArquivoWhatsapp } from "@/lib/whatsapp-automation";
@@ -915,7 +916,19 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
         console.error("[whatsapp-boas-vindas]",String(error?.message??error));
       }
     }
-    const auto=await montarRespostaAutomatica(texto);
+    // O fluxo publicado prevalece sobre gatilhos legados de mensagens naturais.
+    // Comandos explícitos com "/" continuam sendo uma ação manual válida.
+    // Se não houver fluxo publicado, preservamos o comportamento anterior.
+    const comandoExplicito=String(texto||"").trim().startsWith("/");
+    const fluxoPublicado=atendimentoIaAtivo && !comandoExplicito
+      ?await obterFluxoPublicadoParaIA().catch((error)=>{
+        console.warn("[whatsapp-flow-priority]",String(error?.message??error));
+        return null;
+      })
+      :null;
+    const auto=fluxoPublicado?.disponivel
+      ?null
+      :await montarRespostaAutomatica(texto);
     if(auto?.pronta_para_envio && metaWhatsappConfigured()){
       if(auto.texto){
         const result=await enviarTextoWhatsapp(waId,auto.texto,phoneNumberId);
