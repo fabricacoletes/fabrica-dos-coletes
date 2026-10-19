@@ -82,6 +82,8 @@ export function resolverEncaminhamentoHumanoPublicado(
   if(!fluxo.disponivel)return null;
   const normal=(v:string)=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();
   const mensagem=normal(textoRecebido);
+  // Perguntas sobre horário/disponibilidade não são pedidos de transferência.
+  if(/\b(horario|horarios|que horas|funcionamento|aberto|abertos|abrem|fecham|atendem)\b/.test(mensagem))return null;
   if(!/\b(falar|conversar|chamar|quero|preciso|atendimento)\b/.test(mensagem)||
      !/\b(atendente|consultor|pessoa|humano|humanizado)\b/.test(mensagem))return null;
   const mapa=new Map(fluxo.nodes.map(n=>[n.id,n]));
