@@ -94,3 +94,18 @@ export async function definirEtiquetaEtapaWhatsapp(threadId:string,nomeEtiqueta:
     ON CONFLICT DO NOTHING
   `,[threadId,etiqueta.rows[0].id]);
 }
+
+/** Marca atendimento humanizado sem remover etiquetas comerciais já existentes. */
+export async function marcarAtendimentoHumanizadoWhatsapp(threadId:string){
+  const etiqueta=await db.query(`
+    INSERT INTO whatsapp_etiquetas(nome,cor,ativo)
+    VALUES ('ATENDIMENTO HUMANIZADO','#64748B',true)
+    ON CONFLICT (nome) DO UPDATE SET ativo=true
+    RETURNING id
+  `);
+  await db.query(`
+    INSERT INTO whatsapp_thread_etiquetas(thread_id,etiqueta_id)
+    VALUES ($1,$2)
+    ON CONFLICT DO NOTHING
+  `,[threadId,etiqueta.rows[0].id]);
+}
