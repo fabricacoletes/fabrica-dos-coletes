@@ -1282,7 +1282,20 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
               const envioCatalogo=await enviarCatalogos({
                 threadId:thread.id,waId,phoneNumberId,categorias:categoriasDoCatalogo
               });
-              const proximoTexto=mensagemCatalogoAposFotos(categoriasDoCatalogo,envioCatalogo.enviadas);
+              let proximoTexto=mensagemCatalogoAposFotos(categoriasDoCatalogo,envioCatalogo.enviadas);
+              if(envioCatalogo.enviadas>0 && categoriasDoCatalogo.length===1){
+                const fluxoPublicado=await obterFluxoPublicadoParaIA();
+                const idBloco={
+                  CAMISA:"pos-catalogo-camisas",COLETE:"pos-catalogo-coletes",
+                  SHORT:"pos-catalogo-shorts",ABADA:"pos-catalogo-abadas"
+                }[categoriasDoCatalogo[0]];
+                const blocoPublicado=fluxoPublicado.nodes.find((n:any)=>n.id===idBloco&&n.type==="ai");
+                if(blocoPublicado?.text){
+                  proximoTexto=String(blocoPublicado.text).replace(/\\n/g,"\n");
+                  const opcoes=Array.isArray(blocoPublicado.choices)?blocoPublicado.choices.filter((v:any)=>String(v).trim()):[];
+                  if(opcoes.length)proximoTexto+="\n\n"+opcoes.join("\n");
+                }
+              }
               if(proximoTexto){
                 const retorno=await enviarTextoWhatsapp(waId,proximoTexto,phoneNumberId,{automatico:true,origem:"CATALOGO_IA_PROXIMO_PASSO"});
                 if(!(retorno as any)?.blocked && (retorno as any)?.messages?.[0]?.id){
