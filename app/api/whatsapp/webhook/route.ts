@@ -10,7 +10,7 @@ import { entenderMidiaWhatsapp } from "@/lib/whatsapp-media-understanding";
 import { resolverProcessoParaMensagem, resolverSelecaoPedido } from "@/lib/whatsapp-process-resolver";
 import { registrarArquivoWhatsapp } from "@/lib/whatsapp-file-router";
 import { processarMensagemIA } from "@/lib/whatsapp-ai";
-import { obterFluxoPublicadoParaIA } from "@/lib/whatsapp-flow-runtime";
+import { obterFluxoPublicadoParaIA, resolverEncaminhamentoHumanoPublicado } from "@/lib/whatsapp-flow-runtime";
 import { aprenderGatilhoSeguro, observarPossivelAjusteFluxo } from "@/lib/whatsapp-learning";
 import { atendimentoHumanoDisponivel } from "@/lib/whatsapp-hours";
 import { classificarArquivoWhatsapp } from "@/lib/whatsapp-automation";
@@ -926,6 +926,35 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
         return null;
       })
       :null;
+    if(fluxoPublicado?.disponivel && mensagensAutomaticasAtivas && metaWhatsappConfigured()){
+      const configuracaoHumana=await db.query("SELECT * FROM whatsapp_configuracao WHERE id=1");
+      const horario=configuracaoHumana.rows[0];
+      const disponivel=horario?atendimentoHumanoDisponivel(new Date(),{
+        segSexInicio:String(horario.humano_seg_sex_inicio).slice(0,5),
+        segSexFim:String(horario.humano_seg_sex_fim).slice(0,5),
+        sabInicio:String(horario.humano_sab_inicio).slice(0,5),
+        sabFim:String(horario.humano_sab_fim).slice(0,5),
+        domingo:Boolean(horario.humano_domingo)
+      },horario.timezone):false;
+      const encaminhamento=resolverEncaminhamentoHumanoPublicado(fluxoPublicado,texto,disponivel);
+      if(encaminhamento){
+        const enviado=await enviarTextoWhatsapp(waId,encaminhamento.texto,phoneNumberId);
+        await db.query(`
+          INSERT INTO whatsapp_thread_mensagens
+            (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
+          VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
+        `,[thread.id,enviado?.messages?.[0]?.id??null,encaminhamento.texto,enviado]);
+        await db.query(`
+          UPDATE whatsapp_threads
+          SET ultima_mensagem=$1,ultima_mensagem_em=now(),atualizado_em=now(),
+              aguardando_humano=true,modo_atendimento='AGUARDANDO',
+              status_atendimento='AGUARDANDO_HUMANO',motivo_humano='Solicitação explícita de atendimento humano'
+          WHERE id=$2
+        `,[encaminhamento.texto,thread.id]);
+        console.info("[whatsapp-flow-handoff]",JSON.stringify({threadId:thread.id,bloco:encaminhamento.bloco}));
+        return;
+      }
+    }
     const auto=fluxoPublicado?.disponivel
       ?null
       :await montarRespostaAutomatica(texto);
