@@ -1,3 +1,4 @@
+import { adicionarBlocosEditaveisCatalogo } from "@/lib/whatsapp-catalog-flow-blocks";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
@@ -421,7 +422,7 @@ export async function GET(){
   const row=r.rows[0];
   const draft=row?.rascunho??{};
   const vazio=!Array.isArray(draft?.nodes)||!draft.nodes.length;
-  const migrado=vazio?fluxoPadrao:migrateToCurrent(draft);
+  const migrado=adicionarBlocosEditaveisCatalogo(vazio?fluxoPadrao:migrateToCurrent(draft));
 
   return Response.json({
     ok:true,
