@@ -72,3 +72,32 @@ export async function obterFluxoPublicadoParaIA():Promise<FlowRuntimeSnapshot>{
     problemas:[...new Set(problemas)]
   };
 }
+
+
+export function resolverEncaminhamentoHumanoPublicado(
+  fluxo:FlowRuntimeSnapshot,
+  textoRecebido:string,
+  disponivel:boolean
+):{texto:string;bloco:string}|null{
+  if(!fluxo.disponivel)return null;
+  const normal=(v:string)=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();
+  const mensagem=normal(textoRecebido);
+  if(!/\b(falar|conversar|chamar|quero|preciso|atendimento)\b/.test(mensagem)||
+     !/\b(atendente|consultor|pessoa|humano|humanizado)\b/.test(mensagem))return null;
+  const mapa=new Map(fluxo.nodes.map(n=>[n.id,n]));
+  const inicio=fluxo.edges.find(e=>normal(e.label||e.sourceHandle||"")==="falar com atendente");
+  if(!inicio)return null;
+  const condicao=mapa.get(inicio.to);
+  if(!condicao||condicao.type!=="condition")return null;
+  const escolha=disponivel?"dentro do horario":"fora do horario";
+  const saida=fluxo.edges.find(e=>e.from===condicao.id&&normal(e.label||e.sourceHandle||"")===escolha);
+  if(!saida)return null;
+  const mensagemNode=mapa.get(saida.to);
+  if(!mensagemNode||mensagemNode.type!=="ai"||!String(mensagemNode.text||"").trim())return null;
+  const operacional=fluxo.edges.find(e=>e.from===mensagemNode.id);
+  const blocoOperacional=operacional?mapa.get(operacional.to):null;
+  if(!blocoOperacional||blocoOperacional.type!=="human")return null;
+  const final=fluxo.edges.find(e=>e.from===blocoOperacional.id);
+  if(!final||mapa.get(final.to)?.type!=="finish")return null;
+  return {texto:String(mensagemNode.text),bloco:mensagemNode.id};
+}
