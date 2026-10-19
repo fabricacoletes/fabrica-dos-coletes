@@ -1024,7 +1024,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
               throw new Error("Texto não corresponde ao bloco publicado.");
             // As opcoes fazem parte do conteudo aprovado do no publicado.
             const opcoes=Array.isArray(no.choices)?no.choices.map((x:any)=>String(x).trim()).filter(Boolean):[];
-            const mensagemAprovada=textos[0].texto+(opcoes.length?"\\n\\n"+opcoes.map((x:string,i:number)=>String(i+1)+". "+x).join("\\n"):"");
+            const mensagemAprovada=String(textos[0].texto||"").replace(/\\n/g,"\n")+(opcoes.length?"\n\n"+opcoes.join("\n"):"");
             const idEntrada=String(inserted.rows[0].id);
             const reservado=await reservarExecucaoFluxoExperimental(thread.id,idEntrada);
             if(!reservado){
