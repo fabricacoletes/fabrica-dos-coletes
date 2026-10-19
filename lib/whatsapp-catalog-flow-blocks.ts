@@ -14,7 +14,7 @@ export function adicionarBlocosEditaveisCatalogo(draft:any){
   if(!draft||!Array.isArray(draft.nodes)||!Array.isArray(draft.edges))return draft;
   const nodes=draft.nodes.map((n:any)=>({...n}));
   const edges=draft.edges.map((e:any)=>({...e}));
-  const alvo=nodes.find((n:any)=>n.id==="cliente-pos-catalogo");
+  const alvo=nodes.find((n:any)=>n.id==="cliente-pos-catalogo" || n.id==="pos-catalogo");
   if(!alvo)return draft;
   for(const cfg of CONFIG){
     const origem=nodes.find((n:any)=>n.id===cfg.origem);
@@ -33,7 +33,8 @@ export function adicionarBlocosEditaveisCatalogo(draft:any){
     ];
     for(const [nova,anterior] of mapeamentos){
       const saida=edges.find((e:any)=>e.from===alvo.id&&(e.sourceHandle===anterior||e.label===anterior));
-      if(saida)edges.push({id:"categoria-"+cfg.categoria+"-"+nova.replace(/\s+/g,"-"),from:cfg.id,to:saida.to,label:nova,sourceHandle:nova});
+      const destino=saida?.to || (nova==="Solicitar um orçamento" ? nodes.find((n:any)=>n.id==="solicitar-dados-orcamento-pos-catalogo")?.id : nova==="Conhecer outros produtos" ? nodes.find((n:any)=>n.id==="escolher-categoria-produtos")?.id : nodes.find((n:any)=>n.id==="interpretar-resposta-pos-catalogo")?.id);
+      if(destino)edges.push({id:"categoria-"+cfg.categoria+"-"+nova.replace(/\s+/g,"-"),from:cfg.id,to:destino,label:nova,sourceHandle:nova});
     }
   }
   return {...draft,nodes,edges};
