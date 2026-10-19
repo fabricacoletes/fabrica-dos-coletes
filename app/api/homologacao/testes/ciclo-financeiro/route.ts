@@ -38,24 +38,29 @@ export async function POST(){
   const pago1=await pagar(300);
   let bloqueado=false;try{await aprovarLayoutEIniciarProducao(client,id)}catch(e:any){bloqueado=/Pagamento insuficiente/.test(String(e?.message))}
   const antesDaEntrada=(await client.query("SELECT status,data_aprovacao_layout,data_inicio_producao,estoque_baixado_em FROM processos WHERE id=$1",[id])).rows[0];
-  testes.push({nome:"Layout aprovado com R$ 300 não dispensa entrada de R$ 400 nem inicia produção",passou:pago1===300&&bloqueado&&Boolean(antesDaEntrada.data_aprovacao_layout)&&antesDaEntrada.status==="LAYOUT_APROVACAO"&&!antesDaEntrada.data_inicio_producao&&!antesDaEntrada.estoque_baixado_em});
+  testes.push({nome:"Layout aprovado com R$ 300 não dispensa entrada PIX mínima de 60% nem inicia produção",passou:pago1===300&&bloqueado&&Boolean(antesDaEntrada.data_aprovacao_layout)&&antesDaEntrada.status==="LAYOUT_APROVACAO"&&!antesDaEntrada.data_inicio_producao&&!antesDaEntrada.estoque_baixado_em});
   const pago2=await pagar(100);
   const parcial=(await client.query("SELECT valor_pago,status_financeiro FROM processos WHERE id=$1",[id])).rows[0];
   testes.push({nome:"Pagamento complementar totaliza R$ 400 e status PARCIAL",passou:pago2===400&&parcial.status_financeiro==="PARCIAL"});
+  let bloqueadoAos40=false;try{await aprovarLayoutEIniciarProducao(client,id)}catch(e:any){bloqueadoAos40=/Pagamento insuficiente/.test(String(e?.message))}
+  const apos40=(await client.query("SELECT status,data_inicio_producao,estoque_baixado_em FROM processos WHERE id=$1",[id])).rows[0];
+  testes.push({nome:"R$ 400 (40%) não libera produção mesmo com entrada negociada de R$ 400",passou:bloqueadoAos40&&apos40.status==="LAYOUT_APROVACAO"&&!apos40.data_inicio_producao&&!apos40.estoque_baixado_em});
+  const pagoMinimo=await pagar(200);
+  testes.push({nome:"Entrada PIX de R$ 600 (60%) mantém status financeiro PARCIAL",passou:pagoMinimo===600&&(await client.query("SELECT status_financeiro FROM processos WHERE id=$1",[id])).rows[0].status_financeiro==="PARCIAL"});
   const inicio=await aprovarLayoutEIniciarProducao(client,id);
-  testes.push({nome:"Layout aprovado inicia produção somente após atingir entrada acordada",passou:inicio.ok===true});
+  testes.push({nome:"Layout aprovado inicia produção somente após entrada PIX mínima de 60%",passou:inicio.ok===true});
   const mov=(await client.query("SELECT quantidade_atual FROM estoque WHERE produto_id=$1",[prod.id])).rows[0];
   const eventos=(await client.query("SELECT count(*)::int n FROM eventos_calendario WHERE processo_id=$1",[id])).rows[0].n;
   testes.push({nome:"Estoque e calendário atualizados pela rotina real",passou:Number(mov.quantidade_atual)===6&&eventos===1});
-  let entregaBloqueada=false;try{validarAvancoStatus({statusAtual:"MATERIAL_EM_LOJA",novoStatus:"ENTREGUE",formaPagamento:"PIX",valorTotal:1000,valorPago:pago2,reposicao:false,valorEntradaAcordado:400})}catch{entregaBloqueada=true}
-  testes.push({nome:"Entrega bloqueada com saldo de R$ 600",passou:entregaBloqueada});
-  const pago3=await pagar(600);
+  let entregaBloqueada=false;try{validarAvancoStatus({statusAtual:"MATERIAL_EM_LOJA",novoStatus:"ENTREGUE",formaPagamento:"PIX",valorTotal:1000,valorPago:pagoMinimo,reposicao:false,valorEntradaAcordado:400})}catch{entregaBloqueada=true}
+  testes.push({nome:"Entrega bloqueada com saldo de R$ 400",passou:entregaBloqueada});
+  const pago3=await pagar(400);
   let entregaLiberada=true;try{validarAvancoStatus({statusAtual:"MATERIAL_EM_LOJA",novoStatus:"ENTREGUE",formaPagamento:"PIX",valorTotal:1000,valorPago:pago3,reposicao:false,valorEntradaAcordado:400})}catch{entregaLiberada=false}
   testes.push({nome:"Quitação integral libera validação de entrega",passou:pago3===1000&&entregaLiberada});
   await client.query("ROLLBACK");tx=false;
   const res=(await db.query("SELECT count(*)::int n FROM processos WHERE id=$1",[id])).rows[0].n;
   testes.push({nome:"Rollback remove venda fictícia e pagamentos temporários",passou:res===0});
-  return Response.json({ok:testes.length===9&&testes.every(t=>t.passou),total:9,aprovados:testes.filter(t=>t.passou).length,testes,limite:"Integra lançamentos SQL fictícios, cálculo financeiro e rotina real de produção sob rollback. Pagamentos, estoque, calendário e histórico usam tabelas temporárias. Não executa as rotas HTTP PATCH/POST de escrita real nem valida tabelas definitivas ou Meta."},{headers:{"Cache-Control":"no-store"}});
- }catch(e:any){return Response.json({ok:false,total:9,aprovados:testes.filter(t=>t.passou).length,testes,erro:String(e?.message||e).slice(0,300)},{status:500})}
+  return Response.json({ok:testes.length===11&&testes.every(t=>t.passou),total:11,aprovados:testes.filter(t=>t.passou).length,testes,limite:"Integra lançamentos SQL fictícios, cálculo financeiro e rotina real de produção sob rollback. Pagamentos, estoque, calendário e histórico usam tabelas temporárias. Não executa as rotas HTTP PATCH/POST de escrita real nem valida tabelas definitivas ou Meta."},{headers:{"Cache-Control":"no-store"}});
+ }catch(e:any){return Response.json({ok:false,total:11,aprovados:testes.filter(t=>t.passou).length,testes,erro:String(e?.message||e).slice(0,300)},{status:500})}
  finally{if(client){if(tx)await client.query("ROLLBACK").catch(()=>{});client.release()}}
 }
