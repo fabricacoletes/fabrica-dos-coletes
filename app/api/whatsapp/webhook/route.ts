@@ -1265,7 +1265,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
         const prometeuCatalogo=/cat[aá]logo/i.test(respostaFinal) &&
           /vou|seguir|enviar|mostrar|confira|aqui|n[aã]o encontrei/i.test(respostaFinal);
         const executarCatalogo=!ai.precisa_humano&&!ai.orcamento_confirmado &&
-          categoriasDoCatalogo.length>0&&(clienteSolicitouCatalogo||prometeuCatalogo);
+          categoriasDoCatalogo.length>0&&(clienteSolicitouCatalogo||prometeuCatalogo||/^(coletes?|camisas?|shorts?|abad[aá]s?)$/i.test(String(texto||"").trim()));
         if(executarCatalogo)respostaFinal="";
         if(respostaFinal && metaWhatsappConfigured()){
           const result=await enviarTextoWhatsapp(waId,respostaFinal,phoneNumberId);
