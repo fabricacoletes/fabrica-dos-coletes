@@ -49,6 +49,10 @@ export function categoriasCatalogoDaMensagem(texto:string){
     categorias.push("SHORT");
   }
 
+  if(/\babada(s)?\b/.test(t)){
+    categorias.push("ABADA");
+  }
+
   if(/uniforme completo|uniformes completos|kit completo|kits completos/.test(t)){
     categorias.push("UNIFORMES_COMPLETOS");
   }
