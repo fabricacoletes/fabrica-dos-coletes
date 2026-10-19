@@ -1267,7 +1267,8 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
         const executarCatalogo=!ai.precisa_humano&&!ai.orcamento_confirmado &&
           categoriasDoCatalogo.length>0&&(clienteSolicitouCatalogo||prometeuCatalogo||/^(coletes?|camisas?|shorts?|abad[aá]s?)$/i.test(String(texto||"").trim()));
         if(executarCatalogo)respostaFinal="";
-        if(respostaFinal && metaWhatsappConfigured()){
+        if((respostaFinal || executarCatalogo) && metaWhatsappConfigured()){
+          if(respostaFinal){
           const result=await enviarTextoWhatsapp(waId,respostaFinal,phoneNumberId);
           await db.query(`
             INSERT INTO whatsapp_thread_mensagens
@@ -1275,6 +1276,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
             VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
           `,[thread.id,result?.messages?.[0]?.id??null,respostaFinal,result]);
           await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now() WHERE id=$2",[respostaFinal,thread.id]);
+          }
           if(executarCatalogo){
             try{
               const envioCatalogo=await enviarCatalogos({
