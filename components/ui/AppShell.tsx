@@ -57,8 +57,6 @@ export default function AppShell({children,title}:{children:ReactNode;title?:str
         <button type="button" className="sidebar-close" onClick={()=>setOpen(false)} aria-label="Fechar menu">×</button>
       </div>
 
-      <button type="button" className="sidebar-hover-trigger" aria-label="Abrir menu lateral" title="Menu" onClick={()=>setOpen(v=>!v)}>☰</button>
-
       <div className="sidebar-brand">
         <img className="sidebar-brand-logo" src="/sidebar-logo.svg" alt="Fábrica dos Coletes"/>
       </div>
