@@ -1,4 +1,5 @@
 import { obterFluxoPublicadoParaIA } from "@/lib/whatsapp-flow-runtime";
+import { resolverAtendentePublicado } from "@/lib/whatsapp-human-published-path";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { db } from "@/lib/db";
@@ -22,7 +23,7 @@ import { classificarArquivoWhatsapp } from "@/lib/whatsapp-automation";
 import { classificarImagemPagamentoWhatsapp } from "@/lib/whatsapp-payment-vision";
 import { reconciliarWhatsappOperacao } from "@/lib/whatsapp-reconcile";
 import { garantirClienteWhatsapp, criarOuAtualizarOrcamentoWhatsapp } from "@/lib/whatsapp-customer-flow";
-import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
+import { definirEtiquetaEtapaWhatsapp, marcarEtiquetaHumanizadaWhatsapp } from "@/lib/whatsapp-label-flow";
 import { aprovarLayoutEIniciarProducao } from "@/lib/production-start";
 import { nomeOuNull, normalizarNomeCadastro } from "@/lib/commercial-name";
 import {
@@ -739,6 +740,42 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     thread.status_atendimento==="AGUARDANDO_HUMANO" ||
     thread.modo_atendimento==="AGUARDANDO" ||
     thread.modo_atendimento==="HUMANO";
+
+  // Pedido explicito de atendimento humano: texto e caminho vindos do publicado.
+  // Nao depende de "mensagens automaticas" legadas e respeita a Chave Geral/IA.
+  if(atendimentoIaAtivo && !atendimentoHumanoAtivo && message?.type==="text" && texto && metaWhatsappConfigured()){
+    const publicado=await obterFluxoPublicadoParaIA();
+    const horarioCfg=await db.query("SELECT * FROM whatsapp_configuracao WHERE id=1");
+    const horario=horarioCfg.rows[0];
+    const dentro=horario?atendimentoHumanoDisponivel(new Date(),{
+      segSexInicio:String(horario.humano_seg_sex_inicio).slice(0,5),
+      segSexFim:String(horario.humano_seg_sex_fim).slice(0,5),
+      sabInicio:String(horario.humano_sab_inicio).slice(0,5),
+      sabFim:String(horario.humano_sab_fim).slice(0,5),
+      domingo:Boolean(horario.humano_domingo)
+    },horario.timezone):false;
+    const decisao=resolverAtendentePublicado(publicado,texto,dentro);
+    if(decisao){
+      const enviado=await enviarTextoWhatsapp(waId,decisao.texto,phoneNumberId);
+      if(!enviado?.messages?.[0]?.id)throw new Error("Meta não confirmou envio da resposta publicada.");
+      await db.query(`
+        INSERT INTO whatsapp_thread_mensagens
+          (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
+        VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
+      `,[thread.id,enviado.messages[0].id,decisao.texto,{...enviado,origem:"FLUXO_PUBLICADO_HUMANO",bloco:decisao.bloco}]);
+      await db.query(`
+        UPDATE whatsapp_threads
+           SET ultima_mensagem=$1,ultima_mensagem_em=now(),atualizado_em=now(),
+               aguardando_humano=true,modo_atendimento='AGUARDANDO',
+               status_atendimento='AGUARDANDO_HUMANO',
+               motivo_humano='Pedido explicito de atendente'
+         WHERE id=$2
+      `,[decisao.texto,thread.id]);
+      await marcarEtiquetaHumanizadaWhatsapp(thread.id);
+      console.info("[whatsapp-handoff-publicado]",JSON.stringify({threadId:thread.id,bloco:decisao.bloco}));
+      return;
+    }
+  }
 
   // Gatilhos de horario dependem do fluxograma publicado. Nao enviar
   // mensagem fixa nem cair na IA livre enquanto o executor de etapas
