@@ -21,7 +21,8 @@ export async function GET(){
  const testes=[
   {nome:"opcao explicita",entrada:"Ver produtos",estado:{bloco_atual:"boas-vindas",aguardando_cliente:true},esperado:"escolher-categoria-produtos"},
   {nome:"opcao numero",entrada:"2",estado:{bloco_atual:"boas-vindas",aguardando_cliente:true},esperado:"pedir-orcamento"},
-  {nome:"opcao inexistente",entrada:"9",estado:{bloco_atual:"boas-vindas",aguardando_cliente:true},esperado:null}
+  {nome:"opcao inexistente",entrada:"9",estado:{bloco_atual:"boas-vindas",aguardando_cliente:true},esperado:null},
+  {nome:"texto fora das opcoes",entrada:"abacaxi",estado:{bloco_atual:"boas-vindas",aguardando_cliente:true},esperado:null}
  ].map(t=>{
   const p=planejarAtendimentoPublicado(t.entrada,fluxo,t.estado);
   return {cenario:t.nome,aprovado:(p.inicio===t.esperado)&&
