@@ -1047,11 +1047,11 @@ export default function WhatsappPage(){
         </div>
         <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
 
-          <a className="button-secondary" href="/whatsapp/fluxo">Fluxo da IA</a>
-          <a className="button-secondary" href="/whatsapp/aprendizado">Aprendizado da IA</a>
+
+
           <button className="button-secondary" onClick={abrirEtiquetas}>Etiqueta</button>
           <button className="button-secondary" onClick={abrirCatalogo}>Catálogo</button>
-          <button className="button-secondary" onClick={abrirConexaoFotos}>Conectar Fotos</button>
+
           <button className="button-secondary" onClick={()=>setModalAutomacao(true)}>Automação</button>
         </div>
       </div>
@@ -2001,6 +2001,18 @@ export default function WhatsappPage(){
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
               <div><strong>Comandos</strong><p className="muted" style={{fontSize:12}}>Gerencie os comandos manuais já cadastrados.</p></div>
               <button type="button" className="button-secondary" onClick={()=>{setModalAutomacao(false);setModalComandos(true);}}>Editar</button>
+            </div>
+            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
+              <div><strong>Fluxo da IA</strong><p className="muted" style={{fontSize:12}}>Abra o editor do fluxograma publicado.</p></div>
+              <a className="button-secondary" href="/whatsapp/fluxo">Editar</a>
+            </div>
+            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
+              <div><strong>Conectar Fotos</strong><p className="muted" style={{fontSize:12}}>Gerencie a conexão para consultar fotos dos contatos.</p></div>
+              <button type="button" className="button-secondary" onClick={()=>{setModalAutomacao(false);abrirConexaoFotos();}}>Editar</button>
+            </div>
+            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
+              <div><strong>Aprendizado da IA</strong><p className="muted" style={{fontSize:12}}>Abra a área de validação de aprendizados e gatilhos.</p></div>
+              <a className="button-secondary" href="/whatsapp/aprendizado">Editar</a>
             </div>
             <p className="muted" style={{fontSize:12}}>Mensagens automáticas antigas e follow-ups permanecem fora do piloto para evitar respostas duplicadas.</p>
           </div>
