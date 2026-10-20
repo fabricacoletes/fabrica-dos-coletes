@@ -15,6 +15,11 @@ export function resolverCaminhoReposicaoPublicado(fluxo:FlowRuntimeSnapshot,temV
    ? /^(sim|encontrado|pedido encontrado|possui pedido|com pedido|localizado|existe pedido)$/.test(label)
    : /^(nao|nao encontrado|pedido nao encontrado|sem pedido|nao possui pedido|pedido inexistente)$/.test(label));
  });
+ // Os dois resultados devem possuir ramificacoes distintas e unicas.
+ const positivos=saidas.filter(e=>[e.label,e.sourceHandle].some(v=>/^(sim|encontrado|pedido encontrado|possui pedido|com pedido|localizado|existe pedido)$/.test(normalizar(String(v||"")))));
+ const negativos=saidas.filter(e=>[e.label,e.sourceHandle].some(v=>/^(nao|nao encontrado|pedido nao encontrado|sem pedido|nao possui pedido|pedido inexistente)$/.test(normalizar(String(v||"")))));
+ if(positivos.length!==1||negativos.length!==1||positivos[0].to===negativos[0].to)
+  return {seguro:false,origem,destino:null,motivo:"Ambas as saidas devem existir e apontar a destinos distintos.",opcoes:saidas.map(e=>e.label||e.sourceHandle||"")};
  if(candidatas.length!==1)return {seguro:false,origem,destino:null,motivo:"Saida de reposicao nao identificada de forma unica.",opcoes:saidas.map(e=>e.label||e.sourceHandle||"")};
  const destino=fluxo.nodes.find(n=>n.id===candidatas[0].to);
  if(!destino)return {seguro:false,origem,destino:null,motivo:"Destino publicado inexistente."};
