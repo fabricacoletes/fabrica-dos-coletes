@@ -819,16 +819,9 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   if(atendimentoIaAtivo && !atendimentoHumanoAtivo && (message?.type==="text"||message?.type==="audio"||message?.type==="image"||message?.type==="document") && texto && thread.status_atendimento==="AGUARDANDO_PEDIDO" && cliente?.id){
     const escolhido=await resolverSelecaoPedido(cliente.id,texto);
     if(escolhido){
-      if((escolhido as any).fase==="ORCAMENTO"){
-        await db.query(`
-          UPDATE processos
-             SET fase='VENDA',
-                 status='LAYOUT_APROVACAO',
-                 data_fechamento=COALESCE(data_fechamento,now()),
-                 atualizado_em=now()
-           WHERE id=$1 AND fase='ORCAMENTO' AND ativo=true
-        `,[escolhido.id]);
-      }
+      // Selecionar um orçamento para vincular arquivo NÃO equivale a aprovar
+      // a compra. A conversão para VENDA exige confirmação específica no
+      // fluxo comercial, sem antecipar pagamento, layout ou produção.
       const pendingId=thread.dados_coletados?.arquivo_pendente??null;
       if(pendingId){
         const pending=await db.query(`
