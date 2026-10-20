@@ -108,7 +108,7 @@ function AvatarWhatsapp({c,large=false,profileReady=false}:{c:any;large?:boolean
       key={waId+"-"+tentativa}
       src={"/api/whatsapp/perfil/foto/"+encodeURIComponent(waId)+"?tentativa="+tentativa}
       alt=""
-      onLoad={e=>{setCarregou(true);e.currentTarget.style.display=""}}
+      onLoad={e=>{setCarregou(true);e.currentTarget.style.display="";window.dispatchEvent(new CustomEvent("fdc-profile-photo-available",{detail:{available:true}}));}}
       onError={falhou}
     />:null}
   </div>
@@ -188,6 +188,7 @@ export default function WhatsappPage(){
   const [salvandoEtiqueta,setSalvandoEtiqueta]=useState(false);
   const [modalFotos,setModalFotos]=useState(false);
   const [perfilStatus,setPerfilStatus]=useState<any>(null);
+  const [fotoExibida,setFotoExibida]=useState(false);
   const [qrNonce,setQrNonce]=useState(0);
   const [gerandoQr,setGerandoQr]=useState(false);
   const [editandoComando,setEditandoComando]=useState<any>(null);
@@ -645,6 +646,15 @@ export default function WhatsappPage(){
     setPerfilStatus(d);
     return d;
   }
+
+  useEffect(()=>{
+    const observar=(event:Event)=>{
+      const detail=(event as CustomEvent).detail;
+      if(detail?.available)setFotoExibida(true);
+    };
+    window.addEventListener("fdc-profile-photo-available",observar);
+    return ()=>window.removeEventListener("fdc-profile-photo-available",observar);
+  },[]);
 
   async function abrirConexaoFotos(){
     setModalFotos(true);
@@ -1389,6 +1399,8 @@ export default function WhatsappPage(){
             <button onClick={()=>setModalFotos(false)}>✕</button>
           </div>
 
+          {fotoExibida?<p className="muted" style={{marginBottom:8}}>Fotos disponíveis: imagens de contatos já carregadas no ERP.</p>:null}
+          <p className="muted" style={{marginBottom:8}}>Conexão para consultar novas fotos:</p>
           <div className="wa-profile-status">
             <span className={perfilStatus?.ready?"badge ok":"badge partial"}>
               {perfilStatus===null
