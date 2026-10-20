@@ -1,3 +1,4 @@
+import {ensureWhatsappOwnershipSchema,assumirParaEnvio} from "@/lib/whatsapp-ownership";
 import { readFile } from "fs/promises";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
@@ -9,6 +10,7 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
   const session=await getSession();
   if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await ensureWhatsappInboxSchema();
+  await ensureWhatsappOwnershipSchema();
 
   const {id}=await context.params;
   const body=await request.json().catch(()=>({}));
@@ -36,6 +38,7 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
   }
 
   try{
+    await assumirParaEnvio(id,session.userId);
     const assinatura="*"+session.nome+" - Vendedor*";
     let textoEnviado="";
     let m:any={rows:[]};
@@ -116,6 +119,6 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
 
     return Response.json({ok:true,mensagem:m.rows[0]??null});
   }catch(error:any){
-    return Response.json({ok:false,erro:error?.message??"Não foi possível enviar."},{status:400});
+    return Response.json({ok:false,erro:error?.message??"Não foi possível enviar."},{status:error?.status||400});
   }
 }

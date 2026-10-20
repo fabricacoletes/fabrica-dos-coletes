@@ -1,0 +1,42 @@
+name: WhatsApp - responsaveis por atendimento
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'lib/whatsapp-ownership.ts'
+      - 'app/api/whatsapp/conversas/**'
+      - 'app/whatsapp/page.tsx'
+      - 'scripts/testar-whatsapp-responsavel.mjs'
+      - '.github/workflows/whatsapp-responsaveis.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ownership-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: whatsapp_owners_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      OWNERSHIP_TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/whatsapp_owners_ci
+      NODE_PATH: /tmp/fdc-owner-tests/node_modules
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar somente driver do banco isolado
+        run: npm install --prefix /tmp/fdc-owner-tests --ignore-scripts --no-audit --no-fund pg
+      - name: Testar atribuicao, conflitos, concorrencia e filtros reais
+        run: node scripts/testar-whatsapp-responsavel.mjs

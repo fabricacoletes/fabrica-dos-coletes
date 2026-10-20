@@ -1,3 +1,5 @@
+import {ensureWhatsappInboxSchema} from "@/lib/ensure-whatsapp-inbox-schema";
+import {ensureWhatsappOwnershipSchema,assumirParaEnvio} from "@/lib/whatsapp-ownership";
 import { nomeArquivoOrcamento } from "@/lib/orcamento-filename";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
@@ -11,6 +13,7 @@ export async function POST(
   const session=await getSession();
   if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
 
+  await ensureWhatsappInboxSchema();await ensureWhatsappOwnershipSchema();
   const {id}=await context.params;
 
   const processo=await db.query(`
@@ -66,6 +69,7 @@ export async function POST(
   const caption=filename.replace(/\.pdf$/i,"");
 
   try{
+    await assumirParaEnvio(thread.id,session.userId);
     const enviado=await enviarDocumentoWhatsapp({
       waId:thread.wa_id,
       bytes,
@@ -134,6 +138,6 @@ export async function POST(
     return Response.json({
       ok:false,
       erro:error?.message??"Não foi possível compartilhar o orçamento no WhatsApp."
-    },{status:400});
+    },{status:error?.status||400});
   }
 }

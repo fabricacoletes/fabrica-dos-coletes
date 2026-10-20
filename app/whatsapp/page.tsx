@@ -165,6 +165,16 @@ export default function WhatsappPage(){
   },[larguraLista]);
   const [config,setConfig]=useState<any>(null);
   const [conversas,setConversas]=useState<any[]>([]);
+  const [filtroResponsavel,setFiltroResponsavel]=useState("meus");
+  useEffect(()=>{if(new URLSearchParams(window.location.search).get("wa"))setFiltroResponsavel("todos");},[]);
+  const [mostrarEncerradas,setMostrarEncerradas]=useState(false);
+  const [vendedoresAtendimento,setVendedoresAtendimento]=useState<any[]>([]);
+  const [usuarioAtendimento,setUsuarioAtendimento]=useState("");
+  const [contagemAtendimento,setContagemAtendimento]=useState<any>({});
+  const [destinoResponsavel,setDestinoResponsavel]=useState("");
+  const [salvandoResponsavel,setSalvandoResponsavel]=useState(false);
+  const [erroConversas,setErroConversas]=useState("");
+
   const [paginaConversas,setPaginaConversas]=useState(1);
   const [temMaisConversas,setTemMaisConversas]=useState(false);
   const [selecionada,setSelecionada]=useState<any>(null);
@@ -442,7 +452,8 @@ export default function WhatsappPage(){
 
 
   function urlConversas(pagina=1){
-    const q=new URLSearchParams({pagina:String(pagina)});
+    const q=new URLSearchParams({pagina:String(pagina),responsavel:filtroResponsavel});
+    if(mostrarEncerradas)q.set("encerradas","1");
     if(busca.trim())q.set("busca",busca.trim());
     if(filtroEtiqueta)q.set("etiqueta",filtroEtiqueta);
     if(somenteNaoLidas)q.set("naoLidas","1");
@@ -451,6 +462,11 @@ export default function WhatsappPage(){
   async function carregarConversas(){
     const r=await fetch(urlConversas(),{cache:"no-store"});
     const d=await r.json();
+    if(!r.ok){setErroConversas(d.erro||"Não foi possível carregar os atendimentos.");return;}
+    setErroConversas("");
+    setUsuarioAtendimento(d.usuario_id||"");
+    setVendedoresAtendimento(d.vendedores||[]);
+    setContagemAtendimento(d.contagem||{});
     setConversas(d.conversas??[]);
     setPaginaConversas(1);
     setTemMaisConversas(Boolean(d.temMais));
@@ -521,6 +537,10 @@ export default function WhatsappPage(){
         fetch("/api/whatsapp/respostas",{cache:"no-store"}).then(r=>r.json())
       ]);
       if(!ativo)return;
+      setUsuarioAtendimento(conv.usuario_id||"");
+      setVendedoresAtendimento(conv.vendedores||[]);
+      setContagemAtendimento(conv.contagem||{});
+      setErroConversas(conv.erro||"");
       setConfig(cfg);
       setConversas(anteriores=>paginaConversas>1?[...(conv.conversas??[]),...anteriores.filter((x:any)=>!(conv.conversas??[]).some((y:any)=>y.id===x.id))]:conv.conversas??[]);
       setTemMaisConversas(Boolean(conv.temMais));
@@ -540,7 +560,7 @@ export default function WhatsappPage(){
     atualizar();
     const timer=setInterval(atualizar,3000);
     return ()=>{ativo=false;clearInterval(timer)};
-  },[selecionada?.id,busca,filtroEtiqueta,somenteNaoLidas]);
+  },[selecionada?.id,busca,filtroEtiqueta,somenteNaoLidas,filtroResponsavel,mostrarEncerradas]);
 
   useEffect(()=>{
     const el=mensagensRef.current;
@@ -586,6 +606,10 @@ export default function WhatsappPage(){
   const filtradas=useMemo(()=>{
     const q=busca.trim().toLowerCase();
     return conversas.filter(c=>{
+      if(!mostrarEncerradas&&c.atendimento_encerrado)return false;
+      if(filtroResponsavel==="meus"&&c.responsavel_id!==usuarioAtendimento)return false;
+      if(filtroResponsavel==="sem"&&c.responsavel_id)return false;
+      if(!["meus","sem","todos"].includes(filtroResponsavel)&&c.responsavel_id!==filtroResponsavel)return false;
       if(somenteNaoLidas && Number(c.nao_lidas||0)<=0)return false;
       if(filtroEtiqueta && !(c.etiquetas??[]).some((e:any)=>e.id===filtroEtiqueta))return false;
       if(!q)return true;
@@ -594,7 +618,7 @@ export default function WhatsappPage(){
         ...(c.etiquetas??[]).map((e:any)=>e.nome)
       ].filter(Boolean).some(x=>String(x).toLowerCase().includes(q));
     });
-  },[busca,conversas,somenteNaoLidas,filtroEtiqueta]);
+  },[busca,conversas,somenteNaoLidas,filtroEtiqueta,filtroResponsavel,mostrarEncerradas,usuarioAtendimento]);
 
   async function marcarComoNaoLida(){
     if(!selecionada?.id)return;
@@ -1055,6 +1079,27 @@ export default function WhatsappPage(){
     await abrir(selecionada.id);
   }
 
+  async function alterarResponsavel(acao:string){
+    if(!selecionada||salvandoResponsavel)return;
+    if(acao==="transferir"&&!destinoResponsavel)return;
+    setSalvandoResponsavel(true);
+    try{
+      const r=await fetch("/api/whatsapp/conversas/"+selecionada.id+"/responsavel",{
+        method:"PUT",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({acao,versao:selecionada.responsavel_versao??0,responsavel_id:destinoResponsavel||null})
+      });
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok)alert(d.erro||"Não foi possível alterar o responsável.");
+      setDestinoResponsavel("");
+      await abrir(selecionada.id);
+    }catch{alert("Falha de conexão. Atualize a conversa antes de tentar novamente.");}
+    finally{setSalvandoResponsavel(false);}
+  }
+  function mudarFiltroResponsavel(valor:string){
+    setConversas([]);setPaginaConversas(1);setTemMaisConversas(false);
+    setFiltroResponsavel(valor);
+  }
+
   return <AppShell title="Painel de Controle">
     <main className="content standalone bs-page whatsapp-page">
       <div className="page-head bs-page-head">
@@ -1092,6 +1137,16 @@ export default function WhatsappPage(){
           <div className="wa-search">
             <input value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar cliente, orçamento, pedido ou telefone..."/>
             <div className="wa-filters">
+              <label style={{display:"block",fontSize:12,marginBottom:6}}>Atendimentos por responsável</label>
+              <select aria-label="Filtrar atendimentos por responsável" value={filtroResponsavel} onChange={e=>mudarFiltroResponsavel(e.target.value)} style={{width:"100%",marginBottom:8}}>
+                <option value="meus">Meus atendimentos ({contagemAtendimento.meus??0})</option>
+                <option value="sem">Aguardando responsável ({contagemAtendimento.sem??0})</option>
+                <option value="todos">Todos os atendimentos ({contagemAtendimento.todos??0})</option>
+                <optgroup label="Por vendedor">{vendedoresAtendimento.map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}</optgroup>
+              </select>
+              <label style={{display:"flex",gap:6,alignItems:"center",fontSize:12,marginBottom:8}}>
+                <input type="checkbox" checked={mostrarEncerradas} onChange={e=>{setConversas([]);setPaginaConversas(1);setMostrarEncerradas(e.target.checked);}} style={{width:"auto"}}/>Mostrar encerrados
+              </label>
               <div className="wa-filter-row">
                 <button type="button" className={somenteNaoLidas?"active":""} onClick={()=>setSomenteNaoLidas(v=>!v)}>Não lidas</button>
                 <select value={filtroEtiqueta} onChange={e=>setFiltroEtiqueta(e.target.value)}>
@@ -1111,11 +1166,13 @@ export default function WhatsappPage(){
   :c.ultima_mensagem==="[UNSUPPORTED]"
     ?"Mensagem não suportada"
     :c.ultima_mensagem||"Sem mensagens"}</span>
+                <small style={{display:"block",color:"#475569"}}>{c.responsavel_nome?"Responsável: "+c.responsavel_nome:"Aguardando responsável"}{c.atendimento_encerrado?" · Encerrado":""}</small>
                 {(c.etiquetas??[]).length?<div className="wa-tag-row">{c.etiquetas.map((e:any)=><b key={e.id} className="wa-tag" style={{"--tag-color":e.cor||"#64748B"} as any}><i/>{e.nome}</b>)}</div>:null}
               </div>
               {Number(c.nao_lidas||0)>0?<b className="wa-unread">{c.nao_lidas}</b>:null}
             </button>)}
-            {!filtradas.length?<div className="dashboard-empty">Nenhuma conversa recebida ainda.</div>:null}
+            {erroConversas?<div role="alert" className="dashboard-empty">{erroConversas}</div>:null}
+            {!erroConversas&&!filtradas.length?<div className="dashboard-empty">Nenhum atendimento neste filtro. Consulte “Aguardando responsável” ou “Todos os atendimentos”.</div>:null}
             {temMaisConversas?<button type="button" className="button-secondary" onClick={carregarMaisConversas} style={{width:"100%",marginTop:8}}>Carregar mais atendimentos</button>:null}
           </div>
         </section>
@@ -1180,6 +1237,18 @@ export default function WhatsappPage(){
               </div>
             </header>
 
+            <div style={{padding:"10px 14px",borderBottom:"1px solid #e2e8f0",background:"#f8fafc",display:"flex",flexWrap:"wrap",gap:8,alignItems:"center"}}>
+              <strong style={{fontSize:13}}>{selecionada.responsavel_nome?"Em atendimento por "+selecionada.responsavel_nome:"Aguardando responsável"}{selecionada.atendimento_encerrado?" · Encerrado":""}</strong>
+              {!selecionada.responsavel_id?<button type="button" className="button" disabled={salvandoResponsavel} onClick={()=>alterarResponsavel("assumir")}>Assumir atendimento</button>:null}
+              {selecionada.responsavel_id===usuarioAtendimento?<><button type="button" className="button-secondary" disabled={salvandoResponsavel} onClick={()=>alterarResponsavel(selecionada.atendimento_encerrado?"reabrir":"encerrar")}>{selecionada.atendimento_encerrado?"Reabrir":"Encerrar atendimento"}</button>
+              <button type="button" className="button-secondary" disabled={salvandoResponsavel} onClick={()=>alterarResponsavel("liberar")}>Devolver à fila</button></>:null}
+              <select aria-label="Transferir atendimento para vendedor" value={destinoResponsavel} onChange={e=>setDestinoResponsavel(e.target.value)} disabled={salvandoResponsavel}>
+                <option value="">Transferir para...</option>
+                {vendedoresAtendimento.filter(v=>v.id!==selecionada.responsavel_id).map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}
+              </select>
+              <button type="button" className="button-secondary" disabled={!destinoResponsavel||salvandoResponsavel} onClick={()=>alterarResponsavel("transferir")}>{salvandoResponsavel?"Salvando...":"Transferir"}</button>
+              {selecionada.responsavel_id&&selecionada.responsavel_id!==usuarioAtendimento?<span style={{fontSize:12}}>Para enviar mensagens, receba ou faça a transferência para você.</span>:null}
+            </div>
             {selecionada.erro_ia&&selecionada.erro_ia!=="Unexpected end of JSON input"?<div className="wa-ai-error">
               <strong>IA precisa de atenção</strong>
               <span>{formatarErroIa(selecionada.erro_ia)}</span>

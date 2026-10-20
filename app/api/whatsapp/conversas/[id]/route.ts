@@ -1,3 +1,4 @@
+import {ensureWhatsappOwnershipSchema} from "@/lib/whatsapp-ownership";
 import {retomarConversaIA} from "@/lib/whatsapp-resume";
 import { db } from "@/lib/db";
 import { ensureClientPhotoSchema } from "@/lib/ensure-client-photo-schema";
@@ -14,6 +15,7 @@ export async function GET(request:Request,context:{params:Promise<{id:string}>})
   if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   await Promise.all([ensureWhatsappInboxSchema(),ensureClientPhotoSchema(),ensureCommercialNamesNormalized()]);
 
+  await ensureWhatsappOwnershipSchema();
   const {id}=await context.params;
 
   // Limpa avisos antigos já superados. Se um problema real voltar a ocorrer,
@@ -42,7 +44,7 @@ export async function GET(request:Request,context:{params:Promise<{id:string}>})
   const [thread,msgs]=await Promise.all([
     db.query(`
       SELECT
-        t.*,
+        t.*,vr.nome AS responsavel_nome,
         c.nome AS cliente_nome,c.whatsapp,c.telefone,c.email,c.foto_url,
         p.numero AS processo_numero,
       p.fase AS processo_fase,COALESCE(p.equipe_empresa,c.equipe_empresa) AS equipe_empresa,p.status AS processo_status,
@@ -55,6 +57,7 @@ export async function GET(request:Request,context:{params:Promise<{id:string}>})
           WHERE wte.thread_id=t.id AND e.ativo=true
         ),'[]'::json) AS etiquetas
       FROM whatsapp_threads t
+      LEFT JOIN vendedores vr ON vr.id=t.responsavel_id
       LEFT JOIN clientes c ON c.id=t.cliente_id
       LEFT JOIN processos p ON p.id=t.processo_id
       LEFT JOIN vendedores v ON v.id=p.vendedor_id

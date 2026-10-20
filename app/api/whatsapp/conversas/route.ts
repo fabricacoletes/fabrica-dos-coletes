@@ -1,3 +1,4 @@
+import {ensureWhatsappOwnershipSchema,validarFiltroResponsavel} from "@/lib/whatsapp-ownership";
 import { db } from "@/lib/db";
 import { ensureClientPhotoSchema } from "@/lib/ensure-client-photo-schema";
 import { getSession } from "@/lib/auth";
@@ -17,6 +18,11 @@ export async function GET(request:Request){
   if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
 
   await Promise.all([ensureWhatsappInboxSchema(),ensureClientPhotoSchema(),ensureCommercialNamesNormalized()]);
+  await ensureWhatsappOwnershipSchema();
+  let responsavel:string;
+  try{responsavel=validarFiltroResponsavel(String(params.get("responsavel")||"meus"));}
+  catch{return Response.json({erro:"Filtro inválido."},{status:400});}
+  const encerradas=params.get("encerradas")==="1";
   await reconciliarWhatsappOperacao({maxMidias:30}).catch(error=>console.error("[whatsapp-reconcile-list]",String(error?.message??error)));
   await mapearConversasParadasPorFluxoAntigo().catch(error=>console.error("[whatsapp-recovery-audit-error]",String(error?.message??error)));
   await recuperarConversasParadasPorFluxoAntigo().catch(error=>console.error("[whatsapp-recovery-run-error]",String(error?.message??error)));
@@ -25,6 +31,7 @@ export async function GET(request:Request){
   const r=await db.query(`
     SELECT
       t.*,
+      vr.nome AS responsavel_nome,
       c.nome AS cliente_nome,
       c.foto_url,
       p.numero AS processo_numero,
@@ -39,15 +46,25 @@ export async function GET(request:Request){
         WHERE wte.thread_id=t.id AND e.ativo=true
       ),'[]'::json) AS etiquetas
     FROM whatsapp_threads t
+    LEFT JOIN vendedores vr ON vr.id=t.responsavel_id
     LEFT JOIN clientes c ON c.id=t.cliente_id
     LEFT JOIN processos p ON p.id=t.processo_id
     WHERE t.ativo=true
       AND ($1::text='' OR t.nome ILIKE '%'||$1||'%' OR c.nome ILIKE '%'||$1||'%' OR t.wa_id ILIKE '%'||$1||'%' OR COALESCE(p.equipe_empresa,c.equipe_empresa,'') ILIKE '%'||$1||'%' OR p.numero::text ILIKE '%'||$1||'%')
       AND ($2::text='' OR EXISTS(SELECT 1 FROM whatsapp_thread_etiquetas x WHERE x.thread_id=t.id AND x.etiqueta_id::text=$2))
       AND (NOT $3::boolean OR t.nao_lidas>0)
+      AND (NOT t.atendimento_encerrado OR $8::boolean)
+      AND ($6::text='todos' OR ($6='meus' AND t.responsavel_id=$7::uuid)
+        OR ($6='sem' AND t.responsavel_id IS NULL) OR t.responsavel_id::text=$6)
     ORDER BY t.ultima_mensagem_em DESC NULLS LAST,t.criado_em DESC
     LIMIT $4 OFFSET $5
-  `,[busca,filtroEtiqueta,somenteNaoLidas,limite+1,(pagina-1)*limite]);
+  `,[busca,filtroEtiqueta,somenteNaoLidas,limite+1,(pagina-1)*limite,responsavel,session.userId,encerradas]);
 
-  return Response.json({conversas:r.rows.slice(0,limite),pagina,limite,temMais:r.rows.length>limite});
+  const [vendedores,contagem]=await Promise.all([
+    db.query("SELECT id,nome FROM vendedores WHERE ativo=true ORDER BY nome"),
+    db.query(`SELECT count(*) FILTER(WHERE responsavel_id=$1)::int AS meus,
+      count(*) FILTER(WHERE responsavel_id IS NULL)::int AS sem,count(*)::int AS todos
+      FROM whatsapp_threads WHERE ativo=true AND (NOT atendimento_encerrado OR $2::boolean)`,[session.userId,encerradas])
+  ]);
+  return Response.json({usuario_id:session.userId,vendedores:vendedores.rows,contagem:contagem.rows[0],conversas:r.rows.slice(0,limite),pagina,limite,temMais:r.rows.length>limite});
 }

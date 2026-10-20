@@ -1,3 +1,4 @@
+import {ensureWhatsappOwnershipSchema} from "@/lib/whatsapp-ownership";
 import { mensagemColetaDoFluxo } from "@/lib/whatsapp-orcamento-mensagem";
 import { personalizarTextoDoFluxo } from "@/lib/whatsapp-customer-name";
 import { nomeCompletoConfirmado } from "@/lib/whatsapp-customer-name";
@@ -572,9 +573,10 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     [thread.id]
   );
 
+  await ensureWhatsappOwnershipSchema();
   await db.query(`
     UPDATE whatsapp_threads
-       SET ultima_mensagem=$1,ultima_mensagem_em=now(),nao_lidas=nao_lidas+1,atualizado_em=now()
+       SET atendimento_encerrado=false,ultima_mensagem=$1,ultima_mensagem_em=now(),nao_lidas=nao_lidas+1,atualizado_em=now()
      WHERE id=$2
   `,[texto||("["+type+"]"),thread.id]);
 

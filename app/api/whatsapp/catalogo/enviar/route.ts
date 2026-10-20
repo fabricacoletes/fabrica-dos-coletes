@@ -1,3 +1,5 @@
+import {ensureWhatsappInboxSchema} from "@/lib/ensure-whatsapp-inbox-schema";
+import {ensureWhatsappOwnershipSchema,assumirParaEnvio} from "@/lib/whatsapp-ownership";
 export const runtime="nodejs";
 
 import { readFile } from "fs/promises";
@@ -22,6 +24,7 @@ export async function POST(request:Request){
     return Response.json({ok:false,erro:"Informe a mídia, a categoria ou o catálogo completo."},{status:400});
   }
 
+  await ensureWhatsappInboxSchema();await ensureWhatsappOwnershipSchema();
   const tr=await db.query(
     "SELECT id,wa_id,phone_number_id FROM whatsapp_threads WHERE id=$1 LIMIT 1",
     [threadId]
@@ -54,6 +57,8 @@ export async function POST(request:Request){
     return Response.json({ok:false,erro:"Nenhuma mídia disponível para envio."},{status:404});
   }
 
+  try{await assumirParaEnvio(threadId,session.userId);}
+  catch(e:any){return Response.json({ok:false,erro:e.message},{status:e.status||409});}
   let enviadas=0;
   const erros:string[]=[];
 
