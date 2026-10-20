@@ -1016,8 +1016,15 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
           // avançar somente para UM bloco textual aprovado. Operações, catálogo,
           // decisões e planos ambíguos permanecem bloqueados sem fallback livre.
           const passoPermitido=Boolean(plano.inicio);
-          const executavel=passoPermitido && plano.seguro && comandos.length===1 &&
-            textos.length===1 && plano.passos.length===1 &&
+          // Um bloco aprovado seguido de AGUARDAR_CLIENTE é uma única
+          // mensagem externa: o segundo passo só atualiza o estado.
+          const aguardar=comandos.filter(c=>c.tipo==="AGUARDAR_CLIENTE");
+          const executavel=passoPermitido && plano.seguro &&
+            textos.length===1 && aguardar.length<=1 &&
+            comandos.length===1+aguardar.length &&
+            plano.passos.length===comandos.length &&
+            comandos[0]?.tipo==="TEXTO_APROVADO" &&
+            (aguardar.length===0||comandos[1]?.tipo==="AGUARDAR_CLIENTE") &&
             !comandos.some(c=>c.tipo==="BLOQUEADO");
           // Catálogo publicado no piloto: somente um comando isolado, aprovado
           // pelo planejador, com reserva idempotente antes de qualquer mídia.
