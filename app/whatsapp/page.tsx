@@ -1002,7 +1002,9 @@ export default function WhatsappPage(){
 
   async function modo(modo_atendimento:string){
     if(!selecionada)return;
-    await fetch("/api/whatsapp/conversas/"+selecionada.id,{
+    if(modo_atendimento==="IA"&&selecionada.modo_atendimento!=="IA"&&
+      !window.confirm("Ligar a IA somente nesta conversa? Ela consultará o histórico quando o cliente enviar a próxima mensagem. Nenhuma resposta será disparada apenas por ligar a IA."))return;
+    const resposta=await fetch("/api/whatsapp/conversas/"+selecionada.id,{
       method:"PUT",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({
         modo_atendimento,
@@ -1011,6 +1013,11 @@ export default function WhatsappPage(){
         motivo_humano:modo_atendimento==="AGUARDANDO"?"IA desligada manualmente":null
       })
     });
+    if(!resposta.ok){
+      const erro=await resposta.json().catch(()=>({}));
+      alert(erro.erro||"Não foi possível alterar a IA desta conversa.");
+      return;
+    }
     await abrir(selecionada.id);
   }
 
