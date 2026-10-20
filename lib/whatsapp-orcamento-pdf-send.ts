@@ -73,10 +73,12 @@ export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threa
   const filename=nomeArquivoOrcamento(o);
   const caption=filename.replace(/\.pdf$/i,"");
   const envio=await enviarDocumentoWhatsapp({waId:args.waId,bytes,filename,mimeType:"application/pdf",caption,phoneNumberIdOverride:args.phoneNumberId});
+  const metaId=String(envio?.messages?.[0]?.id||"");
+  if(!metaId)throw new Error("WhatsApp Meta não confirmou o envio do PDF; não registrar como enviado.");
   await db.query(`
     INSERT INTO whatsapp_thread_mensagens
     (thread_id,meta_message_id,direcao,tipo,texto,mime_type,nome_arquivo,status,raw_json)
     VALUES ($1,$2,'SAIDA','DOCUMENT',$3,'application/pdf',$4,'ENVIADA',$5)
-  `,[args.threadId,envio?.messages?.[0]?.id??null,caption,filename,envio]);
+  `,[args.threadId,metaId,caption,filename,envio]);
   return {enviado:true,repetido:false};
 }
