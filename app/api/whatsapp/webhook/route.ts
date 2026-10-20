@@ -1036,7 +1036,10 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
               throw new Error("Texto não corresponde ao bloco publicado.");
             // As opcoes fazem parte do conteudo aprovado do no publicado.
             const opcoes=Array.isArray(no.choices)?no.choices.map((x:any)=>String(x).trim()).filter(Boolean):[];
-            const mensagemAprovada=String(textos[0].texto||"").replace(/\\n/g,"\n")+(opcoes.length?"\n\n"+opcoes.join("\n"):"");
+            const dadosNome=await db.query("SELECT dados_coletados FROM whatsapp_threads WHERE id=$1",[thread.id]);
+            const nomeParaFluxo=nomeCompletoConfirmado(dadosNome.rows[0]?.dados_coletados);
+            const textoPersonalizado=personalizarTextoDoFluxo(String(textos[0].texto||"").replace(/\\n/g,"\n"),nomeParaFluxo);
+            const mensagemAprovada=textoPersonalizado+(opcoes.length?"\n\n"+opcoes.join("\n"):"");
             const idEntrada=String(inserted.rows[0].id);
             const reservado=await reservarExecucaoFluxoExperimental(thread.id,idEntrada);
             if(!reservado){
