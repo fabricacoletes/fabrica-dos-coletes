@@ -3,6 +3,7 @@ import { personalizarTextoDoFluxo } from "@/lib/whatsapp-customer-name";
 import { nomeCompletoConfirmado } from "@/lib/whatsapp-customer-name";
 import { obterFluxoPublicadoParaIA } from "@/lib/whatsapp-flow-runtime";
 import { resolverAtendentePublicado } from "@/lib/whatsapp-human-published-path";
+import { planejarTransicaoReposicao } from "@/lib/whatsapp-reposicao-published-path";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { db } from "@/lib/db";
@@ -1024,7 +1025,18 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
             return;
           }
           const repeticao=String(texto||"").trim().toLowerCase()==="reexibir categorias" && estado.bloco_atual==="escolher-categoria-produtos" && estado.aguardando_cliente===true;
-          const plano=planejarAtendimentoPublicado(repeticao?"1":texto,publicado,repeticao?{bloco_atual:"boas-vindas",aguardando_cliente:true}:estado);
+          // Reposição somente quando o estado já aponta para a decisão publicada.
+          // A consulta não modifica pedidos e exige identificação do cliente.
+          const reposicao=estado.bloco_atual==="localizar-pedido-reposicao"
+            ?await planejarTransicaoReposicao({clienteId:cliente?.id||null,fluxo:publicado})
+            :null;
+          if(reposicao && !reposicao.seguro){
+            console.info("[whatsapp-reposicao-bloqueada]",JSON.stringify({threadId:thread.id,motivo:reposicao.motivo,envios:0}));
+            return;
+          }
+          const plano=planejarAtendimentoPublicado(repeticao?"1":texto,publicado,
+            repeticao?{bloco_atual:"boas-vindas",aguardando_cliente:true}:estado,
+            reposicao?.destino||null);
           const comandos=prepararComandosFluxo(plano);
           const textos=comandos.filter(c=>c.tipo==="TEXTO_APROVADO");
           // Qualquer intenção ou escolha determinística do contato de teste pode
