@@ -1,7 +1,6 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensurePurchaseXmlSchema } from "@/lib/ensure-purchase-xml-schema";
-import { movimentarEstoque } from "@/lib/estoque";
 
 export async function POST(request:Request,context:{params:Promise<{id:string}>}){
   const session=await getSession();
@@ -43,30 +42,16 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
         [produtoId,item.id]
       );
 
-      await movimentarEstoque(client,{
-        produtoId,
-        tipo:"ENTRADA",
-        quantidade:Number(item.quantidade),
-        fornecedorId:body?.fornecedor_id || compra.rows[0].fornecedor_id || null,
-        valor:Number(item.valor_total),
-        usuarioId:session.userId,
-        observacao:`Entrada via XML NF-e ${compra.rows[0].numero_nfe || compra.rows[0].chave_acesso}`
-      });
 
-      await client.query(
-        "UPDATE compras_xml_itens SET entrada_estoque_confirmada=true WHERE id=$1",
-        [item.id]
-      );
     }
 
     await client.query(
       `UPDATE compras_xml SET
-        fornecedor_id=COALESCE($1,fornecedor_id),
         status='CONFIRMADA',
-        confirmado_por=$2,
+        confirmado_por=$1,
         confirmado_em=now()
-       WHERE id=$3`,
-      [body?.fornecedor_id||null,session.userId,id]
+       WHERE id=$2`,
+      [session.userId,id]
     );
 
     await client.query("COMMIT");
@@ -78,3 +63,4 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
     client.release();
   }
 }
+

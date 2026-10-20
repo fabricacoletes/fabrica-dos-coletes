@@ -50,7 +50,7 @@ export default function FluxoCaixaPage(){
     </div>
 
     <div className="table-wrap mobile-cards-table" style={{marginTop:24}}><table className="data-table"><thead><tr>
-      <th>Data</th><th>Tipo</th><th>Origem</th><th>Pedido</th><th>Cliente / Fornecedor</th><th>Forma</th><th>Descrição</th><th>Valor</th>
+      <th>Data</th><th>Tipo</th><th>Origem</th><th>Pedido</th><th>Cliente</th><th>Forma</th><th>Descrição</th><th>Valor</th>
     </tr></thead><tbody>
       {movimentos.map(m=><tr key={m.origem+"-"+m.id}>
         <td>{m.origem==="CARTAO"||m.origem==="TAXA_CARTAO" ? new Date(m.data).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"}) : new Date(m.data).toLocaleString("pt-BR")}</td>
@@ -66,3 +66,4 @@ export default function FluxoCaixaPage(){
     </tbody></table></div>
   </main></AppShell>
 }
+

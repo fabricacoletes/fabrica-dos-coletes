@@ -14,7 +14,6 @@ export async function ensurePurchaseXmlSchema(){
       data_emissao TIMESTAMPTZ,
       fornecedor_cnpj TEXT,
       fornecedor_nome TEXT,
-      fornecedor_id UUID REFERENCES fornecedores(id) ON DELETE SET NULL,
       valor_total NUMERIC(12,2) DEFAULT 0,
       xml_nome TEXT,
       xml_path TEXT,
@@ -40,14 +39,13 @@ export async function ensurePurchaseXmlSchema(){
       valor_total NUMERIC(12,2) NOT NULL,
       produto_sugerido_id UUID REFERENCES produtos(id) ON DELETE SET NULL,
       produto_confirmado_id UUID REFERENCES produtos(id) ON DELETE SET NULL,
-      confianca_sugestao NUMERIC(5,2),
-      entrada_estoque_confirmada BOOLEAN NOT NULL DEFAULT false
+      confianca_sugestao NUMERIC(5,2)
     );
 
     CREATE INDEX IF NOT EXISTS idx_compras_xml_status ON compras_xml(status);
-    CREATE INDEX IF NOT EXISTS idx_compras_xml_fornecedor_id ON compras_xml(fornecedor_id);
     CREATE INDEX IF NOT EXISTS idx_compras_xml_itens_compra ON compras_xml_itens(compra_xml_id);
   `);
 
   ready=true;
 }
+

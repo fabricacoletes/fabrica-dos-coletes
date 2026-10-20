@@ -46,10 +46,10 @@ export async function PUT(
     const status=pago<=0?"PENDENTE":pago+0.005>=valor?"PAGO":"PARCIAL";
     await client.query(
       `UPDATE contas_pagar SET
-        fornecedor_id=$1, descricao=$2, valor=$3, vencimento=$4,
-        status=$5, observacoes=$6, atualizado_em=now()
-       WHERE id=$7`,
-      [body.fornecedor_id||null,descricao,valor,body.vencimento||null,status,body.observacoes||null,id]
+        descricao=$1, valor=$2, vencimento=$3,
+        status=$4, observacoes=$5, atualizado_em=now()
+       WHERE id=$6`,
+      [descricao,valor,body.vencimento||null,status,body.observacoes||null,id]
     );
     await client.query("COMMIT");
     return Response.json({ok:true,status});
@@ -95,3 +95,4 @@ export async function DELETE(
     return Response.json({ok:false,erro:error?.code==="55P03"?"A conta está sendo alterada por outra operação. Tente novamente.":error?.message??"Não foi possível excluir a conta."},{status:error?.code==="55P03"?409:400});
   }finally{client.release();}
 }
+

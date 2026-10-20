@@ -8,16 +8,13 @@ import ActionsMenu from "@/components/ui/ActionsMenu";
 type Conta = {
   id:string; descricao:string; valor:string|number; valor_pago:string|number;
   saldo:string|number; vencimento:string|null; status:string|null;
-  observacoes:string|null; criado_em:string; fornecedor_id:string|null;
-  fornecedor_nome:string|null;
+  observacoes:string|null; criado_em:string; 
 };
-type Fornecedor = {id:string;nome_razao_social:string};
 
-const vazio={fornecedor_id:"",descricao:"",valor:"",vencimento:"",observacoes:""};
+const vazio={descricao:"",valor:"",vencimento:"",observacoes:""};
 
 export default function ContasPagarPage(){
   const [contas,setContas]=useState<Conta[]>([]);
-  const [fornecedores,setFornecedores]=useState<Fornecedor[]>([]);
   const [busca,setBusca]=useState("");
   const [modal,setModal]=useState<"nova"|"editar"|"pagamento"|null>(null);
   const [selecionada,setSelecionada]=useState<Conta|null>(null);
@@ -35,7 +32,7 @@ export default function ContasPagarPage(){
     const d=await r.json();
     if(!r.ok)throw new Error(d.erro??"Não foi possível consultar as contas.");
     const lista=d.contas??[];
-    setContas(lista);setFornecedores(d.fornecedores??[]);setUsuarioId(d.usuario_id??"");
+    setContas(lista);setUsuarioId(d.usuario_id??"");
     if(d.usuario_id&&!tentativa.current){
       try{
         const raw=localStorage.getItem(chave(d.usuario_id));
@@ -54,7 +51,7 @@ export default function ContasPagarPage(){
   const filtradas=useMemo(()=>{
     const q=busca.trim().toLowerCase();
     if(!q)return contas;
-    return contas.filter(c=>[c.descricao,c.fornecedor_nome,c.status]
+    return contas.filter(c=>[c.descricao,c.status]
       .filter(Boolean).some(v=>String(v).toLowerCase().includes(q)));
   },[contas,busca]);
 
@@ -75,7 +72,6 @@ export default function ContasPagarPage(){
   function editar(c:Conta){
     setSelecionada(c);setErro("");
     setForm({
-      fornecedor_id:c.fornecedor_id??"",
       descricao:c.descricao??"",
       valor:String(c.valor??""),
       vencimento:c.vencimento??"",
@@ -149,7 +145,7 @@ export default function ContasPagarPage(){
 
   return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
     <div className="page-head bs-page-head">
-      <div><h1>Contas a pagar</h1><p className="muted">Controle de despesas, fornecedores e pagamentos parciais.</p></div>
+      <div><h1>Contas a pagar</h1><p className="muted">Controle de despesas e pagamentos parciais.</p></div>
       <button className="primary" onClick={nova}>+ Nova Conta</button>
     </div>
 
@@ -161,18 +157,17 @@ export default function ContasPagarPage(){
     </div>
 
     <div className="toolbar" style={{marginTop:24}}>
-      <input className="search" placeholder="Buscar por descrição, fornecedor ou status..." value={busca} onChange={e=>setBusca(e.target.value)}/>
+      <input className="search" placeholder="Buscar por descrição ou status..." value={busca} onChange={e=>setBusca(e.target.value)}/>
     
       <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")}>Limpar</button>
       <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
     </div>
 
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
-      <th>Fornecedor</th><th>Descrição</th><th>Valor</th><th>Pago</th><th>Saldo</th>
+      <th>Descrição</th><th>Valor</th><th>Pago</th><th>Saldo</th>
       <th>Vencimento</th><th>Status</th><th>Ações</th>
     </tr></thead><tbody>
       {filtradas.map(c=><tr key={c.id}>
-        <td>{c.fornecedor_nome||"-"}</td>
         <td><strong>{c.descricao}</strong></td>
         <td>{Number(c.valor||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td>{Number(c.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
@@ -187,7 +182,7 @@ export default function ContasPagarPage(){
           ]}/>
         </td>
       </tr>)}
-      {!filtradas.length&&<tr><td colSpan={8} className="empty">Nenhuma conta encontrada.</td></tr>}
+      {!filtradas.length&&<tr><td colSpan={7} className="empty">Nenhuma conta encontrada.</td></tr>}
     </tbody></table></div>
 
     {(modal==="nova"||modal==="editar")&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
@@ -195,12 +190,6 @@ export default function ContasPagarPage(){
         <div className="modal-head"><h2>{modal==="nova"?"Nova conta a pagar":"Editar conta"}</h2><button onClick={()=>setModal(null)}>✕</button></div>
         <form onSubmit={salvar}>
           <div className="form-grid">
-            <label className="span2">Fornecedor
-              <select value={form.fornecedor_id} onChange={e=>setForm({...form,fornecedor_id:e.target.value})}>
-                <option value="">Sem fornecedor</option>
-                {fornecedores.map(f=><option key={f.id} value={f.id}>{f.nome_razao_social}</option>)}
-              </select>
-            </label>
             <label className="span2">Descrição *<input required value={form.descricao} onChange={e=>setForm({...form,descricao:e.target.value})}/></label>
             <label>Valor *<input required type="number" min="0.01" step="0.01" value={form.valor} onChange={e=>setForm({...form,valor:e.target.value})}/></label>
             <label>Vencimento<input type="date" value={form.vencimento} onChange={e=>setForm({...form,vencimento:e.target.value})}/></label>
@@ -234,3 +223,4 @@ export default function ContasPagarPage(){
     </div>}
   </main></AppShell>
 }
+

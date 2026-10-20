@@ -11,7 +11,6 @@ export async function ensureProcessLifecycleSchema(){
     ALTER TABLE processos ADD COLUMN IF NOT EXISTS forma_pagamento TEXT;
     ALTER TABLE processos ADD COLUMN IF NOT EXISTS parcelas_cartao INTEGER;
     ALTER TABLE processos ADD COLUMN IF NOT EXISTS reposicao BOOLEAN NOT NULL DEFAULT false;
-    ALTER TABLE processos ADD COLUMN IF NOT EXISTS estoque_baixado_em TIMESTAMPTZ;
     ALTER TABLE processos ADD COLUMN IF NOT EXISTS liberacao_financeira_manual BOOLEAN NOT NULL DEFAULT false;
     ALTER TABLE processos ADD COLUMN IF NOT EXISTS liberacao_financeira_motivo TEXT;
     ALTER TABLE processos ADD COLUMN IF NOT EXISTS liberacao_financeira_por UUID REFERENCES vendedores(id) ON DELETE SET NULL;
@@ -23,3 +22,4 @@ export async function ensureProcessLifecycleSchema(){
 
   ready=true;
 }
+

@@ -154,7 +154,7 @@ export async function PATCH(
   try{
     await client.query("BEGIN");
     const atual=await client.query(
-      "SELECT vendedor_id,equipe_empresa,status,numero,cliente_id,valor_total,observacoes,data_prevista_entrega,estoque_baixado_em FROM processos WHERE id=$1 AND fase='VENDA' AND ativo=true FOR UPDATE",
+      "SELECT vendedor_id,equipe_empresa,status,numero,cliente_id,valor_total,observacoes,data_prevista_entrega,data_inicio_producao FROM processos WHERE id=$1 AND fase='VENDA' AND ativo=true FOR UPDATE",
       [id]
     );
     if(!atual.rowCount){
@@ -162,11 +162,11 @@ export async function PATCH(
       return Response.json({ok:false,erro:"Venda não encontrada."},{status:404});
     }
 
-    // Itens afetam o consumo de estoque; alterações após início exigem
+    // Itens afetam a produção; alterações após início exigem
     // ajuste operacional próprio, não uma edição comercial silenciosa.
     const statusAtual=String(atual.rows[0].status||"");
-    if(temItens&&(atual.rows[0].estoque_baixado_em || ["PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"].includes(statusAtual))){
-      throw new Error("Itens de pedido com produção iniciada não podem ser alterados nesta tela; utilize procedimento específico de ajuste de produção e estoque.");
+    if(temItens&&(atual.rows[0].data_inicio_producao || ["PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"].includes(statusAtual))){
+      throw new Error("Itens de pedido com produção iniciada não podem ser alterados nesta tela; utilize procedimento específico de ajuste de produção.");
     }
     if(temValorTotal && statusAtual==="ENTREGUE" &&
        Math.abs(Number(valorTotal)-Number(atual.rows[0].valor_total??0))>0.005){
@@ -242,10 +242,10 @@ export async function PATCH(
       const etapas=["LAYOUT_APROVACAO","PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"];
       const anterior=etapas.indexOf(String(atual.rows[0].status||""));
       const proxima=etapas.indexOf(String(novoStatus||""));
-      const producaoIniciada=Boolean(atual.rows[0].estoque_baixado_em) ||
+      const producaoIniciada=Boolean(atual.rows[0].data_inicio_producao) ||
         ["PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"].includes(statusAtual);
       if(producaoIniciada && (novoStatus==="CANCELADA" || (atual.rows[0].status==="CANCELADA" && novoStatus==="LAYOUT_APROVACAO"))){
-        throw new Error("Pedido com estoque já baixado exige procedimento específico de cancelamento ou reativação.");
+        throw new Error("Pedido com produção iniciada exige procedimento específico de cancelamento ou reativação.");
       }
       if(atual.rows[0].status==="CANCELADA"&&novoStatus!=="LAYOUT_APROVACAO"){
         throw new Error("Reative o pedido em Layout Aprovação antes de avançar.");
@@ -348,3 +348,4 @@ export async function PATCH(
     client.release();
   }
 }
+

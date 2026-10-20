@@ -29,7 +29,7 @@ export async function GET(request: Request) {
     filtros.push(`COALESCE(p.data_fechamento,p.data_criacao) < $${params.length}::timestamptz`);
   }
 
-  const [vendas, produtos, estoque, financeiro, clientes] = await Promise.all([
+  const [vendas, produtos, financeiro, clientes] = await Promise.all([
     db.query(`
       SELECT
         p.numero, p.fase, p.status, p.status_financeiro, p.valor_total, p.valor_pago,
@@ -57,16 +57,6 @@ export async function GET(request: Request) {
       ORDER BY valor_vendido DESC
       LIMIT 100
     `,params),
-    db.query(`
-      SELECT
-        p.codigo, p.nome, p.unidade,
-        COALESCE(e.quantidade_atual,0) AS quantidade_atual,
-        e.atualizado_em
-      FROM produtos p
-      LEFT JOIN estoque e ON e.produto_id=p.id
-      WHERE p.ativo=true
-      ORDER BY p.nome
-    `),
     db.query(`
       WITH movimentos AS (
         SELECT pg.criado_em AS data, 'ENTRADA'::text AS natureza,pg.valor AS valor
@@ -101,8 +91,8 @@ export async function GET(request: Request) {
   return Response.json({
     vendas:vendas.rows,
     produtos:produtos.rows,
-    estoque:estoque.rows,
     financeiro:financeiro.rows[0] ?? {entradas:0,saidas:0},
     clientes:clientes.rows[0] ?? {},
   });
 }
+

@@ -1,6 +1,5 @@
 import { calcularDataPrevistaEntrega } from "@/lib/prazo";
 import { podeEntrarProducao } from "@/lib/financeiro";
-import { movimentarEstoque } from "@/lib/estoque";
 
 const STATUS_PRODUCAO=new Set(["PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"]);
 
@@ -16,7 +15,7 @@ export async function iniciarProducaoProcesso(
   const r=await client.query(`
     SELECT
       p.id,p.numero,p.status,p.valor_total,p.valor_pago,p.forma_pagamento,p.reposicao,
-      p.estoque_baixado_em,p.data_inicio_producao,p.data_prevista_entrega,p.liberacao_financeira_manual,
+      p.data_inicio_producao,p.data_prevista_entrega,p.liberacao_financeira_manual,
       p.prazo_dias_uteis,p.cliente_id,p.equipe_empresa,c.nome AS cliente_nome,
       (to_jsonb(p)->>'valor_entrada_acordado') AS entrada_acordada_lida
     FROM processos p
@@ -66,24 +65,6 @@ export async function iniciarProducaoProcesso(
       throw new Error("Pagamento insuficiente para colocar o pedido em produção.");
     }
 
-    if(!p.estoque_baixado_em){
-      const itens=await client.query(`
-        SELECT produto_id,SUM(quantidade)::numeric AS quantidade
-        FROM processo_itens
-        WHERE processo_id=$1 AND produto_id IS NOT NULL
-        GROUP BY produto_id
-      `,[processoId]);
-      for(const item of itens.rows){
-        await movimentarEstoque(client,{
-          produtoId:item.produto_id,
-          tipo:"SAIDA_AUTOMATICA",
-          quantidade:Number(item.quantidade),
-          usuarioId:usuarioId??null,
-          observacao:`Saída automática ao liberar processo #${p.numero} para produção`
-        });
-      }
-      await client.query("UPDATE processos SET estoque_baixado_em=now() WHERE id=$1",[processoId]);
-    }
 
     await client.query("UPDATE processos SET status='PRENSA',atualizado_em=now() WHERE id=$1",[processoId]);
   }
@@ -177,3 +158,4 @@ export async function aprovarLayoutEIniciarProducao(
     origem:"APROVACAO_LAYOUT"
   });
 }
+

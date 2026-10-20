@@ -42,8 +42,7 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
 
   const linked = await db.query(
     `SELECT
-      (SELECT count(*) FROM processo_itens WHERE produto_id=$1) +
-      (SELECT count(*) FROM movimentacoes_estoque WHERE produto_id=$1) AS total`,
+      (SELECT count(*) FROM processo_itens WHERE produto_id=$1)  AS total`,
     [id]
   );
 
@@ -57,3 +56,4 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
   await db.query("DELETE FROM produtos WHERE id=$1", [id]);
   return Response.json({ ok: true });
 }
+

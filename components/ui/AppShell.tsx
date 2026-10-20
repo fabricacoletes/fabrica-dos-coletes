@@ -4,8 +4,8 @@ import { ReactNode, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 type IconName =
-  | "home" | "chat" | "calendar" | "quote" | "sales" | "users" | "truck"
-  | "seller" | "box" | "stock" | "factory" | "money" | "file" | "chart" | "settings";
+  | "home" | "chat" | "calendar" | "quote" | "sales" | "users"
+  | "seller" | "box" | "factory" | "money" | "file" | "chart" | "settings";
 
 const menu:{label:string;href:string;icon:IconName}[] = [
   {label:"Dashboard",href:"/",icon:"home"},
@@ -13,9 +13,9 @@ const menu:{label:string;href:string;icon:IconName}[] = [
   {label:"Calendário",href:"/calendario",icon:"calendar"},
   {label:"Orçamentos",href:"/orcamentos",icon:"quote"},
   {label:"Vendas",href:"/vendas",icon:"sales"},
+  {label:"Concluídos",href:"/concluidos",icon:"sales"},
   {label:"Clientes",href:"/clientes",icon:"users"},
   {label:"Produtos",href:"/produtos",icon:"box"},
-  {label:"Fornecedores",href:"/fornecedores",icon:"truck"},
   {label:"Financeiro",href:"/financeiro",icon:"money"},
   {label:"Fiscal",href:"/fiscal",icon:"file"},
   {label:"Relatórios",href:"/relatorios",icon:"chart"},
@@ -32,10 +32,8 @@ function Icon({name}:{name:IconName}){
     quote:<><path d="M6 4h12a2 2 0 0 1 2 2v14H4V6a2 2 0 0 1 2-2Z"/><path d="M8 9h8M8 13h6M8 17h4"/></>,
     sales:<><path d="M5 3h14v18H5z"/><path d="M8 7h8M8 11h8M8 15h5"/></>,
     users:<><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-4 2.5-6 6-6s6 2 6 6M14 15c3.5 0 6 1.5 6 5"/></>,
-    truck:<><path d="M3 6h11v11H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></>,
     seller:<><circle cx="12" cy="8" r="3.5"/><path d="M5 21c0-4.5 2.8-7 7-7s7 2.5 7 7"/></>,
     box:<><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></>,
-    stock:<><path d="M4 5h16v14H4z"/><path d="M4 9h16M8 13h3"/></>,
     factory:<><path d="M3 21V10l6 3V8l6 3V5l6 4v12Z"/><path d="M7 17h2M12 17h2M17 17h2"/></>,
     money:<><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5c-1-.8-2-1-3.2-1-1.7 0-3 .8-3 2.1 0 3.2 6.2 1.5 6.2 4.6 0 1.4-1.4 2.3-3.3 2.3-1.3 0-2.5-.4-3.5-1.2M12 6v12"/></>,
     file:<><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></>,
@@ -92,3 +90,4 @@ export default function AppShell({children,title}:{children:ReactNode;title?:str
     </div>
   </div>
 }
+

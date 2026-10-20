@@ -24,7 +24,7 @@ export default function RelatoriosPage(){
   const primeiro=new Date(hoje.getFullYear(),hoje.getMonth(),1);
   const [inicio,setInicio]=useState(primeiro.toISOString().slice(0,10));
   const [fim,setFim]=useState(hoje.toISOString().slice(0,10));
-  const [dados,setDados]=useState<any>({vendas:[],produtos:[],estoque:[],financeiro:{},clientes:{}});
+  const [dados,setDados]=useState<any>({vendas:[],produtos:[],financeiro:{},clientes:{}});
 
   async function carregar(){
     const ini=new Date(inicio+"T00:00:00").toISOString();
@@ -45,7 +45,7 @@ export default function RelatoriosPage(){
 
   return <AppShell title="Painel de Controle"><main className="content standalone bs-page reports-page">
     <div className="page-head bs-page-head">
-      <div><h1>Relatórios</h1><p className="muted">Vendas, produtos, estoque e financeiro.</p></div>
+      <div><h1>Relatórios</h1><p className="muted">Vendas, produtos e financeiro.</p></div>
     </div>
 
     <div className="reports-filter-card">
@@ -107,24 +107,9 @@ export default function RelatoriosPage(){
     </tbody></table></div>
     </section>
 
-    <section className="report-section">
-    <div className="report-section-head">
-      <h2>Estoque atual</h2>
-      <button onClick={()=>baixarCsv("relatorio-estoque.csv",dados.estoque??[],[
-        {key:"codigo",label:"Codigo"},{key:"nome",label:"Produto"},{key:"unidade",label:"Unidade"},
-        {key:"quantidade_atual",label:"Estoque atual"},{key:"atualizado_em",label:"Ultima atualizacao"}
-      ])} className="button-secondary report-export">Exportar CSV</button>
-    </div>
-    <div className="table-wrap mobile-cards-table report-table-scroll"><table className="data-table"><thead><tr>
-      <th>Código</th><th>Produto</th><th>Unidade</th><th>Estoque atual</th>
-    </tr></thead><tbody>
-      {(dados.estoque??[]).map((p:any)=><tr key={p.codigo}>
-        <td>{p.codigo}</td><td>{p.nome}</td><td>{p.unidade||"UN"}</td><td>{Number(p.quantidade_atual||0).toLocaleString("pt-BR")}</td>
-      </tr>)}
-    </tbody></table></div>
-    </section>
     </div>
 
 
   </main></AppShell>
 }
+

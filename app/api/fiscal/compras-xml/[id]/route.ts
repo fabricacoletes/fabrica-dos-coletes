@@ -9,11 +9,10 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
   await ensurePurchaseXmlSchema();
   const {id}=await context.params;
 
-  const [compra,itens,produtos,fornecedores]=await Promise.all([
+  const [compra,itens,produtos]=await Promise.all([
     db.query(`
-      SELECT cx.*, f.nome_razao_social AS fornecedor_cadastrado
+      SELECT cx.*
       FROM compras_xml cx
-      LEFT JOIN fornecedores f ON f.id=cx.fornecedor_id
       WHERE cx.id=$1 LIMIT 1
     `,[id]),
     db.query(`
@@ -27,8 +26,7 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
       WHERE i.compra_xml_id=$1
       ORDER BY i.id
     `,[id]),
-    db.query("SELECT id,codigo,nome,unidade FROM produtos WHERE ativo=true ORDER BY nome,codigo"),
-    db.query("SELECT id,nome_razao_social,cpf_cnpj FROM fornecedores WHERE ativo=true ORDER BY nome_razao_social")
+    db.query("SELECT id,codigo,nome,unidade FROM produtos WHERE ativo=true ORDER BY nome,codigo")
   ]);
 
   if(!compra.rowCount)return Response.json({ok:false,erro:"Importação não encontrada."},{status:404});
@@ -36,7 +34,7 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
   return Response.json({
     compra:compra.rows[0],
     itens:itens.rows,
-    produtos:produtos.rows,
-    fornecedores:fornecedores.rows
+    produtos:produtos.rows
   });
 }
+

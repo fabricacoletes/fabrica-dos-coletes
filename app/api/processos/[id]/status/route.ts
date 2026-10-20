@@ -42,7 +42,7 @@ export async function POST(
 
     const processoResult = await client.query(
       `SELECT id, numero, status, valor_total, valor_pago, forma_pagamento,
-              reposicao, estoque_baixado_em, liberacao_financeira_manual,
+              reposicao, data_inicio_producao, liberacao_financeira_manual,
               (to_jsonb(processos)->>'valor_entrada_acordado') AS entrada_acordada_lida
          FROM processos
         WHERE id=$1 AND fase='VENDA' AND ativo=true
@@ -56,11 +56,11 @@ export async function POST(
 
     const processo = processoResult.rows[0];
 
-    const producaoIniciada=Boolean(processo.estoque_baixado_em) ||
+    const producaoIniciada=Boolean(processo.data_inicio_producao) ||
       ["PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"].includes(String(processo.status));
     if(novoStatus!==processo.status && producaoIniciada &&
       (novoStatus==="CANCELADA" || (processo.status==="CANCELADA" && novoStatus==="LAYOUT_APROVACAO"))){
-      throw new Error("Pedido com estoque já baixado exige procedimento específico de cancelamento ou reativação.");
+      throw new Error("Pedido com produção iniciada exige procedimento específico de cancelamento ou reativação.");
     }
 
     if(novoStatus==="ENTREGUE"){
@@ -137,7 +137,7 @@ export async function POST(
     }
 
     if (cruzandoParaProducao) {
-      // A função central realiza validação financeira, baixa de estoque,
+      // A função central realiza validação financeira,
       // mudança para PRENSA e início do prazo na mesma transação.
       await iniciarProducaoProcesso(client,id,session.userId);
     } else {
@@ -196,3 +196,4 @@ export async function POST(
     client.release();
   }
 }
+

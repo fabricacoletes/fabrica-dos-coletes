@@ -5,7 +5,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
 type Compra={
   id:string;numero_nfe:string|null;serie:string|null;data_emissao:string|null;
-  fornecedor_nome:string|null;fornecedor_cnpj:string|null;fornecedor_cadastrado:string|null;
+  fornecedor_nome:string|null;fornecedor_cnpj:string|null;
   valor_total:string|number;status:string;importado_em:string;confirmado_em:string|null;
 };
 
@@ -28,7 +28,7 @@ export default function ComprasXmlPage(){
   const comprasFiltradas=useMemo(()=>{
     const q=busca.trim().toLowerCase();
     if(!q)return compras;
-    return compras.filter(c=>[c.numero_nfe,c.fornecedor_nome,c.fornecedor_cnpj,c.fornecedor_cadastrado,c.status].filter(Boolean).some(v=>String(v).toLowerCase().includes(q)));
+    return compras.filter(c=>[c.numero_nfe,c.fornecedor_nome,c.fornecedor_cnpj,c.status].filter(Boolean).some(v=>String(v).toLowerCase().includes(q)));
   },[compras,busca]);
 
   async function importar(e:FormEvent){
@@ -45,7 +45,7 @@ export default function ComprasXmlPage(){
       setEnviando(false);return;
     }
 
-    setMensagem("XML importado. Revise os vínculos antes da entrada no estoque.");
+    setMensagem("XML importado. Revise os dados e os vínculos dos produtos.");
     setFile(null);setEnviando(false);await carregar();
   }
 
@@ -54,7 +54,7 @@ export default function ComprasXmlPage(){
       <div>
         <a href="/fiscal">← Voltar ao Fiscal</a>
         <h1 style={{marginTop:10}}>Notas de compras / XML</h1>
-        <p className="muted">O sistema sugere os produtos, mas a entrada no estoque só acontece após conferência.</p>
+        <p className="muted">Importe as notas e confira os dados e produtos do documento.</p>
       </div>
     </div>
 
@@ -81,17 +81,17 @@ export default function ComprasXmlPage(){
 
     <h2 style={{marginTop:28}}>XMLs Importados</h2>
     <div className="toolbar">
-      <input className="search" placeholder="Buscar por NF-e, fornecedor, CNPJ ou status..." value={busca} onChange={e=>setBusca(e.target.value)}/>
+      <input className="search" placeholder="Buscar por NF-e, emitente, CNPJ ou status..." value={busca} onChange={e=>setBusca(e.target.value)}/>
       <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")}>Limpar</button>
       <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
     </div>
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
-      <th>NF-e</th><th>Emissão</th><th>Fornecedor</th><th>Valor</th><th>Status</th><th>Importado em</th><th>Ações</th>
+      <th>NF-e</th><th>Emissão</th><th>Emitente</th><th>Valor</th><th>Status</th><th>Importado em</th><th>Ações</th>
     </tr></thead><tbody>
       {comprasFiltradas.map(c=><tr key={c.id}>
         <td>{c.numero_nfe?c.numero_nfe+(c.serie?" / Série "+c.serie:""):"-"}</td>
         <td>{c.data_emissao?new Date(c.data_emissao).toLocaleDateString("pt-BR"):"-"}</td>
-        <td>{c.fornecedor_cadastrado||c.fornecedor_nome||c.fornecedor_cnpj||"-"}</td>
+        <td>{c.fornecedor_nome||c.fornecedor_cnpj||"-"}</td>
         <td>{Number(c.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td><span className={c.status==="CONFIRMADA"?"badge ok":"badge partial"}>{c.status==="CONFIRMADA"?"Confirmada":"Aguardando conferência"}</span></td>
         <td>{new Date(c.importado_em).toLocaleString("pt-BR")}</td>
@@ -101,3 +101,4 @@ export default function ComprasXmlPage(){
     </tbody></table></div>
   </main></AppShell>
 }
+

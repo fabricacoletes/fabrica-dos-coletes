@@ -108,11 +108,10 @@ export async function GET(request: Request) {
         pp.valor,
         NULL::text,
         NULL::bigint,
-        f.nome_razao_social,
+        NULL::text,
         COALESCE(pp.observacao, cp.descricao)
       FROM pagamentos_contas_pagar pp
       JOIN contas_pagar cp ON cp.id=pp.conta_pagar_id
-      LEFT JOIN fornecedores f ON f.id=cp.fornecedor_id
     )
     SELECT *
     FROM movimentos
@@ -141,3 +140,4 @@ export async function GET(request: Request) {
     }
   });
 }
+

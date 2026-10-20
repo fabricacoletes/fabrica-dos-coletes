@@ -16,7 +16,7 @@ export default function FinanceiroPage(){
 
       <a className="card" href="/financeiro/pagar">
         <h3>Contas a Pagar</h3>
-        <strong>Despesas e Fornecedores</strong>
+        <strong>Despesas e Pagamentos</strong>
         <p className="muted">Controle vencimentos e pagamentos.</p>
       </a>
 
@@ -34,3 +34,4 @@ export default function FinanceiroPage(){
     </div>
   </main></AppShell>
 }
+

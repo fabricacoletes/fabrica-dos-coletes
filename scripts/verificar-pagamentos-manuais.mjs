@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const read=(p)=>readFileSync(p,"utf8");
 const api=read("app/api/processos/[id]/pagamentos/route.ts");
-const ui=read("app/vendas/page.tsx");
+const ui=read("components/VendasLista.tsx");
 const webhook=read("app/api/whatsapp/webhook/route.ts");
 const legacy=read("lib/whatsapp-payment-register.ts");
 const idempotency=read("lib/payment-idempotency.ts");
@@ -62,7 +62,7 @@ assert.doesNotMatch(vendaGet,/UPDATE processos SET valor_pago/,"Consulta individ
 assert.match(vendaDetalhe,/novoValorTotal\+0\.005<valorPago/,"Venda não admite total inferior a pagamentos");
 assert.match(vendaDetalhe,/avisoRetirada=await notificarMaterialEmLoja/,"Venda avisa retirada após mudança de status");
 assert.match(vendaDetalhe,/SET concluido=true,atualizado_em=now\(\)/,"Edição da venda conclui evento de entrega");
-assert.match(vendaDetalhe,/if\(temItens&&\(atual\.rows\[0\]\.estoque_baixado_em/,"Itens não podem ser alterados com estoque baixado");
+assert.match(vendaDetalhe,/if\(temItens&&\(atual\.rows\[0\]\.data_inicio_producao/,"Itens não podem ser alterados com produção iniciada");
 assert.match(vendaDetalhe,/statusAtual==="ENTREGUE"/,"Venda entregue protege valor total");
 const pagamentoAnexoWhatsapp=read("app/api/whatsapp/mensagens/[id]/pagamento/route.ts");
 assert.match(pagamentoAnexoWhatsapp,/Math\.abs\(registrado-pagoAtual\)>0\.005/,"Pagamento via anexo deve detectar divergencia no ledger");

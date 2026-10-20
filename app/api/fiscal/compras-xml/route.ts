@@ -23,9 +23,8 @@ export async function GET(){
       SELECT
         cx.id,cx.chave_acesso,cx.numero_nfe,cx.serie,cx.data_emissao,
         cx.fornecedor_nome,cx.fornecedor_cnpj,cx.fornecedor_dados,cx.valor_total,cx.status,
-        cx.importado_em,cx.confirmado_em,f.nome_razao_social AS fornecedor_cadastrado
+        cx.importado_em,cx.confirmado_em
       FROM compras_xml cx
-      LEFT JOIN fornecedores f ON f.id=cx.fornecedor_id
       ORDER BY cx.importado_em DESC
       LIMIT 200
     `),
@@ -69,12 +68,7 @@ export async function POST(request:Request){
     return Response.json({ok:false,erro:"Esta NF-e já foi importada.",id:duplicada.rows[0].id},{status:409});
   }
 
-  const [fornecedores,produtos]=await Promise.all([
-    db.query("SELECT id,nome_razao_social,cpf_cnpj FROM fornecedores WHERE ativo=true"),
-    db.query("SELECT id,codigo,nome,unidade FROM produtos WHERE ativo=true")
-  ]);
-
-  const fornecedor=fornecedores.rows.find((f:any)=>digits(f.cpf_cnpj)===dados.fornecedor_cnpj)??null;
+  const produtos=await db.query("SELECT id,codigo,nome,unidade FROM produtos WHERE ativo=true");
 
   const client=await db.connect();
   try{
@@ -89,11 +83,11 @@ export async function POST(request:Request){
     await client.query(
       `INSERT INTO compras_xml
         (id,chave_acesso,numero_nfe,serie,data_emissao,fornecedor_cnpj,fornecedor_nome,
-         fornecedor_dados,fornecedor_id,valor_total,xml_nome,xml_path,status,importado_por)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'AGUARDANDO_CONFERENCIA',$13)`,
+         fornecedor_dados,valor_total,xml_nome,xml_path,status,importado_por)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'AGUARDANDO_CONFERENCIA',$12)`,
       [
         id,dados.chave_acesso,dados.numero_nfe,dados.serie,dados.data_emissao,
-        dados.fornecedor_cnpj,dados.fornecedor_nome,dados.fornecedor_dados,fornecedor?.id??null,
+        dados.fornecedor_cnpj,dados.fornecedor_nome,dados.fornecedor_dados,
         dados.valor_total,file.name,xmlPath,session.userId
       ]
     );
@@ -124,7 +118,6 @@ export async function POST(request:Request){
     await client.query("COMMIT");
     return Response.json({
       ok:true,id,
-      fornecedor_encontrado:Boolean(fornecedor),
       itens:dados.itens.length,
       status:"AGUARDANDO_CONFERENCIA"
     },{status:201});
@@ -135,3 +128,4 @@ export async function POST(request:Request){
     client.release();
   }
 }
+

@@ -56,8 +56,7 @@ export async function migrarCatalogoProdutos20261005(){
     for(const produto of antigos.rows){
       const vinculos=await client.query(`
         SELECT
-          (SELECT count(*) FROM processo_itens WHERE produto_id=$1) +
-          (SELECT count(*) FROM movimentacoes_estoque WHERE produto_id=$1) AS total
+          (SELECT count(*) FROM processo_itens WHERE produto_id=$1)  AS total
       `,[produto.id]);
 
       if(Number(vinculos.rows[0]?.total??0)>0){
@@ -90,3 +89,4 @@ export async function migrarCatalogoProdutos20261005(){
     client.release();
   }
 }
+

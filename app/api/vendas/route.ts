@@ -2,7 +2,9 @@ import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-sch
 import { db } from "@/lib/db";
 import { ensureCommercialNamesNormalized } from "@/lib/ensure-commercial-names";
 
-export async function GET() {
+export async function GET(request:Request) {
+  const situacao=new URL(request.url).searchParams.get("situacao")||"ativas";
+  if(!["ativas","concluidos"].includes(situacao))return Response.json({erro:"Situação inválida."},{status:400});
   await Promise.all([ensureProcessLifecycleSchema(),ensureCommercialNamesNormalized()]);
   const result = await db.query(`
     SELECT
@@ -19,9 +21,11 @@ export async function GET() {
     LEFT JOIN vendedores v ON v.id=p.vendedor_id
     LEFT JOIN processo_itens pi ON pi.processo_id=p.id
     WHERE p.fase='VENDA' AND p.ativo=true
+      AND (CASE WHEN $1::boolean THEN p.status='ENTREGUE' ELSE p.status IS DISTINCT FROM 'ENTREGUE' END)
     GROUP BY p.id, c.nome, c.whatsapp, v.nome
     ORDER BY p.numero DESC
-  `);
+  `,[situacao==="concluidos"]);
 
   return Response.json({ vendas: result.rows });
 }
+

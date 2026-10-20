@@ -13,8 +13,8 @@ const menu = [
   { label: "Calendário", href: "/calendario" },
   { label: "Orçamentos", href: "/orcamentos" },
   { label: "Vendas", href: "/vendas" },
+  { label: "Concluídos", href: "/concluidos" },
   { label: "Clientes", href: "/clientes" },
-  { label: "Fornecedores", href: "/fornecedores" },
   { label: "Vendedores", href: "/vendedores" },
   { label: "Produtos", href: "/produtos" },
   { label: "Produção", href: "/producao" },
@@ -245,3 +245,4 @@ export default async function Home() {
     </AppShell>
   );
 }
+

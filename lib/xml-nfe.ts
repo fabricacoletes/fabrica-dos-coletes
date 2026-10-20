@@ -49,7 +49,7 @@ export function parseNfeXml(xml:string){
       bairro:String(ender.xBairro??""),
       cidade:String(ender.xMun??""),
       uf:String(ender.UF??""),
-      tipo:"FORNECEDOR_XML"
+
     },
     valor_total:Number(total.vNF??0),
     itens:dets.map((d:any)=>{
@@ -86,3 +86,4 @@ export function scoreProduto(xmlItem:any, produto:any){
   const score=(2*common)/(a.size+b.size);
   return Math.round(score*90);
 }
+

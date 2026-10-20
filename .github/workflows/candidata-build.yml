@@ -78,8 +78,6 @@ jobs:
           node-version: "22"
       - name: Instalar biblioteca PostgreSQL para testes isolados
         run: npm install --ignore-scripts --no-audit --no-fund
-      - name: Preparar schema de estoque e validar saldo negativo isoladamente
-        run: node scripts/testar-stock-schema-postgres.mjs
       - name: Validar repasses de cartao com PostgreSQL isolado
         run: node scripts/testar-cartao-postgres.mjs
       - name: Validar dia do repasse e totais do fluxo de caixa
@@ -90,8 +88,8 @@ jobs:
         run: node scripts/testar-concorrencia-whatsapp-postgres.mjs
       - name: Verificar conversao real, concorrencia e rollback no PostgreSQL de CI
         run: node scripts/testar-conversao-postgres.mjs
-      - name: Verificar bloqueios financeiros e estoque de producao no PostgreSQL real
-        run: node scripts/testar-producao-postgres.mjs
+      - name: Verificar producao sem estoque e separacao de concluidos
+        run: node scripts/testar-concluidos-remocao-modulos.mjs
       - name: Verificar anexos reais no PostgreSQL e disco temporario
         run: node scripts/testar-anexos-postgres.mjs
       - name: Gerar PDF real com Chromium e validar totais

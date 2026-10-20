@@ -1,0 +1,35 @@
+name: Concluidos e remocao de modulos
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'components/**'
+      - 'lib/**'
+      - 'scripts/testar-concluidos-remocao-modulos.mjs'
+      - '.github/workflows/concluidos-remocao-modulos.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: concluidos_ci
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix /tmp/fdc-check --ignore-scripts --no-audit --no-fund pg
+      - run: node scripts/testar-concluidos-remocao-modulos.mjs
+        env:
+          NODE_PATH: /tmp/fdc-check/node_modules
+          CLEANUP_TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/concluidos_ci
