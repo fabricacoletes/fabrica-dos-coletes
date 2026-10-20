@@ -34,7 +34,8 @@ async function remoteBuffer(pathname:string){
   const base=remoteBase();
   if(!base)return null;
   const r=await fetch(base+pathname,{cache:"no-store"});
-  if(r.status===404)return null;
+  // O worker usa 503 durante sincronização; a UI tentará novamente sem erro fatal.
+  if(r.status===404||r.status===503)return null;
   if(!r.ok)throw new Error("Falha no serviço de fotos do What's App.");
   return {
     body:Buffer.from(await r.arrayBuffer()),
