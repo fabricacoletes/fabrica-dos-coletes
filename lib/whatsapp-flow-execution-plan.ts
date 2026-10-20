@@ -45,8 +45,13 @@ export function planejarAtendimentoPublicado(mensagem:string,fluxo:FlowRuntimeSn
   passos.push({id:String(atual.id),tipo,titulo:String(atual.title||""),texto:acao==="ENVIAR_TEXTO"?txt:null,acao});
   // Decisões, condições e operações sensíveis não avançam implicitamente.
   if(!tiposAuto.has(tipo)&&tipo!=="ai"&&tipo!=="catalog")break;
+  // Nunca escolher uma opção pelo cliente nem avançar automaticamente após
+  // uma pergunta, ainda que exista uma única conexão cadastrada.
+  if(Array.isArray(atual.choices)&&atual.choices.length>0)break;
   const saidas=fluxo.edges.filter((e:any)=>e.from===atual.id);
-  if(saidas.length!==1||saidas[0].sourceHandle&&saidas[0].sourceHandle!=="__default")break;
+  if(saidas.length!==1||
+     (saidas[0].sourceHandle&&saidas[0].sourceHandle!=="__default")||
+     (saidas[0].label&&saidas[0].label!=="__default"))break;
   const proximo=byId.get(saidas[0].to);
   if(!proximo)break;
   atual=proximo;
