@@ -711,7 +711,7 @@ async function ensureBrowser(){
 
       rt.heartbeatFailures=0;
       console.log("[profile-worker] estado",rt.state);
-      if(hasLinked())persistWorkingProfile();
+      // Não compactar perfil com Chromium ativo; o fechamento seguro salva a sessão.
 
     }catch(e){
       rt.state="ERRO";
@@ -1388,7 +1388,7 @@ setInterval(async()=>{
 
   if(rt.state==="CONECTADO"){
     console.log("[profile-worker] sincronizacao concluida; iniciando fotos");
-    persistWorkingProfile();
+    // Evitar snapshot de IndexedDB em escrita durante sincronização.
     if(!rt.warmed){
       rt.warmed=true;
       warmRecentPhotos().catch(e=>console.warn("[profile-worker] aquecimento pos-sync falhou",String(e?.message||e)));
@@ -1405,10 +1405,8 @@ setInterval(async()=>{
   }
 },5000);
 
-setInterval(()=>{
-  if(!hasLinked()||rt.starting||rt.recovering||rt.activePhotoLookups>0)return;
-  persistWorkingProfile();
-},45000);
+// O perfil é salvo após fechar o navegador, não a cada 45 segundos
+// com IndexedDB e outros arquivos do Chromium em escrita.
 
 setInterval(()=>{
   if(rt.starting||rt.recovering||rt.activePhotoLookups>0)return;
