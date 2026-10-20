@@ -1026,6 +1026,37 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
           const executavel=passoPermitido && plano.seguro && comandos.length===1 &&
             textos.length===1 && plano.passos.length===1 &&
             !comandos.some(c=>c.tipo==="BLOQUEADO");
+          // Catálogo publicado no piloto: somente um comando isolado, aprovado
+          // pelo planejador, com reserva idempotente antes de qualquer mídia.
+          // Não enviar texto livre nem seguir se houver outros comandos.
+          const catalogoUnico=comandos.length===1&&comandos[0].tipo==="CATALOGO"
+            ?comandos[0]:null;
+          if(plano.seguro&&plano.passos.length===1&&catalogoUnico){
+            const idEntrada=String(inserted.rows[0].id);
+            const reservado=await reservarExecucaoFluxoExperimental(thread.id,idEntrada);
+            if(!reservado)return;
+            try{
+              const envio=await enviarCatalogos({
+                threadId:thread.id,waId,phoneNumberId,
+                categorias:catalogoUnico.categoria==="COMPLETO"
+                  ?["CAMISA","COLETE","SHORT","ABADA"] as any
+                  :[catalogoUnico.categoria]
+              });
+              if(Number(envio.enviadas||0)<1)
+                throw new Error("Catálogo não confirmou envio de mídia.");
+              await concluirExecucaoFluxoExperimental(idEntrada,catalogoUnico.blocoId,"CATALOGO_ENVIADO");
+              const estadoSalvo=await salvarEstadoFluxoExperimental({
+                threadId:thread.id,estado:plano.proximoEstado,
+                publicadoEm:publicado.publicado_em,esperadoEm:estado.atualizado_em||null
+              });
+              if(!estadoSalvo)console.warn("[whatsapp-catalogo-publicado] estado não confirmado",JSON.stringify({threadId:thread.id}));
+              console.info("[whatsapp-catalogo-publicado]",JSON.stringify({threadId:thread.id,bloco:catalogoUnico.blocoId,quantidade:envio.enviadas}));
+            }catch(error:any){
+              await falharExecucaoFluxoExperimental(idEntrada,String(error?.message||error));
+              console.error("[whatsapp-catalogo-publicado]",String(error?.message||error));
+            }
+            return;
+          }
           if(executavel && textos[0].tipo==="TEXTO_APROVADO"){
             const no=publicado.nodes.find(n=>n.id===textos[0].blocoId);
             if(!no||no.type!=="ai"||String(no.text||"").trim()!==textos[0].texto)
