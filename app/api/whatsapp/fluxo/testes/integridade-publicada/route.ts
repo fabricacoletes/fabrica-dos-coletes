@@ -24,6 +24,6 @@ export async function GET(){
  const contagem={blocos:fluxo.nodes.length,conexoes:fluxo.edges.length,problemas:fluxo.problemas.length};
  return Response.json({ok:fluxo.disponivel&&fluxo.problemas.length===0,publicado:fluxo.disponivel,
   nome:fluxo.nome,publicado_em:fluxo.publicado_em,contagem,problemas:fluxo.problemas,
-  cenarios,somenteLeitura:true,mensagensEnviadas:0,nota:"Auditoria estrutural e planejamento em modo sombra; não comprova integração real nem publicação segura."},
+  cenarios,somenteLeitura:true,mensagensEnviadas:0,execucao:{planejador:"SIMULACAO",executorPublicado:"RESTRITO_A_TESTE_EXPERIMENTAL",execucaoCompletaValidada:false,pendencias:["Executar catálogos e demais tipos de blocos com confirmação de entrega","Validar estados e conexões em conversas reais autorizadas","Impedir resposta de fallback fora do fluxo publicado","Homologar retomada, etiquetas, orçamento, atendimento humano e follow-ups"]},nota:"Auditoria estrutural e planejamento em modo sombra; não comprova integração real nem publicação segura."},
   {headers:{"Cache-Control":"no-store"}});
 }
