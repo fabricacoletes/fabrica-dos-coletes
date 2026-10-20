@@ -1,3 +1,4 @@
+import { localizarPedidoReposicao } from "@/lib/whatsapp-reposicao-lookup";
 import { db } from "@/lib/db";
 import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
 import { obterFluxoPublicadoParaIA } from "@/lib/whatsapp-flow-runtime";
@@ -46,7 +47,7 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string,o
 
   const [thread,messages,catalogo,fluxoPublicado]=await Promise.all([
     db.query(`
-      SELECT t.dados_coletados,t.resumo_ia,t.modo_atendimento,
+      SELECT t.cliente_id,t.dados_coletados,t.resumo_ia,t.modo_atendimento,
              c.nome AS cliente_nome,
              p.numero AS processo_numero,p.status AS processo_status,
              p.status_financeiro,p.equipe_empresa,p.data_prevista_entrega
@@ -165,6 +166,7 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string,o
     "Acréscimos: XG = R$ 8,00 por unidade e XGG = R$ 16,00 por unidade quando o produto aplicável utilizar essa regra.",
     "Se o cliente já informar produto, quantidade e tamanhos na mesma mensagem, registre tudo e NÃO pergunte novamente.",
     "Para múltiplos produtos, aceite respostas como '20 camisas e 20 shorts' e só pergunte a variação exata necessária para precificar cada item.",
+    "Em reposição, registre o número do pedido anterior explicitamente informado pelo cliente em numero_pedido_anterior. Nunca use o número do orçamento atual como pedido anterior. Não afirme ter encontrado pedido: a busca real será validada pelo sistema.",
     "REPOSIÇÃO: trate como caminho próprio. Peça nome do time/baba quando necessário para localizar o pedido anterior, qual peça deseja repor e quantidade. Não force o fluxo normal de novo material.",
     "Bandeiras não estão em produção neste momento e não devem ser oferecidas no atendimento automático.",
     "Se houver mais de um produto, conclua os dados obrigatórios do primeiro e em seguida pergunte diretamente se deseja adicionar outro produto, sem perder o contexto.",
@@ -393,23 +395,45 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string,o
     }
   };
 
+  // A decisão de localização é do banco, nunca uma suposição do modelo.
+  const ehReposicao=Boolean(parsed.solicitou_reposicao);
+  let respostaReposicao:string|null=null;
+  let humanoReposicao=false;
+  let reposicaoLiberada=true;
+  if(ehReposicao){
+    const localizacao=await localizarPedidoReposicao(ctx.cliente_id||null,dadosBase);
+    dadosBase.pedido_anterior_localizado=localizacao.venda?.numero??null;
+    (dadosColetados as Record<string,any>).pedido_anterior_localizado=dadosBase.pedido_anterior_localizado;
+    reposicaoLiberada=localizacao.status==="ENCONTRADO";
+    const textoPublicado=(id:string)=>String(fluxoPublicado.nodes.find((n:any)=>n.id===id)?.text||"").trim();
+    if(localizacao.status==="NAO_ENCONTRADO"){
+      humanoReposicao=true;
+      respostaReposicao=textoPublicado("reposicao-nao-localizada");
+    }else if(!reposicaoLiberada){
+      respostaReposicao=textoPublicado("pedir-identificacao-reposicao");
+    }else if(!Array.isArray(dadosBase.itens_orcamento)||!dadosBase.itens_orcamento.length){
+      respostaReposicao=textoPublicado("perguntar-itens-reposicao");
+    }
+    if(respostaReposicao!==null&&!respostaReposicao)throw new Error("Mensagem de reposição ausente no fluxo publicado.");
+  }
   const forcarHumano=falhas>=3;
   return {
-    resposta:forcarHumano
+    resposta:respostaReposicao??(forcarHumano
       ?"Para não te passar nenhuma informação errada, vou deixar nossa equipe continuar com você por aqui."
-      :String(parsed.resposta??"").trim(),
+      :String(parsed.resposta??"").trim()),
     resumo:String(parsed.resumo??"").trim(),
     dados_coletados:dadosColetados,
-    precisa_humano:forcarHumano||Boolean(parsed.precisa_humano),
-    motivo_humano:forcarHumano
+    precisa_humano:humanoReposicao||forcarHumano||Boolean(parsed.precisa_humano),
+    motivo_humano:humanoReposicao?"Pedido de reposição não localizado com segurança.":forcarHumano
       ?"Não foi possível interpretar com segurança após 3 tentativas consecutivas."
       :(parsed.motivo_humano?String(parsed.motivo_humano):null),
     solicitou_orcamento:Boolean(parsed.solicitou_orcamento),
     solicitou_reposicao:Boolean(parsed.solicitou_reposicao),
-    orcamento_confirmado:confirmouGeracao,
+    orcamento_confirmado:confirmouGeracao&&reposicaoLiberada,
     alteracao_confirmada:alteracaoConfirmada,
     campos_alterados:camposAlterados,
     entendimento_confiavel:confiavel,
     motivo_duvida:motivoDuvida
   };
 }
+

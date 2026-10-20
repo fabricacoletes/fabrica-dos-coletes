@@ -1330,7 +1330,17 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
             respostaFinal="Recebi sua confirmação, mas ainda preciso validar o modelo e o preço do produto no orçamento. Não vou gerar um PDF com dados incompletos.";
           }
         }
-        if(ai.precisa_humano){
+        if(ai.solicitou_reposicao){
+          await db.query(`INSERT INTO whatsapp_thread_etiquetas(thread_id,etiqueta_id)
+            SELECT $1,id FROM whatsapp_etiquetas WHERE nome='REPOSIÇÃO' AND ativo=true
+            ON CONFLICT DO NOTHING`,[thread.id]);
+        }
+        const reposicaoNaoLocalizada=ai.solicitou_reposicao&&ai.motivo_humano==="Pedido de reposição não localizado com segurança.";
+        if(reposicaoNaoLocalizada){
+          await marcarEtiquetaHumanizadaWhatsapp(thread.id);
+          respostaFinal=ai.resposta;
+        }
+        if(ai.precisa_humano&&!reposicaoNaoLocalizada){
           const conf=await db.query("SELECT * FROM whatsapp_configuracao WHERE id=1");
           const w=conf.rows[0];
           const humanoAgora=w?atendimentoHumanoDisponivel(new Date(),{
@@ -1579,3 +1589,4 @@ export async function POST(request:Request){
 
   return Response.json({ok:true});
 }
+

@@ -1,3 +1,4 @@
+import { localizarPedidoReposicao } from "@/lib/whatsapp-reposicao-lookup";
 import { db } from "@/lib/db";
 import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
 import { nomeOuNull, normalizarNomeCadastro } from "@/lib/commercial-name";
@@ -176,18 +177,8 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
 
   let pedidoAnterior:any=null;
   if(reposicao){
-    const anterior=await db.query(`
-      SELECT id,numero,fase,equipe_empresa
-      FROM processos
-      WHERE cliente_id=$1
-        AND ativo=true
-        AND fase='VENDA'
-      ORDER BY
-        COALESCE(data_fechamento,data_criacao) DESC,
-        numero DESC
-      LIMIT 1
-    `,[args.clienteId]);
-    pedidoAnterior=anterior.rows[0]??null;
+    const anterior=await localizarPedidoReposicao(args.clienteId,args.dados);
+    pedidoAnterior=anterior.status==="ENCONTRADO"?anterior.venda:null;
     if(!pedidoAnterior){
       // Reposição requer vínculo com pedido anterior do mesmo cliente.
       // Sem referência válida, manter para identificação/revisão humana.
@@ -403,3 +394,4 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
     client.release();
   }
 }
+
