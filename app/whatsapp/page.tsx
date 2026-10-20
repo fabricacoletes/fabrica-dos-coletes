@@ -165,6 +165,8 @@ export default function WhatsappPage(){
   },[larguraLista]);
   const [config,setConfig]=useState<any>(null);
   const [conversas,setConversas]=useState<any[]>([]);
+  const [paginaConversas,setPaginaConversas]=useState(1);
+  const [temMaisConversas,setTemMaisConversas]=useState(false);
   const [selecionada,setSelecionada]=useState<any>(null);
   const [linkInicialProcessado,setLinkInicialProcessado]=useState(false);
   const [mensagens,setMensagens]=useState<any[]>([]);
@@ -435,10 +437,28 @@ export default function WhatsappPage(){
   }
 
 
+  function urlConversas(pagina=1){
+    const q=new URLSearchParams({pagina:String(pagina)});
+    if(busca.trim())q.set("busca",busca.trim());
+    if(filtroEtiqueta)q.set("etiqueta",filtroEtiqueta);
+    if(somenteNaoLidas)q.set("naoLidas","1");
+    return "/api/whatsapp/conversas?"+q.toString();
+  }
   async function carregarConversas(){
-    const r=await fetch("/api/whatsapp/conversas",{cache:"no-store"});
+    const r=await fetch(urlConversas(),{cache:"no-store"});
     const d=await r.json();
     setConversas(d.conversas??[]);
+    setPaginaConversas(1);
+    setTemMaisConversas(Boolean(d.temMais));
+  }
+  async function carregarMaisConversas(){
+    const proxima=paginaConversas+1;
+    const r=await fetch(urlConversas(proxima),{cache:"no-store"});
+    if(!r.ok)return;
+    const d=await r.json();
+    setConversas(anteriores=>[...anteriores,...(d.conversas??[]).filter((c:any)=>!anteriores.some((a:any)=>a.id===c.id))]);
+    setPaginaConversas(proxima);
+    setTemMaisConversas(Boolean(d.temMais));
   }
 
   async function abrir(id:string){
@@ -474,13 +494,14 @@ export default function WhatsappPage(){
     async function atualizar(){
       const [cfg,conv,tags,cmds]=await Promise.all([
         fetch("/api/whatsapp/configuracao",{cache:"no-store"}).then(r=>r.json()),
-        fetch("/api/whatsapp/conversas",{cache:"no-store"}).then(r=>r.json()),
+        fetch(urlConversas(),{cache:"no-store"}).then(r=>r.json()),
         fetch("/api/whatsapp/etiquetas",{cache:"no-store"}).then(r=>r.json()),
         fetch("/api/whatsapp/respostas",{cache:"no-store"}).then(r=>r.json())
       ]);
       if(!ativo)return;
       setConfig(cfg);
-      setConversas(conv.conversas??[]);
+      setConversas(anteriores=>paginaConversas>1?[...(conv.conversas??[]),...anteriores.filter((x:any)=>!(conv.conversas??[]).some((y:any)=>y.id===x.id))]:conv.conversas??[]);
+      setTemMaisConversas(Boolean(conv.temMais));
       setEtiquetas(tags.etiquetas??[]);
       setComandos(cmds.respostas??[]);
 
@@ -497,7 +518,7 @@ export default function WhatsappPage(){
     atualizar();
     const timer=setInterval(atualizar,3000);
     return ()=>{ativo=false;clearInterval(timer)};
-  },[selecionada?.id]);
+  },[selecionada?.id,busca,filtroEtiqueta,somenteNaoLidas]);
 
   useEffect(()=>{
     const el=mensagensRef.current;
@@ -1021,6 +1042,7 @@ export default function WhatsappPage(){
               {Number(c.nao_lidas||0)>0?<b className="wa-unread">{c.nao_lidas}</b>:null}
             </button>)}
             {!filtradas.length?<div className="dashboard-empty">Nenhuma conversa recebida ainda.</div>:null}
+            {temMaisConversas?<button type="button" className="button-secondary" onClick={carregarMaisConversas} style={{width:"100%",marginTop:8}}>Carregar mais atendimentos</button>:null}
           </div>
         </section>
 
