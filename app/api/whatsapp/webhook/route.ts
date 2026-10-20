@@ -1,3 +1,4 @@
+import { nomeCompletoConfirmado } from "@/lib/whatsapp-customer-name";
 import { obterFluxoPublicadoParaIA } from "@/lib/whatsapp-flow-runtime";
 import { resolverAtendentePublicado } from "@/lib/whatsapp-human-published-path";
 import { createHmac, timingSafeEqual } from "node:crypto";
@@ -1200,6 +1201,12 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
                  atualizado_em=now()
            WHERE id=$5
         `,[ai.resumo,ai.dados_coletados,ai.precisa_humano,ai.motivo_humano,thread.id]);
+
+        const nomeConfirmado=nomeCompletoConfirmado(ai.dados_coletados);
+        if(nomeConfirmado && cliente?.id){
+          await db.query("UPDATE clientes SET nome=$1,atualizado_em=now() WHERE id=$2 AND (nome IS NULL OR nome<>$1)",[nomeConfirmado,cliente.id]);
+          await db.query("UPDATE whatsapp_threads SET nome=$1,atualizado_em=now() WHERE id=$2",[nomeConfirmado,thread.id]);
+        }
 
         const orcamento=cliente?.id?await criarOuAtualizarOrcamentoWhatsapp({
           threadId:thread.id,
