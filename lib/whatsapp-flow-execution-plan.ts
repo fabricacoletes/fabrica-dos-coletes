@@ -57,6 +57,9 @@ export function planejarAtendimentoPublicado(mensagem:string,fluxo:FlowRuntimeSn
      (saidas[0].label&&saidas[0].label!=="__default"))break;
   const proximo=byId.get(saidas[0].to);
   if(!proximo)break;
+  // Não invalidar texto aprovado só porque a próxima ação depende
+  // de consulta ou transferência humana. A decisão permanece pendente.
+  if((proximo.type==="decision"||proximo.type==="human") && passos.some(p=>p.acao==="ENVIAR_TEXTO"))break;
   atual=proximo;
  }
  const executoresPendentes=passos.filter(p=>p.acao==="EXECUTOR_PENDENTE");
