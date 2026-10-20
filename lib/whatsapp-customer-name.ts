@@ -5,7 +5,16 @@ export function nomeCompletoConfirmado(dados:any):string|null{
  if(/^(cliente|teste|sem nome|nao informado)/i.test(valor))return null;
  return valor;
 }
+// As variáveis só são preenchidas com nome confirmado. Sem nome, removemos
+// vocativos completos para não enviar mensagens como "Perfeito, !".
 export function personalizarTextoDoFluxo(texto:string,nome:string|null):string{
  const primeiro=String(nome||"").trim().split(" ")[0]||"";
- return String(texto||"").replace(/\{nome_cliente\}|\{primeiro_nome\}/g,primeiro);
+ let saida=String(texto||"");
+ if(!primeiro){
+   saida=saida.replace(/,\s*\{(?:primeiro_nome|nome_cliente)\}(?=[!?,.:;]|\s|$)/gi,"");
+   saida=saida.replace(/\{(?:primeiro_nome|nome_cliente)\}\s*[,!?:;]\s*/gi,"");
+   saida=saida.replace(/\{(?:primeiro_nome|nome_cliente)\}/gi,"");
+   return saida.replace(/ {2,}/g," ").trim();
+ }
+ return saida.replace(/\{(?:nome_cliente|primeiro_nome)\}/gi,primeiro);
 }
