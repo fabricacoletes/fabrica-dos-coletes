@@ -181,13 +181,12 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
       FROM processos
       WHERE cliente_id=$1
         AND ativo=true
-        AND id IS DISTINCT FROM $2
         AND fase='VENDA'
       ORDER BY
         COALESCE(data_fechamento,data_criacao) DESC,
         numero DESC
       LIMIT 1
-    `,[args.clienteId,atual.rows[0]?.id??null]);
+    `,[args.clienteId]);
     pedidoAnterior=anterior.rows[0]??null;
     if(!pedidoAnterior){
       // Reposição requer vínculo com pedido anterior do mesmo cliente.
