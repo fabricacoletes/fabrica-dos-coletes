@@ -44,6 +44,11 @@ export async function POST(req:Request){
   const missingId="reposicao-pedido-nao-encontrado-mensagem";
   const humanId="reposicao-pedido-nao-encontrado-humano";
   const foundId="reposicao-pedido-encontrado";
+  const novosIds=["reposicao-sem-venda-1","reposicao-sem-venda-2","reposicao-sem-venda-3"];
+  if(novosIds.some(id=>draft.edges.some((e:any)=>e.id===id)))
+   throw new Error("Conexões de reposição já existem; revisar antes de duplicar.");
+  if(String(target.id)===missingId||String(target.id)===humanId)
+   throw new Error("Destino de Encontrado não pode ser o caminho de pedido ausente.");
   if([missingId,humanId,foundId].some(id=>draft.nodes.some((n:any)=>n.id===id)))
    throw new Error("Já existem blocos de reposição similares; revisar antes de duplicar.");
   // A conexão preexistente é mantida para não trocar seu destino sem revisão;
@@ -55,8 +60,9 @@ export async function POST(req:Request){
   ];
   edges.push({id:"reposicao-sem-venda-1",from:origin,to:missingId,label:"Não encontrado",sourceHandle:"Não encontrado"});
   edges.push({id:"reposicao-sem-venda-2",from:missingId,to:humanId,sourceHandle:"__default"});
-  const finish=draft.nodes.find((n:any)=>n.type==="finish");
-  if(!finish)throw new Error("Fluxo sem bloco final para atendimento humano.");
+  const finais=draft.nodes.filter((n:any)=>n.type==="finish");
+  const finish=finais.length===1?finais[0]:null;
+  if(!finish)throw new Error("O atendimento humano exige um único bloco final identificado; revisar destinos.");
   edges.push({id:"reposicao-sem-venda-3",from:humanId,to:finish.id,sourceHandle:"__default"});
   await client.query("UPDATE whatsapp_fluxos SET rascunho=$1::jsonb,atualizado_em=now() WHERE id=1",[JSON.stringify({...draft,nodes,edges})]);
   await client.query("COMMIT");
