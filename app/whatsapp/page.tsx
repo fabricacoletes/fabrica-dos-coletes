@@ -185,6 +185,8 @@ export default function WhatsappPage(){
   const [comandos,setComandos]=useState<any[]>([]);
   const [modalComandos,setModalComandos]=useState(false);
   const [modalAutomacao,setModalAutomacao]=useState(false);
+  const [estadoIaColetiva,setEstadoIaColetiva]=useState<{total:number;ligadas:number;todasLigadas:boolean}|null>(null);
+  const [salvandoIaColetiva,setSalvandoIaColetiva]=useState(false);
   const [salvandoAutomacao,setSalvandoAutomacao]=useState(false);
   const [modalEtiquetas,setModalEtiquetas]=useState(false);
   const [novaEtiqueta,setNovaEtiqueta]=useState({nome:"",cor:"#2563EB"});
@@ -735,17 +737,29 @@ export default function WhatsappPage(){
     return ()=>{ativo=false;clearInterval(timer)};
   },[modalFotos]);
 
-  async function desligarIaTodasConversas(){
-    if(!window.confirm("Desligar a IA em TODAS as conversas existentes e colocá-las em Aguardando Humano? Nenhum cliente, mensagem ou orçamento será apagado."))return;
-    const r=await fetch("/api/whatsapp/automacao/desligar-todas",{
-      method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({confirmacao:"DESLIGAR_IA_DE_TODAS_AS_CONVERSAS"})
-    });
-    const d=await r.json().catch(()=>({}));
-    if(!r.ok){alert(d.erro||"Falha ao desligar a IA das conversas.");return;}
-    alert("IA desligada nas conversas. Registros atualizados: "+d.conversasAtualizadas);
-    await carregarConversas();
-    if(selecionada?.id)await abrir(selecionada.id);
+  async function atualizarEstadoIaColetiva(){
+    const r=await fetch("/api/whatsapp/automacao/desligar-todas",{cache:"no-store"});
+    if(r.ok){const d=await r.json();setEstadoIaColetiva(d);}
+  }
+  async function alternarIaTodasConversas(){
+    if(salvandoIaColetiva)return;
+    const ligar=!estadoIaColetiva?.todasLigadas;
+    const aviso=ligar
+      ?"Ligar a IA em TODAS as conversas existentes? Isso permite respostas automáticas para todos esses clientes quando Chave Geral e Atendimento por IA estiverem ativos. As conversas novas continuarão iniciando com IA desligada."
+      :"Desligar a IA em TODAS as conversas existentes? Nenhum dado será apagado.";
+    if(!window.confirm(aviso))return;
+    setSalvandoIaColetiva(true);
+    try{
+      const r=await fetch("/api/whatsapp/automacao/desligar-todas",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({confirmacao:ligar?"LIGAR_IA_EM_TODAS_AS_CONVERSAS":"DESLIGAR_IA_DE_TODAS_AS_CONVERSAS"})
+      });
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok){alert(d.erro||"Falha ao alterar a IA das conversas.");return;}
+      await atualizarEstadoIaColetiva();
+      await carregarConversas();
+      if(selecionada?.id)await abrir(selecionada.id);
+    }finally{setSalvandoIaColetiva(false);}
   }
 
   async function alternarIaDinamica(){
@@ -1052,7 +1066,7 @@ export default function WhatsappPage(){
           <button className="button-secondary" onClick={abrirEtiquetas}>Etiqueta</button>
           <button className="button-secondary" onClick={abrirCatalogo}>Catálogo</button>
 
-          <button className="button-secondary" onClick={()=>setModalAutomacao(true)}>Automação</button>
+          <button className="button-secondary" onClick={()=>{setModalAutomacao(true);atualizarEstadoIaColetiva();}}>Automação</button>
         </div>
       </div>
 
@@ -2000,30 +2014,30 @@ export default function WhatsappPage(){
             </div>
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
               <div><strong>Comandos</strong><p className="muted" style={{fontSize:12}}>Gerencie os comandos manuais já cadastrados.</p></div>
-              <button type="button" className="button-secondary" style={{minWidth:104,display:"inline-flex",justifyContent:"center",alignItems:"center",textDecoration:"none",borderRadius:999}} onClick={()=>{setModalAutomacao(false);setModalComandos(true);}}>Editar</button>
+              <button type="button" className="button-secondary" style={{boxSizing:"border-box",width:104,height:36,padding:"0 12px",display:"inline-flex",justifyContent:"center",alignItems:"center",textDecoration:"none",borderRadius:999,border:"1px solid #d9dfe7",background:"#fff",color:"#263238",fontSize:13,fontWeight:500,flexShrink:0}} onClick={()=>{setModalAutomacao(false);setModalComandos(true);}}>Editar</button>
             </div>
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
               <div><strong>Fluxo da IA</strong><p className="muted" style={{fontSize:12}}>Abra o editor do fluxograma publicado.</p></div>
-              <a className="button-secondary" style={{minWidth:104,display:"inline-flex",justifyContent:"center",alignItems:"center",textDecoration:"none",borderRadius:999}} href="/whatsapp/fluxo">Editar</a>
+              <a className="button-secondary" style={{boxSizing:"border-box",width:104,height:36,padding:"0 12px",display:"inline-flex",justifyContent:"center",alignItems:"center",textDecoration:"none",borderRadius:999,border:"1px solid #d9dfe7",background:"#fff",color:"#263238",fontSize:13,fontWeight:500,flexShrink:0}} href="/whatsapp/fluxo">Editar</a>
             </div>
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
               <div><strong>Conectar Fotos</strong><p className="muted" style={{fontSize:12}}>Gerencie a conexão para consultar fotos dos contatos.</p></div>
-              <button type="button" className="button-secondary" style={{minWidth:104,display:"inline-flex",justifyContent:"center",alignItems:"center",textDecoration:"none",borderRadius:999}} onClick={()=>{setModalAutomacao(false);abrirConexaoFotos();}}>Editar</button>
+              <button type="button" className="button-secondary" style={{boxSizing:"border-box",width:104,height:36,padding:"0 12px",display:"inline-flex",justifyContent:"center",alignItems:"center",textDecoration:"none",borderRadius:999,border:"1px solid #d9dfe7",background:"#fff",color:"#263238",fontSize:13,fontWeight:500,flexShrink:0}} onClick={()=>{setModalAutomacao(false);abrirConexaoFotos();}}>Editar</button>
             </div>
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
               <div><strong>Aprendizado da IA</strong><p className="muted" style={{fontSize:12}}>Abra a área de validação de aprendizados e gatilhos.</p></div>
-              <a className="button-secondary" style={{minWidth:104,display:"inline-flex",justifyContent:"center",alignItems:"center",textDecoration:"none",borderRadius:999}} href="/whatsapp/aprendizado">Editar</a>
+              <a className="button-secondary" style={{boxSizing:"border-box",width:104,height:36,padding:"0 12px",display:"inline-flex",justifyContent:"center",alignItems:"center",textDecoration:"none",borderRadius:999,border:"1px solid #d9dfe7",background:"#fff",color:"#263238",fontSize:13,fontWeight:500,flexShrink:0}} href="/whatsapp/aprendizado">Editar</a>
             </div>
             <p className="muted" style={{fontSize:12}}>Mensagens automáticas antigas e follow-ups permanecem fora do piloto para evitar respostas duplicadas.</p>
           </div>
 
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:14,marginTop:12,border:"1px solid #e5e7eb",borderRadius:10}}>
-            <div><strong>IA de todas as conversas existentes</strong><p className="muted" style={{fontSize:12}}>Desliga a IA dos atendimentos atuais. Novas conversas já começam com IA desligada; nenhuma informação será excluída.</p></div>
-            <button type="button" className="button-secondary" onClick={desligarIaTodasConversas} style={{minWidth:104,borderRadius:999}}>Desligar</button>
+            <div><strong>IA de todas as conversas existentes</strong><p className="muted" style={{fontSize:12}}>{estadoIaColetiva?"IA ligada em "+estadoIaColetiva.ligadas+" de "+estadoIaColetiva.total+" conversas.":"Consultando estado das conversas..."} Novos contatos continuam com IA desligada por padrão.</p></div>
+            <button type="button" disabled={!estadoIaColetiva||salvandoIaColetiva} className={estadoIaColetiva?.todasLigadas?"primary":"button-secondary"} onClick={alternarIaTodasConversas} style={{minWidth:104,borderRadius:999}}>{estadoIaColetiva?.todasLigadas?"Ligado":"Desligado"}</button>
           </div>
 
           <div style={{marginTop:14,padding:"10px 12px",borderRadius:9,background:"#fff8e6",border:"1px solid #fde1a7",fontSize:12,color:"#7a5a14"}}>
-            Primeiro utilize o botão acima para desligar a IA de todas as conversas existentes. Só depois ative Chave Geral e Atendimento por IA. Cada cliente continuará exigindo autorização individual. Nenhum dado será apagado.
+            Modo supervisionado: deixe a IA desligada nas conversas até autorizar cada cliente. O botão coletivo também permite ligar todas, mas exige confirmação e não altera o padrão das novas conversas. Nenhum dado será apagado.
           </div>
         </div>
       </div>:null}
