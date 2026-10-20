@@ -16,3 +16,4 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npx tsc --noEmit
+      - run: node scripts/testar-reposicao-ci.mjs
