@@ -1,3 +1,4 @@
+import { continuacaoCatalogoPublicado } from "@/lib/whatsapp-catalog-published-continuation";
 import {ensureWhatsappOwnershipSchema} from "@/lib/whatsapp-ownership";
 import { mensagemColetaDoFluxo } from "@/lib/whatsapp-orcamento-mensagem";
 import { personalizarTextoDoFluxo } from "@/lib/whatsapp-customer-name";
@@ -937,6 +938,28 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
           categorias
         });
 
+        const fluxoCatalogoPublicado=await obterFluxoPublicadoParaIA();
+        const textoContinuacao=continuacaoCatalogoPublicado(fluxoCatalogoPublicado,categorias,enviados.enviadas);
+        let continuacaoConfirmada=false;
+        if(textoContinuacao){
+          const textoPersonalizado=personalizarTextoDoFluxo(textoContinuacao,nomeFinal);
+          const continuacao=await enviarTextoWhatsapp(waId,textoPersonalizado,phoneNumberId,
+            {automatico:true,origem:"CATALOGO_ANUNCIO_PROXIMO_PASSO"});
+          if(!(continuacao as any)?.blocked&&(continuacao as any)?.messages?.[0]?.id){
+            await db.query(`INSERT INTO whatsapp_thread_mensagens
+              (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
+              VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)`,[
+              thread.id,(continuacao as any).messages[0].id,textoPersonalizado,continuacao]);
+            await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now(),atualizado_em=now() WHERE id=$2",[textoPersonalizado,thread.id]);
+            continuacaoConfirmada=true;
+          }
+        }
+        if(!continuacaoConfirmada){
+          await db.query("UPDATE whatsapp_threads SET erro_ia=$1,atualizado_em=now() WHERE id=$2",[
+            enviados.enviadas>0?"Catálogo enviado; continuação publicada não confirmada.":"Nenhuma mídia do catálogo teve envio confirmado.",thread.id]);
+          return;
+        }
+
         await db.query(`
           UPDATE whatsapp_threads
              SET dados_coletados=jsonb_set(
@@ -950,15 +973,11 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
                    'false'::jsonb,
                    true
                  ),
-                 ultima_mensagem=$2,
                  ultima_mensagem_em=now(),
                  atualizado_em=now()
-           WHERE id=$3
+           WHERE id=$2
         `,[
           categorias,
-          enviados.enviadas
-            ?"[CATÁLOGO ENVIADO]"
-            :"[CATÁLOGO SEM MÍDIAS CADASTRADAS]",
           thread.id
         ]);
         return;
@@ -1589,4 +1608,5 @@ export async function POST(request:Request){
 
   return Response.json({ok:true});
 }
+
 
