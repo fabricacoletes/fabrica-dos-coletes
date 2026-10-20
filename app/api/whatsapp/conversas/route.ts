@@ -6,7 +6,13 @@ import { ensureCommercialNamesNormalized } from "@/lib/ensure-commercial-names";
 import { reconciliarWhatsappOperacao } from "@/lib/whatsapp-reconcile";
 import { mapearConversasParadasPorFluxoAntigo, recuperarConversasParadasPorFluxoAntigo, auditarProcessoWhatsapp3000 } from "@/lib/whatsapp-recovery";
 
-export async function GET(){
+export async function GET(request:Request){
+  const params=new URL(request.url).searchParams;
+  const pagina=Math.max(1,Math.min(100000,Number(params.get('pagina')||1)||1));
+  const limite=50;
+  const busca=String(params.get('busca')||'').trim().slice(0,120);
+  const filtroEtiqueta=String(params.get('etiqueta')||'').trim();
+  const somenteNaoLidas=params.get('naoLidas')==='1';
   const session=await getSession();
   if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
 
@@ -36,9 +42,12 @@ export async function GET(){
     LEFT JOIN clientes c ON c.id=t.cliente_id
     LEFT JOIN processos p ON p.id=t.processo_id
     WHERE t.ativo=true
+      AND ($1::text='' OR t.nome ILIKE '%'||$1||'%' OR c.nome ILIKE '%'||$1||'%' OR t.wa_id ILIKE '%'||$1||'%' OR COALESCE(p.equipe_empresa,c.equipe_empresa,'') ILIKE '%'||$1||'%' OR p.numero::text ILIKE '%'||$1||'%')
+      AND ($2::text='' OR EXISTS(SELECT 1 FROM whatsapp_thread_etiquetas x WHERE x.thread_id=t.id AND x.etiqueta_id::text=$2))
+      AND (NOT $3::boolean OR t.nao_lidas>0)
     ORDER BY t.ultima_mensagem_em DESC NULLS LAST,t.criado_em DESC
-    LIMIT 200
-  `);
+    LIMIT $4 OFFSET $5
+  `,[busca,filtroEtiqueta,somenteNaoLidas,limite+1,(pagina-1)*limite]);
 
-  return Response.json({conversas:r.rows});
+  return Response.json({conversas:r.rows.slice(0,limite),pagina,limite,temMais:r.rows.length>limite});
 }
