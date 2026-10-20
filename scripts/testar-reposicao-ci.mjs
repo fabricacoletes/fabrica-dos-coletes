@@ -42,4 +42,12 @@ for(const [name,edges] of [
 ]){
  verify(!repo.resolverCaminhoReposicaoPublicado({...base,edges},true).seguro,name);
 }
+
+// Proteções adicionais: nenhum destino implícito quando o fluxo é incompleto.
+verify(!repo.resolverCaminhoReposicaoPublicado({...base,disponivel:false},true).seguro,"fluxo indisponivel");
+verify(!repo.resolverCaminhoReposicaoPublicado({...base,nodes:base.nodes.filter(x=>x.id!=="encontrada")},true).seguro,"destino ausente");
+verify(!repo.resolverCaminhoReposicaoPublicado({...base,edges:base.edges.map(x=>x.id==="e2"?{...x,label:"Encontrado",sourceHandle:"Encontrado"}:x)},false).seguro,"dois caminhos positivos");
+verify(!repo.resolverCaminhoReposicaoPublicado({...base,edges:base.edges.map(x=>x.id==="e1"?{...x,label:"Encontrado",sourceHandle:"Não encontrado"}:x)},true).seguro,"rotulos contraditorios");
+verify(repo.resolverCaminhoReposicaoPublicado(base,false).destino==="sem-venda","nao encontrado segue para conferencia");
+
 console.log("REPOSICAO_SIMULADA_APROVADA:",checks,"cenários; consulta mock, nenhum pedido ou WhatsApp real alterado.");
