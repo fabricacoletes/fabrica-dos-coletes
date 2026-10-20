@@ -13,7 +13,7 @@ export async function ensureWhatsappInboxSchema(){
       nome TEXT,
       cliente_id UUID REFERENCES clientes(id) ON DELETE SET NULL,
       processo_id UUID REFERENCES processos(id) ON DELETE SET NULL,
-      modo_atendimento TEXT NOT NULL DEFAULT 'IA',
+      modo_atendimento TEXT NOT NULL DEFAULT 'AGUARDANDO',
       status_atendimento TEXT NOT NULL DEFAULT 'ABERTO',
       aguardando_humano BOOLEAN NOT NULL DEFAULT false,
       motivo_humano TEXT,
@@ -117,6 +117,9 @@ export async function ensureWhatsappInboxSchema(){
       raw_json JSONB,
       criado_em TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+
+    -- Novos contatos começam com IA desligada; não alterar conversas existentes.
+    ALTER TABLE whatsapp_threads ALTER COLUMN modo_atendimento SET DEFAULT 'AGUARDANDO';
 
     ALTER TABLE whatsapp_thread_mensagens ADD COLUMN IF NOT EXISTS enviado_por_nome TEXT;
     ALTER TABLE whatsapp_thread_mensagens ADD COLUMN IF NOT EXISTS texto_original TEXT;
