@@ -13,7 +13,13 @@ export async function GET(){
    {nome:"nome e produto",dados:{nome_cliente:"Carlos",itens_orcamento:[{descricao:"Coletes"}]}},
    {nome:"todos obrigatorios",dados:{nome_cliente:"Carlos",itens_orcamento:[{descricao:"Coletes",modelo:"Dupla face",quantidade:30}]}}
  ];
- return Response.json({ok:Boolean(texto),publicado_em:fluxo.publicado_em,
+ const parcial=mensagemColetaDoFluxo(texto,casos[1].dados);
+ const regressoes={
+   quantidade_preservada:parcial.texto.includes("Quantidade de cada produto"),
+   modelo_preservado:parcial.texto.includes("Modelo (face única ou dupla face)"),
+   saudacao_sem_repeticao:!parcial.texto.includes("Perfeito, Carlos! 😊\\n\\nPerfeito!")
+ };
+ return Response.json({ok:Boolean(texto)&&Object.values(regressoes).every(Boolean),regressoes,publicado_em:fluxo.publicado_em,
   casos:casos.map(c=>({cenario:c.nome,pendencias:camposPendentesOrcamento(c.dados),
    resposta:mensagemColetaDoFluxo(texto,c.dados)})),
   nota:"Simulacao sem mensagens e sem gravacao"});
