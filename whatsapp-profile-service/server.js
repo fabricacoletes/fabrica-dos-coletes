@@ -1005,9 +1005,9 @@ async function fetchProfileViaResync(phone){
       const erro=String(result?.error||"");
       console.log("[profile-worker] resync sem foto",phone,result?.stage||"desconhecido",erro,JSON.stringify(result?.row||null));
       if(/sendIq called before startComms/i.test(erro)){
-        rt.state="SINCRONIZANDO";
+        // Consulta interna indisponível não invalida o estado visual da sessão.
+        // A prontidão é determinada por updateState, não por uma foto isolada.
         rt.syncSince=rt.syncSince||Date.now();
-        rt.connectedCandidateSince=0;
         rt.error="WhatsApp Web ainda não concluiu a comunicação interna.";
       }
       return null;
@@ -1449,9 +1449,8 @@ server.listen(PORT,"0.0.0.0",()=>{
         .then(async()=>{
           console.log("[profile-worker] inicializacao automatica",rt.state);
           await probeProfilePicModules();
-          if(rt.state==="SINCRONIZANDO"){
-            return warmRecentPhotosDuringSync();
-          }
+          // Não consultar fotos antes de a camada de comunicação estar pronta.
+          if(rt.state==="SINCRONIZANDO")return;
           if(rt.state==="CONECTADO"){
             rt.warmed=true;
             return warmRecentPhotos();
