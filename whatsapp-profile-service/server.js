@@ -543,6 +543,11 @@ async function updateState(){
   if(!rt.page)return;
   try{
     if(await connected(rt.page)){
+      // Uma sessão já conectada não deve reiniciar a janela de estabilidade
+      // a cada verificação de status.
+      if(rt.state==="CONECTADO"){
+        rt.error=null;rt.qrData=null;return;
+      }
       // O DOM pode aparecer antes da camada de comunicação interna do
       // WhatsApp Web estar pronta. Exigimos alguns segundos de estabilidade
       // antes de liberar consultas de perfil.
