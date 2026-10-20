@@ -13,9 +13,9 @@ export function mensagemColetaDoFluxo(textoPublicado:string,dados:Record<string,
  const falta=(linha:string)=>{
    const t=linha.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
    if(/nome|responsavel/.test(t))return pendentes.nome;
-   if(/produto|peca/.test(t))return pendentes.produto;
-   if(/modelo|face unica|dupla face/.test(t))return pendentes.modelo;
    if(/quantidade/.test(t))return pendentes.quantidade;
+   if(/modelo|face unica|dupla face/.test(t))return pendentes.modelo;
+   if(/produto|peca/.test(t))return pendentes.produto;
    if(/tamanho/.test(t))return false;
    return false;
  };
@@ -25,6 +25,6 @@ export function mensagemColetaDoFluxo(textoPublicado:string,dados:Record<string,
  const cabecalho=linhas.find(l=>/preparar seu or[çc]amento/i.test(l))||
    "Para preparar seu orçamento, preciso das seguintes informações:";
  const saudacao=String(dados.nome_cliente||"").trim().split(" ")[0];
- const abertura=saudacao?"Perfeito, "+saudacao+"! 😊\n\n"+cabecalho:cabecalho;
+ const abertura=saudacao?cabecalho.replace(/^Perfeito[!,.: ]*/i,"Perfeito, "+saudacao+"! 😊 "):cabecalho;
  return {ok:true,completo:false,texto:abertura+"\n\n"+faltantes.join("\n")+"\n\nPode me informar?",faltantes:faltantes.length};
 }
