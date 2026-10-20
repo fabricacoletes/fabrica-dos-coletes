@@ -1,3 +1,4 @@
+import { mensagemColetaDoFluxo } from "@/lib/whatsapp-orcamento-mensagem";
 import { personalizarTextoDoFluxo } from "@/lib/whatsapp-customer-name";
 import { nomeCompletoConfirmado } from "@/lib/whatsapp-customer-name";
 import { obterFluxoPublicadoParaIA } from "@/lib/whatsapp-flow-runtime";
