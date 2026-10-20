@@ -26,6 +26,7 @@ export async function GET(){
   tituloEncontradoProposto:destino?.title||null,
   exigeConferenciaHumanaDoDestino:true,
   totalBlocosFinal:finais.length,
+  conexaoOriginalConfirmar:conexao?.id||null,
   detalhe:podePreparar?"Confira se o destino atual corresponde realmente a uma venda encontrada antes de autorizar a alteração.":"Rascunho requer revisão manual antes de preparar as ramificações."},
  somenteLeitura:true,publicadoAlterado:false},{headers:{"Cache-Control":"no-store"}});
 }
