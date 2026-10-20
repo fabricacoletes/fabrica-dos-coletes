@@ -18,7 +18,7 @@ import { processarMensagemIA } from "@/lib/whatsapp-ai";
 import { planejarAtendimentoPublicado } from "@/lib/whatsapp-flow-execution-plan";
 import { prepararComandosFluxo } from "@/lib/whatsapp-flow-command-builder";
 import { mensagemCatalogoAposFotos } from "@/lib/whatsapp-catalog-category-messages";
-import { lerEstadoFluxo, salvarEstadoFluxoExperimental, reservarExecucaoFluxoExperimental, concluirExecucaoFluxoExperimental, falharExecucaoFluxoExperimental } from "@/lib/whatsapp-flow-experimental-state";
+import { lerEstadoFluxo, estadoCompativelComPublicado, salvarEstadoFluxoExperimental, reservarExecucaoFluxoExperimental, concluirExecucaoFluxoExperimental, falharExecucaoFluxoExperimental } from "@/lib/whatsapp-flow-experimental-state";
 import { enviarPdfOrcamentoConfirmado } from "@/lib/whatsapp-orcamento-pdf-send";
 import { aprenderGatilhoSeguro, observarPossivelAjusteFluxo } from "@/lib/whatsapp-learning";
 import { atendimentoHumanoDisponivel } from "@/lib/whatsapp-hours";
@@ -1008,6 +1008,10 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
           }
           const publicado=await obterFluxoPublicadoParaIA();
           const estado=await lerEstadoFluxo(thread.id);
+          if(!estadoCompativelComPublicado(estado,publicado.publicado_em)){
+            console.warn("[whatsapp-novo-fluxo-versao]",JSON.stringify({threadId:thread.id,motivo:"Estado anterior pertence a outra publicacao.",envios:0}));
+            return;
+          }
           const repeticao=String(texto||"").trim().toLowerCase()==="reexibir categorias" && estado.bloco_atual==="escolher-categoria-produtos" && estado.aguardando_cliente===true;
           const plano=planejarAtendimentoPublicado(repeticao?"1":texto,publicado,repeticao?{bloco_atual:"boas-vindas",aguardando_cliente:true}:estado);
           const comandos=prepararComandosFluxo(plano);
