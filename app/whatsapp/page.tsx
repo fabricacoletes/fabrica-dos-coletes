@@ -1396,7 +1396,7 @@ export default function WhatsappPage(){
                 :perfilStatus?.ready
                   ?"Conectado"
                   :perfilStatus?.restoring
-                    ?"Reconectando sessão..."
+                    ?"Sincronizando conexão..."
                     :perfilStatus?.state==="AGUARDANDO_PAREAMENTO"
                       ?"Aguardando pareamento"
                       :perfilStatus?.hasQr
@@ -1420,9 +1420,9 @@ export default function WhatsappPage(){
             </div>
             :perfilStatus?.restoring
               ?<div className="wa-profile-ready">
-                <strong>Restaurando conexão salva...</strong>
-                <p>Aguarde alguns segundos enquanto o sistema tenta reconectar ao What's App Web.</p>
-                <button type="button" className="button-secondary" onClick={limparSessaoFotos}>Limpar sessão salva</button>
+                <strong>Sessão salva — sincronização em andamento.</strong>
+                <p>A conexão está sendo verificada. Fotos já armazenadas podem aparecer enquanto novas consultas aguardam.</p>
+                <p>O status atualiza automaticamente. Não é necessário limpar a sessão ou gerar outro QR Code.</p>
               </div>
               :<div className="wa-pairing-box">
                 <div className="wa-profile-ready">
