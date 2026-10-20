@@ -1,4 +1,5 @@
 import type {FlowRuntimeSnapshot} from "@/lib/whatsapp-flow-runtime";
+import {db} from "@/lib/db";
 
 const normalizar=(valor:string)=>String(valor||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/\s+/g," ");
 /** Examina somente conexoes publicadas. Nao escolhe um caminho por adivinhacao. */
@@ -18,4 +19,15 @@ export function resolverCaminhoReposicaoPublicado(fluxo:FlowRuntimeSnapshot,temV
  const destino=fluxo.nodes.find(n=>n.id===candidatas[0].to);
  if(!destino)return {seguro:false,origem,destino:null,motivo:"Destino publicado inexistente."};
  return {seguro:true,origem,destino:String(destino.id),tipo:String(destino.type),motivo:"Transicao explicitamente conectada no publicado."};
+}
+
+/** Consulta somente vendas ativas do próprio cliente, sem criar orçamento ou enviar WhatsApp. */
+export async function consultarVendaAnteriorReposicao(clienteId:string,fluxo:FlowRuntimeSnapshot){
+ if(!clienteId)return {seguro:false,venda:null,caminho:resolverCaminhoReposicaoPublicado(fluxo,false),motivo:"Cliente ainda não identificado."};
+ const r=await db.query(`SELECT id,numero,equipe_empresa
+ FROM processos WHERE cliente_id=$1 AND ativo=true AND fase='VENDA'
+ ORDER BY COALESCE(data_fechamento,data_criacao) DESC,numero DESC LIMIT 1`,[clienteId]);
+ const venda=r.rows[0]??null;
+ const caminho=resolverCaminhoReposicaoPublicado(fluxo,Boolean(venda));
+ return {seguro:caminho.seguro,venda,caminho,motivo:caminho.motivo};
 }
