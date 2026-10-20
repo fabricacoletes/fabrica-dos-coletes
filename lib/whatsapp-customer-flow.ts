@@ -190,6 +190,12 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
       LIMIT 1
     `,[args.clienteId,atual.rows[0]?.id??null]);
     pedidoAnterior=anterior.rows[0]??null;
+    if(!pedidoAnterior){
+      // Reposição requer vínculo com pedido anterior do mesmo cliente.
+      // Sem referência válida, manter para identificação/revisão humana.
+      console.warn("[whatsapp-reposicao-sem-pedido]",JSON.stringify({threadId:args.threadId}));
+      return null;
+    }
 
     if(!equipe){
       const clienteEquipe=await db.query("SELECT equipe_empresa FROM clientes WHERE id=$1",[args.clienteId]);
