@@ -19,7 +19,9 @@ export async function GET(){
   {nome:"venda anterior inexistente",fluxo:base,temVenda:false,esperado:"conferencia-humana"},
   {nome:"somente default",fluxo:{...base,edges:[{id:"d",from:"localizar-pedido-reposicao",to:"continuar-reposicao",sourceHandle:"__default",label:null}]},temVenda:true,esperado:null},
   {nome:"destinos iguais",fluxo:{...base,edges:base.edges.map(e=>({...e,to:"continuar-reposicao"}))},temVenda:false,esperado:null},
-  {nome:"saida duplicada",fluxo:{...base,edges:[...base.edges,{...base.edges[0],id:"duplicada"}]},temVenda:true,esperado:null}
+  {nome:"saida duplicada",fluxo:{...base,edges:[...base.edges,{...base.edges[0],id:"duplicada"}]},temVenda:true,esperado:null},
+  {nome:"terceira saida ambigua",fluxo:{...base,edges:[...base.edges,{id:"terceira",from:"localizar-pedido-reposicao",to:"conferencia-humana",label:"__default",sourceHandle:"__default"}]},temVenda:false,esperado:null},
+  {nome:"mesma conexao para duas opcoes",fluxo:{...base,edges:[{id:"mista",from:"localizar-pedido-reposicao",to:"continuar-reposicao",label:"Encontrado",sourceHandle:"Não encontrado"}]},temVenda:true,esperado:null}
  ];
  const resultados=casos.map(c=>{
   const resultado=resolverCaminhoReposicaoPublicado(c.fluxo as FlowRuntimeSnapshot,c.temVenda);
