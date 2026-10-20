@@ -36,3 +36,14 @@ export async function consultarVendaAnteriorReposicao(clienteId:string,fluxo:Flo
  const caminho=resolverCaminhoReposicaoPublicado(fluxo,Boolean(venda));
  return {seguro:caminho.seguro,venda,caminho,motivo:caminho.motivo};
 }
+
+/** Localiza um caminho autorizado por uma venda anterior, sem deduzir destino do texto. */
+export async function planejarTransicaoReposicao(args:{clienteId:string|null;fluxo:FlowRuntimeSnapshot}){
+ if(!args.clienteId)return {seguro:false,venda:null,destino:null,motivo:"Cliente não identificado; conferência humana necessária."};
+ const consulta=await consultarVendaAnteriorReposicao(args.clienteId,args.fluxo);
+ if(!consulta.seguro||!consulta.caminho.destino)return {...consulta,seguro:false,destino:null};
+ const destino=args.fluxo.nodes.find(n=>n.id===consulta.caminho.destino);
+ if(!destino)return {...consulta,seguro:false,destino:null,motivo:"Destino inexistente no publicado."};
+ // Envio é sempre responsabilidade do executor de mensagens autorizadas.
+ return {...consulta,seguro:true,destino:String(destino.id)};
+}
