@@ -310,6 +310,21 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
   const client=await db.connect();
   try{
     await client.query("BEGIN");
+    // Serializa criação por conversa para impedir dois orçamentos quando
+    // eventos do WhatsApp chegam simultaneamente.
+    const travada=await client.query(`
+      SELECT t.processo_id,p.id,p.numero,p.fase,p.reposicao
+      FROM whatsapp_threads t
+      LEFT JOIN processos p ON p.id=t.processo_id AND p.ativo=true
+      WHERE t.id=$1 FOR UPDATE OF t
+    `,[args.threadId]);
+    if(!travada.rowCount)throw new Error("Conversa não encontrada.");
+    const existente=travada.rows[0];
+    if(existente.id&&existente.fase==="ORCAMENTO"&&(!reposicao||existente.reposicao===true)){
+      await client.query("COMMIT");
+      console.info("[whatsapp-orcamento-concorrencia]",JSON.stringify({threadId:args.threadId,reutilizado:true}));
+      return {id:existente.id,numero:existente.numero,criado:false,reposicao:Boolean(existente.reposicao),equipe};
+    }
     const p=await client.query(`
       INSERT INTO processos
         (numero,fase,cliente_id,vendedor_id,equipe_empresa,origem,prazo_dias_uteis,status,observacoes,valor_total,desconto_total,reposicao,ativo)
