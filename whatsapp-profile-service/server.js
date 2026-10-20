@@ -1395,12 +1395,31 @@ setInterval(async()=>{
     return;
   }
 
-  // Se o WhatsApp Web ficar preso em sincronização por muito tempo,
-  // reinicia apenas o navegador mantendo a sessão pareada no volume.
-  if(rt.syncSince&&Date.now()-rt.syncSince>3*60*1000){
+  // Não reiniciar uma sessão funcional em apenas 3 minutos.
+  // Se o DOM responde e há caixa de conversas, deixar a sincronização prosseguir.
+  // Reiniciar somente quando a interface realmente não se recupera.
+  if(rt.syncSince&&Date.now()-rt.syncSince>10*60*1000){
+    let responsive=false;
+    try{
+      responsive=await Promise.race([
+        rt.page.evaluate(()=>document.readyState==="complete"||document.readyState==="interactive"),
+        new Promise(resolve=>setTimeout(()=>resolve(false),4500))
+      ]);
+    }catch{}
+    if(responsive){
+      const inbox=await Promise.race([
+        connected(rt.page),
+        new Promise(resolve=>setTimeout(()=>resolve(false),4500))
+      ]).catch(()=>false);
+      if(inbox){
+        rt.syncSince=Date.now();
+        console.log("[profile-worker] sessão responde; evitando reinicialização durante sincronização");
+        return;
+      }
+    }
     rt.syncSince=Date.now();
-    console.warn("[profile-worker] sincronizacao travada; reiniciando navegador");
-    await recoverBrowser("sincronizacao travada por mais de 3 minutos");
+    console.warn("[profile-worker] sincronizacao sem interface pronta por 10 minutos; recuperando navegador");
+    await recoverBrowser("sincronizacao sem interface pronta por 10 minutos");
   }
 },5000);
 
