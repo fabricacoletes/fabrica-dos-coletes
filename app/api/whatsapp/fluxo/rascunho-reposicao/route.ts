@@ -52,6 +52,8 @@ export async function POST(req:Request){
    throw new Error("A saída foi modificada; necessária revisão manual antes da alteração.");
   const target=draft.nodes.find((n:any)=>n.id===existing[0].to);
   if(!target)throw new Error("Destino da conexão padrão não existe.");
+  if(String(body?.conexaoOriginalConfirmada||"")!==String(existing[0].id))
+   throw new Error("A conexão original deve ser confirmada antes da alteração.");
   if(String(body?.destinoEncontradoConfirmado||"")!==String(target.id))
    throw new Error("Confirme explicitamente o ID do destino existente antes de atribuir Encontrado.");
   const missingId="reposicao-pedido-nao-encontrado-mensagem";
