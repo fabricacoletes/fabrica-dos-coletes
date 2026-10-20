@@ -430,7 +430,7 @@ async function connected(page){
       if(t.includes("desconectar")&&selectors.some(s=>document.querySelector(s)))return true;
       // WhatsApp Business pode mostrar a lista de conversas sem o campo "Pesquisar".
       // Exigir sinais combinados da interface real para não confundir com login/QR.
-      const plain=t.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");
+      const plain=t.normalize("NFD").replace(/[\u0300-\u036f]/g,"");
       const businessInbox=(plain.includes("atualizacoes no status")||plain.includes("status updates"))&&
         (plain.includes("arquivadas")||plain.includes("archived"))&&
         (plain.includes("mensagens nao lidas")||plain.includes("unread messages")||plain.includes("atribuidas a voce"));
