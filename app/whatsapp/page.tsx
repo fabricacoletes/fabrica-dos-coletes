@@ -942,9 +942,9 @@ export default function WhatsappPage(){
       method:"PUT",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({
         modo_atendimento,
-        status_atendimento:"ABERTO",
-        aguardando_humano:false,
-        motivo_humano:null
+        status_atendimento:modo_atendimento==="AGUARDANDO"?"AGUARDANDO_HUMANO":"ABERTO",
+        aguardando_humano:modo_atendimento==="AGUARDANDO",
+        motivo_humano:modo_atendimento==="AGUARDANDO"?"IA desligada manualmente":null
       })
     });
     await abrir(selecionada.id);
@@ -1069,7 +1069,7 @@ export default function WhatsappPage(){
                 <div className="wa-mode">
                 <button className={selecionada.modo_atendimento==="IA"?"active":""} onClick={()=>modo("IA")}>IA ligada</button>
                 {selecionada.modo_atendimento==="AGUARDANDO"?<span className="wa-waiting">Aguardando</span>:null}
-                <button className={selecionada.modo_atendimento==="HUMANO"?"active":""} onClick={()=>modo("HUMANO")}>IA desligada</button>
+                <button className={selecionada.modo_atendimento==="AGUARDANDO"?"active":""} onClick={()=>modo("AGUARDANDO")}>IA desligada</button>
                 </div>
               </div>
             </header>
