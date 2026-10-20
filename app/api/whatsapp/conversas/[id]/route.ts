@@ -144,6 +144,18 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
       id
     ]);
 
+    // Ao devolver a conversa à IA, retirar apenas a etiqueta de fila humana.
+    // Preservar todas as etiquetas comerciais e o histórico.
+    if(body.modo_atendimento==="IA" && body.aguardando_humano===false){
+      await client.query(`
+        DELETE FROM whatsapp_thread_etiquetas wte
+        USING whatsapp_etiquetas e
+        WHERE wte.thread_id=$1
+          AND wte.etiqueta_id=e.id
+          AND e.nome='ATENDIMENTO HUMANIZADO'
+      `,[id]);
+    }
+
     if(body.marcar_nao_lida===true){
       await client.query(
         "UPDATE whatsapp_threads SET nao_lidas=GREATEST(COALESCE(nao_lidas,0),1),atualizado_em=now() WHERE id=$1",
