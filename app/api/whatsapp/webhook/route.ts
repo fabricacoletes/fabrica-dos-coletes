@@ -621,7 +621,13 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   // autorizado. Fluxos legados anteriores não devem interceptar a mensagem.
   const pilotoFluxoPublicado=process.env.WHATSAPP_IA_TEST_ONLY==="true" &&
     process.env.WHATSAPP_NOVO_FLUXO_EXECUTOR==="true" &&
-    Boolean(String(process.env.WHATSAPP_IA_TEST_WA_ID||"").replace(/\\D/g,""));
+    Boolean(String(process.env.WHATSAPP_IA_TEST_WA_ID||"").replace(/\D/g,""));
+
+  // No piloto nenhuma mídia deve invocar uma resposta da IA antiga.
+  if(pilotoFluxoPublicado && (message?.type!=="text" || !metaWhatsappConfigured())){
+    console.info("[whatsapp-piloto-sem-fallback]",JSON.stringify({threadId:thread.id,motivo:"Mídia ou provedor indisponível."}));
+    return;
+  }
 
   // Áudio entra no mesmo contexto do texto quando o atendimento por IA estiver ativo.
   if(atendimentoIaAtivo&&message?.type==="audio"&&mediaId){
