@@ -129,7 +129,7 @@ function cleanupPersistentStorage(reason="manual"){
   }));
 }
 
-const rt={browser:null,page:null,apiPage:null,state:"INATIVO",error:null,qrData:null,sawQr:false,starting:false,recovering:false,launchPromise:null,recoveryPromise:null,heartbeatFailures:0,syncSince:0,connectedCandidateSince:0,activePhotoLookups:0,warmed:false,cache:new Map(),missCache:new Map(),photoQueue:Promise.resolve(),photoPending:new Map()};
+const rt={browser:null,page:null,apiPage:null,state:"INATIVO",error:null,qrData:null,sawQr:false,starting:false,recovering:false,launchPromise:null,recoveryPromise:null,heartbeatFailures:0,syncSince:0,connectedCandidateSince:0,lastInboxAt:0,activePhotoLookups:0,warmed:false,cache:new Map(),missCache:new Map(),photoQueue:Promise.resolve(),photoPending:new Map()};
 
 function marker(dir=PROFILE){return path.join(dir,".fabrica-linked")}
 function hasLinked(){
@@ -392,6 +392,7 @@ async function closeBrowser(){
   rt.browser=null;
   rt.page=null;
   rt.apiPage=null;
+  rt.lastInboxAt=0;
 
   if(b){
     try{
@@ -549,6 +550,7 @@ async function updateState(){
   if(!rt.page)return;
   try{
     if(await connected(rt.page)){
+      rt.lastInboxAt=Date.now();
       // Uma sessão já conectada não deve reiniciar a janela de estabilidade
       // a cada verificação de status.
       if(rt.state==="CONECTADO"){
@@ -586,6 +588,11 @@ async function updateState(){
       rt.sawQr=true;
       rt.state="AGUARDANDO_QR";
       rt.error=null;
+      return;
+    }
+    // Evita oscilação por perda momentânea dos seletores da caixa de entrada.
+    // QR real e telas explícitas de carregamento continuam tendo prioridade.
+    if(rt.state==="CONECTADO"&&rt.lastInboxAt&&Date.now()-rt.lastInboxAt<30000){
       return;
     }
     if(rt.sawQr||hasLinked()){if(rt.state!=="SINCRONIZANDO"||!rt.syncSince)rt.syncSince=Date.now();rt.state="SINCRONIZANDO";rt.error=null;return}
