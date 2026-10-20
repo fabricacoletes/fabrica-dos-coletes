@@ -33,10 +33,15 @@ async function remoteJson(pathname:string,init?:RequestInit){
 async function remoteBuffer(pathname:string){
   const base=remoteBase();
   if(!base)return null;
-  const r=await fetch(base+pathname,{cache:"no-store"});
+  let r:Response;
+  try{
+    r=await fetch(base+pathname,{cache:"no-store",signal:AbortSignal.timeout(4500)});
+  }catch{
+    return null;
+  }
   // O worker usa 503 durante sincronização; a UI tentará novamente sem erro fatal.
   if(r.status===404||r.status===503)return null;
-  if(!r.ok)throw new Error("Falha no serviço de fotos do What's App.");
+  if(!r.ok)return null;
   return {
     body:Buffer.from(await r.arrayBuffer()),
     contentType:r.headers.get("content-type")||"application/octet-stream"
