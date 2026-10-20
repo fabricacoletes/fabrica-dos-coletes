@@ -994,7 +994,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     if(process.env.WHATSAPP_NOVO_FLUXO_EXECUTOR==="true" &&
        process.env.WHATSAPP_IA_TEST_ONLY==="true" &&
        atendimentoIaAtivo && !atendimentoHumanoAtivo &&
-       message?.type==="text" && ["oi","1","reexibir categorias"].includes(String(texto||"").trim().toLowerCase()) && metaWhatsappConfigured()){
+       message?.type==="text" && Boolean(String(texto||"").trim()) && metaWhatsappConfigured()){
       const permitido=String(process.env.WHATSAPP_IA_TEST_WA_ID||"").replace(/[^0-9]/g,"");
       const remetente=String(waId).replace(/[^0-9]/g,"");
       const canon=(v:string)=>v.startsWith("55")&&v.length===13&&v[4]==="9"?v.slice(0,4)+v.slice(5):v;
@@ -1015,18 +1015,14 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
           }
           const publicado=await obterFluxoPublicadoParaIA();
           const estado=await lerEstadoFluxo(thread.id);
-          const repeticao=String(texto||"").trim().toLowerCase()==="reexibir categorias" && thread.id==="308798ea-1553-4d84-9230-f99f3f47df7c" && estado.bloco_atual==="escolher-categoria-produtos" && estado.aguardando_cliente===true;
+          const repeticao=String(texto||"").trim().toLowerCase()==="reexibir categorias" && estado.bloco_atual==="escolher-categoria-produtos" && estado.aguardando_cliente===true;
           const plano=planejarAtendimentoPublicado(repeticao?"1":texto,publicado,repeticao?{bloco_atual:"boas-vindas",aguardando_cliente:true}:estado);
           const comandos=prepararComandosFluxo(plano);
           const textos=comandos.filter(c=>c.tipo==="TEXTO_APROVADO");
-          const entradaPiloto=String(texto||"").trim().toLowerCase();
-          const passoPermitido=repeticao ? plano.inicio==="escolher-categoria-produtos" : entradaPiloto==="oi"
-            ? plano.inicio==="boas-vindas"
-            : entradaPiloto==="1" &&
-              thread.id==="308798ea-1553-4d84-9230-f99f3f47df7c" &&
-              estado.bloco_atual==="boas-vindas" &&
-              estado.aguardando_cliente===true &&
-              plano.inicio==="escolher-categoria-produtos";
+          // Qualquer intenção ou escolha determinística do contato de teste pode
+          // avançar somente para UM bloco textual aprovado. Operações, catálogo,
+          // decisões e planos ambíguos permanecem bloqueados sem fallback livre.
+          const passoPermitido=Boolean(plano.inicio);
           const executavel=passoPermitido && plano.seguro && comandos.length===1 &&
             textos.length===1 && plano.passos.length===1 &&
             !comandos.some(c=>c.tipo==="BLOQUEADO");
