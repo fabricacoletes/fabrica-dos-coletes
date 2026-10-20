@@ -428,6 +428,13 @@ async function connected(page){
       if(t.includes("carregando suas conversas"))return false;
       if(t.includes("loading your chats"))return false;
       if(t.includes("desconectar")&&selectors.some(s=>document.querySelector(s)))return true;
+      // WhatsApp Business pode mostrar a lista de conversas sem o campo "Pesquisar".
+      // Exigir sinais combinados da interface real para não confundir com login/QR.
+      const businessInbox=(t.includes("atualizações no status")||t.includes("status updates"))&&
+        (t.includes("arquivadas")||t.includes("archived"))&&
+        (t.includes("mensagens não lidas")||t.includes("unread messages")||t.includes("atribuídas a você"));
+      const rows=document.querySelectorAll('[role="row"],[data-testid="cell-frame-container"],[data-testid="chat-list-item"]').length;
+      if(businessInbox && (rows>=2||document.querySelectorAll("img").length>=4))return true;
       return (t.includes("pesquisar")&&t.includes("conversa"))||(t.includes("search")&&t.includes("chat"));
     });
   }catch{return false}
