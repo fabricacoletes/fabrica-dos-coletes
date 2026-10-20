@@ -1921,7 +1921,7 @@ export default function WhatsappPage(){
           <div className="modal-head">
             <div>
               <h2>Automação do WhatsApp</h2>
-              <p className="muted">Controles separados para que uma função não ligue outra por engano.</p>
+              <p className="muted">Piloto supervisionado: Chave Geral, IA dinâmica e Fluxo da IA apenas autorizam o funcionamento. Cada conversa precisa estar com IA ligada individualmente.</p>
             </div>
             <button onClick={()=>setModalAutomacao(false)}>✕</button>
           </div>
@@ -1953,7 +1953,7 @@ export default function WhatsappPage(){
           </div>
 
           <div style={{marginTop:14,padding:"10px 12px",borderRadius:9,background:"#fff8e6",border:"1px solid #fde1a7",fontSize:12,color:"#7a5a14"}}>
-            Por segurança, os recursos automáticos permanecem desativados até você ligar a Chave Geral e cada função desejada. Os Follow-ups são configurados dentro do Fluxo da IA.
+            Antes de ativar a Chave Geral, confirme que as conversas antigas estão com IA desligada. Para o piloto: IA dinâmica e Fluxo da IA ligados, Mensagens automáticas desligadas; Follow-ups permanecem desligados até homologação. Não execute limpeza de dados antes da liberação do fluxograma e autorização explícita.
           </div>
         </div>
       </div>:null}
