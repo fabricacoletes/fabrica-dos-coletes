@@ -15,7 +15,6 @@ const menu:{label:string;href:string;icon:IconName}[] = [
   {label:"Vendas",href:"/vendas",icon:"sales"},
   {label:"Clientes",href:"/clientes",icon:"users"},
   {label:"Produtos",href:"/produtos",icon:"box"},
-  {label:"Estoque",href:"/estoque",icon:"stock"},
   {label:"Fornecedores",href:"/fornecedores",icon:"truck"},
   {label:"Financeiro",href:"/financeiro",icon:"money"},
   {label:"Fiscal",href:"/fiscal",icon:"file"},
