@@ -37,6 +37,7 @@ export function planejarAtendimentoPublicado(mensagem:string,fluxo:FlowRuntimeSn
  if(!inicio||(!destinoValidado && !destinoContextual && rota.confianca!=="ALTA"))return vazio("Destino incerto ou ausente no fluxo publicado.");
  const passos:PassoFluxo[]=[],visitados=new Set<string>();
  let atual:any=inicio;
+ let decisaoPendente:string|null=null;
  for(let i=0;i<12&&atual;i++){
   if(visitados.has(String(atual.id)))return vazio("Ciclo de fluxo detectado.");
   visitados.add(String(atual.id));
@@ -59,12 +60,15 @@ export function planejarAtendimentoPublicado(mensagem:string,fluxo:FlowRuntimeSn
   if(!proximo)break;
   // Não invalidar texto aprovado só porque a próxima ação depende
   // de consulta ou transferência humana. A decisão permanece pendente.
-  if((proximo.type==="decision"||proximo.type==="human") && passos.some(p=>p.acao==="ENVIAR_TEXTO"))break;
+  if((proximo.type==="decision"||proximo.type==="human") && passos.some(p=>p.acao==="ENVIAR_TEXTO")){
+   if(proximo.type==="decision")decisaoPendente=String(proximo.id);
+   break;
+  }
   atual=proximo;
  }
  const executoresPendentes=passos.filter(p=>p.acao==="EXECUTOR_PENDENTE");
  const seguro=executoresPendentes.length===0;
  return {seguro,intencao:rota.intencao,inicio:String(inicio.id),passos,
-  proximoEstado:{bloco_atual:passos[passos.length-1]?.id,aguardando_cliente:passos.some(p=>p.acao==="AGUARDAR_CLIENTE" || (p.tipo==="ai" && Boolean(byId.get(p.id)?.choices?.length)))},
+  proximoEstado:{bloco_atual:decisaoPendente||passos[passos.length-1]?.id,aguardando_cliente:passos.some(p=>p.acao==="AGUARDAR_CLIENTE" || (p.tipo==="ai" && Boolean(byId.get(p.id)?.choices?.length)))},
   motivo:seguro?"Plano derivado exclusivamente de blocos e conexões publicados; nenhuma mensagem enviada.":"Plano contém ação sem executor homologado: "+executoresPendentes.map(p=>p.id).join(", ")+"."};
 }
