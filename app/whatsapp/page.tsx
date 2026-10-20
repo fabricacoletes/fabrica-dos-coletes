@@ -801,6 +801,23 @@ export default function WhatsappPage(){
     setConfig(cfg);
   }
 
+  async function atualizarAtendimentoIa(valor:boolean){
+    if(!config||salvandoAutomacao)return;
+    if(valor&&config.automacao_ativa!==true){alert("Ative a Chave Geral primeiro.");return;}
+    setSalvandoAutomacao(true);
+    try{
+      const r=await fetch("/api/whatsapp/configuracao",{
+        method:"PUT",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({...config,ia_24h:valor,fluxo_ia_ativo:valor,
+          mensagens_automaticas_ativas:false,followups_ativos:false})
+      });
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok){alert(d.erro||"Falha ao atualizar atendimento por IA.");return;}
+      const cfg=await fetch("/api/whatsapp/configuracao",{cache:"no-store"}).then(x=>x.json());
+      setConfig(cfg);
+    }finally{setSalvandoAutomacao(false);}
+  }
+
   async function testarIntegracao(){
     setTestando(true);
     const r=await fetch("/api/whatsapp/diagnostico",{method:"POST",cache:"no-store"});
@@ -1967,30 +1984,21 @@ export default function WhatsappPage(){
             <button onClick={()=>setModalAutomacao(false)}>✕</button>
           </div>
 
-          <div style={{display:"grid",gap:10}}>
-            {[
-              ["automacao_ativa","Chave Geral","Desliga ou libera todos os recursos automáticos do WhatsApp."],
-              ["ia_24h","IA dinâmica","Permite que a IA interprete a conversa e gere respostas."],
-              ["comandos_ativos","Comandos","Permite o envio dos comandos manuais cadastrados."],
-              ["mensagens_automaticas_ativas","Mensagens automáticas","Permite boas-vindas, gatilhos e mensagens fixas automáticas."],
-              ["fluxo_ia_ativo","Fluxo da IA","Permite que o atendimento comercial avance pelo fluxo de IA."]
-            ].map(([campo,titulo,descricao])=>{
-              const ativo=config?.[campo]===true;
-              const bloqueado=campo!=="automacao_ativa"&&config?.automacao_ativa!==true;
-              return <div key={campo} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:"12px 14px",border:"1px solid #e5e7eb",borderRadius:10,background:bloqueado?"#f8fafc":"#fff",opacity:bloqueado?0.62:1}}>
-                <div>
-                  <strong style={{display:"block",marginBottom:3}}>{titulo}</strong>
-                  <span className="muted" style={{fontSize:12}}>{descricao}{bloqueado?" · Ative a Chave Geral primeiro.":""}</span>
-                </div>
-                <button
-                  type="button"
-                  className={ativo?"primary":"button-secondary"}
-                  disabled={salvandoAutomacao||bloqueado}
-                  onClick={()=>atualizarControleAutomacao(campo,!ativo)}
-                  style={{minWidth:104}}
-                >{ativo?"Ativado":"Desativado"}</button>
-              </div>
-            })}
+          <div style={{display:"grid",gap:12}}>
+            <div style={{display:"flex",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
+              <div><strong>Chave Geral</strong><p className="muted" style={{fontSize:12}}>Interrompe ou libera as funções automáticas autorizadas.</p></div>
+              <button type="button" disabled={salvandoAutomacao} className={config?.automacao_ativa?"primary":"button-secondary"} onClick={()=>atualizarControleAutomacao("automacao_ativa",config?.automacao_ativa!==true)}>{config?.automacao_ativa?"Ligada":"Desligada"}</button>
+            </div>
+            <div style={{display:"flex",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
+              <div><strong>Atendimento por IA</strong><p className="muted" style={{fontSize:12}}>Controla juntos a IA dinâmica e o fluxograma. Respostas automáticas antigas continuam desligadas.</p></div>
+              <button type="button" disabled={salvandoAutomacao||config?.automacao_ativa!==true} className={config?.ia_24h&&config?.fluxo_ia_ativo?"primary":"button-secondary"} onClick={()=>atualizarAtendimentoIa(!(config?.ia_24h&&config?.fluxo_ia_ativo))}>{config?.ia_24h&&config?.fluxo_ia_ativo?"Ligado":"Desligado"}</button>
+            </div>
+            <div style={{padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
+              <strong>Início de novas conversas</strong>
+              <p style={{margin:"8px 0 4px"}}>● Supervisionado — IA desligada por padrão</p>
+              <p className="muted" style={{fontSize:12}}>Você liga a IA individualmente em cada cliente. O modo autônomo ficará disponível somente após a homologação integral do fluxograma.</p>
+            </div>
+            <p className="muted" style={{fontSize:12}}>Comandos manuais permanecem disponíveis na tela Comandos. Mensagens automáticas antigas e follow-ups ficam fora do piloto para evitar respostas duplicadas.</p>
           </div>
 
           <div style={{marginTop:12}}>
@@ -2001,7 +2009,7 @@ export default function WhatsappPage(){
           </div>
 
           <div style={{marginTop:14,padding:"10px 12px",borderRadius:9,background:"#fff8e6",border:"1px solid #fde1a7",fontSize:12,color:"#7a5a14"}}>
-            Antes de ativar a Chave Geral, confirme que as conversas antigas estão com IA desligada. Para o piloto: IA dinâmica e Fluxo da IA ligados, Mensagens automáticas desligadas; Follow-ups permanecem desligados até homologação. Não execute limpeza de dados antes da liberação do fluxograma e autorização explícita.
+            Primeiro utilize o botão acima para desligar a IA de todas as conversas existentes. Só depois ative Chave Geral e Atendimento por IA. Cada cliente continuará exigindo autorização individual. Nenhum dado será apagado.
           </div>
         </div>
       </div>:null}
