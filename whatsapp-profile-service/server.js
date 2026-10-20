@@ -1363,7 +1363,7 @@ async function debugState(){
     }),
     new Promise(resolve=>setTimeout(()=>resolve({timeout:true}),5000))
   ]).catch(e=>({error:String(e?.message||e)}));
-  return {state:rt.state,hasPage:true,error:rt.error,activePhotoLookups:rt.activePhotoLookups,pending:[...rt.photoPending.keys()],dom};
+  return {state:rt.state,hasPage:true,error:rt.error,activePhotoLookups:rt.activePhotoLookups,pending:[...rt.photoPending.keys()],dom,domInboxReady:await Promise.race([connected(page),new Promise(resolve=>setTimeout(()=>resolve(false),3500))]).catch(()=>false),syncAgeSeconds:rt.syncSince?Math.floor((Date.now()-rt.syncSince)/1000):0};
 }
 
 setInterval(async()=>{
