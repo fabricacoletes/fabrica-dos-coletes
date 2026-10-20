@@ -1,0 +1,54 @@
+import {db} from "@/lib/db";
+import {getSession} from "@/lib/auth";
+import {ensureWhatsappFlowSchema} from "@/lib/ensure-whatsapp-flow-schema";
+export const runtime="nodejs";
+export const dynamic="force-dynamic";
+
+// Só rascunho, nunca publicado. Exige confirmação explícita do operador.
+export async function POST(req:Request){
+ if(!await getSession())return Response.json({ok:false,erro:"Não autorizado"},{status:401});
+ const body=await req.json().catch(()=>null);
+ if(body?.confirmacao!=="CORRIGIR_RAMIFICACOES_REPOSICAO_NO_RASCUNHO")
+  return Response.json({ok:false,erro:"Confirmação necessária."},{status:400});
+ await ensureWhatsappFlowSchema();
+ const client=await db.connect();
+ try{
+  await client.query("BEGIN");
+  const r=await client.query("SELECT rascunho FROM whatsapp_fluxos WHERE id=1 FOR UPDATE");
+  const draft=r.rows[0]?.rascunho;
+  if(!draft||!Array.isArray(draft.nodes)||!Array.isArray(draft.edges))throw new Error("Rascunho não encontrado.");
+  const origin="localizar-pedido-reposicao";
+  const src=draft.nodes.find((n:any)=>n.id===origin);
+  if(!src)throw new Error("Bloco de localização ausente no rascunho.");
+  const existing=draft.edges.filter((e:any)=>e.from===origin);
+  const norm=(v:unknown)=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+  if(existing.length!==1||!["","__default"].includes(norm(existing[0].sourceHandle))||
+    !["","__default"].includes(norm(existing[0].label)))
+   throw new Error("A saída foi modificada; necessária revisão manual antes da alteração.");
+  const target=draft.nodes.find((n:any)=>n.id===existing[0].to);
+  if(!target)throw new Error("Destino da conexão padrão não existe.");
+  const missingId="reposicao-pedido-nao-encontrado-mensagem";
+  const humanId="reposicao-pedido-nao-encontrado-humano";
+  const foundId="reposicao-pedido-encontrado";
+  if([missingId,humanId,foundId].some(id=>draft.nodes.some((n:any)=>n.id===id)))
+   throw new Error("Já existem blocos de reposição similares; revisar antes de duplicar.");
+  // A conexão preexistente é mantida para não trocar seu destino sem revisão;
+  // um novo caminho 'sem venda' é preparado em separado e explícito.
+  const edges=draft.edges.map((e:any)=>e.id===existing[0].id?{...e,label:"Encontrado",sourceHandle:"Encontrado"}:e);
+  const nodes=[...draft.nodes,
+   {id:missingId,type:"ai",title:"Reposição — venda anterior não encontrada",text:"Não localizei uma compra anterior em seu cadastro. Vou encaminhar para nossa equipe conferir o histórico antes de preparar a reposição.",x:Number(src.x||0)+350,y:Number(src.y||0)+260,choices:[]},
+   {id:humanId,type:"human",title:"ATENDIMENTO HUMANIZADO — Reposição sem histórico",text:"Aguardar conferência de venda anterior pela equipe.",x:Number(src.x||0)+680,y:Number(src.y||0)+260}
+  ];
+  edges.push({id:"reposicao-sem-venda-1",from:origin,to:missingId,label:"Não encontrado",sourceHandle:"Não encontrado"});
+  edges.push({id:"reposicao-sem-venda-2",from:missingId,to:humanId,sourceHandle:"__default"});
+  const finish=draft.nodes.find((n:any)=>n.type==="finish");
+  if(!finish)throw new Error("Fluxo sem bloco final para atendimento humano.");
+  edges.push({id:"reposicao-sem-venda-3",from:humanId,to:finish.id,sourceHandle:"__default"});
+  await client.query("UPDATE whatsapp_fluxos SET rascunho=$1::jsonb,atualizado_em=now() WHERE id=1",[JSON.stringify({...draft,nodes,edges})]);
+  await client.query("COMMIT");
+  return Response.json({ok:true,rascunhoAlterado:true,publicadoAlterado:false,conexaoEncontrado:{de:origin,para:target.id},conexaoNaoEncontrado:{de:origin,para:missingId},orientacao:"Revise os destinos e a mensagem antes de publicar."});
+ }catch(err:any){
+  await client.query("ROLLBACK").catch(()=>{});
+  return Response.json({ok:false,erro:String(err.message||err)},{status:409});
+ }finally{client.release();}
+}
