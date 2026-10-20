@@ -4,6 +4,18 @@ import {ensureWhatsappFlowSchema} from "@/lib/ensure-whatsapp-flow-schema";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 
+// Inspeciona o destino real sem alterar o rascunho.
+export async function GET(){
+ if(!await getSession())return Response.json({ok:false,erro:"Não autorizado"},{status:401});
+ await ensureWhatsappFlowSchema();
+ const r=await db.query("SELECT rascunho FROM whatsapp_fluxos WHERE id=1");
+ const draft=r.rows[0]?.rascunho;
+ const saidas=Array.isArray(draft?.edges)?draft.edges.filter((e:any)=>e.from==="localizar-pedido-reposicao"):[];
+ return Response.json({ok:true,saidas:saidas.map((e:any)=>({
+  id:e.id,destino:e.to,rotulo:e.label||null,porta:e.sourceHandle||null,
+  tituloDestino:draft.nodes?.find((n:any)=>n.id===e.to)?.title||null
+ })),somenteLeitura:true,publicadoAlterado:false},{headers:{"Cache-Control":"no-store"}});
+}
 // Só rascunho, nunca publicado. Exige confirmação explícita do operador.
 export async function POST(req:Request){
  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado"},{status:401});
@@ -27,6 +39,8 @@ export async function POST(req:Request){
    throw new Error("A saída foi modificada; necessária revisão manual antes da alteração.");
   const target=draft.nodes.find((n:any)=>n.id===existing[0].to);
   if(!target)throw new Error("Destino da conexão padrão não existe.");
+  if(String(body?.destinoEncontradoConfirmado||"")!==String(target.id))
+   throw new Error("Confirme explicitamente o ID do destino existente antes de atribuir Encontrado.");
   const missingId="reposicao-pedido-nao-encontrado-mensagem";
   const humanId="reposicao-pedido-nao-encontrado-humano";
   const foundId="reposicao-pedido-encontrado";
