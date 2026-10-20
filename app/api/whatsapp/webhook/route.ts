@@ -585,6 +585,14 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     return;
   }
 
+  // Piloto supervisionado: somente uma conversa explicitamente ligada
+  // à IA pode executar qualquer ação automática do webhook.
+  // As mensagens de entrada já foram registradas acima.
+  if(thread.modo_atendimento!=="IA" || thread.aguardando_humano===true ||
+     thread.status_atendimento==="AGUARDANDO_HUMANO"){
+    return;
+  }
+
   // Modo seguro de implantação: registra toda mensagem, mas não executa
   // qualquer etapa automática para contatos diferentes do número autorizado.
   // A configuração global da IA permanece sob controle humano no painel.
