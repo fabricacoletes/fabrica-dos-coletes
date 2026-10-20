@@ -510,6 +510,17 @@ export default function WhatsappFlowPage(){
     finally{setTestingCatalog(false);}
   }
 
+  async function personalizarNomeNoRascunho(){
+    if(!window.confirm("Adicionar {primeiro_nome} somente aos blocos de confirmação e aprovação de orçamento e reposição no RASCUNHO salvo? Mudanças não salvas no editor serão descartadas ao recarregar. O fluxo publicado não será alterado."))return;
+    const r=await fetch("/api/whatsapp/fluxo/personalizar-nome",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({confirmacao:"PERSONALIZAR_NOME_NO_RASCUNHO"})
+    });
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){setStatus(d.erro||"Não foi possível personalizar os nomes.");return;}
+    setStatus("Personalização aplicada a "+d.blocosAlterados+" blocos do rascunho. Revise as mensagens e publique apenas após aprovação.");
+    window.location.reload();
+  }
   async function salvar(){
     setSaving(true);setStatus("");
     const r=await fetch("/api/whatsapp/fluxo",{
@@ -779,6 +790,7 @@ export default function WhatsappFlowPage(){
           <button className="button-secondary" onClick={()=>testarIntegracaoSegura("integracao")} disabled={Boolean(integratedBusy)}>{integratedBusy==="integracao"?"Validando...":"3. Testar IA → ERP → PDF (isolado)"}</button>
           <button className="button-secondary" onClick={testarAutorizacao} disabled={authorizationRunning}>{authorizationRunning?"Testando...":"Testar segurança das confirmações"}</button>
           <button className="button-secondary" onClick={executarTesteSemantico} disabled={semanticRunning}>{semanticRunning?"Consultando OpenAI...":"Testar 30 diálogos com OpenAI real"}</button>
+          <button className="button-secondary" onClick={personalizarNomeNoRascunho}>Personalizar nome no rascunho</button>
           <button className="button-secondary" onClick={salvar} disabled={saving}>{saving?"Salvando...":"Salvar rascunho"}</button>
           <button className="primary flow-publish" onClick={publicar}>Publicar</button>
         </div>
