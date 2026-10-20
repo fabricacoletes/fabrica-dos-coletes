@@ -157,10 +157,8 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
     }
 
     if(body.modo_atendimento==="AGUARDANDO" && body.aguardando_humano===true){
-      const etiqueta=await client.query("SELECT id FROM whatsapp_etiquetas WHERE nome='ATENDIMENTO HUMANIZADO' AND ativo=true LIMIT 1");
-      if(etiqueta.rowCount){
-        await client.query("INSERT INTO whatsapp_thread_etiquetas(thread_id,etiqueta_id) VALUES($1,$2) ON CONFLICT DO NOTHING",[id,etiqueta.rows[0].id]);
-      }
+      const etiqueta=await client.query("INSERT INTO whatsapp_etiquetas(nome,cor,ativo) VALUES('ATENDIMENTO HUMANIZADO','#64748B',true) ON CONFLICT (nome) DO UPDATE SET ativo=true RETURNING id");
+      await client.query("INSERT INTO whatsapp_thread_etiquetas(thread_id,etiqueta_id) VALUES($1,$2) ON CONFLICT DO NOTHING",[id,etiqueta.rows[0].id]);
     }
 
     if(body.marcar_nao_lida===true){
