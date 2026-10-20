@@ -174,6 +174,8 @@ export async function enviarCatalogos(args:{
       });
 
       if((enviado as any)?.blocked)break;
+      if(!(enviado as any)?.messages?.[0]?.id)
+        throw new Error("WhatsApp não confirmou o envio da mídia do catálogo.");
 
       await db.query(`
         INSERT INTO whatsapp_thread_mensagens
