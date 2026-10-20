@@ -11,10 +11,23 @@ export async function GET(){
  const r=await db.query("SELECT rascunho FROM whatsapp_fluxos WHERE id=1");
  const draft=r.rows[0]?.rascunho;
  const saidas=Array.isArray(draft?.edges)?draft.edges.filter((e:any)=>e.from==="localizar-pedido-reposicao"):[];
+ const nodes=Array.isArray(draft?.nodes)?draft.nodes:[];
+ const conexao=saidas.length===1?saidas[0]:null;
+ const destino=conexao?nodes.find((n:any)=>n.id===conexao.to):null;
+ const finais=nodes.filter((n:any)=>n.type==="finish");
+ const podePreparar=Boolean(conexao&&destino&&finais.length===1&&
+  (!conexao.label||conexao.label==="__default")&&
+  (!conexao.sourceHandle||conexao.sourceHandle==="__default")&&
+  !["reposicao-pedido-nao-encontrado-mensagem","reposicao-pedido-nao-encontrado-humano"].some(id=>nodes.some((n:any)=>n.id===id)));
  return Response.json({ok:true,saidas:saidas.map((e:any)=>({
   id:e.id,destino:e.to,rotulo:e.label||null,porta:e.sourceHandle||null,
-  tituloDestino:draft.nodes?.find((n:any)=>n.id===e.to)?.title||null
- })),somenteLeitura:true,publicadoAlterado:false},{headers:{"Cache-Control":"no-store"}});
+  tituloDestino:nodes.find((n:any)=>n.id===e.to)?.title||null
+ })),preparacao:{podePreparar,destinoEncontradoProposto:destino?.id||null,
+  tituloEncontradoProposto:destino?.title||null,
+  exigeConferenciaHumanaDoDestino:true,
+  totalBlocosFinal:finais.length,
+  detalhe:podePreparar?"Confira se o destino atual corresponde realmente a uma venda encontrada antes de autorizar a alteração.":"Rascunho requer revisão manual antes de preparar as ramificações."},
+ somenteLeitura:true,publicadoAlterado:false},{headers:{"Cache-Control":"no-store"}});
 }
 // Só rascunho, nunca publicado. Exige confirmação explícita do operador.
 export async function POST(req:Request){
