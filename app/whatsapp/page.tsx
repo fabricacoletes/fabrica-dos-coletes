@@ -792,7 +792,7 @@ export default function WhatsappPage(){
     const r=await fetch("/api/whatsapp/configuracao",{
       method:"PUT",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({...config,[campo]:valor})
+      body:JSON.stringify({...config,[campo]:valor,...(campo==="automacao_ativa"&&valor?{mensagens_automaticas_ativas:false,followups_ativos:false}:{})})
     });
     const d=await r.json().catch(()=>({}));
     setSalvandoAutomacao(false);
