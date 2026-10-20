@@ -56,7 +56,9 @@ export function planejarAtendimentoPublicado(mensagem:string,fluxo:FlowRuntimeSn
   if(!proximo)break;
   atual=proximo;
  }
- return {seguro:true,intencao:rota.intencao,inicio:String(inicio.id),passos,
+ const executoresPendentes=passos.filter(p=>p.acao==="EXECUTOR_PENDENTE");
+ const seguro=executoresPendentes.length===0;
+ return {seguro,intencao:rota.intencao,inicio:String(inicio.id),passos,
   proximoEstado:{bloco_atual:passos[passos.length-1]?.id,aguardando_cliente:passos.some(p=>p.acao==="AGUARDAR_CLIENTE" || (p.tipo==="ai" && Boolean(byId.get(p.id)?.choices?.length)))},
-  motivo:"Plano derivado exclusivamente de blocos e conexões publicados; nenhuma mensagem enviada."};
+  motivo:seguro?"Plano derivado exclusivamente de blocos e conexões publicados; nenhuma mensagem enviada.":"Plano contém ação sem executor homologado: "+executoresPendentes.map(p=>p.id).join(", ")+"."};
 }
