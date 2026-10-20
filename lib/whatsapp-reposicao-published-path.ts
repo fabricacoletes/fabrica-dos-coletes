@@ -10,10 +10,10 @@ export function resolverCaminhoReposicaoPublicado(fluxo:FlowRuntimeSnapshot,temV
  if(!bloco)return {seguro:false,origem,destino:null,motivo:"Bloco de localizacao ausente."};
  const saidas=fluxo.edges.filter(e=>e.from===origem);
  const candidatas=saidas.filter(e=>{
-  const label=normalizar(String(e.label||e.sourceHandle||""));
-  return temVendaAnterior
+  const rotulos=[e.label,e.sourceHandle].filter(Boolean).map(v=>normalizar(String(v)));
+  return rotulos.some(label=>temVendaAnterior
    ? /^(sim|encontrado|pedido encontrado|possui pedido|com pedido|localizado|existe pedido)$/.test(label)
-   : /^(nao|não|nao encontrado|pedido nao encontrado|sem pedido|nao possui pedido|pedido inexistente)$/.test(label);
+   : /^(nao|nao encontrado|pedido nao encontrado|sem pedido|nao possui pedido|pedido inexistente)$/.test(label));
  });
  if(candidatas.length!==1)return {seguro:false,origem,destino:null,motivo:"Saida de reposicao nao identificada de forma unica.",opcoes:saidas.map(e=>e.label||e.sourceHandle||"")};
  const destino=fluxo.nodes.find(n=>n.id===candidatas[0].to);
