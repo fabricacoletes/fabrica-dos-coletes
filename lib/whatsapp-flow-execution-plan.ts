@@ -23,6 +23,7 @@ export function planejarAtendimentoPublicado(mensagem:string,fluxo:FlowRuntimeSn
   const iguais=opcoes.filter((c:any)=>normalizar(String(c))===entrada);
   const opcao=iguais.length===1?iguais[0]:indice>=0&&indice<opcoes.length?opcoes[indice]:null;
   if(indice>=opcoes.length)return vazio("Número fora das opções disponíveis.");
+  if(opcoes.length && !opcao && rota.intencao==="OUTRA")return vazio("Resposta não corresponde às opções publicadas.");
   if(opcao){
    const conexoes=fluxo.edges.filter((e:any)=>e.from===anterior.id&&(e.sourceHandle===opcao||e.label===opcao));
    if(conexoes.length!==1 || !byId.has(conexoes[0].to))return vazio("Opção sem conexão única e válida.");
@@ -30,6 +31,8 @@ export function planejarAtendimentoPublicado(mensagem:string,fluxo:FlowRuntimeSn
   }
  }
  if(estado.aguardando_cliente && estado.bloco_atual && !anterior)return vazio("Estado aponta para bloco inexistente.");
+ // Não reiniciar um fluxo com resposta incerta quando aguardamos uma escolha.
+ if(estado.aguardando_cliente && anterior?.type==="ai" && anterior.choices?.length && !destinoContextual && rota.intencao==="OUTRA")return vazio("Escolha pendente.");
  const inicio=byId.get(destinoContextual||rota.blocoId||"");
  if(!inicio||(!destinoContextual && rota.confianca!=="ALTA"))return vazio("Destino incerto ou ausente no fluxo publicado.");
  const passos:PassoFluxo[]=[],visitados=new Set<string>();
