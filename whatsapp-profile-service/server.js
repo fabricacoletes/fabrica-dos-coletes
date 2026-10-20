@@ -1248,6 +1248,10 @@ async function photo(waId){
     return null;
   }
 
+  // Limitar a fila para não sobrecarregar o navegador durante a sincronização.
+  if(!rt.photoPending.has(key)&&rt.photoPending.size>=12){
+    return null;
+  }
   if(!rt.photoPending.has(key)&&!photoMissedRecently(key)){
     const lookup=fetchPhotoNow;
     const pending=rt.photoQueue
@@ -1420,8 +1424,9 @@ const server=http.createServer(async(req,res)=>{
     if(url.pathname.startsWith("/photo/")&&req.method==="GET"){
       const requested=decodeURIComponent(url.pathname.slice(7));
       const p=await photo(requested);
-      console.log("[profile-worker] GET foto",digits(requested),p?.body?.length||0,p?"200":"404");
-      return p?send(res,200,p.body,p.contentType):send(res,404,{ok:false});
+      if(p)return send(res,200,p.body,p.contentType);
+      if(rt.state!=="CONECTADO")return send(res,503,{ok:false,error:"PHOTO_SYNC_PENDING",state:rt.state});
+      return send(res,404,{ok:false,error:"PHOTO_NOT_AVAILABLE_OR_PENDING"});
     }
     return send(res,404,{ok:false});
   }catch(e){console.error("[profile-worker-request]",e);return send(res,500,{ok:false,error:String(e?.message||e)})}
