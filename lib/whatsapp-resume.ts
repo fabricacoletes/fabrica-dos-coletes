@@ -54,7 +54,10 @@ export async function retomarConversaIA(threadId:string){
   // Resuming never replays an old authorization or commercial operation.
   if(!ai.solicitou_orcamento||ai.orcamento_confirmado||ai.solicitou_reposicao||ai.precisa_humano)
    return {enviada:false,motivo:"O histórico foi lido; a próxima etapa exige processamento específico ou atendimento humano. Nenhuma operação comercial foi repetida."};
-  if(Object.keys(ai.dados_coletados?.__controle?.alteracoes_pendentes||{}).length)
+  const controle=ai.dados_coletados?.__controle;
+  const pendentes=controle&&typeof controle==="object"&&"alteracoes_pendentes" in controle
+   ?controle.alteracoes_pendentes:null;
+  if(pendentes&&typeof pendentes==="object"&&Object.keys(pendentes).length)
    return {enviada:false,motivo:"O histórico contém alterações ainda não confirmadas. Confira os dados antes de retomar."};
   const texto=textoRetomadaOrcamento(fluxo,ai.dados_coletados||{});
   if(!texto)return {enviada:false,motivo:"Não foi possível obter uma próxima mensagem segura do fluxo publicado."};
