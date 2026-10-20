@@ -1,3 +1,4 @@
+import { resolverRespostaOrcamentoPosCatalogo } from "@/lib/whatsapp-catalog-published-choice";
 import { obterFluxoPublicadoParaIA } from "@/lib/whatsapp-flow-runtime";
 import { resolverAtendentePublicado } from "@/lib/whatsapp-human-published-path";
 import { createHmac, timingSafeEqual } from "node:crypto";
