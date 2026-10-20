@@ -1,6 +1,7 @@
 import { getSession } from "@/lib/auth";
 import { obterFluxoPublicadoParaIA } from "@/lib/whatsapp-flow-runtime";
 import { planejarAtendimentoPublicado } from "@/lib/whatsapp-flow-execution-plan";
+import { resolverAtendentePublicado } from "@/lib/whatsapp-human-published-path";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 
@@ -25,9 +26,20 @@ export async function GET(){
    const variaveis=Array.from(new Set(String(n.text||"").match(/\\{[a-z_][a-z0-9_]*\\}/gi)||[]));
    return {bloco:String(n.id),titulo:String(n.title||""),variaveis};
  }).filter(n=>n.variaveis.some(v=>!["{primeiro_nome}","{nome_cliente}"].includes(v.toLowerCase())));
+ const humanoDentro=resolverAtendentePublicado(fluxo,"Quero falar com atendente",true);
+ const humanoFora=resolverAtendentePublicado(fluxo,"Quero falar com atendente",false);
+ const cobertura={
+  humano:{executorEspecializadoPresente:true,
+    dentroHorario:humanoDentro?{bloco:humanoDentro.bloco,operacao:humanoDentro.operacao}:null,
+    foraHorario:humanoFora?{bloco:humanoFora.bloco,operacao:humanoFora.operacao}:null,
+    validadoNoFluxo:Boolean(humanoDentro&&humanoFora),
+    observa:"O executor de transferência humana existe no webhook, mas o planejador genérico ainda o classifica como pendente."},
+  reposicao:{executorComercialExistente:true,executorDoBlocoLocalizarPedido:false,
+    observa:"A rotina comercial de reposição exige uma venda anterior; falta executar a busca e suas transições como blocos publicados."}
+ };
  const contagem={blocos:fluxo.nodes.length,conexoes:fluxo.edges.length,problemas:fluxo.problemas.length};
  return Response.json({ok:fluxo.disponivel&&fluxo.problemas.length===0,publicado:fluxo.disponivel,
   nome:fluxo.nome,publicado_em:fluxo.publicado_em,contagem,problemas:fluxo.problemas,
-  cenarios,variaveisPendentes,quantidadeBlocosComVariaveisPendentes:variaveisPendentes.length,somenteLeitura:true,mensagensEnviadas:0,execucao:{planejador:"SIMULACAO",executorPublicado:"RESTRITO_A_TESTE_EXPERIMENTAL",execucaoCompletaValidada:false,pendencias:["Executar catálogos e demais tipos de blocos com confirmação de entrega","Validar estados e conexões em conversas reais autorizadas","Impedir resposta de fallback fora do fluxo publicado","Homologar retomada, etiquetas, orçamento, atendimento humano e follow-ups"]},nota:"Auditoria estrutural e planejamento em modo sombra; não comprova integração real nem publicação segura."},
+  cenarios,cobertura,variaveisPendentes,quantidadeBlocosComVariaveisPendentes:variaveisPendentes.length,somenteLeitura:true,mensagensEnviadas:0,execucao:{planejador:"SIMULACAO",executorPublicado:"RESTRITO_A_TESTE_EXPERIMENTAL",execucaoCompletaValidada:false,pendencias:["Executar catálogos e demais tipos de blocos com confirmação de entrega","Validar estados e conexões em conversas reais autorizadas","Impedir resposta de fallback fora do fluxo publicado","Homologar retomada, etiquetas, orçamento, atendimento humano e follow-ups"]},nota:"Auditoria estrutural e planejamento em modo sombra; não comprova integração real nem publicação segura."},
   {headers:{"Cache-Control":"no-store"}});
 }
