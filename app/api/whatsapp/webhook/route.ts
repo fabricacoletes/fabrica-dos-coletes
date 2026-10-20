@@ -3,6 +3,7 @@ import { personalizarTextoDoFluxo } from "@/lib/whatsapp-customer-name";
 import { nomeCompletoConfirmado } from "@/lib/whatsapp-customer-name";
 import { obterFluxoPublicadoParaIA } from "@/lib/whatsapp-flow-runtime";
 import { resolverAtendentePublicado } from "@/lib/whatsapp-human-published-path";
+import { planejarTransicaoReposicao } from "@/lib/whatsapp-reposicao-published-path";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { db } from "@/lib/db";
@@ -18,7 +19,7 @@ import { processarMensagemIA } from "@/lib/whatsapp-ai";
 import { planejarAtendimentoPublicado } from "@/lib/whatsapp-flow-execution-plan";
 import { prepararComandosFluxo } from "@/lib/whatsapp-flow-command-builder";
 import { mensagemCatalogoAposFotos } from "@/lib/whatsapp-catalog-category-messages";
-import { lerEstadoFluxo, salvarEstadoFluxoExperimental, reservarExecucaoFluxoExperimental, concluirExecucaoFluxoExperimental, falharExecucaoFluxoExperimental } from "@/lib/whatsapp-flow-experimental-state";
+import { lerEstadoFluxo, estadoCompativelComPublicado, salvarEstadoFluxoExperimental, reservarExecucaoFluxoExperimental, concluirExecucaoFluxoExperimental, falharExecucaoFluxoExperimental } from "@/lib/whatsapp-flow-experimental-state";
 import { enviarPdfOrcamentoConfirmado } from "@/lib/whatsapp-orcamento-pdf-send";
 import { aprenderGatilhoSeguro, observarPossivelAjusteFluxo } from "@/lib/whatsapp-learning";
 import { atendimentoHumanoDisponivel } from "@/lib/whatsapp-hours";
@@ -617,6 +618,17 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   const fluxoIaAtivo=automacaoAtiva&&cfg.fluxo_ia_ativo===true;
   const mensagensAutomaticasAtivas=automacaoAtiva&&cfg.mensagens_automaticas_ativas===true;
   const atendimentoIaAtivo=iaDinamicaAtiva&&fluxoIaAtivo;
+  // Durante o piloto, somente o executor publicado pode responder ao contato
+  // autorizado. Fluxos legados anteriores não devem interceptar a mensagem.
+  const pilotoFluxoPublicado=process.env.WHATSAPP_IA_TEST_ONLY==="true" &&
+    process.env.WHATSAPP_NOVO_FLUXO_EXECUTOR==="true" &&
+    Boolean(String(process.env.WHATSAPP_IA_TEST_WA_ID||"").replace(/\D/g,""));
+
+  // No piloto nenhuma mídia deve invocar uma resposta da IA antiga.
+  if(pilotoFluxoPublicado && (message?.type!=="text" || !metaWhatsappConfigured())){
+    console.info("[whatsapp-piloto-sem-fallback]",JSON.stringify({threadId:thread.id,motivo:"Mídia ou provedor indisponível."}));
+    return;
+  }
 
   // Áudio entra no mesmo contexto do texto quando o atendimento por IA estiver ativo.
   if(atendimentoIaAtivo&&message?.type==="audio"&&mediaId){
@@ -713,7 +725,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   }
 
   if(
-    atendimentoIaAtivo &&
+    atendimentoIaAtivo && !pilotoFluxoPublicado &&
     message?.type==="text" &&
     texto &&
     thread.processo_id &&
@@ -755,7 +767,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
 
   // Pedido explicito de atendimento humano: texto e caminho vindos do publicado.
   // Nao depende de "mensagens automaticas" legadas e respeita a Chave Geral/IA.
-  if(atendimentoIaAtivo && !atendimentoHumanoAtivo && message?.type==="text" && texto && metaWhatsappConfigured()){
+  if(atendimentoIaAtivo && !pilotoFluxoPublicado && !atendimentoHumanoAtivo && message?.type==="text" && texto && metaWhatsappConfigured()){
     const publicado=await obterFluxoPublicadoParaIA();
     const horarioCfg=await db.query("SELECT * FROM whatsapp_configuracao WHERE id=1");
     const horario=horarioCfg.rows[0];
@@ -792,7 +804,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   // Gatilhos de horario dependem do fluxograma publicado. Nao enviar
   // mensagem fixa nem cair na IA livre enquanto o executor de etapas
   // e etiquetas deste ramo nao estiver homologado.
-  if(atendimentoIaAtivo && !atendimentoHumanoAtivo && message?.type==="text"){
+  if(atendimentoIaAtivo && !pilotoFluxoPublicado && !atendimentoHumanoAtivo && message?.type==="text"){
     const consultaHorario=respostaHorarioHumano(texto||"");
     if(consultaHorario){
       const publicado=await obterFluxoPublicadoParaIA();
@@ -816,7 +828,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     return;
   }
 
-  if(atendimentoIaAtivo && !atendimentoHumanoAtivo && (message?.type==="text"||message?.type==="audio"||message?.type==="image"||message?.type==="document") && texto && thread.status_atendimento==="AGUARDANDO_PEDIDO" && cliente?.id){
+  if(atendimentoIaAtivo && !pilotoFluxoPublicado && !atendimentoHumanoAtivo && (message?.type==="text"||message?.type==="audio"||message?.type==="image"||message?.type==="document") && texto && thread.status_atendimento==="AGUARDANDO_PEDIDO" && cliente?.id){
     const escolhido=await resolverSelecaoPedido(cliente.id,texto);
     if(escolhido){
       // Selecionar um orçamento para vincular arquivo NÃO equivale a aprovar
@@ -860,7 +872,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     }
   }
 
-  if(atendimentoIaAtivo && !atendimentoHumanoAtivo && (message?.type==="text"||message?.type==="audio"||message?.type==="image"||message?.type==="document") && texto){
+  if(atendimentoIaAtivo && !pilotoFluxoPublicado && !atendimentoHumanoAtivo && (message?.type==="text"||message?.type==="audio"||message?.type==="image"||message?.type==="document") && texto){
     // Fluxo determinístico para leads que chegam pelo anúncio pedindo catálogo.
     // A IA não improvisa a saudação nem escolhe arquivos: o backend envia
     // somente as mídias aprovadas na Biblioteca de Catálogo.
@@ -1008,8 +1020,23 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
           }
           const publicado=await obterFluxoPublicadoParaIA();
           const estado=await lerEstadoFluxo(thread.id);
+          if(!estadoCompativelComPublicado(estado,publicado.publicado_em)){
+            console.warn("[whatsapp-novo-fluxo-versao]",JSON.stringify({threadId:thread.id,motivo:"Estado anterior pertence a outra publicacao.",envios:0}));
+            return;
+          }
           const repeticao=String(texto||"").trim().toLowerCase()==="reexibir categorias" && estado.bloco_atual==="escolher-categoria-produtos" && estado.aguardando_cliente===true;
-          const plano=planejarAtendimentoPublicado(repeticao?"1":texto,publicado,repeticao?{bloco_atual:"boas-vindas",aguardando_cliente:true}:estado);
+          // Reposição somente quando o estado já aponta para a decisão publicada.
+          // A consulta não modifica pedidos e exige identificação do cliente.
+          const reposicao=estado.bloco_atual==="localizar-pedido-reposicao"
+            ?await planejarTransicaoReposicao({clienteId:cliente?.id||null,fluxo:publicado})
+            :null;
+          if(reposicao && !reposicao.seguro){
+            console.info("[whatsapp-reposicao-bloqueada]",JSON.stringify({threadId:thread.id,motivo:reposicao.motivo,envios:0}));
+            return;
+          }
+          const plano=planejarAtendimentoPublicado(repeticao?"1":texto,publicado,
+            repeticao?{bloco_atual:"boas-vindas",aguardando_cliente:true}:estado,
+            reposicao?.destino||null);
           const comandos=prepararComandosFluxo(plano);
           const textos=comandos.filter(c=>c.tipo==="TEXTO_APROVADO");
           // Qualquer intenção ou escolha determinística do contato de teste pode

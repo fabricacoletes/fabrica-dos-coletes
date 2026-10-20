@@ -11,7 +11,7 @@ export async function garantirEstadoFluxo(){
 }
 export async function lerEstadoFluxo(threadId:string):Promise<EstadoFluxo>{
  await garantirEstadoFluxo();
- const r=await db.query("SELECT bloco_atual,aguardando_cliente,atualizado_em FROM whatsapp_fluxo_estados_experimentais WHERE thread_id=$1",[threadId]);
+ const r=await db.query("SELECT bloco_atual,aguardando_cliente,atualizado_em,versao_publicada_em FROM whatsapp_fluxo_estados_experimentais WHERE thread_id=$1",[threadId]);
  return r.rows[0]||{};
 }
 export async function salvarEstadoFluxoExperimental(args:{
@@ -54,4 +54,13 @@ export async function falharExecucaoFluxoExperimental(mensagemId:string,erro:str
  await db.query(`UPDATE whatsapp_fluxo_execucoes_experimentais
  SET status='REVISAR',erro=$2,atualizado_em=now()
  WHERE mensagem_id=$1 AND status='RESERVADA'`,[mensagemId,erro.slice(0,500)]);
+}
+
+/** Impede retomada automática de estado produzido por outra versão do publicado. */
+export function estadoCompativelComPublicado(estado:EstadoFluxo & {versao_publicada_em?:string|Date|null},publicadoEm:string|null){
+ if(!estado.bloco_atual)return true;
+ if(!estado.versao_publicada_em||!publicadoEm)return false;
+ const registrado=new Date(estado.versao_publicada_em).getTime();
+ const vigente=new Date(publicadoEm).getTime();
+ return Number.isFinite(registrado)&&Number.isFinite(vigente)&&registrado===vigente;
 }

@@ -15,10 +15,10 @@ export async function GET(){
  const conexao=saidas.length===1?saidas[0]:null;
  const destino=conexao?nodes.find((n:any)=>n.id===conexao.to):null;
  const finais=nodes.filter((n:any)=>n.type==="finish");
- const podePreparar=Boolean(conexao&&destino&&finais.length===1&&
+ const podePreparar=Boolean(conexao&&destino&&
   (!conexao.label||conexao.label==="__default")&&
   (!conexao.sourceHandle||conexao.sourceHandle==="__default")&&
-  !["reposicao-pedido-nao-encontrado-mensagem","reposicao-pedido-nao-encontrado-humano"].some(id=>nodes.some((n:any)=>n.id===id)));
+  !["reposicao-pedido-nao-encontrado-mensagem","reposicao-pedido-nao-encontrado-humano","reposicao-sem-venda-final"].some(id=>nodes.some((n:any)=>n.id===id)));
  return Response.json({ok:true,saidas:saidas.map((e:any)=>({
   id:e.id,destino:e.to,rotulo:e.label||null,porta:e.sourceHandle||null,
   tituloDestino:nodes.find((n:any)=>n.id===e.to)?.title||null
@@ -60,26 +60,26 @@ export async function POST(req:Request){
   const missingId="reposicao-pedido-nao-encontrado-mensagem";
   const humanId="reposicao-pedido-nao-encontrado-humano";
   const foundId="reposicao-pedido-encontrado";
+  const finalId="reposicao-sem-venda-final";
   const novosIds=["reposicao-sem-venda-1","reposicao-sem-venda-2","reposicao-sem-venda-3"];
   if(novosIds.some(id=>draft.edges.some((e:any)=>e.id===id)))
    throw new Error("Conexões de reposição já existem; revisar antes de duplicar.");
   if(String(target.id)===missingId||String(target.id)===humanId)
    throw new Error("Destino de Encontrado não pode ser o caminho de pedido ausente.");
-  if([missingId,humanId,foundId].some(id=>draft.nodes.some((n:any)=>n.id===id)))
+  if([missingId,humanId,foundId,finalId].some(id=>draft.nodes.some((n:any)=>n.id===id)))
    throw new Error("Já existem blocos de reposição similares; revisar antes de duplicar.");
   // A conexão preexistente é mantida para não trocar seu destino sem revisão;
   // um novo caminho 'sem venda' é preparado em separado e explícito.
   const edges=draft.edges.map((e:any)=>e.id===existing[0].id?{...e,label:"Encontrado",sourceHandle:"Encontrado"}:e);
   const nodes=[...draft.nodes,
    {id:missingId,type:"ai",title:"Reposição — venda anterior não encontrada",text:"Não localizei uma compra anterior em seu cadastro. Vou encaminhar para nossa equipe conferir o histórico antes de preparar a reposição.",x:Number(src.x||0)+350,y:Number(src.y||0)+260,choices:[]},
-   {id:humanId,type:"human",title:"ATENDIMENTO HUMANIZADO — Reposição sem histórico",text:"Aguardar conferência de venda anterior pela equipe.",x:Number(src.x||0)+680,y:Number(src.y||0)+260}
+   {id:humanId,type:"human",title:"ATENDIMENTO HUMANIZADO — Reposição sem histórico",text:"Aguardar conferência de venda anterior pela equipe.",x:Number(src.x||0)+680,y:Number(src.y||0)+260},
+   {id:finalId,type:"finish",title:"Fim — Reposição sem histórico",text:"Encaminhado para conferência humana.",x:Number(src.x||0)+1000,y:Number(src.y||0)+260}
   ];
   edges.push({id:"reposicao-sem-venda-1",from:origin,to:missingId,label:"Não encontrado",sourceHandle:"Não encontrado"});
   edges.push({id:"reposicao-sem-venda-2",from:missingId,to:humanId,sourceHandle:"__default"});
-  const finais=draft.nodes.filter((n:any)=>n.type==="finish");
-  const finish=finais.length===1?finais[0]:null;
-  if(!finish)throw new Error("O atendimento humano exige um único bloco final identificado; revisar destinos.");
-  edges.push({id:"reposicao-sem-venda-3",from:humanId,to:finish.id,sourceHandle:"__default"});
+  // Final exclusivo, sem presumir que outros caminhos partilham o mesmo fim.
+  edges.push({id:"reposicao-sem-venda-3",from:humanId,to:finalId,sourceHandle:"__default"});
   await client.query("UPDATE whatsapp_fluxos SET rascunho=$1::jsonb,atualizado_em=now() WHERE id=1",[JSON.stringify({...draft,nodes,edges})]);
   await client.query("COMMIT");
   return Response.json({ok:true,rascunhoAlterado:true,publicadoAlterado:false,conexaoEncontrado:{de:origin,para:target.id},conexaoNaoEncontrado:{de:origin,para:missingId},orientacao:"Revise os destinos e a mensagem antes de publicar."});

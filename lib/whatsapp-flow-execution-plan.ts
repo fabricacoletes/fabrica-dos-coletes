@@ -7,11 +7,11 @@ export type PassoFluxo={id:string;tipo:string;titulo:string;texto:string|null;ac
 export type PlanoFluxo={seguro:boolean;intencao:string;inicio:string|null;passos:PassoFluxo[];proximoEstado:EstadoFluxo;motivo:string};
 
 const tiposAuto=new Set(["start","label"]);
-export function planejarAtendimentoPublicado(mensagem:string,fluxo:FlowRuntimeSnapshot,estado:EstadoFluxo={}):PlanoFluxo{
+export function planejarAtendimentoPublicado(mensagem:string,fluxo:FlowRuntimeSnapshot,estado:EstadoFluxo={},destinoValidado:string|null=null):PlanoFluxo{
  const rota=rotearMensagemNoFluxo(mensagem,fluxo,estado.bloco_atual||"");
  const vazio=(motivo:string):PlanoFluxo=>({seguro:false,intencao:rota.intencao,inicio:null,passos:[],proximoEstado:estado,motivo});
  if(!fluxo.disponivel)return vazio("Não existe fluxo publicado.");
- if(!rota.blocoId && !estado.aguardando_cliente)return vazio("Destino não identificado com segurança.");
+ if(!destinoValidado && !rota.blocoId && !estado.aguardando_cliente)return vazio("Destino não identificado com segurança.");
  const byId=new Map(fluxo.nodes.map((n:any)=>[String(n.id),n]));
  // Interpreta escolhas do último bloco, inclusive números, sem inventar conexões.
  let destinoContextual:string|null=null;
@@ -23,6 +23,7 @@ export function planejarAtendimentoPublicado(mensagem:string,fluxo:FlowRuntimeSn
   const iguais=opcoes.filter((c:any)=>normalizar(String(c))===entrada);
   const opcao=iguais.length===1?iguais[0]:indice>=0&&indice<opcoes.length?opcoes[indice]:null;
   if(indice>=opcoes.length)return vazio("Número fora das opções disponíveis.");
+  if(opcoes.length && !opcao && rota.intencao==="OUTRA")return vazio("Resposta não corresponde às opções publicadas.");
   if(opcao){
    const conexoes=fluxo.edges.filter((e:any)=>e.from===anterior.id&&(e.sourceHandle===opcao||e.label===opcao));
    if(conexoes.length!==1 || !byId.has(conexoes[0].to))return vazio("Opção sem conexão única e válida.");
@@ -30,10 +31,13 @@ export function planejarAtendimentoPublicado(mensagem:string,fluxo:FlowRuntimeSn
   }
  }
  if(estado.aguardando_cliente && estado.bloco_atual && !anterior)return vazio("Estado aponta para bloco inexistente.");
- const inicio=byId.get(destinoContextual||rota.blocoId||"");
- if(!inicio||(!destinoContextual && rota.confianca!=="ALTA"))return vazio("Destino incerto ou ausente no fluxo publicado.");
+ // Não reiniciar um fluxo com resposta incerta quando aguardamos uma escolha.
+ if(estado.aguardando_cliente && anterior?.type==="ai" && anterior.choices?.length && !destinoContextual && rota.intencao==="OUTRA")return vazio("Escolha pendente.");
+ const inicio=byId.get(destinoValidado||destinoContextual||rota.blocoId||"");
+ if(!inicio||(!destinoValidado && !destinoContextual && rota.confianca!=="ALTA"))return vazio("Destino incerto ou ausente no fluxo publicado.");
  const passos:PassoFluxo[]=[],visitados=new Set<string>();
  let atual:any=inicio;
+ let decisaoPendente:string|null=null;
  for(let i=0;i<12&&atual;i++){
   if(visitados.has(String(atual.id)))return vazio("Ciclo de fluxo detectado.");
   visitados.add(String(atual.id));
@@ -54,11 +58,17 @@ export function planejarAtendimentoPublicado(mensagem:string,fluxo:FlowRuntimeSn
      (saidas[0].label&&saidas[0].label!=="__default"))break;
   const proximo=byId.get(saidas[0].to);
   if(!proximo)break;
+  // Não invalidar texto aprovado só porque a próxima ação depende
+  // de consulta ou transferência humana. A decisão permanece pendente.
+  if((proximo.type==="decision"||proximo.type==="human") && passos.some(p=>p.acao==="ENVIAR_TEXTO")){
+   if(proximo.type==="decision")decisaoPendente=String(proximo.id);
+   break;
+  }
   atual=proximo;
  }
  const executoresPendentes=passos.filter(p=>p.acao==="EXECUTOR_PENDENTE");
  const seguro=executoresPendentes.length===0;
  return {seguro,intencao:rota.intencao,inicio:String(inicio.id),passos,
-  proximoEstado:{bloco_atual:passos[passos.length-1]?.id,aguardando_cliente:passos.some(p=>p.acao==="AGUARDAR_CLIENTE" || (p.tipo==="ai" && Boolean(byId.get(p.id)?.choices?.length)))},
+  proximoEstado:{bloco_atual:decisaoPendente||passos[passos.length-1]?.id,aguardando_cliente:passos.some(p=>p.acao==="AGUARDAR_CLIENTE" || (p.tipo==="ai" && Boolean(byId.get(p.id)?.choices?.length)))},
   motivo:seguro?"Plano derivado exclusivamente de blocos e conexões publicados; nenhuma mensagem enviada.":"Plano contém ação sem executor homologado: "+executoresPendentes.map(p=>p.id).join(", ")+"."};
 }
