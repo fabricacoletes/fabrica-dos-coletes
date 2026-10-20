@@ -1,3 +1,4 @@
+import { personalizarTextoDoFluxo } from "@/lib/whatsapp-customer-name";
 import { nomeCompletoConfirmado } from "@/lib/whatsapp-customer-name";
 import { obterFluxoPublicadoParaIA } from "@/lib/whatsapp-flow-runtime";
 import { resolverAtendentePublicado } from "@/lib/whatsapp-human-published-path";
@@ -1298,7 +1299,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
                 }[categoriasDoCatalogo[0]];
                 const blocoPublicado=fluxoPublicado.nodes.find((n:any)=>n.id===idBloco&&n.type==="ai");
                 if(blocoPublicado?.text){
-                  proximoTexto=String(blocoPublicado.text).replace(/\\n/g,"\n");
+                  proximoTexto=personalizarTextoDoFluxo(String(blocoPublicado.text).replace(/\\n/g,"\n"),nomeCompletoConfirmado(ai.dados_coletados));
                   const opcoes=Array.isArray(blocoPublicado.choices)?blocoPublicado.choices.filter((v:any)=>String(v).trim()):[];
                   if(opcoes.length)proximoTexto+="\n\n"+opcoes.join("\n");
                 }
