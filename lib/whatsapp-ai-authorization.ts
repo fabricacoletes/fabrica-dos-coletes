@@ -6,9 +6,9 @@ function mensagemDeConfirmacao(v:string){
  const t=texto(v);
  // Pedidos de dados ("pode me informar os dados do orçamento?") nao
  // equivalem a pedir autorizacao para gerar um documento comercial.
- if(/\\b(pode me (informar|passar|enviar|dizer)|preciso (de|dos) dados|qual (o|a|sua)|me informe|me diga)\\b/.test(t))return false;
- return /\\b(posso|podemos|confirma|autoriza|aprova|confirmar|pode gerar|pode seguir)\\b/.test(t)
-   && /\\b(orcamento|gerar|finalizar|seguir|aprovar|confirmar|dados (estao|ficaram) corretos|itens (estao|ficaram) corretos)\\b/.test(t);
+ if(/\b(pode me (informar|passar|enviar|dizer)|preciso (de|dos) dados|qual (o|a|sua)|me informe|me diga)\b/.test(t))return false;
+ return /\b(posso|podemos|confirma|autoriza|aprova|confirmar|pode gerar|pode seguir)\b/.test(t)
+   && /\b(orcamento|gerar|finalizar|seguir|aprovar|confirmar|dados (estao|ficaram) corretos|itens (estao|ficaram) corretos)\b/.test(t);
 }
 function clienteAutorizou(v:string){
  const t=texto(v);
