@@ -2000,28 +2000,26 @@ export default function WhatsappPage(){
             </div>
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
               <div><strong>Comandos</strong><p className="muted" style={{fontSize:12}}>Gerencie os comandos manuais já cadastrados.</p></div>
-              <button type="button" className="button-secondary" onClick={()=>{setModalAutomacao(false);setModalComandos(true);}}>Editar</button>
+              <button type="button" className="button-secondary" style={{minWidth:104,display:"inline-flex",justifyContent:"center",alignItems:"center",textDecoration:"none",borderRadius:999}} onClick={()=>{setModalAutomacao(false);setModalComandos(true);}}>Editar</button>
             </div>
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
               <div><strong>Fluxo da IA</strong><p className="muted" style={{fontSize:12}}>Abra o editor do fluxograma publicado.</p></div>
-              <a className="button-secondary" href="/whatsapp/fluxo">Editar</a>
+              <a className="button-secondary" style={{minWidth:104,display:"inline-flex",justifyContent:"center",alignItems:"center",textDecoration:"none",borderRadius:999}} href="/whatsapp/fluxo">Editar</a>
             </div>
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
               <div><strong>Conectar Fotos</strong><p className="muted" style={{fontSize:12}}>Gerencie a conexão para consultar fotos dos contatos.</p></div>
-              <button type="button" className="button-secondary" onClick={()=>{setModalAutomacao(false);abrirConexaoFotos();}}>Editar</button>
+              <button type="button" className="button-secondary" style={{minWidth:104,display:"inline-flex",justifyContent:"center",alignItems:"center",textDecoration:"none",borderRadius:999}} onClick={()=>{setModalAutomacao(false);abrirConexaoFotos();}}>Editar</button>
             </div>
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
               <div><strong>Aprendizado da IA</strong><p className="muted" style={{fontSize:12}}>Abra a área de validação de aprendizados e gatilhos.</p></div>
-              <a className="button-secondary" href="/whatsapp/aprendizado">Editar</a>
+              <a className="button-secondary" style={{minWidth:104,display:"inline-flex",justifyContent:"center",alignItems:"center",textDecoration:"none",borderRadius:999}} href="/whatsapp/aprendizado">Editar</a>
             </div>
             <p className="muted" style={{fontSize:12}}>Mensagens automáticas antigas e follow-ups permanecem fora do piloto para evitar respostas duplicadas.</p>
           </div>
 
-          <div style={{marginTop:12}}>
-            <button type="button" className="button-secondary" onClick={desligarIaTodasConversas}>
-              Desligar IA de todas as conversas existentes
-            </button>
-            <p className="muted" style={{fontSize:12,marginTop:6}}>Piloto: novos contatos já começam com IA desligada. Esta ação não exclui dados e exige confirmação.</p>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:14,marginTop:12,border:"1px solid #e5e7eb",borderRadius:10}}>
+            <div><strong>IA de todas as conversas existentes</strong><p className="muted" style={{fontSize:12}}>Desliga a IA dos atendimentos atuais. Novas conversas já começam com IA desligada; nenhuma informação será excluída.</p></div>
+            <button type="button" className="button-secondary" onClick={desligarIaTodasConversas} style={{minWidth:104,borderRadius:999}}>Desligar</button>
           </div>
 
           <div style={{marginTop:14,padding:"10px 12px",borderRadius:9,background:"#fff8e6",border:"1px solid #fde1a7",fontSize:12,color:"#7a5a14"}}>
