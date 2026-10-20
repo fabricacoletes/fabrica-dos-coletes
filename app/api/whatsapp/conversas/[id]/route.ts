@@ -156,6 +156,13 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
       `,[id]);
     }
 
+    if(body.modo_atendimento==="AGUARDANDO" && body.aguardando_humano===true){
+      const etiqueta=await client.query("SELECT id FROM whatsapp_etiquetas WHERE nome='ATENDIMENTO HUMANIZADO' AND ativo=true LIMIT 1");
+      if(etiqueta.rowCount){
+        await client.query("INSERT INTO whatsapp_thread_etiquetas(thread_id,etiqueta_id) VALUES($1,$2) ON CONFLICT DO NOTHING",[id,etiqueta.rows[0].id]);
+      }
+    }
+
     if(body.marcar_nao_lida===true){
       await client.query(
         "UPDATE whatsapp_threads SET nao_lidas=GREATEST(COALESCE(nao_lidas,0),1),atualizado_em=now() WHERE id=$1",
