@@ -9,6 +9,7 @@ export async function GET(){
  const testes=[
   {nome:"sim após confirmação",historico:[{role:"user",content:"Quero 20 coletes dupla face"},confirmacao],resposta:"Sim, pode gerar",autorizado:true},
   {nome:"sim sem confirmação",historico:[{role:"assistant",content:"Qual modelo você prefere?"}],resposta:"sim",autorizado:false},
+  {nome:"coleta de dados não é autorização",historico:[{role:"assistant",content:"Pode me informar os dados do orçamento?"}],resposta:"sim",autorizado:false},
   {nome:"pedido de alteração",historico:[confirmacao],resposta:"Não, quero alterar a quantidade",autorizado:false},
   {nome:"conversa genérica",historico:[{role:"assistant",content:"Você prefere camisa ou colete?"}],resposta:"pode seguir",autorizado:false}
  ].map(t=>{
