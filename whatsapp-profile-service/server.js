@@ -1389,10 +1389,9 @@ setInterval(async()=>{
   if(rt.state==="CONECTADO"){
     console.log("[profile-worker] sincronizacao concluida; iniciando fotos");
     // Evitar snapshot de IndexedDB em escrita durante sincronização.
-    if(!rt.warmed){
-      rt.warmed=true;
-      warmRecentPhotos().catch(e=>console.warn("[profile-worker] aquecimento pos-sync falhou",String(e?.message||e)));
-    }
+    // Não navegar por vários contatos imediatamente após estabilizar a interface.
+    // O carregamento de fotos passa a ser sob demanda.
+    rt.warmed=true;
     return;
   }
 
@@ -1465,7 +1464,7 @@ server.listen(PORT,"0.0.0.0",()=>{
           if(rt.state==="SINCRONIZANDO")return;
           if(rt.state==="CONECTADO"){
             rt.warmed=true;
-            return warmRecentPhotos();
+            return;
           }
         })
         .catch(e=>console.error("[profile-worker] inicializacao automatica falhou",String(e?.message||e)));
