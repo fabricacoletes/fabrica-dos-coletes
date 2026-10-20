@@ -60,7 +60,7 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
       FROM whatsapp_thread_mensagens
       WHERE thread_id=$1 AND texto IS NOT NULL
       ORDER BY criado_em DESC
-      LIMIT 20
+      LIMIT 60
     `,[threadId]),
     db.query(`
       SELECT
