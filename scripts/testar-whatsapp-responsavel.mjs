@@ -15,7 +15,7 @@ if(process.env.OWNERSHIP_TEST_DATABASE_URL){
  assert.ok(["127.0.0.1","localhost"].includes(url.hostname)&&url.pathname==="/whatsapp_owners_ci","Only isolated local CI database is allowed");
  const {Pool}=require("pg");pool=new Pool({connectionString:url.href,max:6});db=pool;
  await db.query(`CREATE TABLE vendedores(id uuid PRIMARY KEY,nome text,ativo boolean);
-  CREATE TABLE whatsapp_threads(id uuid PRIMARY KEY,ativo boolean DEFAULT true,ultima_mensagem_em timestamptz,criado_em timestamptz DEFAULT now(),
+  CREATE TABLE whatsapp_threads(id uuid PRIMARY KEY,ativo boolean DEFAULT true,ultima_mensagem_em timestamptz,criado_em timestamptz DEFAULT now(),atualizado_em timestamptz DEFAULT now(),
     cliente_id uuid,processo_id uuid,nome text,wa_id text,nao_lidas integer DEFAULT 0);
   CREATE TABLE clientes(id uuid PRIMARY KEY,nome text,foto_url text,equipe_empresa text);
   CREATE TABLE processos(id uuid PRIMARY KEY,numero integer,fase text,equipe_empresa text,status text,status_financeiro text);
