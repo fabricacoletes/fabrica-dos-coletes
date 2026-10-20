@@ -617,6 +617,11 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   const fluxoIaAtivo=automacaoAtiva&&cfg.fluxo_ia_ativo===true;
   const mensagensAutomaticasAtivas=automacaoAtiva&&cfg.mensagens_automaticas_ativas===true;
   const atendimentoIaAtivo=iaDinamicaAtiva&&fluxoIaAtivo;
+  // Durante o piloto, somente o executor publicado pode responder ao contato
+  // autorizado. Fluxos legados anteriores não devem interceptar a mensagem.
+  const pilotoFluxoPublicado=process.env.WHATSAPP_IA_TEST_ONLY==="true" &&
+    process.env.WHATSAPP_NOVO_FLUXO_EXECUTOR==="true" &&
+    Boolean(String(process.env.WHATSAPP_IA_TEST_WA_ID||"").replace(/\\D/g,""));
 
   // Áudio entra no mesmo contexto do texto quando o atendimento por IA estiver ativo.
   if(atendimentoIaAtivo&&message?.type==="audio"&&mediaId){
@@ -713,7 +718,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   }
 
   if(
-    atendimentoIaAtivo &&
+    atendimentoIaAtivo && !pilotoFluxoPublicado &&
     message?.type==="text" &&
     texto &&
     thread.processo_id &&
@@ -755,7 +760,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
 
   // Pedido explicito de atendimento humano: texto e caminho vindos do publicado.
   // Nao depende de "mensagens automaticas" legadas e respeita a Chave Geral/IA.
-  if(atendimentoIaAtivo && !atendimentoHumanoAtivo && message?.type==="text" && texto && metaWhatsappConfigured()){
+  if(atendimentoIaAtivo && !pilotoFluxoPublicado && !atendimentoHumanoAtivo && message?.type==="text" && texto && metaWhatsappConfigured()){
     const publicado=await obterFluxoPublicadoParaIA();
     const horarioCfg=await db.query("SELECT * FROM whatsapp_configuracao WHERE id=1");
     const horario=horarioCfg.rows[0];
@@ -792,7 +797,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   // Gatilhos de horario dependem do fluxograma publicado. Nao enviar
   // mensagem fixa nem cair na IA livre enquanto o executor de etapas
   // e etiquetas deste ramo nao estiver homologado.
-  if(atendimentoIaAtivo && !atendimentoHumanoAtivo && message?.type==="text"){
+  if(atendimentoIaAtivo && !pilotoFluxoPublicado && !atendimentoHumanoAtivo && message?.type==="text"){
     const consultaHorario=respostaHorarioHumano(texto||"");
     if(consultaHorario){
       const publicado=await obterFluxoPublicadoParaIA();
@@ -816,7 +821,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     return;
   }
 
-  if(atendimentoIaAtivo && !atendimentoHumanoAtivo && (message?.type==="text"||message?.type==="audio"||message?.type==="image"||message?.type==="document") && texto && thread.status_atendimento==="AGUARDANDO_PEDIDO" && cliente?.id){
+  if(atendimentoIaAtivo && !pilotoFluxoPublicado && !atendimentoHumanoAtivo && (message?.type==="text"||message?.type==="audio"||message?.type==="image"||message?.type==="document") && texto && thread.status_atendimento==="AGUARDANDO_PEDIDO" && cliente?.id){
     const escolhido=await resolverSelecaoPedido(cliente.id,texto);
     if(escolhido){
       // Selecionar um orçamento para vincular arquivo NÃO equivale a aprovar
@@ -860,7 +865,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     }
   }
 
-  if(atendimentoIaAtivo && !atendimentoHumanoAtivo && (message?.type==="text"||message?.type==="audio"||message?.type==="image"||message?.type==="document") && texto){
+  if(atendimentoIaAtivo && !pilotoFluxoPublicado && !atendimentoHumanoAtivo && (message?.type==="text"||message?.type==="audio"||message?.type==="image"||message?.type==="document") && texto){
     // Fluxo determinístico para leads que chegam pelo anúncio pedindo catálogo.
     // A IA não improvisa a saudação nem escolhe arquivos: o backend envia
     // somente as mídias aprovadas na Biblioteca de Catálogo.
