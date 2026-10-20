@@ -170,6 +170,8 @@ export default function WhatsappPage(){
   const [selecionada,setSelecionada]=useState<any>(null);
   const [linkInicialProcessado,setLinkInicialProcessado]=useState(false);
   const [mensagens,setMensagens]=useState<any[]>([]);
+  const [temMensagensAnteriores,setTemMensagensAnteriores]=useState(false);
+  const [carregandoAnteriores,setCarregandoAnteriores]=useState(false);
   const [busca,setBusca]=useState("");
   const [texto,setTexto]=useState("");
   const [enviando,setEnviando]=useState(false);
@@ -467,7 +469,25 @@ export default function WhatsappPage(){
     if(!r.ok)return;
     setSelecionada(d.conversa);
     setMensagens(d.mensagens??[]);
+    setTemMensagensAnteriores((d.mensagens??[]).length>=500);
     await carregarConversas();
+  }
+
+  async function carregarMensagensAnteriores(){
+    if(!selecionada?.id||carregandoAnteriores||!mensagens.length)return;
+    const primeira=mensagens[0];
+    const cursor=new Date(primeira.criado_em).toISOString()+"|"+primeira.id;
+    setCarregandoAnteriores(true);
+    try{
+      const el=mensagensRef.current;
+      const altura=el?.scrollHeight||0;
+      const r=await fetch("/api/whatsapp/conversas/"+selecionada.id+"/historico?antes="+encodeURIComponent(cursor),{cache:"no-store"});
+      if(!r.ok)return;
+      const d=await r.json();
+      setMensagens(atuais=>[...(d.mensagens||[]).filter((m:any)=>!atuais.some((a:any)=>a.id===m.id)),...atuais]);
+      setTemMensagensAnteriores(Boolean(d.temMais));
+      requestAnimationFrame(()=>{const atual=mensagensRef.current;if(atual)atual.scrollTop=atual.scrollHeight-altura;});
+    }finally{setCarregandoAnteriores(false);}
   }
 
   useEffect(()=>{
@@ -510,7 +530,7 @@ export default function WhatsappPage(){
         const d=await r.json().catch(()=>null);
         if(ativo&&r.ok&&d){
           setSelecionada(d.conversa);
-          setMensagens(d.mensagens??[]);
+          setMensagens(atuais=>[...atuais.filter((m:any)=>!(d.mensagens??[]).some((r:any)=>r.id===m.id)),...(d.mensagens??[])]);
         }
       }
     }
@@ -1111,6 +1131,7 @@ export default function WhatsappPage(){
               <span>{formatarErroIa(selecionada.erro_ia)}</span>
             </div>:null}
             <div className="wa-messages" ref={mensagensRef}>
+              {temMensagensAnteriores?<button type="button" className="button-secondary" disabled={carregandoAnteriores} onClick={carregarMensagensAnteriores} style={{display:"block",margin:"10px auto"}}>{carregandoAnteriores?"Carregando...":"Carregar mensagens antigas"}</button>:null}
               {mensagens.filter(m=>m.tipo!=="EDIT").map(m=>{
                 const autor=m.tipo==="SYSTEM"
                   ?"Sistema"
