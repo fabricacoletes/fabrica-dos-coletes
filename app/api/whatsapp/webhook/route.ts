@@ -1062,7 +1062,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
             const mensagemAprovada=textoPersonalizado+(opcoes.length?"\n\n"+opcoes.join("\n"):"");
             // Blocos com dados comerciais dinâmicos exigem executor que
             // resolva os valores antes do envio; nunca expor {resumo_*} etc.
-            if(/\\{[a-z_][a-z0-9_]*\\}/i.test(mensagemAprovada))
+            if(/\{[a-z_][a-z0-9_]*\}/i.test(mensagemAprovada))
               throw new Error("Bloco publicado contém variáveis ainda não resolvidas.");
             const idEntrada=String(inserted.rows[0].id);
             const reservado=await reservarExecucaoFluxoExperimental(thread.id,idEntrada);
