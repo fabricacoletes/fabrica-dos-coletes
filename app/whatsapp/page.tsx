@@ -735,6 +735,19 @@ export default function WhatsappPage(){
     return ()=>{ativo=false;clearInterval(timer)};
   },[modalFotos]);
 
+  async function desligarIaTodasConversas(){
+    if(!window.confirm("Desligar a IA em TODAS as conversas existentes e colocá-las em Aguardando Humano? Nenhum cliente, mensagem ou orçamento será apagado."))return;
+    const r=await fetch("/api/whatsapp/automacao/desligar-todas",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({confirmacao:"DESLIGAR_IA_DE_TODAS_AS_CONVERSAS"})
+    });
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){alert(d.erro||"Falha ao desligar a IA das conversas.");return;}
+    alert("IA desligada nas conversas. Registros atualizados: "+d.conversasAtualizadas);
+    await carregarConversas();
+    if(selecionada?.id)await abrir(selecionada.id);
+  }
+
   async function alternarIaDinamica(){
     if(!config||alterandoIaDinamica)return;
     const novoEstado=config.ia_24h===false;
@@ -1971,6 +1984,13 @@ export default function WhatsappPage(){
                 >{ativo?"Ativado":"Desativado"}</button>
               </div>
             })}
+          </div>
+
+          <div style={{marginTop:12}}>
+            <button type="button" className="button-secondary" onClick={desligarIaTodasConversas}>
+              Desligar IA de todas as conversas existentes
+            </button>
+            <p className="muted" style={{fontSize:12,marginTop:6}}>Piloto: novos contatos já começam com IA desligada. Esta ação não exclui dados e exige confirmação.</p>
           </div>
 
           <div style={{marginTop:14,padding:"10px 12px",borderRadius:9,background:"#fff8e6",border:"1px solid #fde1a7",fontSize:12,color:"#7a5a14"}}>
