@@ -49,6 +49,7 @@ ok(!text.includes('{resumo')&&!text.includes('Qual é seu nome'),'no placeholder
 text=api.textoRetomadaOrcamento(fluxo,{nome_cliente:'Cliente',itens_orcamento:[{descricao:'Colete'}]});
 ok(text.includes('Modelo')&&text.includes('Quantidade')&&!text.includes('1️⃣'),'only missing data');
 ok(api.textoRetomadaOrcamento({disponivel:false,nodes:[]},dados)===null,'no unpublished response');
+ok(api.textoRetomadaOrcamento(fluxo,{nome_cliente:'Cliente',produto:'Colete',modelo:'Dupla face',quantidade:10})===null,'never confirm an empty item list');
 let r=await api.retomarConversaIA('thread');
 ok(r.enviada&&sends===1,'one send after pending inbound');
 ok(inferenceOptions.lerHistoricoCompleto===true,'full history requested');

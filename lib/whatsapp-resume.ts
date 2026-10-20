@@ -12,6 +12,7 @@ export function textoRetomadaOrcamento(fluxo:any,dados:Record<string,any>){
  const verificacoes=(itens.length?itens:[{}]).map((i:any)=>mensagemColetaDoFluxo(String(coleta.text||""),{...dados,itens_orcamento:[i]}));
  const falta=verificacoes.find((c:any)=>!c.ok||!c.completo);
  if(falta)return falta.ok?falta.texto:null;
+ if(!itens.length)return null;
  const resumo=["Responsável: "+dados.nome_cliente,
   dados.equipe_empresa?"Equipe: "+dados.equipe_empresa:"",
   ...itens.map((i:any)=>String(i.quantidade)+" × "+String(i.descricao)+(i.modelo?" — "+i.modelo:""))
