@@ -2,6 +2,7 @@ import { getSession } from "@/lib/auth";
 import { obterFluxoPublicadoParaIA } from "@/lib/whatsapp-flow-runtime";
 import { planejarAtendimentoPublicado } from "@/lib/whatsapp-flow-execution-plan";
 import { resolverAtendentePublicado } from "@/lib/whatsapp-human-published-path";
+import { resolverCaminhoReposicaoPublicado } from "@/lib/whatsapp-reposicao-published-path";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 
@@ -35,6 +36,8 @@ export async function GET(){
     validadoNoFluxo:Boolean(humanoDentro&&humanoFora),
     observa:"O executor de transferência humana existe no webhook, mas o planejador genérico ainda o classifica como pendente."},
   reposicao:{executorComercialExistente:true,executorDoBlocoLocalizarPedido:false,
+    transicaoComVenda:resolverCaminhoReposicaoPublicado(fluxo,true),
+    transicaoSemVenda:resolverCaminhoReposicaoPublicado(fluxo,false),
     observa:"A rotina comercial de reposição exige uma venda anterior; falta executar a busca e suas transições como blocos publicados."}
  };
  const contagem={blocos:fluxo.nodes.length,conexoes:fluxo.edges.length,problemas:fluxo.problemas.length};
