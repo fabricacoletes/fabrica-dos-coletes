@@ -182,9 +182,8 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
       WHERE cliente_id=$1
         AND ativo=true
         AND id IS DISTINCT FROM $2
-        AND fase IN ('VENDA','ORCAMENTO')
+        AND fase='VENDA'
       ORDER BY
-        CASE WHEN fase='VENDA' THEN 0 ELSE 1 END,
         COALESCE(data_fechamento,data_criacao) DESC,
         numero DESC
       LIMIT 1
