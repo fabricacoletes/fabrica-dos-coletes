@@ -7,11 +7,11 @@ export type PassoFluxo={id:string;tipo:string;titulo:string;texto:string|null;ac
 export type PlanoFluxo={seguro:boolean;intencao:string;inicio:string|null;passos:PassoFluxo[];proximoEstado:EstadoFluxo;motivo:string};
 
 const tiposAuto=new Set(["start","label"]);
-export function planejarAtendimentoPublicado(mensagem:string,fluxo:FlowRuntimeSnapshot,estado:EstadoFluxo={}):PlanoFluxo{
+export function planejarAtendimentoPublicado(mensagem:string,fluxo:FlowRuntimeSnapshot,estado:EstadoFluxo={},destinoValidado:string|null=null):PlanoFluxo{
  const rota=rotearMensagemNoFluxo(mensagem,fluxo,estado.bloco_atual||"");
  const vazio=(motivo:string):PlanoFluxo=>({seguro:false,intencao:rota.intencao,inicio:null,passos:[],proximoEstado:estado,motivo});
  if(!fluxo.disponivel)return vazio("Não existe fluxo publicado.");
- if(!rota.blocoId && !estado.aguardando_cliente)return vazio("Destino não identificado com segurança.");
+ if(!destinoValidado && !rota.blocoId && !estado.aguardando_cliente)return vazio("Destino não identificado com segurança.");
  const byId=new Map(fluxo.nodes.map((n:any)=>[String(n.id),n]));
  // Interpreta escolhas do último bloco, inclusive números, sem inventar conexões.
  let destinoContextual:string|null=null;
@@ -33,8 +33,8 @@ export function planejarAtendimentoPublicado(mensagem:string,fluxo:FlowRuntimeSn
  if(estado.aguardando_cliente && estado.bloco_atual && !anterior)return vazio("Estado aponta para bloco inexistente.");
  // Não reiniciar um fluxo com resposta incerta quando aguardamos uma escolha.
  if(estado.aguardando_cliente && anterior?.type==="ai" && anterior.choices?.length && !destinoContextual && rota.intencao==="OUTRA")return vazio("Escolha pendente.");
- const inicio=byId.get(destinoContextual||rota.blocoId||"");
- if(!inicio||(!destinoContextual && rota.confianca!=="ALTA"))return vazio("Destino incerto ou ausente no fluxo publicado.");
+ const inicio=byId.get(destinoValidado||destinoContextual||rota.blocoId||"");
+ if(!inicio||(!destinoValidado && !destinoContextual && rota.confianca!=="ALTA"))return vazio("Destino incerto ou ausente no fluxo publicado.");
  const passos:PassoFluxo[]=[],visitados=new Set<string>();
  let atual:any=inicio;
  for(let i=0;i<12&&atual;i++){
