@@ -213,7 +213,7 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
   if(
     atual.rows[0]?.id &&
     atual.rows[0]?.fase==="ORCAMENTO" &&
-    (!reposicao || Boolean(atual.rows[0]?.reposicao))
+    Boolean(atual.rows[0]?.reposicao)===reposicao
   ){
     const processoId=atual.rows[0].id;
     if(equipe){
@@ -325,7 +325,7 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
     `,[args.threadId]);
     if(!travada.rowCount)throw new Error("Conversa não encontrada.");
     const existente=travada.rows[0];
-    if(existente.id&&existente.fase==="ORCAMENTO"&&(!reposicao||existente.reposicao===true)){
+    if(existente.id&&existente.fase==="ORCAMENTO"&&Boolean(existente.reposicao)===reposicao){
       await client.query("COMMIT");
       console.info("[whatsapp-orcamento-concorrencia]",JSON.stringify({threadId:args.threadId,reutilizado:true}));
       return {id:existente.id,numero:existente.numero,criado:false,reposicao:Boolean(existente.reposicao),equipe};
