@@ -1046,7 +1046,7 @@ export default function WhatsappPage(){
           <p className="muted">IA 24h · Seg–Sex 08:00–18:00 · Sáb 08:00–14:00</p>
         </div>
         <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
-          <button className="button-secondary" onClick={()=>setModalComandos(true)}>Comandos</button>
+
           <a className="button-secondary" href="/whatsapp/fluxo">Fluxo da IA</a>
           <a className="button-secondary" href="/whatsapp/aprendizado">Aprendizado da IA</a>
           <button className="button-secondary" onClick={abrirEtiquetas}>Etiqueta</button>
@@ -1998,7 +1998,11 @@ export default function WhatsappPage(){
               <p style={{margin:"8px 0 4px"}}>● Supervisionado — IA desligada por padrão</p>
               <p className="muted" style={{fontSize:12}}>Você liga a IA individualmente em cada cliente. O modo autônomo ficará disponível somente após a homologação integral do fluxograma.</p>
             </div>
-            <p className="muted" style={{fontSize:12}}>Comandos manuais permanecem disponíveis na tela Comandos. Mensagens automáticas antigas e follow-ups ficam fora do piloto para evitar respostas duplicadas.</p>
+            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
+              <div><strong>Comandos</strong><p className="muted" style={{fontSize:12}}>Gerencie os comandos manuais já cadastrados.</p></div>
+              <button type="button" className="button-secondary" onClick={()=>{setModalAutomacao(false);setModalComandos(true);}}>Editar</button>
+            </div>
+            <p className="muted" style={{fontSize:12}}>Mensagens automáticas antigas e follow-ups permanecem fora do piloto para evitar respostas duplicadas.</p>
           </div>
 
           <div style={{marginTop:12}}>
