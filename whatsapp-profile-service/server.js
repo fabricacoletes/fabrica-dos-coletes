@@ -1171,12 +1171,15 @@ async function fetchPhotoNow(waId){
   console.log("[profile-worker] iniciando busca de foto",raw);
   try{
   if(!raw)return null;
+  // Uma tarefa enfileirada pode iniciar após o estado ter voltado a sincronizar.
+  // Não chamar os módulos internos enquanto o WhatsApp Web não estiver pronto.
+  if(rt.state!=="CONECTADO")return null;
 
   const cached=findCachedPhoto(raw);
   if(cached)return cached;
 
   for(const phone of phoneCandidates(raw)){
-
+    if(rt.state!=="CONECTADO")return null;
     if(photoMissedRecently(phone))continue;
 
     const resyncPhoto=await fetchProfileViaResync(phone);
