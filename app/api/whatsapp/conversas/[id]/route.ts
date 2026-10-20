@@ -1,3 +1,4 @@
+import {retomarConversaIA} from "@/lib/whatsapp-resume";
 import { db } from "@/lib/db";
 import { ensureClientPhotoSchema } from "@/lib/ensure-client-photo-schema";
 import { getSession } from "@/lib/auth";
@@ -200,7 +201,9 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
     }
 
     await client.query("COMMIT");
-    return Response.json({ok:true});
+    const retomada=body.modo_atendimento==="IA"&&body.retomar_historico===true
+      ?await retomarConversaIA(id):null;
+    return Response.json({ok:true,retomada});
   }catch(error:any){
     await client.query("ROLLBACK");
     return Response.json({

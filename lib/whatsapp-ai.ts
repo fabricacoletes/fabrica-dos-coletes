@@ -40,7 +40,7 @@ export function openAiConfigured(){
   return Boolean(process.env.OPENAI_API_KEY&&process.env.OPENAI_MODEL);
 }
 
-export async function processarMensagemIA(threadId:string,textoRecebido:string):Promise<AiResult|null>{
+export async function processarMensagemIA(threadId:string,textoRecebido:string,opcoes:{lerHistoricoCompleto?:boolean}={}):Promise<AiResult|null>{
   if(!openAiConfigured())return null;
   await ensureWhatsappInboxSchema();
 
@@ -58,10 +58,11 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string):
     db.query(`
       SELECT direcao,texto,criado_em
       FROM whatsapp_thread_mensagens
-      WHERE thread_id=$1 AND texto IS NOT NULL
-      ORDER BY criado_em DESC
-      LIMIT 60
-    `,[threadId]),
+      WHERE thread_id=$1 AND texto IS NOT NULL AND excluido_em IS NULL
+        AND (direcao='ENTRADA' OR (COALESCE(status,'') NOT IN ('PENDENTE','REVISAR','CANCELADA','FALHA')))
+      ORDER BY criado_em DESC,id DESC
+      LIMIT $2
+    `,[threadId,opcoes.lerHistoricoCompleto?null:60]),
     db.query(`
       SELECT
         p.id,p.codigo,p.nome,p.preco,
