@@ -1223,6 +1223,14 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
         // Não envie mensagens extras anunciando número de orçamento, nem mensagens
         // legadas de reposição. O cliente recebe somente a resposta da etapa atual.
         let respostaFinal=ai.resposta;
+        if(String(texto||"").trim().toLowerCase()==="solicitar um orçamento"){
+          const publicado=await obterFluxoPublicadoParaIA();
+          const bloco=publicado.nodes.find((n:any)=>n.id==="solicitar-dados-orcamento-pos-catalogo");
+          if(bloco?.text){
+            const coleta=mensagemColetaDoFluxo(String(bloco.text),ai.dados_coletados as Record<string,any>);
+            if(coleta.ok && !coleta.completo)respostaFinal=coleta.texto;
+          }
+        }
         const alteracoesPendentes=(ai.dados_coletados as any)?.__controle?.alteracoes_pendentes||{};
         const camposPendentes=Object.keys(alteracoesPendentes);
         const pediuPdf=/\b(pdf|orcamento)\b/i.test(String(texto||"")) &&
