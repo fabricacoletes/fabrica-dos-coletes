@@ -96,7 +96,7 @@ export async function executarFollowupsWhatsapp(){
         FROM whatsapp_thread_etiquetas wte2
         JOIN whatsapp_etiquetas e2 ON e2.id=wte2.etiqueta_id
         WHERE wte2.thread_id=t.id
-          AND upper(e2.nome) IN ('PEDIDO CONCLUIDO','CANCELADO')
+          AND upper(e2.nome) IN ('MATERIAL ENTREGUE','PEDIDO CONCLUIDO','CANCELADO')
       )
   `);
 

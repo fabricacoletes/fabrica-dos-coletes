@@ -7,6 +7,7 @@ const ETAPAS=[
   "LAYOUT EM DESENVOLVIMENTO",
   "EM PRODUÇÃO",
   "NA LOJA PARA RETIRADA",
+  "MATERIAL ENTREGUE",
   "PEDIDO CONCLUIDO",
   "CANCELADO",
   "REPOSIÇÃO",
@@ -21,6 +22,24 @@ const ETAPAS=[
 ];
 
 export async function garantirEtiquetasComerciaisWhatsapp(){
+  // Renomeia preservando o ID e os vínculos das conversas existentes.
+  await db.query(`
+    DO $rename$
+    BEGIN
+      LOCK TABLE whatsapp_etiquetas IN SHARE ROW EXCLUSIVE MODE;
+      UPDATE whatsapp_etiquetas SET nome='MATERIAL ENTREGUE'
+      WHERE nome='PEDIDO CONCLUIDO'
+        AND NOT EXISTS(SELECT 1 FROM whatsapp_etiquetas WHERE nome='MATERIAL ENTREGUE');
+      -- Se ambos já existem, conserva os registros e reúne os vínculos.
+      INSERT INTO whatsapp_thread_etiquetas(thread_id,etiqueta_id)
+      SELECT wte.thread_id,nova.id
+      FROM whatsapp_thread_etiquetas wte
+      JOIN whatsapp_etiquetas antiga ON antiga.id=wte.etiqueta_id AND antiga.nome='PEDIDO CONCLUIDO'
+      JOIN whatsapp_etiquetas nova ON nova.nome='MATERIAL ENTREGUE'
+      ON CONFLICT DO NOTHING;
+      UPDATE whatsapp_etiquetas SET ativo=false WHERE nome='PEDIDO CONCLUIDO';
+    END; $rename$;
+  `);
   await db.query(`
     INSERT INTO whatsapp_etiquetas(nome,cor,ativo)
     VALUES
@@ -28,7 +47,7 @@ export async function garantirEtiquetasComerciaisWhatsapp(){
       ('EM NEGOCIAÇÃO','#2563EB',true),
       ('EM PRODUÇÃO','#16A34A',true),
       ('LAYOUT EM DESENVOLVIMENTO','#8B5CF6',true),
-      ('PEDIDO CONCLUIDO','#059669',true),
+      ('MATERIAL ENTREGUE','#059669',true),
       ('CANCELADO','#DC2626',true),
       ('REPOSIÇÃO','#0EA5E9',true),
       ('AGUARDANDO PAGAMENTO','#F59E0B',true)
@@ -72,6 +91,7 @@ export async function garantirEtiquetasComerciaisWhatsapp(){
 
 export async function definirEtiquetaEtapaWhatsapp(threadId:string,nomeEtiqueta:string){
   await garantirEtiquetasComerciaisWhatsapp();
+  if(nomeEtiqueta==="PEDIDO CONCLUIDO")nomeEtiqueta="MATERIAL ENTREGUE";
   if(!ETAPAS.includes(nomeEtiqueta))return;
 
   const etiqueta=await db.query(
