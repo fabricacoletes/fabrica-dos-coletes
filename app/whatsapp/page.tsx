@@ -167,7 +167,6 @@ export default function WhatsappPage(){
   const [conversas,setConversas]=useState<any[]>([]);
   const [filtroResponsavel,setFiltroResponsavel]=useState("meus");
   useEffect(()=>{if(new URLSearchParams(window.location.search).get("wa"))setFiltroResponsavel("todos");},[]);
-  const [mostrarEncerradas,setMostrarEncerradas]=useState(false);
   const [vendedoresAtendimento,setVendedoresAtendimento]=useState<any[]>([]);
   const [usuarioAtendimento,setUsuarioAtendimento]=useState("");
   const [contagemAtendimento,setContagemAtendimento]=useState<any>({});
@@ -453,7 +452,6 @@ export default function WhatsappPage(){
 
   function urlConversas(pagina=1){
     const q=new URLSearchParams({pagina:String(pagina),responsavel:filtroResponsavel});
-    if(mostrarEncerradas)q.set("encerradas","1");
     if(busca.trim())q.set("busca",busca.trim());
     if(filtroEtiqueta)q.set("etiqueta",filtroEtiqueta);
     if(somenteNaoLidas)q.set("naoLidas","1");
@@ -560,7 +558,7 @@ export default function WhatsappPage(){
     atualizar();
     const timer=setInterval(atualizar,3000);
     return ()=>{ativo=false;clearInterval(timer)};
-  },[selecionada?.id,busca,filtroEtiqueta,somenteNaoLidas,filtroResponsavel,mostrarEncerradas]);
+  },[selecionada?.id,busca,filtroEtiqueta,somenteNaoLidas,filtroResponsavel]);
 
   useEffect(()=>{
     const el=mensagensRef.current;
@@ -606,7 +604,7 @@ export default function WhatsappPage(){
   const filtradas=useMemo(()=>{
     const q=busca.trim().toLowerCase();
     return conversas.filter(c=>{
-      if(!mostrarEncerradas&&c.atendimento_encerrado)return false;
+      if(c.atendimento_encerrado)return false;
       if(filtroResponsavel==="meus"&&c.responsavel_id!==usuarioAtendimento)return false;
       if(filtroResponsavel==="sem"&&c.responsavel_id)return false;
       if(!["meus","sem","todos"].includes(filtroResponsavel)&&c.responsavel_id!==filtroResponsavel)return false;
@@ -618,7 +616,7 @@ export default function WhatsappPage(){
         ...(c.etiquetas??[]).map((e:any)=>e.nome)
       ].filter(Boolean).some(x=>String(x).toLowerCase().includes(q));
     });
-  },[busca,conversas,somenteNaoLidas,filtroEtiqueta,filtroResponsavel,mostrarEncerradas,usuarioAtendimento]);
+  },[busca,conversas,somenteNaoLidas,filtroEtiqueta,filtroResponsavel,usuarioAtendimento]);
 
   async function marcarComoNaoLida(){
     if(!selecionada?.id)return;
@@ -1144,9 +1142,6 @@ export default function WhatsappPage(){
                 <option value="todos">Todos os atendimentos ({contagemAtendimento.todos??0})</option>
                 <optgroup label="Por vendedor">{vendedoresAtendimento.map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}</optgroup>
               </select>
-              <label style={{display:"flex",gap:6,alignItems:"center",fontSize:12,marginBottom:8}}>
-                <input type="checkbox" checked={mostrarEncerradas} onChange={e=>{setConversas([]);setPaginaConversas(1);setMostrarEncerradas(e.target.checked);}} style={{width:"auto"}}/>Mostrar encerrados
-              </label>
               <div className="wa-filter-row">
                 <button type="button" className={somenteNaoLidas?"active":""} onClick={()=>setSomenteNaoLidas(v=>!v)}>Não lidas</button>
                 <select value={filtroEtiqueta} onChange={e=>setFiltroEtiqueta(e.target.value)}>
