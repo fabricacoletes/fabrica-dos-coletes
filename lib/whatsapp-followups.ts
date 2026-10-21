@@ -36,13 +36,13 @@ function contextoDasEtiquetas(nomes:string[]){
 export async function executarFollowupsWhatsapp(){
   await ensureFollowupSchema();
   const cfgR=await db.query(`
-    SELECT automacao_ativa,fluxo_ia_ativo,followups_ativos,followups_config
+    SELECT automacao_ativa,ia_24h,fluxo_ia_ativo,followups_ativos,followups_config
     FROM whatsapp_configuracao
     WHERE id=1
     LIMIT 1
   `);
   const cfg=cfgR.rows[0]??{};
-  if(cfg.automacao_ativa!==true||cfg.fluxo_ia_ativo!==true||cfg.followups_ativos!==true){
+  if(cfg.automacao_ativa!==true||cfg.ia_24h!==true||cfg.fluxo_ia_ativo!==true||cfg.followups_ativos!==true){
     return {ok:true,ignorados:true,enviados:0};
   }
   if(!metaWhatsappConfigured())return {ok:false,erro:"Meta não configurada.",enviados:0};
@@ -82,6 +82,7 @@ export async function executarFollowupsWhatsapp(){
     ) base ON true
     WHERE t.ativo=true
       AND t.modo_atendimento='IA'
+      AND COALESCE((to_jsonb(t)->>'atendimento_encerrado')::boolean,false)=false
       AND COALESCE(t.status_atendimento,'ABERTO') NOT IN ('AGUARDANDO_HUMANO','ENCERRADO')
       AND NOT EXISTS (
         SELECT 1
@@ -135,6 +136,7 @@ export async function executarFollowupsWhatsapp(){
         WHERE t.id=$1
           AND t.ativo=true
           AND t.modo_atendimento='IA'
+      AND COALESCE((to_jsonb(t)->>'atendimento_encerrado')::boolean,false)=false
           AND COALESCE(t.status_atendimento,'ABERTO') NOT IN ('AGUARDANDO_HUMANO','ENCERRADO')
           AND NOT EXISTS (
             SELECT 1 FROM whatsapp_thread_mensagens entrada
@@ -148,7 +150,7 @@ export async function executarFollowupsWhatsapp(){
       // Revalidar Chave Geral e configurações imediatamente antes de reservar.
       const portas=await db.query(`
         SELECT 1 FROM whatsapp_configuracao
-        WHERE id=1 AND automacao_ativa=true AND fluxo_ia_ativo=true
+        WHERE id=1 AND automacao_ativa=true AND ia_24h=true AND fluxo_ia_ativo=true
           AND followups_ativos=true LIMIT 1
       `);
       if(!portas.rowCount)break;
@@ -165,6 +167,9 @@ export async function executarFollowupsWhatsapp(){
           undefined,
           {automatico:true,origem:"FOLLOWUP"}
         );
+        if(result?.blocked===true||!result?.messages?.[0]?.id){
+          throw new Error("Meta não confirmou o envio do follow-up; reserva mantida para conferência.");
+        }
         const msg=await db.query(`
           INSERT INTO whatsapp_thread_mensagens
             (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
@@ -193,6 +198,8 @@ export async function executarFollowupsWhatsapp(){
         console.warn("[whatsapp-followup-reserva-retida-sem-reenvio]",JSON.stringify({reservaId,threadId:t.id,followupId:f.id,erro:String(error?.message??error)}));
         // Falha de rede pode ocorrer depois de a Meta aceitar o envio.
         // Não liberar a reserva automaticamente: exige conferência manual.
+        // Não tentar o lembrete seguinte enquanto este envio for incerto.
+        break;
       }
     }
   }

@@ -1,0 +1,40 @@
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';import {createRequire,stripTypeScriptTypes} from 'node:module';
+const require=createRequire(import.meta.url),url=new URL(process.env.FOLLOWUP_TEST_DATABASE_URL);
+assert.ok(['localhost','127.0.0.1'].includes(url.hostname)&&url.pathname==='/followups_ci','Only isolated CI database allowed');
+const {Pool}=require('pg');const pool=new Pool({connectionString:url.href,max:6});
+const root=process.env.FOLLOWUP_SOURCE_ROOT||'.',now=new Date(),T='00000000-0000-4000-8000-000000000001';
+let calls=[],provider='ok',nextHook=null,passed=0;const ok=(v,n)=>{assert.ok(v,n);passed++;console.log('OK',n);};
+const db={connect:()=>pool.connect(),query:async(sql,args)=>{if(nextHook&&sql.includes('SELECT 1 FROM whatsapp_threads')){const fn=nextHook;nextHook=null;await fn();}return pool.query(sql,args);}};
+const source=stripTypeScriptTypes(fs.readFileSync(root+'/lib/whatsapp-followups.ts','utf8')).replace(/import\s+\{([^}]+)\}\s+from\s+["']([^"']+)["'];?/g,(_,n,p)=>`const {${n}}=require(${JSON.stringify(p)});`).replace(/export\s+/g,'');
+const deps={'@/lib/db':{db},'@/lib/ensure-whatsapp-schema':{ensureWhatsappSchema:async()=>{}},'@/lib/ensure-whatsapp-inbox-schema':{ensureWhatsappInboxSchema:async()=>{}},'@/lib/meta-whatsapp':{metaWhatsappConfigured:()=>true,enviarTextoWhatsapp:async(wa,text,override,options)=>{assert.equal(wa,'fixture-recipient');assert.equal(options.origem,'FOLLOWUP');calls.push(text);if(provider==='network')throw Error('Fixture uncertain network');if(provider==='blocked')return {blocked:true,messages:[]};if(provider==='empty')return {};await new Promise(r=>setTimeout(r,20));return {messages:[{id:'fixture-'+calls.length}]};}}};
+const exports={};vm.runInNewContext(source+'\nexports.run=executarFollowupsWhatsapp;',{exports,require:p=>{assert.ok(p in deps,p);return deps[p]},console:{warn(){}},Date:class extends Date{static now(){return now.getTime();}}});
+const run=()=>exports.run();
+const config=[{id:'24',contexto:'ORCAMENTO',horas:24,texto:'Fixture 24',ativo:true},{id:'72',contexto:'ORCAMENTO',horas:72,texto:'Fixture 72',ativo:true},{id:'r24',contexto:'REPOSICAO',horas:24,texto:'Fixture r24',ativo:true},{id:'r72',contexto:'REPOSICAO',horas:72,texto:'Fixture r72',ativo:true}];
+async function reset(age=24){calls=[];provider='ok';nextHook=null;await pool.query('TRUNCATE whatsapp_followup_envios,whatsapp_thread_etiquetas,whatsapp_thread_mensagens,whatsapp_threads CASCADE');await pool.query('UPDATE whatsapp_configuracao SET automacao_ativa=true,ia_24h=true,fluxo_ia_ativo=true,followups_ativos=true');await pool.query("INSERT INTO whatsapp_threads(id,wa_id,modo_atendimento,status_atendimento) VALUES($1,'fixture-recipient','IA','ABERTO')",[T]);await pool.query("INSERT INTO whatsapp_thread_mensagens(thread_id,direcao,tipo,texto,criado_em) VALUES($1,'SAIDA','TEXT','Fixture base',$2)",[T,new Date(now.getTime()-age*3600000)]);await pool.query("INSERT INTO whatsapp_thread_etiquetas SELECT $1,id FROM whatsapp_etiquetas WHERE nome='GERAR ORÇAMENTO'",[T]);}
+async function age(hours){await pool.query("UPDATE whatsapp_thread_mensagens SET criado_em=$1 WHERE direcao='SAIDA' AND COALESCE(raw_json->>'origem','')<>'FOLLOWUP'",[new Date(now.getTime()-hours*3600000)]);}
+try{
+await pool.query(`CREATE TABLE whatsapp_configuracao(id int PRIMARY KEY,automacao_ativa boolean,ia_24h boolean,fluxo_ia_ativo boolean,followups_ativos boolean,followups_config jsonb);
+ CREATE TABLE whatsapp_threads(id uuid PRIMARY KEY,wa_id text,ativo boolean DEFAULT true,modo_atendimento text,status_atendimento text,atendimento_encerrado boolean DEFAULT false,ultima_mensagem text,ultima_mensagem_em timestamptz,atualizado_em timestamptz);
+ CREATE TABLE whatsapp_thread_mensagens(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),thread_id uuid REFERENCES whatsapp_threads(id),meta_message_id text,direcao text,tipo text,texto text,status text,raw_json jsonb,criado_em timestamptz DEFAULT now());
+ CREATE TABLE whatsapp_etiquetas(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),nome text,ativo boolean DEFAULT true);
+ CREATE TABLE whatsapp_thread_etiquetas(thread_id uuid REFERENCES whatsapp_threads(id),etiqueta_id uuid REFERENCES whatsapp_etiquetas(id));
+ INSERT INTO whatsapp_etiquetas(nome) VALUES('GERAR ORÇAMENTO'),('REPOSIÇÃO'),('PEDIDO CONCLUIDO'),('CANCELADO');`);
+await pool.query('INSERT INTO whatsapp_configuracao VALUES(1,true,true,true,true,$1)',[JSON.stringify(config)]);await run();
+await reset(23.999);ok((await run()).enviados===0&&calls.length===0,'Before 24h: no send');
+await reset(24);ok((await run()).enviados===1&&calls[0]==='Fixture 24','At 24h: first reminder');ok((await run()).enviados===0&&calls.length===1,'Repeated cycle: no duplicate');
+await age(71.999);ok((await run()).enviados===0&&calls.length===1,'Before 72h: no second reminder');await age(72);ok((await run()).enviados===1&&calls[1]==='Fixture 72','At 72h: second reminder');ok((await run()).enviados===0&&calls.length===2,'Both reminders: no third send');
+await reset(80);ok((await run()).enviados===1&&calls.length===1,'Overdue cycle sends one reminder only');
+await reset(80);await pool.query("UPDATE whatsapp_thread_etiquetas SET etiqueta_id=(SELECT id FROM whatsapp_etiquetas WHERE nome='REPOSIÇÃO')");ok((await run()).enviados===1&&calls[0]==='Fixture r24','Replacement 24h');ok((await run()).enviados===1&&calls[1]==='Fixture r72','Replacement 72h in separate cycle');
+await reset(80);await pool.query("INSERT INTO whatsapp_thread_mensagens(thread_id,direcao,texto) VALUES($1,'ENTRADA','Fixture reply')",[T]);ok((await run()).enviados===0&&calls.length===0,'Reply cancels both reminders');
+await reset(80);nextHook=()=>pool.query("INSERT INTO whatsapp_thread_mensagens(thread_id,direcao,texto) VALUES($1,'ENTRADA','Fixture reply during cycle')",[T]);ok((await run()).enviados===0&&calls.length===0,'Reply during eligibility check cancels send');
+for(const col of ['automacao_ativa','ia_24h','fluxo_ia_ativo','followups_ativos']){await reset(80);await pool.query(`UPDATE whatsapp_configuracao SET ${col}=false`);ok((await run()).enviados===0&&calls.length===0,'Disabled '+col+' blocks send');}
+for(const status of ['AGUARDANDO_HUMANO','ENCERRADO']){await reset(80);await pool.query('UPDATE whatsapp_threads SET status_atendimento=$1',[status]);ok((await run()).enviados===0&&calls.length===0,'Status '+status+' blocks send');}
+await reset(80);await pool.query("UPDATE whatsapp_threads SET modo_atendimento='AGUARDANDO'");ok((await run()).enviados===0&&calls.length===0,'Human mode blocks send');
+await reset(80);await pool.query('UPDATE whatsapp_threads SET ativo=false');ok((await run()).enviados===0&&calls.length===0,'Inactive conversation blocks send');
+for(const label of ['PEDIDO CONCLUIDO','CANCELADO']){await reset(80);await pool.query('INSERT INTO whatsapp_thread_etiquetas SELECT $1,id FROM whatsapp_etiquetas WHERE nome=$2',[T,label]);ok((await run()).enviados===0&&calls.length===0,'Label '+label+' blocks send');}
+await reset(24);const races=await Promise.all([run(),run()]);ok(races.reduce((n,r)=>n+r.enviados,0)===1&&calls.length===1,'Two concurrent cron runs: one sender');
+// Regression cases: closed inbox metadata, provider acknowledgement and uncertain sends.
+await reset(80);await pool.query('UPDATE whatsapp_threads SET atendimento_encerrado=true');ok((await run()).enviados===0&&calls.length===0,'Closed inbox metadata blocks reminders');
+for(const kind of ['blocked','empty','network']){await reset(80);provider=kind;const r=await run();ok(r.enviados===0&&calls.length===1,'Provider '+kind+': not counted and no second attempt in cycle');ok((await run()).enviados===0&&calls.length===1,'Provider '+kind+': reservation prevents automatic retry');const records=await pool.query('SELECT * FROM whatsapp_thread_mensagens WHERE meta_message_id IS NOT NULL');ok(records.rowCount===0,'Provider '+kind+': no fabricated sent message');}
+console.log(JSON.stringify({passed,database:'isolated PostgreSQL',realMessages:0,productionWrites:0,openAiCalls:0}));
+}finally{await pool.end();}

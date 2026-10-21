@@ -1,0 +1,33 @@
+name: Followups - executor PostgreSQL isolado
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'lib/whatsapp-followups.ts'
+      - 'scripts/testar-followups-executor-postgres.mjs'
+      - '.github/workflows/followups-executor.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  followups:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: followups_ci
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix /tmp/fc-followups --ignore-scripts --no-audit --no-fund pg
+      - run: node scripts/testar-followups-executor-postgres.mjs
+        env:
+          NODE_PATH: /tmp/fc-followups/node_modules
+          FOLLOWUP_TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/followups_ci
