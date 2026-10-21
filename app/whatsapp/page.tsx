@@ -1229,25 +1229,30 @@ export default function WhatsappPage(){
                   onClick={marcarComoNaoLida}
                   title="Marcar esta conversa como não lida"
                 >Não lida</button>
-                <div className="wa-mode">
-                <button className={selecionada.modo_atendimento==="IA"?"active":""} onClick={()=>modo("IA")}>IA ligada</button>
                 {selecionada.modo_atendimento==="AGUARDANDO"?<span className="wa-waiting">Aguardando</span>:null}
+                <div className="wa-mode" role="group" aria-label="Atendimento por IA">
+                <button className={selecionada.modo_atendimento==="IA"?"active":""} onClick={()=>modo("IA")}>IA ligada</button>
+                
                 <button className={selecionada.modo_atendimento==="AGUARDANDO"?"active":""} onClick={()=>modo("AGUARDANDO")}>IA desligada</button>
                 </div>
               </div>
             </header>
 
-            <div style={{padding:"10px 14px",borderBottom:"1px solid #e2e8f0",background:"#f8fafc",display:"flex",flexWrap:"wrap",gap:8,alignItems:"center"}}>
-              <strong style={{fontSize:13}}>{selecionada.responsavel_nome?"Em atendimento por "+selecionada.responsavel_nome:"Aguardando responsável"}{selecionada.atendimento_encerrado?" · Encerrado":""}</strong>
+            <div className="wa-assignment-bar">
+              <div className="wa-assignment-owner"><span className="wa-assignment-label">Responsável pelo atendimento</span><strong>{selecionada.responsavel_nome?"Em atendimento por "+selecionada.responsavel_nome:"Aguardando responsável"}{selecionada.atendimento_encerrado?" · Encerrado":""}</strong></div>
+              <div className="wa-assignment-actions">
               {!selecionada.responsavel_id?<button type="button" className="button" disabled={salvandoResponsavel} onClick={()=>alterarResponsavel("assumir")}>Assumir atendimento</button>:null}
               {selecionada.responsavel_id===usuarioAtendimento?<><button type="button" className="button-secondary" disabled={salvandoResponsavel} onClick={()=>alterarResponsavel(selecionada.atendimento_encerrado?"reabrir":"encerrar")}>{selecionada.atendimento_encerrado?"Reabrir":"Encerrar atendimento"}</button>
               <button type="button" className="button-secondary" disabled={salvandoResponsavel} onClick={()=>alterarResponsavel("liberar")}>Devolver à fila</button></>:null}
+              <div className="wa-assignment-transfer">
               <select aria-label="Transferir atendimento para vendedor" value={destinoResponsavel} onChange={e=>setDestinoResponsavel(e.target.value)} disabled={salvandoResponsavel}>
                 <option value="">Transferir para...</option>
                 {vendedoresAtendimento.filter(v=>v.id!==selecionada.responsavel_id).map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}
               </select>
               <button type="button" className="button-secondary" disabled={!destinoResponsavel||salvandoResponsavel} onClick={()=>alterarResponsavel("transferir")}>{salvandoResponsavel?"Salvando...":"Transferir"}</button>
-              {selecionada.responsavel_id&&selecionada.responsavel_id!==usuarioAtendimento?<span style={{fontSize:12}}>Para enviar mensagens, receba ou faça a transferência para você.</span>:null}
+              </div>
+              </div>
+              {selecionada.responsavel_id&&selecionada.responsavel_id!==usuarioAtendimento?<span className="wa-assignment-hint">Para enviar mensagens, receba ou faça a transferência para você.</span>:null}
             </div>
             {selecionada.erro_ia&&selecionada.erro_ia!=="Unexpected end of JSON input"?<div className="wa-ai-error">
               <strong>IA precisa de atenção</strong>
