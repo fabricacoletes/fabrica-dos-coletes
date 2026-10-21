@@ -1,0 +1,26 @@
+name: Medicao de consumo da IA
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'lib/whatsapp-ai*.ts'
+      - 'lib/whatsapp-audio.ts'
+      - 'lib/whatsapp-media-understanding.ts'
+      - 'lib/whatsapp-payment-vision.ts'
+      - 'scripts/testar-consumo-ia.mjs'
+      - 'scripts/test-whatsapp-reposicao-lookup.mjs'
+      - '.github/workflows/consumo-ia.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulacao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/testar-consumo-ia.mjs
+      - run: node scripts/test-whatsapp-reposicao-lookup.mjs

@@ -1,3 +1,4 @@
+import { consultarOpenAiMedido } from "@/lib/whatsapp-ai-usage";
 import { localizarPedidoReposicao } from "@/lib/whatsapp-reposicao-lookup";
 import { db } from "@/lib/db";
 import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
@@ -221,7 +222,7 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string,o
 
   for(const model of modelos){
     try{
-      const r=await fetch("https://api.openai.com/v1/responses",{
+      const {response:r,data}=await consultarOpenAiMedido(opcoes.lerHistoricoCompleto?"RETOMADA":"ATENDIMENTO",model,"https://api.openai.com/v1/responses",{
         method:"POST",
         headers:{
           "Authorization":"Bearer "+process.env.OPENAI_API_KEY,
@@ -265,7 +266,6 @@ export async function processarMensagemIA(threadId:string,textoRecebido:string,o
         })
       });
 
-      const data=await r.json().catch(()=>({}));
       if(!r.ok)throw new Error(data?.error?.message||"Falha ao processar atendimento com IA.");
 
       parsed=extractJson(outputText(data));

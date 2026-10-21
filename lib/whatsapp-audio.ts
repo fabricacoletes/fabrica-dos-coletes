@@ -1,3 +1,4 @@
+import { consultarOpenAiMedido } from "@/lib/whatsapp-ai-usage";
 import { readFile } from "node:fs/promises";
 
 export function openAiAudioConfigured(){
@@ -15,17 +16,17 @@ export async function transcreverAudioWhatsapp(args:{arquivoPath:string;mimeType
   );
 
   const form=new FormData();
-  form.set("model",process.env.OPENAI_TRANSCRIPTION_MODEL||"gpt-4o-mini-transcribe");
+  const model=process.env.OPENAI_TRANSCRIPTION_MODEL||"gpt-4o-mini-transcribe";
+  form.set("model",model);
   form.set("language","pt");
   form.set("file",new Blob([new Uint8Array(bytes)],{type:args.mimeType||"audio/ogg"}),nome);
 
-  const r=await fetch("https://api.openai.com/v1/audio/transcriptions",{
+  const {response:r,data:d}=await consultarOpenAiMedido("TRANSCRICAO",model,"https://api.openai.com/v1/audio/transcriptions",{
     method:"POST",
     headers:{Authorization:"Bearer "+process.env.OPENAI_API_KEY},
     body:form
   });
 
-  const d=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(d?.error?.message||"Não foi possível transcrever o áudio.");
 
   const texto=String(d?.text??"").trim();

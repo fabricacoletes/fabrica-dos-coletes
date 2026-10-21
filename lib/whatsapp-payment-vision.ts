@@ -1,3 +1,4 @@
+import { consultarOpenAiMedido } from "@/lib/whatsapp-ai-usage";
 import { readFile } from "node:fs/promises";
 
 function outputText(data:any){
@@ -27,7 +28,7 @@ export async function classificarImagemPagamentoWhatsapp(args:{arquivoPath:strin
   const bytes=await readFile(args.arquivoPath);
   if(!bytes.length||bytes.length>12*1024*1024)return {pagamento:false,confianca:0,motivo:"Imagem inválida.",valor:null,forma:null};
 
-  const r=await fetch("https://api.openai.com/v1/responses",{
+  const {response:r,data}=await consultarOpenAiMedido("COMPROVANTE",model,"https://api.openai.com/v1/responses",{
     method:"POST",
     headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},
     body:JSON.stringify({
@@ -39,7 +40,6 @@ export async function classificarImagemPagamentoWhatsapp(args:{arquivoPath:strin
       max_output_tokens:220
     })
   });
-  const data=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(data?.error?.message||"Falha na classificação visual.");
   const raw=outputText(data).trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim();
   const a=raw.indexOf("{"),b=raw.lastIndexOf("}");

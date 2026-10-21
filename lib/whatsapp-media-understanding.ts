@@ -1,3 +1,4 @@
+import { consultarOpenAiMedido } from "@/lib/whatsapp-ai-usage";
 import { readFile } from "node:fs/promises";
 
 function outputText(data:any){
@@ -51,7 +52,7 @@ export async function entenderMidiaWhatsapp(args:{
     });
   }
 
-  const r=await fetch("https://api.openai.com/v1/responses",{
+  const {response:r,data}=await consultarOpenAiMedido("MIDIA",model,"https://api.openai.com/v1/responses",{
     method:"POST",
     headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},
     body:JSON.stringify({
@@ -80,7 +81,6 @@ export async function entenderMidiaWhatsapp(args:{
     })
   });
 
-  const data=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(data?.error?.message||"Falha ao analisar mídia.");
   const raw=outputText(data).trim();
   if(!raw)return null;
