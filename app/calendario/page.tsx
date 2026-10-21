@@ -112,13 +112,22 @@ export default function CalendarioPage(){
   }
 
   async function salvar(ev:FormEvent){
-    ev.preventDefault();setSalvando(true);setErro("");
-    const url=modal==="editar"&&selecionado?"/api/calendario/"+selecionado.id:"/api/calendario";
-    const payload={...form,data_inicio:new Date(form.data_inicio).toISOString(),data_fim:form.data_fim?new Date(form.data_fim).toISOString():null};
-    const r=await fetch(url,{method:modal==="editar"?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-    const d=await r.json().catch(()=>({}));
-    if(!r.ok){setErro(d.erro??"Não foi possível salvar.");setSalvando(false);return}
-    setModal(null);setSalvando(false);await carregar();
+    ev.preventDefault();
+    if(salvando)return;
+    setSalvando(true);setErro("");
+    try{
+      const url=modal==="editar"&&selecionado?"/api/calendario/"+selecionado.id:"/api/calendario";
+      const payload={...form,data_inicio:new Date(form.data_inicio).toISOString(),data_fim:form.data_fim?new Date(form.data_fim).toISOString():null};
+      const r=await fetch(url,{method:modal==="editar"?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok){setErro(d.erro??"Não foi possível salvar.");return;}
+      setModal(null);
+      await carregar();
+    }catch{
+      setErro("Falha de conexão ao salvar ou atualizar o calendário. Confira os dados antes de tentar novamente.");
+    }finally{
+      setSalvando(false);
+    }
   }
 
   async function excluir(){
