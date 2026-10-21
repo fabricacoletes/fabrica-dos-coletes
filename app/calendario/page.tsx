@@ -122,9 +122,22 @@ export default function CalendarioPage(){
   }
 
   async function excluir(){
-    if(!selecionado||!confirm("Excluir este compromisso?"))return;
-    await fetch("/api/calendario/"+selecionado.id,{method:"DELETE"});
-    setModal(null);await carregar();
+    if(!selecionado||salvando||!confirm("Excluir este compromisso?"))return;
+    setSalvando(true);setErro("");
+    try{
+      const r=await fetch("/api/calendario/"+selecionado.id,{method:"DELETE"});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok){
+        setErro(d.erro??"Não foi possível excluir o compromisso.");
+        return;
+      }
+      setModal(null);
+      await carregar();
+    }catch{
+      setErro("Falha de conexão ao excluir o compromisso.");
+    }finally{
+      setSalvando(false);
+    }
   }
 
   function anterior(){setReferencia(atual=>new Date(atual.getFullYear(),atual.getMonth()-1,1))}
@@ -235,7 +248,7 @@ export default function CalendarioPage(){
           <div className="checks"><label><input type="checkbox" checked={form.concluido} onChange={e=>setForm({...form,concluido:e.target.checked})}/> Concluído</label></div>
           {erro&&<div className="login-error">{erro}</div>}
           <div className="modal-footer">
-            {modal==="editar"?<button className="danger-link" type="button" onClick={excluir}>Excluir</button>:null}
+            {modal==="editar"?<button className="danger-link" type="button" onClick={excluir} disabled={salvando}>Excluir</button>:null}
             <button type="button" onClick={()=>setModal(null)}>Cancelar</button>
             <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Salvar"}</button>
           </div>
