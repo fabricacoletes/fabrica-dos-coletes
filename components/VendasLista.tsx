@@ -147,6 +147,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
     setEntradaNegociada("");
     setEntradaEditada(false);
     setSelecionada(v);
+    setDetalheVenda(null);
     setErro("");
     setAbaVenda("pedido");
     setEditForm({
@@ -252,12 +253,22 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
 
   async function salvarEdicao(e:FormEvent){
     e.preventDefault();
-    if(!selecionada)return;
+    if(!selecionada || !detalheVenda?.venda || detalheVenda.venda.id!==selecionada.id)return;
+    const payload:any={...editForm,...(entradaEditada?{valor_entrada_acordado:entradaNegociada}:{})};
+    const normalizarItens=(itens:any[])=>itens.map((i:any)=>({
+      produto_id:i.produto_id||"",descricao:i.descricao||"",
+      quantidade:Number(i.quantidade),valor_unitario:Number(i.valor_unitario),desconto:Number(i.desconto||0)
+    }));
+    if(JSON.stringify(normalizarItens(editForm.itens??[]))===JSON.stringify(normalizarItens(detalheVenda.itens??[]))){
+      delete payload.itens;
+    }
+    delete payload.cliente;
+    if(abaVenda==="cliente")payload.cliente=editForm.cliente;
     setSalvando(true);setErro("");
     const r=await fetch("/api/vendas/"+selecionada.id,{
       method:"PATCH",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({...editForm,...(entradaEditada?{valor_entrada_acordado:entradaNegociada}:{})})
+      body:JSON.stringify(payload)
     });
     const d=await r.json().catch(()=>({}));
     if(!r.ok){setErro(d.erro??"Não foi possível editar a venda.");setSalvando(false);return}

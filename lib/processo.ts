@@ -8,7 +8,15 @@ const ORDEM: Record<string, number> = {
   ENTREGUE: 4,
 };
 
+// Concluir ou reabrir muda a lista do pedido, sem reiniciar a produção.
+export function transicaoConclusao(statusAtual: string | null, novoStatus: string) {
+  return statusAtual !== novoStatus &&
+    ((novoStatus === "ENTREGUE" && statusAtual != null && statusAtual in ORDEM) ||
+     (statusAtual === "ENTREGUE" && novoStatus in ORDEM));
+}
+
 export function entrouEmProducao(statusAtual: string | null, novoStatus: string) {
+  if (transicaoConclusao(statusAtual, novoStatus)) return false;
   const atual = ORDEM[statusAtual ?? ""] ?? 0;
   const novo = ORDEM[novoStatus] ?? 0;
   return atual < ORDEM.PRENSA && novo >= ORDEM.PRENSA;
@@ -34,6 +42,13 @@ export function validarAvancoStatus(args: {
     liberacaoFinanceiraManual = false,
     valorEntradaAcordado,
   } = args;
+
+  if (transicaoConclusao(statusAtual, novoStatus)) {
+    if (novoStatus === "ENTREGUE" && !podeEntregar(valorTotal, valorPago)) {
+      throw new Error("O pedido precisa estar totalmente quitado antes da entrega.");
+    }
+    return;
+  }
 
   // Evita pular etapas ou regredir acidentalmente sem alterar dados existentes.
   const etapaAtual = ORDEM[statusAtual ?? ""];

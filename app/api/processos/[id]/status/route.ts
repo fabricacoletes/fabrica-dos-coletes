@@ -171,10 +171,14 @@ export async function POST(
       `,[id]);
     }
 
+    if(processo.status==="ENTREGUE" && ["LAYOUT_APROVACAO","PRENSA","COSTURA","MATERIAL_EM_LOJA"].includes(String(novoStatus))){
+      await client.query(`UPDATE eventos_calendario SET concluido=false,atualizado_em=now()
+        WHERE processo_id=$1 AND origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA') AND ativo=true`,[id]);
+    }
     await client.query("COMMIT");
 
     let avisoRetirada:any=null;
-    if(processo.status!=="MATERIAL_EM_LOJA"&&novoStatus==="MATERIAL_EM_LOJA"){
+    if(processo.status!=="ENTREGUE"&&processo.status!=="MATERIAL_EM_LOJA"&&novoStatus==="MATERIAL_EM_LOJA"){
       avisoRetirada=await notificarMaterialEmLoja(id,session.userId,session.nome).catch((error:any)=>({
         ok:false,
         error:error?.message??"Falha ao enviar aviso de retirada"

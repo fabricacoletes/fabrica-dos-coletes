@@ -1,3 +1,4 @@
+import { transicaoConclusao } from "@/lib/processo";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { nomeOuNull } from "@/lib/commercial-name";
@@ -250,7 +251,7 @@ export async function PATCH(
       if(atual.rows[0].status==="CANCELADA"&&novoStatus!=="LAYOUT_APROVACAO"){
         throw new Error("Reative o pedido em Layout Aprovação antes de avançar.");
       }
-      if(anterior>=0&&proxima>=0&&(proxima>anterior+1||proxima<anterior)){
+      if(!transicaoConclusao(statusAtual,String(novoStatus))&&anterior>=0&&proxima>=0&&(proxima>anterior+1||proxima<anterior)){
         throw new Error("Altere a produção uma etapa por vez, sem retroceder.");
       }
     }
@@ -263,7 +264,7 @@ export async function PATCH(
       }
     }
 
-    if(novoStatus==="PRENSA"&&atual.rows[0].status!=="PRENSA"){
+    if(novoStatus==="PRENSA"&&atual.rows[0].status!=="PRENSA"&&statusAtual!=="ENTREGUE"){
       await client.query(`
         UPDATE processos
            SET vendedor_id=$1,equipe_empresa=$2,valor_total=$3,observacoes=$4,data_prevista_entrega=$5,atualizado_em=now()
@@ -334,9 +335,13 @@ export async function PATCH(
           AND ativo=true AND concluido=false
       `,[id]);
     }
+    if(statusAtual==="ENTREGUE" && ["LAYOUT_APROVACAO","PRENSA","COSTURA","MATERIAL_EM_LOJA"].includes(String(novoStatus))){
+      await client.query(`UPDATE eventos_calendario SET concluido=false,atualizado_em=now()
+        WHERE processo_id=$1 AND origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA') AND ativo=true`,[id]);
+    }
     await client.query("COMMIT");
     let avisoRetirada:any=null;
-    if(novoStatus==="MATERIAL_EM_LOJA"&&atual.rows[0].status!=="MATERIAL_EM_LOJA"){
+    if(novoStatus==="MATERIAL_EM_LOJA"&&atual.rows[0].status!=="MATERIAL_EM_LOJA"&&statusAtual!=="ENTREGUE"){
       avisoRetirada=await notificarMaterialEmLoja(id,session.userId,session.nome)
         .catch((error:any)=>({ok:false,error:error?.message??"Falha no aviso"}));
     }
