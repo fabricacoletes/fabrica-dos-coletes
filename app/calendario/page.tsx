@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
 
 type Evento = {
@@ -42,6 +42,8 @@ export default function CalendarioPage(){
   const [dayModal,setDayModal]=useState<{data:Date;eventos:Evento[]}|null>(null);
   const [form,setForm]=useState<any>({titulo:"",tipo:"MANUAL",data_inicio:"",data_fim:"",descricao:"",cliente_id:"",processo_id:"",concluido:false});
   const [erro,setErro]=useState("");
+  const [erroCarregamento,setErroCarregamento]=useState("");
+  const sequenciaCarregamento=useRef(0);
   const [salvando,setSalvando]=useState(false);
   const [maxEventos,setMaxEventos]=useState(99);
 
@@ -51,14 +53,32 @@ export default function CalendarioPage(){
     return {inicio,fim};
   },[referencia]);
 
-  async function carregar(){
-    const q=new URLSearchParams({inicio:periodo.inicio.toISOString(),fim:periodo.fim.toISOString()});
-    const r=await fetch("/api/calendario?"+q.toString(),{cache:"no-store"});
-    const d=await r.json();
-    setEventos(d.eventos??[]);setClientes(d.clientes??[]);setProcessos(d.processos??[]);
+  async function carregar(signal?:AbortSignal){
+    const sequencia=++sequenciaCarregamento.current;
+    try{
+      const q=new URLSearchParams({inicio:periodo.inicio.toISOString(),fim:periodo.fim.toISOString()});
+      const r=await fetch("/api/calendario?"+q.toString(),{cache:"no-store",signal});
+      if(!r.ok)throw new Error(r.status===401
+        ?"Sua sessão expirou. Entre novamente para consultar o calendário."
+        :"Não foi possível carregar os compromissos.");
+      const d=await r.json();
+      if(!Array.isArray(d.eventos))throw new Error("Resposta inválida ao carregar o calendário.");
+      if(signal?.aborted||sequencia!==sequenciaCarregamento.current)return;
+      setEventos(d.eventos);
+      setClientes(Array.isArray(d.clientes)?d.clientes:[]);
+      setProcessos(Array.isArray(d.processos)?d.processos:[]);
+      setErroCarregamento("");
+    }catch(error){
+      if(signal?.aborted||sequencia!==sequenciaCarregamento.current)return;
+      setErroCarregamento(error instanceof Error?error.message:"Falha de conexão ao carregar o calendário.");
+    }
   }
 
-  useEffect(()=>{carregar()},[periodo.inicio.getTime(),periodo.fim.getTime()]);
+  useEffect(()=>{
+    const controller=new AbortController();
+    void carregar(controller.signal);
+    return ()=>controller.abort();
+  },[periodo.inicio.getTime(),periodo.fim.getTime()]);
 
   useEffect(()=>{
     function ajustar(){
@@ -160,6 +180,7 @@ export default function CalendarioPage(){
       <button className="primary bs-primary" onClick={()=>novo()}>＋ Novo Compromisso</button>
     </div>
 
+    {erroCarregamento&&<div className="login-error" role="alert">{erroCarregamento}</div>}
     <div className="calendar-panel">
       <div className="calendar-topline">
         <div className="calendar-nav">
