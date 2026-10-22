@@ -607,7 +607,6 @@ export default function WhatsappPage(){
   const filtradas=useMemo(()=>{
     const q=busca.trim().toLowerCase();
     return conversas.filter(c=>{
-      if(c.atendimento_encerrado)return false;
       if(filtroResponsavel==="meus"&&c.responsavel_id!==usuarioAtendimento)return false;
       if(filtroResponsavel==="sem"&&c.responsavel_id)return false;
       if(!["meus","sem","todos"].includes(filtroResponsavel)&&c.responsavel_id!==filtroResponsavel)return false;
@@ -1164,7 +1163,7 @@ export default function WhatsappPage(){
   :c.ultima_mensagem==="[UNSUPPORTED]"
     ?"Mensagem não suportada"
     :c.ultima_mensagem||"Sem mensagens"}</span>
-                <small style={{display:"block",color:"#475569"}}>{c.responsavel_nome?"Responsável: "+c.responsavel_nome:"Aguardando responsável"}{c.atendimento_encerrado?" · Encerrado":""}</small>
+                <small style={{display:"block",color:"#475569"}}>{c.responsavel_nome?"Responsável: "+c.responsavel_nome:"Aguardando responsável"}</small>
                 {(c.etiquetas??[]).length?<div className="wa-tag-row">{c.etiquetas.map((e:any)=><b key={e.id} className="wa-tag" style={{"--tag-color":e.cor||"#64748B"} as any}><i/>{e.nome}</b>)}</div>:null}
               </div>
               {Number(c.nao_lidas||0)>0?<b className="wa-unread">{c.nao_lidas}</b>:null}
@@ -1237,10 +1236,10 @@ export default function WhatsappPage(){
             </header>
 
             <div className="wa-assignment-bar">
-              <div className="wa-assignment-owner"><span className="wa-assignment-label">Responsável pelo atendimento</span><strong>{selecionada.responsavel_nome?"Em atendimento por "+selecionada.responsavel_nome:"Aguardando responsável"}{selecionada.atendimento_encerrado?" · Encerrado":""}</strong></div>
+              <div className="wa-assignment-owner"><span className="wa-assignment-label">Responsável pelo atendimento</span><strong>{selecionada.responsavel_nome?"Em atendimento por "+selecionada.responsavel_nome:"Aguardando responsável"}</strong></div>
               <div className="wa-assignment-actions">
               {!selecionada.responsavel_id?<button type="button" className="button" disabled={salvandoResponsavel} onClick={()=>alterarResponsavel("assumir")}>Assumir atendimento</button>:null}
-              {selecionada.responsavel_id===usuarioAtendimento?<><button type="button" className="button-secondary" disabled={salvandoResponsavel} onClick={()=>alterarResponsavel(selecionada.atendimento_encerrado?"reabrir":"encerrar")}>{selecionada.atendimento_encerrado?"Reabrir":"Encerrar atendimento"}</button>
+              {selecionada.responsavel_id===usuarioAtendimento?<>
               <button type="button" className="button-secondary" disabled={salvandoResponsavel} onClick={()=>alterarResponsavel("liberar")}>Devolver à fila</button></>:null}
               <div className="wa-assignment-transfer">
               <select aria-label="Transferir atendimento para vendedor" value={destinoResponsavel} onChange={e=>setDestinoResponsavel(e.target.value)} disabled={salvandoResponsavel}>

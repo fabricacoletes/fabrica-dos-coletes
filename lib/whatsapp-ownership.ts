@@ -19,7 +19,7 @@ export function validarFiltroResponsavel(valor:string){
 }
 export async function alterarResponsavelConversa(args:{threadId:string;usuarioId:string;acao:string;versao:number;destino?:string|null}){
  if(!uuid.test(args.threadId)||!uuid.test(args.usuarioId)||!Number.isInteger(args.versao)||args.versao<0||
-  !["assumir","transferir","liberar","encerrar","reabrir"].includes(args.acao))
+  !["assumir","transferir","liberar"].includes(args.acao))
   throw Object.assign(new Error("Dados de atendimento inválidos."),{status:400});
  const c=await db.connect();
  try{
@@ -39,10 +39,6 @@ export async function alterarResponsavelConversa(args:{threadId:string;usuarioId
    destino=args.destino;encerrado=false;
   }
   if(args.acao==="liberar"){destino=null;encerrado=false;}
-  if(args.acao==="encerrar"||args.acao==="reabrir"){
-   if(destino!==args.usuarioId)throw Object.assign(new Error("Assuma ou receba a transferência antes de encerrar ou reabrir."),{status:409});
-   encerrado=args.acao==="encerrar";
-  }
   if(destino){
    const vendedor=await c.query(`SELECT id FROM vendedores WHERE id=$1 AND ativo=true AND ${vendedorComercialSql()} FOR SHARE`,[destino]);
    if(!vendedor.rowCount)throw Object.assign(new Error("O vendedor selecionado está inativo ou não existe."),{status:409});

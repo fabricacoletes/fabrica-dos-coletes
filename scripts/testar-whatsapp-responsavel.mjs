@@ -6,7 +6,7 @@ const require=createRequire(import.meta.url);
 const root=process.env.OWNERSHIP_SOURCE_ROOT||".";
 function load(file,mocks,names){
  let js=stripTypeScriptTypes(fs.readFileSync(root+"/"+file,"utf8")).replace(/import\s+\{([^}]+)\}\s+from\s+["']([^"']+)["'];?/g,(_,n,p)=>"const {"+n+"}=require("+JSON.stringify(p)+");").replace(/export\s+/g,"");
- const exports={};vm.runInNewContext(js+"\nObject.assign(exports,{"+names.join(",")+"});",{exports,require:p=>{if(!(p in mocks))throw Error("Unexpected dependency "+p);return mocks[p]},console,Response,URL});return exports;
+ const exports={};vm.runInNewContext(js+"\nObject.assign(exports,{"+names.join(",")+"});",{exports,process,require:p=>{if(!(p in mocks))throw Error("Unexpected dependency "+p);return mocks[p]},console,Response,URL});return exports;
 }
 const A="00000000-0000-4000-8000-000000000001",B="00000000-0000-4000-8000-000000000002",I="00000000-0000-4000-8000-000000000003",T="00000000-0000-4000-8000-000000000011";
 let db,pool,mem={responsavel_id:null,responsavel_versao:0,atendimento_encerrado:false};
@@ -40,7 +40,8 @@ if(process.env.OWNERSHIP_TEST_DATABASE_URL){
  db={query,connect:async()=>({query,release(){}})};
 }
 let checks=0;const ok=(v,n)=>{assert.ok(v,n);checks++};
-const own=load("lib/whatsapp-ownership.ts",{"@/lib/db":{db}},["ensureWhatsappOwnershipSchema","alterarResponsavelConversa","assumirParaEnvio","validarFiltroResponsavel"]);
+const commercial=load("lib/vendedor-comercial.ts",{},["vendedorComercialSql"]);
+const own=load("lib/whatsapp-ownership.ts",{"@/lib/db":{db},"@/lib/vendedor-comercial":commercial},["ensureWhatsappOwnershipSchema","alterarResponsavelConversa","assumirParaEnvio","validarFiltroResponsavel"]);
 const state=async()=>pool?(await db.query("SELECT responsavel_id,responsavel_versao,atendimento_encerrado FROM whatsapp_threads WHERE id=$1",[T])).rows[0]:{...mem};
 const act=(user,acao,versao,destino)=>own.alterarResponsavelConversa({threadId:T,usuarioId:user,acao,versao,destino});
 const conflict=async(fn,status=409)=>{await assert.rejects(fn,e=>e.status===status);checks++};
@@ -55,10 +56,10 @@ try{
  await act(A,"transferir",1,B);ok((await state()).responsavel_id===B,"explicit transfer");
  await conflict(()=>own.assumirParaEnvio(T,A));
  await own.assumirParaEnvio(T,B);ok((await state()).responsavel_versao===2,"own send does not change version");
- await act(B,"encerrar",2);ok((await state()).atendimento_encerrado,"close");
- await conflict(()=>act(A,"reabrir",3));
- await act(B,"reabrir",3);ok(!(await state()).atendimento_encerrado,"reopen");
- await act(B,"liberar",4);ok((await state()).responsavel_id===null,"release");
+ await conflict(()=>act(B,"encerrar",2),400);
+ await conflict(()=>act(B,"reabrir",2),400);
+ ok((await state()).responsavel_versao===2&&!(await state()).atendimento_encerrado,"removed actions preserve conversation");
+ await act(B,"liberar",2);ok((await state()).responsavel_id===null,"release");
  await own.assumirParaEnvio(T,A);ok((await state()).responsavel_id===A,"first manual send claims");
  await conflict(()=>act(A,"not-an-action",6),400);
  await conflict(()=>own.alterarResponsavelConversa({threadId:"bad",usuarioId:A,acao:"assumir",versao:0}),400);
@@ -74,7 +75,7 @@ try{
   let session={userId:A};
   const noop=async()=>{};
   const listing=load("app/api/whatsapp/conversas/route.ts",{
-   "@/lib/db":{db},"@/lib/auth":{getSession:async()=>session},
+   "@/lib/vendedor-comercial":commercial,"@/lib/db":{db},"@/lib/auth":{getSession:async()=>session},
    "@/lib/whatsapp-ownership":own,"@/lib/ensure-client-photo-schema":{ensureClientPhotoSchema:noop},
    "@/lib/ensure-whatsapp-inbox-schema":{ensureWhatsappInboxSchema:noop},
    "@/lib/ensure-commercial-names":{ensureCommercialNamesNormalized:noop},
@@ -86,9 +87,9 @@ try{
   d=await list("?responsavel=sem");ok(d.data.conversas.length===1&&d.data.conversas[0].responsavel_id===null,"unassigned filter");
   d=await list("?responsavel=todos");ok(d.data.conversas.length===3,"everyone remains visible");
   d=await list("?responsavel="+B);ok(d.data.conversas.length===1&&d.data.conversas[0].responsavel_nome==="Fixture B","seller filter and name");
-  await act(A,"encerrar",0);
-  d=await list();ok(d.data.conversas.length===0,"closed excluded from current work");
-  d=await list("?encerradas=1");ok(d.data.conversas.length===1,"closed can be viewed");
+  await db.query("UPDATE whatsapp_threads SET atendimento_encerrado=true WHERE id=$1",[T]);
+  d=await list();ok(d.data.conversas.length===1,"legacy closed conversation remains visible");
+  d=await list("?encerradas=1");ok(d.data.conversas.length===1,"legacy parameter does not change visibility");
   d=await list("?responsavel=todos&busca=waiting");ok(d.data.conversas.length===1&&d.data.conversas[0].nome==="Fixture waiting","search combines with ownership");
   d=await list("?responsavel=bad");ok(d.r.status===400,"invalid filter rejected");
   session=null;d=await list();ok(d.r.status===401,"unauthenticated denied");
