@@ -1227,7 +1227,7 @@ export default function WhatsappPage(){
                   onClick={marcarComoNaoLida}
                   title="Marcar esta conversa como não lida"
                 >Não lida</button>
-                {selecionada.modo_atendimento==="AGUARDANDO"?<span className="wa-waiting">Aguardando</span>:null}
+                
                 <div className="wa-mode" role="group" aria-label="Atendimento por IA">
                 <button className={selecionada.modo_atendimento==="IA"?"active":""} onClick={()=>modo("IA")}>IA ligada</button>
                 
