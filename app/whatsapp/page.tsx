@@ -61,7 +61,8 @@ function renderizarTextoMensagem(texto:string){
 }
 
 function AvatarWhatsapp({c,large=false,profileReady=false}:{c:any;large?:boolean;profileReady?:boolean}){
-  const inicial=String(c?.cliente_nome||c?.nome||"C").slice(0,1).toUpperCase();
+  const primeiroNome=String(c?.cliente_nome||c?.nome||"").trim().split(/\s+/)[0];
+  const inicial=Array.from(primeiroNome||"").find(letra=>/\p{L}/u.test(letra))?.toLocaleUpperCase("pt-BR")||"C";
   const waId=String(c?.wa_id||c?.whatsapp||"").replace(/\D/g,"");
   const [tentativa,setTentativa]=useState(0);
   const [visivel,setVisivel]=useState(true);
@@ -85,6 +86,7 @@ function AvatarWhatsapp({c,large=false,profileReady=false}:{c:any;large?:boolean
   },[profileReady,waId,carregou]);
 
   function falhou(){
+    setCarregou(false);
     setVisivel(false);
     if(!waId)return;
 
@@ -108,6 +110,7 @@ function AvatarWhatsapp({c,large=false,profileReady=false}:{c:any;large?:boolean
       key={waId+"-"+tentativa}
       src={"/api/whatsapp/perfil/foto/"+encodeURIComponent(waId)+"?tentativa="+tentativa}
       alt=""
+      style={{visibility:carregou?"visible":"hidden"}}
       onLoad={e=>{setCarregou(true);e.currentTarget.style.display="";window.dispatchEvent(new CustomEvent("fdc-profile-photo-available",{detail:{available:true}}));}}
       onError={falhou}
     />:null}

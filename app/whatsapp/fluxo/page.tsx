@@ -20,9 +20,9 @@ type FlowEdge={id:string;from:string;to:string;label?:string;sourceHandle?:strin
 type SimMessage={id:string;role:"customer"|"ai"|"system";text:string;nodeId?:string};
 type FollowupConfig={id:string;contexto:"ORCAMENTO"|"REPOSICAO";horas:number;texto:string;ativo:boolean};
 
-const WORLD_WIDTH=8200;
-const WORLD_HEIGHT=1800;
-const MIN_ZOOM=.45;
+const WORLD_WIDTH=24000;
+const WORLD_HEIGHT=14000;
+const MIN_ZOOM=.15;
 const MAX_ZOOM=1.6;
 
 const tipos:{type:NodeType;label:string;desc:string;icon:string}[]=[
@@ -68,6 +68,7 @@ const cores:Record<NodeType,string>={
 function idNovo(prefix:string){return prefix+"-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,6)}
 
 export default function WhatsappFlowPage(){
+  const [areaExpandida,setAreaExpandida]=useState(false);
   const canvasRef=useRef<HTMLDivElement|null>(null);
   const worldRef=useRef<HTMLDivElement|null>(null);
   const sourceHandleRefs=useRef<Record<string,HTMLButtonElement|null>>({});
@@ -763,7 +764,7 @@ export default function WhatsappFlowPage(){
   const simNode=simNodeId?(byId[simNodeId] as FlowNode|undefined):undefined;
 
   return <AppShell title="Fluxo da IA">
-    <main className="flow-page">
+    <main className={"flow-page"+(areaExpandida?" flow-area-expanded":"")}>
       <div className="flow-topbar">
         <div>
           <a href="/whatsapp" className="flow-back">← Voltar para What's App</a>
@@ -914,6 +915,7 @@ export default function WhatsappFlowPage(){
               <span>Scroll do mouse = zoom · Shift + scroll = mover horizontalmente</span>
             </div>
             <div className="flow-zoom-controls">
+              <button type="button" className="flow-fit" aria-pressed={areaExpandida} onClick={()=>setAreaExpandida(v=>!v)}>{areaExpandida?"Sair da área ampliada":"Ampliar área"}</button>
               <button title="Diminuir zoom" onClick={()=>zoomAt(zoom-.1)}>−</button>
               <b>{Math.round(zoom*100)}%</b>
               <button title="Aumentar zoom" onClick={()=>zoomAt(zoom+.1)}>＋</button>
