@@ -168,7 +168,7 @@ export default function WhatsappPage(){
   },[larguraLista]);
   const [config,setConfig]=useState<any>(null);
   const [conversas,setConversas]=useState<any[]>([]);
-  const [filtroResponsavel,setFiltroResponsavel]=useState("meus");
+  const [filtroResponsavel,setFiltroResponsavel]=useState("todos");
   useEffect(()=>{if(new URLSearchParams(window.location.search).get("wa"))setFiltroResponsavel("todos");},[]);
   const [vendedoresAtendimento,setVendedoresAtendimento]=useState<any[]>([]);
   const [usuarioAtendimento,setUsuarioAtendimento]=useState("");
