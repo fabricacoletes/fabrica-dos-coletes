@@ -1,3 +1,4 @@
+import { vendedorComercialSql } from "@/lib/vendedor-comercial";
 import { nomeArquivoOrcamento } from "@/lib/orcamento-filename";
 import { db } from "@/lib/db";
 import { renderizarOrcamentoPdf } from "@/lib/orcamento-pdf-renderer";
@@ -18,7 +19,7 @@ export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threa
         v.nome AS vendedor_nome
       FROM processos p
       LEFT JOIN clientes c ON c.id=p.cliente_id
-      LEFT JOIN vendedores v ON v.id=p.vendedor_id
+      LEFT JOIN vendedores v ON v.id=p.vendedor_id AND ${vendedorComercialSql('v')}
       WHERE p.id=$1 AND p.fase='ORCAMENTO' AND p.ativo=true
       LIMIT 1
     `,[id]),

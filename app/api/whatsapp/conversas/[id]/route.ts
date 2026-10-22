@@ -1,3 +1,4 @@
+import { vendedorComercialSql } from "@/lib/vendedor-comercial";
 import {ensureWhatsappOwnershipSchema} from "@/lib/whatsapp-ownership";
 import {retomarConversaIA} from "@/lib/whatsapp-resume";
 import { db } from "@/lib/db";
@@ -60,7 +61,7 @@ export async function GET(request:Request,context:{params:Promise<{id:string}>})
       LEFT JOIN vendedores vr ON vr.id=t.responsavel_id
       LEFT JOIN clientes c ON c.id=t.cliente_id
       LEFT JOIN processos p ON p.id=t.processo_id
-      LEFT JOIN vendedores v ON v.id=p.vendedor_id
+      LEFT JOIN vendedores v ON v.id=p.vendedor_id AND ${vendedorComercialSql('v')}
       WHERE t.id=$1
     `,[id]),
     db.query(`

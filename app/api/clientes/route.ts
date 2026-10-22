@@ -1,3 +1,4 @@
+import { vendedorComercialSql } from "@/lib/vendedor-comercial";
 import {ensureClientCadastroSchema,camposCadastroCliente} from "@/lib/client-cadastro";
 import { db } from "@/lib/db";
 import { ensureClientPhotoSchema } from "@/lib/ensure-client-photo-schema";
@@ -16,7 +17,7 @@ export async function GET() {
     db.query(`
       SELECT id, nome
       FROM vendedores
-      WHERE ativo = true
+      WHERE ativo = true AND ${vendedorComercialSql()}
       ORDER BY nome
     `)
   ]);

@@ -1,3 +1,4 @@
+import { vendedorComercialSql } from "@/lib/vendedor-comercial";
 import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
 import { db } from "@/lib/db";
 import { ensureCommercialNamesNormalized } from "@/lib/ensure-commercial-names";
@@ -18,7 +19,7 @@ export async function GET(request:Request) {
       COALESCE(SUM(pi.quantidade),0) AS quantidade_pecas
     FROM processos p
     LEFT JOIN clientes c ON c.id=p.cliente_id
-    LEFT JOIN vendedores v ON v.id=p.vendedor_id
+    LEFT JOIN vendedores v ON v.id=p.vendedor_id AND ${vendedorComercialSql('v')}
     LEFT JOIN processo_itens pi ON pi.processo_id=p.id
     WHERE p.fase='VENDA' AND p.ativo=true
       AND (CASE WHEN $1::boolean THEN p.status='ENTREGUE' ELSE p.status IS DISTINCT FROM 'ENTREGUE' END)

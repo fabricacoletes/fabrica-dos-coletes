@@ -208,7 +208,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .sidebar-brand{display:flex;align-items:center;justify-content:flex-start;min-height:120px;padding:20px 18px 12px;border-bottom:0}
 .brand-logo{font-size:26px;line-height:.86;font-weight:900;letter-spacing:-1.7px;color:#111;text-transform:uppercase}
 .brand-logo span{font-size:22px}
-.sidebar-nav{display:grid;gap:4px;padding:4px 14px 18px;overflow:auto}
+.sidebar-nav{display:grid;align-content:start;grid-auto-rows:38px;gap:4px;padding:4px 14px 18px;overflow:auto}
 .sidebar-nav a{height:38px;display:flex;align-items:center;gap:9px;padding:0 12px;border-radius:8px;color:#212529;font-size:14px;font-weight:500}
 .sidebar-nav a:hover{background:#f1f3f5;color:#212529}
 .sidebar-nav a.active{background:var(--bp-primary);color:#fff;font-weight:700;box-shadow:0 2px 5px rgba(13,110,253,.18)}
@@ -3489,7 +3489,7 @@ body{
   .app-sidebar .sidebar-brand{position:relative!important;min-width:58px!important;padding:0 7px!important;justify-content:flex-start!important;overflow:hidden!important}
   .app-sidebar .sidebar-brand::after{content:"☰";position:absolute;right:4px;top:4px;font-size:17px;line-height:24px;color:#6b7280;pointer-events:none}
   .app-sidebar .sidebar-brand-logo{max-width:44px!important;width:44px!important;height:auto!important;flex-shrink:0!important}
-  .app-sidebar .sidebar-nav{width:58px!important;background:#fff!important;overflow:hidden!important;flex:1!important;transition:width .18s ease,box-shadow .18s ease!important}
+  .app-sidebar .sidebar-nav{width:58px!important;background:#fff!important;overflow-x:hidden!important;overflow-y:auto!important;flex:1!important;align-content:start!important;grid-auto-rows:38px!important;transition:width .18s ease,box-shadow .18s ease!important}
   .app-sidebar .sidebar-nav a{width:100%!important;white-space:nowrap!important;justify-content:flex-start!important;padding-left:14px!important;gap:14px!important}
   .app-sidebar .sidebar-nav a span{opacity:0!important;transition:opacity .1s ease!important}
   .app-sidebar:hover .sidebar-nav,.app-sidebar:focus-within .sidebar-nav{width:240px!important;box-shadow:10px 12px 28px rgba(0,0,0,.18)!important}

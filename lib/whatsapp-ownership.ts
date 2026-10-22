@@ -1,3 +1,4 @@
+import { vendedorComercialSql } from "@/lib/vendedor-comercial";
 import {db} from "@/lib/db";
 
 let pronta:Promise<void>|null=null;
@@ -43,7 +44,7 @@ export async function alterarResponsavelConversa(args:{threadId:string;usuarioId
    encerrado=args.acao==="encerrar";
   }
   if(destino){
-   const vendedor=await c.query("SELECT id FROM vendedores WHERE id=$1 AND ativo=true FOR SHARE",[destino]);
+   const vendedor=await c.query(`SELECT id FROM vendedores WHERE id=$1 AND ativo=true AND ${vendedorComercialSql()} FOR SHARE`,[destino]);
    if(!vendedor.rowCount)throw Object.assign(new Error("O vendedor selecionado está inativo ou não existe."),{status:409});
   }
   await c.query(`UPDATE whatsapp_threads SET responsavel_id=$2,responsavel_versao=responsavel_versao+1,
@@ -60,6 +61,7 @@ export async function assumirParaEnvio(threadId:string,usuarioId:string){
  responsavel_versao=responsavel_versao+CASE WHEN responsavel_id IS NULL OR atendimento_encerrado THEN 1 ELSE 0 END,
  atendimento_encerrado=false,atualizado_em=now()
  WHERE id=$1 AND ativo=true AND (responsavel_id IS NULL OR responsavel_id=$2)
+ AND EXISTS(SELECT 1 FROM vendedores WHERE id=$2 AND ativo=true AND ${vendedorComercialSql()})
  RETURNING responsavel_id`,[threadId,usuarioId]);
  if(!r.rowCount)throw Object.assign(new Error("Conversa em atendimento por outro vendedor. Transfira o atendimento antes de enviar."),{status:409});
 }

@@ -1,3 +1,4 @@
+import { vendedorComercialSql } from "@/lib/vendedor-comercial";
 import {ensureWhatsappOwnershipSchema,validarFiltroResponsavel} from "@/lib/whatsapp-ownership";
 import { db } from "@/lib/db";
 import { ensureClientPhotoSchema } from "@/lib/ensure-client-photo-schema";
@@ -61,7 +62,7 @@ export async function GET(request:Request){
   `,[busca,filtroEtiqueta,somenteNaoLidas,limite+1,(pagina-1)*limite,responsavel,session.userId,encerradas]);
 
   const [vendedores,contagem]=await Promise.all([
-    db.query("SELECT id,nome FROM vendedores WHERE ativo=true ORDER BY nome"),
+    db.query(`SELECT id,nome FROM vendedores WHERE ativo=true AND ${vendedorComercialSql()} ORDER BY nome`),
     db.query(`SELECT count(*) FILTER(WHERE responsavel_id=$1)::int AS meus,
       count(*) FILTER(WHERE responsavel_id IS NULL)::int AS sem,count(*)::int AS todos
       FROM whatsapp_threads WHERE ativo=true AND (NOT atendimento_encerrado OR $2::boolean)`,[session.userId,encerradas])

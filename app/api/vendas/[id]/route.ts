@@ -1,3 +1,4 @@
+import { vendedorComercialSql } from "@/lib/vendedor-comercial";
 import { transicaoConclusao } from "@/lib/processo";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
@@ -48,7 +49,7 @@ export async function GET(
         v.nome AS vendedor_nome
       FROM processos p
       LEFT JOIN clientes c ON c.id=p.cliente_id
-      LEFT JOIN vendedores v ON v.id=p.vendedor_id
+      LEFT JOIN vendedores v ON v.id=p.vendedor_id AND ${vendedorComercialSql('v')}
       WHERE p.id=$1 AND p.fase='VENDA' AND p.ativo=true
       LIMIT 1
     `,[id]),
@@ -147,7 +148,7 @@ export async function PATCH(
   }
 
   if(temVendedor&&vendedorId){
-    const vendedor=await db.query("SELECT id FROM vendedores WHERE id=$1 AND ativo=true LIMIT 1",[vendedorId]);
+    const vendedor=await db.query(`SELECT id FROM vendedores WHERE id=$1 AND ativo=true AND ${vendedorComercialSql()} LIMIT 1`,[vendedorId]);
     if(!vendedor.rowCount)return Response.json({ok:false,erro:"Vendedor inválido ou inativo."},{status:400});
   }
 

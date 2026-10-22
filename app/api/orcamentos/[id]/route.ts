@@ -1,3 +1,4 @@
+import { vendedorComercialSql } from "@/lib/vendedor-comercial";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { nomeOuNull } from "@/lib/commercial-name";
@@ -18,7 +19,7 @@ export async function GET(
              v.nome AS vendedor_nome
       FROM processos p
       LEFT JOIN clientes c ON c.id=p.cliente_id
-      LEFT JOIN vendedores v ON v.id=p.vendedor_id
+      LEFT JOIN vendedores v ON v.id=p.vendedor_id AND ${vendedorComercialSql('v')}
       WHERE p.id=$1 AND p.ativo=true
       LIMIT 1
     `,[id]),
@@ -181,7 +182,7 @@ export async function PATCH(
 
   if(temVendedor&&vendedorId){
     const vendedor=await db.query(
-      "SELECT id FROM vendedores WHERE id=$1 AND ativo=true LIMIT 1",
+      `SELECT id FROM vendedores WHERE id=$1 AND ativo=true AND ${vendedorComercialSql()} LIMIT 1`,
       [vendedorId]
     );
     if(!vendedor.rowCount){

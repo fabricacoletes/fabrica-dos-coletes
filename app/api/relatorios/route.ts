@@ -1,3 +1,4 @@
+import { vendedorComercialSql } from "@/lib/vendedor-comercial";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureFinanceSchema } from "@/lib/ensure-finance-schema";
@@ -37,7 +38,7 @@ export async function GET(request: Request) {
         c.nome AS cliente_nome, v.nome AS vendedor_nome, p.equipe_empresa
       FROM processos p
       LEFT JOIN clientes c ON c.id=p.cliente_id
-      LEFT JOIN vendedores v ON v.id=p.vendedor_id
+      LEFT JOIN vendedores v ON v.id=p.vendedor_id AND ${vendedorComercialSql('v')}
       WHERE ${filtros.join(" AND ")}
       ORDER BY p.numero DESC
       LIMIT 1000

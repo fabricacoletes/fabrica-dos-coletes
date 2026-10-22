@@ -1,17 +1,10 @@
+import { vendedorComercialSql } from "@/lib/vendedor-comercial";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import { formatPhone } from "@/lib/phone";
 
 export async function GET() {
-  const reviewerUser=String(process.env.META_REVIEWER_USER??"").trim().toLowerCase();
-  const result = reviewerUser
-    ? await db.query(
-        "SELECT id, usuario, nome, telefone, whatsapp, email, foto_url, ativo, criado_em, atualizado_em FROM vendedores WHERE lower(usuario)<>$1 ORDER BY nome",
-        [reviewerUser]
-      )
-    : await db.query(
-        "SELECT id, usuario, nome, telefone, whatsapp, email, foto_url, ativo, criado_em, atualizado_em FROM vendedores ORDER BY nome"
-      );
+  const result=await db.query(`SELECT id, usuario, nome, telefone, whatsapp, email, foto_url, ativo, criado_em, atualizado_em FROM vendedores WHERE ${vendedorComercialSql()} ORDER BY nome`);
   return Response.json({ vendedores: result.rows });
 }
 

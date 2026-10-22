@@ -1,3 +1,4 @@
+import { vendedorComercialSql } from "@/lib/vendedor-comercial";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { nomeOuNull } from "@/lib/commercial-name";
@@ -14,12 +15,12 @@ export async function GET() {
         v.nome AS vendedor_nome
       FROM processos p
       LEFT JOIN clientes c ON c.id=p.cliente_id
-      LEFT JOIN vendedores v ON v.id=p.vendedor_id
+      LEFT JOIN vendedores v ON v.id=p.vendedor_id AND ${vendedorComercialSql('v')}
       WHERE p.fase='ORCAMENTO' AND p.ativo=true
       ORDER BY p.numero DESC
     `),
     db.query("SELECT id, nome, equipe_empresa, cpf_cnpj FROM clientes WHERE ativo=true ORDER BY nome"),
-    db.query("SELECT id, nome FROM vendedores WHERE ativo=true ORDER BY nome"),
+    db.query(`SELECT id, nome FROM vendedores WHERE ativo=true AND ${vendedorComercialSql()} ORDER BY nome`),
     db.query("SELECT id, codigo, nome, preco, tecido, tamanho, manga, publico FROM produtos WHERE ativo=true ORDER BY nome, codigo")
   ]);
 
@@ -49,6 +50,9 @@ export async function POST(request: Request) {
   if (!itens.length) {
     return Response.json({ ok:false, erro:"Adicione pelo menos um produto." }, { status:400 });
   }
+
+  const vendedor=await db.query(`SELECT id FROM vendedores WHERE id=$1 AND ativo=true AND ${vendedorComercialSql()} LIMIT 1`,[body.vendedor_id]);
+  if(!vendedor.rowCount)return Response.json({ok:false,erro:"Selecione um vendedor ativo."},{status:400});
 
   const client = await db.connect();
 

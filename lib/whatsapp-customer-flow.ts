@@ -1,3 +1,4 @@
+import { vendedorComercialSql } from "@/lib/vendedor-comercial";
 import { localizarPedidoReposicao } from "@/lib/whatsapp-reposicao-lookup";
 import { db } from "@/lib/db";
 import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
@@ -297,7 +298,7 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
       LIMIT 1
     `);
     if(coluna.rows[0]?.is_nullable==="NO"){
-      const vendedor=await db.query("SELECT id FROM vendedores WHERE ativo=true ORDER BY criado_em LIMIT 1");
+      const vendedor=await db.query(`SELECT id FROM vendedores WHERE ativo=true AND ${vendedorComercialSql()} ORDER BY criado_em LIMIT 1`);
       vendedorId=vendedor.rows[0]?.id??null;
     }
   }
