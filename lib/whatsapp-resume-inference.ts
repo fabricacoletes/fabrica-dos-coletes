@@ -1,3 +1,4 @@
+import {estruturaEtapaPublicada} from "@/lib/whatsapp-published-step-identity";
 const norm=(v:any)=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const saudacao=(v:any)=>/^(oi|ola|bom dia|boa tarde|boa noite|oi tudo bem|ola tudo bem)$/.test(norm(v));
 function saudacaoBusiness(m:any){
@@ -29,6 +30,24 @@ export function inferirEtapaRetomada(fluxo:any,estado:any,mensagens:any[],dados:
  const ultimaRelevante=relevantes.at(-1);
  if(ultimaRelevante){
   const meta=ultimaRelevante.raw_json;
+  // Metadados de saída do executor têm precedência sobre textos iguais em outros blocos.
+  const porId=fluxo.nodes.filter((n:any)=>n.id===meta?.bloco&&n.type==="ai");
+  const idConfiavel=!ultimaRelevante.enviado_por&&meta?.origem==="FLUXO_PUBLICADO_ESTRITO"&&porId.length===1;
+  if(idConfiavel){
+   const no=porId[0];
+   const estrutura=estruturaEtapaPublicada(fluxo,no.id);
+   const mesmaEstrutura=typeof meta.estrutura_bloco==="string"&&meta.estrutura_bloco===estrutura;
+   // Ponte para mensagens informativas anteriores ao registro da estrutura.
+   const legadoInformativo=!meta.estrutura_bloco&&no.id==="explicar-face-unica-dupla-face"&&
+    !(no.choices||[]).length&&render(no)&&estado?.bloco_atual===no.id&&estado.aguardando_cliente===true&&
+    meta.publicado_em&&estado.versao_publicada_em&&
+    new Date(meta.publicado_em).getTime()===new Date(estado.versao_publicada_em).getTime();
+   const dinamico=/\{[a-z_][a-z0-9_]*\}/i.test(String(no.text||""))||no.id==="confirmar-dados-orcamento";
+   if(mesmaVersao(meta.publicado_em)||(!dinamico&&(mesmaEstrutura||legadoInformativo)))
+    return {estado:{bloco_atual:no.id,aguardando_cliente:true},pendente:Boolean(pendente),base};
+   // Não contornar uma mudança estrutural conhecida por coincidência de texto.
+   if(meta.estrutura_bloco)return {erro:"A estrutura da etapa publicada mudou; revisar retomada."};
+  }
   const candidatos=fluxo.nodes.filter((n:any)=>n.type==="ai"&&(
    (meta?.origem==="FLUXO_PUBLICADO_ESTRITO"&&mesmaVersao(meta.publicado_em)&&n.id===meta.bloco)||
    (render(n)&&norm(render(n))===norm(ultimaRelevante.texto))
