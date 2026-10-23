@@ -76,6 +76,14 @@ export async function POST(){
   await iniciarProducaoProcesso(client,processoOverride.id,undefined,{dataPrevistaOverride:novaData});
   const eventoOverride=(await client.query("SELECT p.data_prevista_entrega,e.data_inicio FROM processos p JOIN eventos_calendario e ON e.processo_id=p.id AND e.ativo=true WHERE p.id=$1",[processoOverride.id])).rows[0];
   testes.push({nome:"Nova previsão substitui a data de entrega anteriormente ajustada",passou:Boolean(eventoOverride)&&new Date(eventoOverride.data_prevista_entrega).toISOString().slice(0,10)===novaData&&new Date(eventoOverride.data_inicio).toISOString().slice(0,10)===novaData});
+  // Regressão: limpar uma previsão manual ao iniciar produção deve recalcular e sincronizar a entrega.
+  const processoLimpeza=(await client.query("INSERT INTO processos(cliente_id,equipe_empresa,fase,status,valor_total,valor_pago,valor_entrada_acordado,forma_pagamento,ativo,data_aprovacao_layout,data_prevista_entrega) VALUES($1,'TIME TESTE LIMPEZA','VENDA','LAYOUT_APROVACAO',1000,600,600,'PIX',true,now(),'2030-01-10') RETURNING id",[cliente.id])).rows[0];
+  await client.query("INSERT INTO pagamentos(processo_id,forma,valor) VALUES($1,'PIX',600)",[processoLimpeza.id]);
+  await client.query("INSERT INTO eventos_calendario(titulo,tipo,data_inicio,processo_id,origem,concluido,ativo) VALUES('Entrega manual anterior','ENTREGA',$1,$2,'ENTREGA_AJUSTADA',false,true)",["2030-01-10T15:00:00.000Z",processoLimpeza.id]);
+  await client.query("UPDATE processos SET data_prevista_entrega=NULL WHERE id=$1",[processoLimpeza.id]);
+  await iniciarProducaoProcesso(client,processoLimpeza.id,undefined,{dataPrevistaOverride:null});
+  const entregaRecalculada=(await client.query("SELECT to_char(p.data_prevista_entrega,'YYYY-MM-DD') AS data_prevista,e.origem,to_char(e.data_inicio AT TIME ZONE 'America/Bahia','YYYY-MM-DD') AS data_evento FROM processos p JOIN eventos_calendario e ON e.processo_id=p.id AND e.ativo=true WHERE p.id=$1",[processoLimpeza.id])).rows;
+  testes.push({nome:"Limpar previsão manual ao iniciar produção recalcula evento sem manter data antiga",passou:entregaRecalculada.length===1&&entregaRecalculada[0].origem==="ENTREGA_AUTOMATICA"&&entregaRecalculada[0].data_prevista===entregaRecalculada[0].data_evento&&entregaRecalculada[0].data_evento!=="2030-01-10"});
   // Regressão: eventos automáticos devem ter a mesma data local da venda, ao meio-dia na Bahia.
   const processoAutomatico=(await client.query("INSERT INTO processos(cliente_id,equipe_empresa,fase,status,valor_total,valor_pago,valor_entrada_acordado,forma_pagamento,ativo,data_aprovacao_layout) VALUES($1,'TIME TESTE FUSO','VENDA','LAYOUT_APROVACAO',1000,600,600,'PIX',true,now()) RETURNING id",[cliente.id])).rows[0];
   await client.query("INSERT INTO pagamentos(processo_id,forma,valor) VALUES($1,'PIX',600)",[processoAutomatico.id]);
@@ -83,10 +91,10 @@ export async function POST(){
   const eventoAutomatico=(await client.query("SELECT to_char(p.data_prevista_entrega,'YYYY-MM-DD') AS data_prevista_entrega,e.origem,to_char(e.data_inicio AT TIME ZONE 'America/Bahia','YYYY-MM-DD') AS dia_bahia,to_char(e.data_inicio AT TIME ZONE 'America/Bahia','HH24:MI') AS hora_bahia FROM processos p JOIN eventos_calendario e ON e.processo_id=p.id AND e.ativo=true WHERE p.id=$1",[processoAutomatico.id])).rows;
   testes.push({nome:"Entrega automática respeita a data local da venda e o meio-dia da Bahia",passou:eventoAutomatico.length===1&&eventoAutomatico[0].origem==="ENTREGA_AUTOMATICA"&&eventoAutomatico[0].dia_bahia===eventoAutomatico[0].data_prevista_entrega&&String(eventoAutomatico[0].hora_bahia).startsWith("12:00")});
   await client.query("ROLLBACK");tx=false;
-  const res=(await db.query("SELECT count(*)::int n FROM processos WHERE id=ANY($1::uuid[])",[[processoId,processoOverride.id,processoAutomatico.id]])).rows[0].n;
+  const res=(await db.query("SELECT count(*)::int n FROM processos WHERE id=ANY($1::uuid[])",[[processoId,processoOverride.id,processoLimpeza.id,processoAutomatico.id]])).rows[0].n;
   testes.push({nome:"Rollback apaga pedido fictício e alterações",passou:res===0});
-  return Response.json({ok:testes.length===15&&testes.every(t=>t.passou),total:15,aprovados:testes.filter(t=>t.passou).length,testes,limite:"Executa iniciarProducaoProcesso real em transação revertida. Estoque/calendário/histórico são tabelas temporárias da sessão, não as estruturas definitivas. Não chama API HTTP de status nem testa pagamentos reais ou mensagens."},{headers:{"Cache-Control":"no-store"}});
- }catch(e:any){return Response.json({ok:false,total:15,aprovados:testes.filter(t=>t.passou).length,testes,erro:String(e?.message||e).slice(0,300)},{status:500})}
+  return Response.json({ok:testes.length===16&&testes.every(t=>t.passou),total:16,aprovados:testes.filter(t=>t.passou).length,testes,limite:"Executa iniciarProducaoProcesso real em transação revertida. Estoque/calendário/histórico são tabelas temporárias da sessão, não as estruturas definitivas. Não chama API HTTP de status nem testa pagamentos reais ou mensagens."},{headers:{"Cache-Control":"no-store"}});
+ }catch(e:any){return Response.json({ok:false,total:16,aprovados:testes.filter(t=>t.passou).length,testes,erro:String(e?.message||e).slice(0,300)},{status:500})}
  finally{if(client){if(tx)await client.query("ROLLBACK").catch(()=>{});client.release()}}
 }
 
