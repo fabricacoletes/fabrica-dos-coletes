@@ -124,9 +124,9 @@ export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threa
   if(!metaId)throw new Error("WhatsApp Meta não confirmou o envio do PDF; não registrar como enviado.");
   await db.query(`
     INSERT INTO whatsapp_thread_mensagens
-    (thread_id,meta_message_id,direcao,tipo,texto,mime_type,nome_arquivo,status,raw_json)
-    VALUES ($1,$2,'SAIDA','DOCUMENT',$3,'application/pdf',$4,'ENVIADA',$5)
-  `,[args.threadId,metaId,caption,filename,args.chaveExecucao?{...envio,origem:"FLUXO_PUBLICADO_ESTRITO",bloco:"gerar-orcamento-pdf",processo_id:id,chave_execucao:args.chaveExecucao}:envio]);
+    (thread_id,meta_message_id,direcao,tipo,texto,mime_type,nome_arquivo,status,raw_json,media_id)
+    VALUES ($1,$2,'SAIDA','DOCUMENT',$3,'application/pdf',$4,'ENVIADA',$5,$6)
+  `,[args.threadId,metaId,caption,filename,args.chaveExecucao?{...envio,origem:"FLUXO_PUBLICADO_ESTRITO",bloco:"gerar-orcamento-pdf",processo_id:id,chave_execucao:args.chaveExecucao}:envio,envio.media_id||null]);
   // Somente após a confirmação Meta e registro do documento.
   // A atualização é monotônica: nunca reabrir orçamento já aprovado/cancelado.
   const proposta=await db.query(`
