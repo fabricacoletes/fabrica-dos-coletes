@@ -1,3 +1,4 @@
+import {ETAPAS} from "@/lib/whatsapp-label-flow";
 import {reiniciarContextoIa} from "@/lib/whatsapp-flow-experimental-state";
 import { vendedorComercialSql } from "@/lib/vendedor-comercial";
 import {ensureWhatsappOwnershipSchema} from "@/lib/whatsapp-ownership";
@@ -180,6 +181,16 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
     }
 
     if(Array.isArray(body.etiqueta_ids)){
+      // Alterar etiquetas auxiliares não fixa a etapa comercial.
+      await client.query(`
+        UPDATE whatsapp_threads SET etapa_etiqueta_manual=true WHERE id=$1
+        AND ARRAY(SELECT w.etiqueta_id::text FROM whatsapp_thread_etiquetas w
+          JOIN whatsapp_etiquetas e ON e.id=w.etiqueta_id
+          WHERE w.thread_id=$1 AND e.nome=ANY($3::text[]) ORDER BY w.etiqueta_id::text)
+        IS DISTINCT FROM
+        ARRAY(SELECT e.id::text FROM whatsapp_etiquetas e
+          WHERE e.id::text=ANY($2::text[]) AND e.ativo=true AND e.nome=ANY($3::text[]) ORDER BY e.id::text)
+      `,[id,body.etiqueta_ids,ETAPAS]);
       await client.query("DELETE FROM whatsapp_thread_etiquetas WHERE thread_id=$1",[id]);
       for(const etiquetaId of body.etiqueta_ids){
         await client.query(`
@@ -224,3 +235,4 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
     client.release();
   }
 }
+
