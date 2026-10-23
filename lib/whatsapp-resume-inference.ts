@@ -1,0 +1,48 @@
+const norm=(v:any)=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const saudacao=(v:any)=>/^(oi|ola|bom dia|boa tarde|boa noite|oi tudo bem|ola tudo bem)$/.test(norm(v));
+function saudacaoBusiness(m:any){
+ if(m.enviado_por||m.tipo!=="TEXT"||m.raw_json?.origem!=="WHATSAPP_BUSINESS_APP")return false;
+ const t=norm(m.texto);
+ return saudacao(t)||(/^seja bem vindo a fabrica dos coletes/.test(t)&&/agradecemos seu contato/.test(t)&&/por favor me (dia|diga|informe) seu nome/.test(t)&&/qual produto precisa e a quantidade/.test(t)&&!/pix|pagamento|pedido|orcamento aprovado/.test(t));
+}
+/** Reconstitui apenas etapas sustentadas pelas mensagens reais e pelo publicado. Não executa ações comerciais. */
+export function inferirEtapaRetomada(fluxo:any,estado:any,mensagens:any[],dados:any){
+ if(!fluxo.disponivel||fluxo.problemas?.length)return {erro:"Fluxo publicado indisponível para retomada."};
+ const mesmaVersao=(v:any)=>v&&new Date(v).getTime()===new Date(fluxo.publicado_em).getTime();
+ const validado=estado?.bloco_atual&&mesmaVersao(estado.versao_publicada_em)&&fluxo.nodes.some((n:any)=>n.id===estado.bloco_atual);
+ const entradas=mensagens.filter(m=>m.direcao==="ENTRADA");
+ const base=entradas.at(-1);
+ const saidas=mensagens.filter(m=>m.direcao==="SAIDA");
+ const ultima=saidas.at(-1);
+ const pendente=base&&(!ultima||mensagens.indexOf(base)>mensagens.indexOf(ultima));
+ const pendenteSemBusiness=base&&saidas.filter(m=>mensagens.indexOf(m)>mensagens.indexOf(base)).every(saudacaoBusiness);
+ if(validado)return {estado,pendente:Boolean(pendente||pendenteSemBusiness),base};
+ const render=(n:any)=>{
+  let text=String(n.text||"").replace(/\\n/g,"\n").trim();
+  // Não reconstruir confirmações comerciais dinâmicas com memória sem evidência.
+  if(/\{[a-z_][a-z0-9_]*\}/i.test(text))return null;
+  const choices=(n.choices||[]).filter((x:any)=>String(x).trim());
+  if(choices.length&&!choices.every((x:any)=>text.split("\n").some(l=>norm(l)===norm(x))))text+="\n\n"+choices.join("\n");
+  return text;
+ };
+ const relevantes=saidas.filter(m=>!saudacaoBusiness(m));
+ const ultimaRelevante=relevantes.at(-1);
+ if(ultimaRelevante){
+  const meta=ultimaRelevante.raw_json;
+  const candidatos=fluxo.nodes.filter((n:any)=>n.type==="ai"&&(
+   (meta?.origem==="FLUXO_PUBLICADO_ESTRITO"&&mesmaVersao(meta.publicado_em)&&n.id===meta.bloco)||
+   (render(n)&&norm(render(n))===norm(ultimaRelevante.texto))
+  ));
+  if(candidatos.length!==1)return {erro:"Retomada sem correspondência única no fluxo publicado; encaminhar para revisão."};
+  return {estado:{bloco_atual:candidatos[0].id,aguardando_cliente:true},pendente:Boolean(pendente),base};
+ }
+ // Saudação automática não equivale a uma etapa concluída do fluxograma.
+ if(entradas.some(m=>m.tipo!=="TEXT"||!saudacao(m.texto)))return {erro:"Histórico sem etapa identificável: dados do cliente precisam de revisão antes de retomar."};
+ if(dados&&Object.keys(dados).some(k=>!k.startsWith("__")&&dados[k]))return {erro:"Dados anteriores sem etapa publicada: revisar retomada."};
+ const inicios=fluxo.nodes.filter((n:any)=>n.type==="start");
+ if(inicios.length!==1)return {erro:"Início publicado não é único."};
+ const edges=fluxo.edges.filter((e:any)=>e.from===inicios[0].id);
+ const inicio=edges.length===1&&fluxo.nodes.find((n:any)=>n.id===edges[0].to&&n.type==="customer");
+ if(!inicio)return {erro:"Início publicado sem entrada de cliente única."};
+ return {estado:{bloco_atual:inicio.id,aguardando_cliente:true},pendente:Boolean(base),base};
+}

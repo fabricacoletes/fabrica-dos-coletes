@@ -50,12 +50,15 @@ const human={disponivel:true,problemas:[],nodes:[
 for(const dentro of [true,false]){p=plan(human,{bloco_atual:"a",aguardando_cliente:true},"Atendente",true,dentro);ok(p.seguro);ok(p.passos[0].texto===(dentro?"Texto dentro.":"Texto fora."));ok(p.passos[1].tipo==="HUMANO");ok(p.estado.bloco_atual==="end");}
 console.log(JSON.stringify({passed:count,messagesSent:0,productionWrites:0}));
 
+const inferenceContext={};vm.createContext(inferenceContext);vm.runInContext(stripTypeScriptTypes(fs.readFileSync(root+"/lib/whatsapp-resume-inference.ts","utf8")).replace(/export /g,""),inferenceContext);const inferirEtapaRetomada=inferenceContext.inferirEtapaRetomada;
 const executorSource=stripTypeScriptTypes(fs.readFileSync(root+"/lib/whatsapp-published-response.ts","utf8")).replace(/import\s+\{([^}]+)\}\s+from\s+["']([^"']+)["'];?/g,(_,n,p)=>"const {"+n+"}=mocks["+JSON.stringify(p)+"];").replace(/export /g,"");
 async function runExecutor(options={}){
+ let mockedState=options.state||{};
  let sent=0,saved=0,responses=0,labels=0,dataWrites=0,extractions=0;
  const log=[];
  const db={connect:async()=>({query:async(sql,args)=>sql.includes("advisory")?{rows:[{ok:true}]}:db.query(sql,args),release(){}}),query:async(sql,args)=>{
   log.push(sql);
+  if(sql.includes("SELECT id,direcao,tipo,texto,raw_json"))return {rows:options.resumeRows||[]};
   if(sql.includes("SELECT dados_coletados"))return {rows:[{dados_coletados:options.memory||{arquivo_pendente:"preservado"}}]};
   if(sql.includes("SELECT cliente_id,nome"))return {rows:[{cliente_id:"client-fixture",nome:null}]};
   if(sql.includes("UPDATE clientes")&&options.nameSaveFail)throw Error("Falha simulada na gravação do nome");
@@ -76,6 +79,7 @@ async function runExecutor(options={}){
   return {rows:[],rowCount:1};
  }};
  const mocks={
+  "@/lib/whatsapp-resume-inference":{inferirEtapaRetomada:(flow,state,rows,data)=>options.resume?inferirEtapaRetomada(flow,state,rows,data):{erro:"Sem etapa para revisar."}},
   "@/lib/whatsapp-published-budget-pdf":{prepararOrcamentoPdfPublicado:async()=>{log.push("PREPARAR_PDF");if(options.pdfVariation)throw Error("ATENDIMENTO_VARIACAO: Outra versão");if(options.pdfPrepareFail)throw Error("Produto ambíguo");return {processoId:"quote",dadosConfirmados:{}}}},
   "@/lib/whatsapp-orcamento-pdf-send":{enviarPdfOrcamentoConfirmado:async(args)=>{await args.validarAntesEnvio();log.push("ENVIAR_PDF");if(options.pdfSendFail)throw Error("PDF sem confirmação");return {enviado:true}}},
   "@/lib/whatsapp-published-budget-save":{salvarColetaPublicada:scope.save},
@@ -84,8 +88,8 @@ async function runExecutor(options={}){
   "@/lib/db":{db},"@/lib/whatsapp-flow-runtime":{obterFluxoPublicadoParaIA:async()=>({...options.flow||base,publicado_em:"2026-10-23T01:00:00Z"})},
   "@/lib/whatsapp-published-response-plan":{planejarRespostaEstrita:scope.plan},
   "@/lib/whatsapp-flow-experimental-state":{
-   lerEstadoFluxo:async()=>(options.state||{}),estadoCompativelComPublicado:()=>true,
-   salvarEstadoFluxoExperimental:async()=>{saved++;return true},
+   lerEstadoFluxo:async()=>mockedState,estadoCompativelComPublicado:()=>true,
+   salvarEstadoFluxoExperimental:async(args)=>{saved++;mockedState={...args.estado,versao_publicada_em:args.publicadoEm};return true},
    reservarExecucaoFluxoExperimental:async()=>!options.reserved,concluirExecucaoFluxoExperimental:async()=>{},
    falharExecucaoFluxoExperimental:async()=>{}
   },
@@ -95,7 +99,7 @@ async function runExecutor(options={}){
   "@/lib/whatsapp-hours":{atendimentoHumanoDisponivel:()=>false}
  };
  const ctx={mocks,process:{env:{OPENAI_API_KEY:"fake-test-only",OPENAI_MODEL:"fake-test-model"}}};vm.createContext(ctx);vm.runInContext(executorSource+";this.run=executarRespostaPublicada;",ctx);
- const result=await ctx.run({threadId:"fixture",mensagemId:"entry",texto:options.text||"Olá",waId:"fixture"});
+ const result=await ctx.run({threadId:"fixture",mensagemId:"entry",texto:options.text||"Olá",waId:"fixture",retomarHistorico:options.resume===true});
  return {result,sent,saved,responses,labels,dataWrites,extractions,log};
 }
 let result=await runExecutor();ok(result.result.enviada&&result.sent===1&&result.saved===1&&result.responses===1);
@@ -124,3 +128,14 @@ console.log(JSON.stringify({labelPlannerChecks:9,noCommercialActions:true}));
 result=await runExecutor({flow:tagged,state,text:"Orçamento"});ok(result.result.enviada&&result.labels===1&&result.saved===1);
 result=await runExecutor({flow:tagged,state,text:"Orçamento",missingLabel:true});ok(!result.result.enviada&&result.sent===0&&result.saved===0&&result.labels===0);
 console.log(JSON.stringify({labelExecutorChecks:2,realMessages:0,realWrites:0}));
+
+const greetingEntry={id:"entry",direcao:"ENTRADA",tipo:"TEXT",texto:"Olá"};
+result=await runExecutor({resume:true,history:true,memory:{},resumeRows:[greetingEntry,{direcao:"SAIDA",tipo:"TEXT",texto:"ola",raw_json:{origem:"WHATSAPP_BUSINESS_APP"}}]});
+ok(result.result.enviada&&result.sent===1&&result.saved===2);
+result=await runExecutor({resume:true,history:true,memory:{},resumeRows:[greetingEntry,{direcao:"SAIDA",tipo:"TEXT",texto:"Próximo bloco publicado.\n\nOrçamento",raw_json:{origem:"FLUXO_PUBLICADO_ESTRITO",bloco:"after",publicado_em:"2026-10-23T01:00:00Z"}}]});
+ok(!result.result.enviada&&result.sent===0&&result.saved===1&&result.result.motivo.includes("Aguardando nova mensagem"));
+result=await runExecutor({resume:true,history:true,memory:{},resumeRows:[{...greetingEntry,texto:"Quero pagar o pedido"}]});
+ok(!result.result.enviada&&result.sent===0&&result.saved===0);
+result=await runExecutor({resume:true,history:true,memory:{},disabled:true,resumeRows:[greetingEntry]});
+ok(!result.result.enviada&&result.sent===0);
+console.log(JSON.stringify({resumeIntegrationChecks:4,realMessages:0,productionWrites:0}));

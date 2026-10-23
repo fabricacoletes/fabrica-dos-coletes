@@ -1,3 +1,4 @@
+import {inferirEtapaRetomada} from "@/lib/whatsapp-resume-inference";
 import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
 import {consultarOpenAiMedido} from "@/lib/whatsapp-ai-usage";
 import {extrairDadosOrcamentoPublicado} from "@/lib/whatsapp-published-budget-extract";
@@ -12,7 +13,7 @@ import {enviarTextoWhatsapp} from "@/lib/meta-whatsapp";
 import {enviarCatalogos} from "@/lib/whatsapp-catalog-flow";
 import {marcarEtiquetaHumanizadaWhatsapp} from "@/lib/whatsapp-label-flow";
 import {atendimentoHumanoDisponivel} from "@/lib/whatsapp-hours";
-export async function executarRespostaPublicada(args:{threadId:string;mensagemId:string;texto:string;waId:string;phoneNumberId?:string|null}){
+export async function executarRespostaPublicada(args:{threadId:string;mensagemId:string;texto:string;waId:string;phoneNumberId?:string|null;retomarHistorico?:boolean}){
  const c=await db.connect();let reservado=false;
  const bloquear=async(motivo:string)=>{
   await db.query("UPDATE whatsapp_threads SET erro_ia=$2 WHERE id=$1",[args.threadId,"Fluxo publicado: "+motivo]);
@@ -21,11 +22,29 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
  try{
   const lock=await c.query("SELECT pg_try_advisory_lock(hashtextextended($1,0)) AS ok",["fluxo-publicado:"+args.threadId]);
   if(!lock.rows[0]?.ok)return {enviada:false,motivo:"Atendimento já está sendo processado."};
-  const [fluxo,estado,historico,cfg]=await Promise.all([
+  const [fluxo,estadoInicial,historico,cfg]=await Promise.all([
    obterFluxoPublicadoParaIA(),lerEstadoFluxo(args.threadId),
    db.query("SELECT EXISTS(SELECT 1 FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND direcao='SAIDA' AND excluido_em IS NULL) AS existe",[args.threadId]),
    db.query("SELECT * FROM whatsapp_configuracao WHERE id=1")
   ]);
+  let estado=estadoInicial;
+  if(args.retomarHistorico||(!estado.bloco_atual&&historico.rows[0]?.existe)||!estadoCompativelComPublicado(estado,fluxo.publicado_em)){
+   const [mensagens,memoria]=await Promise.all([
+    c.query("SELECT id,direcao,tipo,texto,raw_json,enviado_por,criado_em FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND excluido_em IS NULL ORDER BY criado_em,id",[args.threadId]),
+    c.query("SELECT dados_coletados FROM whatsapp_threads WHERE id=$1",[args.threadId])
+   ]);
+   const retomada=inferirEtapaRetomada(fluxo,estado,mensagens.rows,memoria.rows[0]?.dados_coletados);
+   if(retomada.erro)return await bloquear(retomada.erro);
+   if(retomada.estado!==estado){
+    const salvo=await salvarEstadoFluxoExperimental({threadId:args.threadId,estado:retomada.estado,publicadoEm:fluxo.publicado_em,esperadoEm:estado.atualizado_em||null});
+    if(!salvo)return await bloquear("Etapa mudou durante a análise do histórico.");
+    estado=await lerEstadoFluxo(args.threadId);
+   }
+   if(args.retomarHistorico&&!retomada.pendente){
+    await db.query("UPDATE whatsapp_threads SET erro_ia=NULL WHERE id=$1",[args.threadId]);
+    return {enviada:false,motivo:"Histórico analisado. Aguardando nova mensagem na etapa publicada."};
+   }
+  }
   if(!estadoCompativelComPublicado(estado,fluxo.publicado_em))return await bloquear("Etapa salva pertence a outra publicação; revisar a retomada.");
   const config=cfg.rows[0];
   const dentro=config?atendimentoHumanoDisponivel(new Date(),{
