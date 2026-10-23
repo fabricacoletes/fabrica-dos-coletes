@@ -174,7 +174,7 @@ export async function PATCH(
 
   const vendedorId=temVendedor?(body.vendedor_id||null):undefined;
   const status=temStatus?String(body.status||"").toUpperCase():undefined;
-  const statusPermitidos=["EM_ABERTO","PROPOSTA_ENVIADA","AGUARDANDO_CLIENTE","EM_NEGOCIACAO"];
+  const statusPermitidos=["EM_ABERTO","AGUARDANDO_CLIENTE","EM_NEGOCIACAO"];
 
   if(temStatus&&!statusPermitidos.includes(status!)){
     return Response.json({ok:false,erro:"Status de orçamento inválido."},{status:400});
