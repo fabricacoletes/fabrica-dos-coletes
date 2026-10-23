@@ -1404,7 +1404,7 @@ export default function WhatsappPage(){
             <div className="wa-context-block">
               <h3>Dados coletados</h3>
               {selecionada.dados_coletados&&Object.keys(selecionada.dados_coletados).length
-                ?Object.entries(selecionada.dados_coletados).map(([k,v])=><div className="wa-data-row" key={k}><span>{k.replaceAll("_"," ")}</span><strong style={{whiteSpace:"pre-line"}}>{formatarDadoColetado(v)}</strong></div>)
+                ?Object.entries(selecionada.dados_coletados).filter(([k])=>!k.startsWith("__")).map(([k,v])=><div className="wa-data-row" key={k}><span>{k.replaceAll("_"," ")}</span><strong style={{whiteSpace:"pre-line"}}>{formatarDadoColetado(v)}</strong></div>)
                 :<span>Nenhum dado estruturado ainda.</span>}
             </div>
           </>:<div className="dashboard-empty">Dados do cliente e do pedido aparecerão aqui.</div>}
