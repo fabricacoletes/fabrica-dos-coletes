@@ -2,6 +2,7 @@ import {ensureWhatsappInboxSchema} from "@/lib/ensure-whatsapp-inbox-schema";
 import {ensureWhatsappOwnershipSchema,assumirParaEnvio} from "@/lib/whatsapp-ownership";
 import { nomeArquivoOrcamento } from "@/lib/orcamento-filename";
 import { db } from "@/lib/db";
+import { createHash } from "node:crypto";
 import { getSession } from "@/lib/auth";
 import { enviarDocumentoWhatsapp } from "@/lib/meta-whatsapp";
 import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
@@ -67,19 +68,21 @@ export async function POST(
   }
 
   const bytes=Buffer.from(await pdfResponse.arrayBuffer());
+  const pdfHash=createHash("sha256").update(bytes).digest("hex");
   const filename=nomeArquivoOrcamento(o);
   const caption=filename.replace(/\.pdf$/i,"");
 
   try{
     await assumirParaEnvio(thread.id,session.userId);
-    // Evita reenvio acidental do mesmo PDF já registrado na conversa.
-    // Um novo envio exige revisão explícita, não repetição silenciosa.
+    // Repetição só é segura se o conteúdo do PDF for idêntico.
+    // PDF atualizado com mesmo nome deve poder seguir o fluxo de envio.
     const anterior=await db.query(`
       SELECT meta_message_id FROM whatsapp_thread_mensagens
       WHERE thread_id=$1 AND direcao='SAIDA' AND tipo='DOCUMENT'
-        AND nome_arquivo=$2 AND excluido_em IS NULL
+        AND nome_arquivo=$2 AND raw_json->>'pdf_sha256'=$3
+        AND excluido_em IS NULL
       ORDER BY id DESC LIMIT 1
-    `,[thread.id,filename]);
+    `,[thread.id,filename,pdfHash]);
     if(anterior.rowCount){
       return Response.json({ok:true,repetido:true,conversa_id:thread.id,
         meta_message_id:anterior.rows[0].meta_message_id,numero:o.numero});
@@ -108,7 +111,7 @@ export async function POST(
       filename,
       session.userId,
       session.nome,
-      enviado
+      {...enviado,pdf_sha256:pdfHash}
     ]);
 
     await db.query(`
