@@ -72,7 +72,17 @@ export async function POST(
   const filename=nomeArquivoOrcamento(o);
   const caption=filename.replace(/\.pdf$/i,"");
 
+  // Lock consultivo por conversa + orçamento durante a checagem e o envio.
+  // Uma segunda requisição recebe conflito, sem enviar o PDF em duplicidade.
+  const lockClient=await db.connect();
+  let lockAdquirido=false;
   try{
+    const lock=await lockClient.query(
+      "SELECT pg_try_advisory_lock(hashtext($1::text),hashtext($2::text)) AS obtido",
+      [thread.id,id]
+    );
+    lockAdquirido=lock.rows[0]?.obtido===true;
+    if(!lockAdquirido)return Response.json({ok:false,erro:"Envio deste orçamento já em andamento. Confira a conversa antes de tentar novamente."},{status:409});
     await assumirParaEnvio(thread.id,session.userId);
     // Repetição só é segura se o conteúdo do PDF for idêntico.
     // PDF atualizado com mesmo nome deve poder seguir o fluxo de envio.
@@ -170,5 +180,11 @@ export async function POST(
       ok:false,
       erro:error?.message??"Não foi possível compartilhar o orçamento no WhatsApp."
     },{status:error?.status||400});
+  }finally{
+    if(lockAdquirido)await lockClient.query(
+      "SELECT pg_advisory_unlock(hashtext($1::text),hashtext($2::text))",
+      [thread.id,id]
+    ).catch(()=>{});
+    lockClient.release();
   }
 }
