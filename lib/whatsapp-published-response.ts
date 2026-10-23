@@ -1,3 +1,4 @@
+import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
 import {consultarOpenAiMedido} from "@/lib/whatsapp-ai-usage";
 import {extrairDadosOrcamentoPublicado} from "@/lib/whatsapp-published-budget-extract";
 import {salvarColetaPublicada} from "@/lib/whatsapp-published-budget-save";
@@ -121,6 +122,11 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
     const dados={...(dadosAnteriores||{}),...passo.dados,__coleta_publicada:{versao:fluxo.publicado_em,fontes:fontesColeta}};
     await salvarColetaPublicada(c,{threadId:args.threadId,dados,resumo:passo.resumo,anteriores:dadosAnteriores,nomeAnterior});
    }else if(passo.tipo==="ETIQUETA"){
+    if(passo.nome==="EM NEGOCIAÇÃO"){
+     // O plano estrito só gera esta ação depois do PDF confirmado.
+     await definirEtiquetaEtapaWhatsapp(args.threadId,"EM NEGOCIAÇÃO");
+     continue;
+    }
     if(passo.nome!=="GERAR ORÇAMENTO")throw Error("Etiqueta não homologada.");
     // Vinculação idempotente e aditiva: preserva as demais etiquetas e dados.
     const etiqueta=await db.query("SELECT id FROM whatsapp_etiquetas WHERE nome=$1 AND ativo=true",[passo.nome]);
