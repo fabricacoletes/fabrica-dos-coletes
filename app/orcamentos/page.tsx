@@ -382,7 +382,7 @@ export default function OrcamentosPage(){
                 {statusOrcamento.map(s=><option key={s.value} value={s.value}>{s.label}</option>)}
               </select>
             </label>:null}
-            <label className="span2">Cliente *<select required value={form.cliente_id} onChange={e=>escolherCliente(e.target.value)}><option value="">Selecione</option>{clientes.map(c=><option key={c.id} value={c.id}>{c.nome}{c.cpf_cnpj?" — "+c.cpf_cnpj:""}</option>)}</select></label>
+            {modal==="novo"?<label className="span2">Nome do cliente *<select required value={form.cliente_id} onChange={e=>escolherCliente(e.target.value)}><option value="">Selecione</option>{clientes.map(c=><option key={c.id} value={c.id}>{c.nome}{c.cpf_cnpj?" — "+c.cpf_cnpj:""}</option>)}</select></label>:null}
             {modal==="editar"?<label className="span2">Nome do cliente
               <input required value={form.cliente_nome||""} onChange={e=>setForm({...form,cliente_nome:e.target.value})}/>
             </label>:null}

@@ -1,5 +1,6 @@
 import {consultarOpenAiMedido} from "@/lib/whatsapp-ai-usage";
 import {extrairDadosOrcamentoPublicado} from "@/lib/whatsapp-published-budget-extract";
+import {salvarColetaPublicada} from "@/lib/whatsapp-published-budget-save";
 import {db} from "@/lib/db";
 import {obterFluxoPublicadoParaIA} from "@/lib/whatsapp-flow-runtime";
 import {planejarRespostaEstrita} from "@/lib/whatsapp-published-response-plan";
@@ -50,10 +51,11 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
     }catch{/* A indisponibilidade da interpretação não libera resposta livre. */}
    }
   }
-  let fontesColeta:string[]=[],dadosAnteriores:any=null;
-  if(!plano.seguro&&plano.motivo==="Coleta de orçamento necessária."){
+  let fontesColeta:string[]=[],dadosAnteriores:any=null,nomeAnterior:string|null=null;
+  if(!plano.seguro&&["Coleta de orçamento necessária.","Alteração de orçamento necessária."].includes(plano.motivo)){
+   const alterando=plano.motivo==="Alteração de orçamento necessária.";
    const [memoria,mensagens]=await Promise.all([
-    db.query("SELECT dados_coletados FROM whatsapp_threads WHERE id=$1",[args.threadId]),
+    db.query("SELECT dados_coletados,nome FROM whatsapp_threads WHERE id=$1",[args.threadId]),
     // Só mensagens posteriores à saudação estrita mais recente. Nunca ler testes antigos após reinício.
     db.query(`SELECT texto FROM whatsapp_thread_mensagens
      WHERE thread_id=$1 AND direcao='ENTRADA' AND excluido_em IS NULL AND texto IS NOT NULL
@@ -62,12 +64,15 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
      ORDER BY criado_em DESC,id DESC LIMIT 61`,[args.threadId])
    ]);
    dadosAnteriores=memoria.rows[0]?.dados_coletados??null;
+   nomeAnterior=memoria.rows[0]?.nome??null;
    if(mensagens.rows.length>60)throw Error("Histórico da coleta exige revisão antes de continuar.");
    const anteriores=dadosAnteriores?.__coleta_publicada;
+   const mesmaVersao=anteriores&&Number.isFinite(new Date(anteriores.versao).getTime())&&new Date(anteriores.versao).getTime()===new Date(fluxo.publicado_em!).getTime();
    fontesColeta=mensagens.rows.length?mensagens.rows.slice().reverse().map((m:any)=>String(m.texto)):
-    (anteriores?.versao===fluxo.publicado_em&&Array.isArray(anteriores?.fontes)?anteriores.fontes:[]);
+    (mesmaVersao&&Array.isArray(anteriores?.fontes)?anteriores.fontes:[]);
    if(!fontesColeta.includes(args.texto))fontesColeta.push(args.texto);
-   const coleta=await extrairDadosOrcamentoPublicado(fontesColeta);
+   if(alterando&&!mesmaVersao)throw Error("Dados da alteração pertencem a outra publicação.");
+   const coleta=await extrairDadosOrcamentoPublicado(fontesColeta,alterando?{anteriores:dadosAnteriores,mensagem:args.texto}:undefined);
    plano=planejarRespostaEstrita(fluxo,estado,args.texto,Boolean(historico.rows[0]?.existe),dentro,coleta);
   }
   if(!plano.seguro)return await bloquear(plano.motivo);
@@ -103,10 +108,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
     enviada=true;
    }else if(passo.tipo==="DADOS_COLETADOS"){
     const dados={...(dadosAnteriores||{}),...passo.dados,__coleta_publicada:{versao:fluxo.publicado_em,fontes:fontesColeta}};
-    const r=await db.query(`UPDATE whatsapp_threads SET dados_coletados=$2::jsonb,resumo_ia=$3
-     WHERE id=$1 AND dados_coletados IS NOT DISTINCT FROM $4::jsonb RETURNING id`,
-     [args.threadId,JSON.stringify(dados),passo.resumo,dadosAnteriores===null?null:JSON.stringify(dadosAnteriores)]);
-    if(r.rowCount!==1)throw Error("Dados da conversa mudaram durante a coleta.");
+    await salvarColetaPublicada(c,{threadId:args.threadId,dados,resumo:passo.resumo,anteriores:dadosAnteriores,nomeAnterior});
    }else if(passo.tipo==="ETIQUETA"){
     if(passo.nome!=="GERAR ORÇAMENTO")throw Error("Etiqueta não homologada.");
     // Vinculação idempotente e aditiva: preserva as demais etiquetas e dados.

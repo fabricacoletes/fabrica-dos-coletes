@@ -3,7 +3,7 @@ export type CampoExtraido={valor:string;evidencia:string};
 export type ItemExtraido={produto:CampoExtraido;modelo:CampoExtraido;quantidade:{valor:number|null;evidencia:string};tamanhos:CampoExtraido};
 export type ColetaExtraida={confianca:string;nome:CampoExtraido;equipe:CampoExtraido;itens:ItemExtraido[]};
 const normal=(v:string)=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
-export function validarColetaPublicada(bruto:ColetaExtraida,fontes:string[]){
+export function validarColetaPublicada(bruto:ColetaExtraida,fontes:string[],parcial=false){
  if(bruto?.confianca!=="ALTA"||!Array.isArray(bruto.itens)||bruto.itens.length>20)throw Error("Dados do orçamento sem interpretação segura.");
  const textos=fontes.map(normal);
  const evidencia=(e:any)=>typeof e==="string"&&e.trim().length>0&&textos.some(t=>t.includes(normal(e)));
@@ -19,7 +19,7 @@ export function validarColetaPublicada(bruto:ColetaExtraida,fontes:string[]){
  const categorias:Record<string,RegExp>={COLETE:/\bcoletes?\b/,CAMISA:/\bcamisas?\b/,SHORT:/\bshorts?\b/,ABADA:/\babadas?\b/};
  const itens=bruto.itens.map(i=>{
   const produto=i?.produto?.valor||"",modelo=i?.modelo?.valor||"";
-  if(!categorias[produto]||!evidencia(i.produto.evidencia)||!categorias[produto].test(normal(i.produto.evidencia)))throw Error("Produto sem evidência na conversa.");
+  if(!(parcial&&!produto&&!i.produto.evidencia)&&(!categorias[produto]||!evidencia(i.produto.evidencia)||!categorias[produto].test(normal(i.produto.evidencia))))throw Error("Produto sem evidência na conversa.");
   if(modelo&&(!["FACE_UNICA","DUPLA_FACE"].includes(modelo)||!evidencia(i.modelo.evidencia)||!(modelo==="FACE_UNICA"?/\b(face unica|unica face)\b/:/\bdupla face\b/).test(normal(i.modelo.evidencia))))throw Error("Modelo sem evidência na conversa.");
   const qtd=i.quantidade?.valor;
   if(qtd!==null&&(!Number.isSafeInteger(qtd)||Number(qtd)<=0||Number(qtd)>100000||!evidencia(i.quantidade.evidencia)||!/^\d+$/.test(i.quantidade.evidencia.trim())||Number(i.quantidade.evidencia)!==qtd))throw Error("Quantidade sem evidência numérica segura.");
@@ -27,6 +27,11 @@ export function validarColetaPublicada(bruto:ColetaExtraida,fontes:string[]){
   const descricao={COLETE:"Coletes",CAMISA:"Camisas",SHORT:"Shorts",ABADA:"Abadás"}[produto as "COLETE"|"CAMISA"|"SHORT"|"ABADA"];
   return {descricao,categoria:produto,modelo,quantidade:qtd,tamanhos};
  });
+ return resumirDadosPublicados({nome_cliente:nome,equipe_empresa:equipe,itens_orcamento:itens});
+}
+
+export function resumirDadosPublicados(dados:{nome_cliente:string;equipe_empresa:string;itens_orcamento:Array<any>}){
+ const nome=dados.nome_cliente,equipe=dados.equipe_empresa,itens=dados.itens_orcamento;
  const faltantes:string[]=[];
  if(!nome||nome.trim().split(/\s+/).length<2)faltantes.push("nome");
  if(!itens.length)faltantes.push("produto","modelo","quantidade");
@@ -35,7 +40,29 @@ export function validarColetaPublicada(bruto:ColetaExtraida,fontes:string[]){
   if(itens.some(i=>!i.quantidade))faltantes.push("quantidade");
  }
  const resumo=[nome?"Responsável: "+nome:"",equipe?"Equipe: "+equipe:"",...itens.map(i=>[i.quantidade?String(i.quantidade):"",i.descricao,i.modelo==="DUPLA_FACE"?"dupla face":i.modelo==="FACE_UNICA"?"face única":"",i.tamanhos?"— tamanhos: "+i.tamanhos:""].filter(Boolean).join(" "))].filter(Boolean).join("\n");
- return {dados:{nome_cliente:nome,equipe_empresa:equipe,itens_orcamento:itens},faltantes:[...new Set(faltantes)],resumo,completo:faltantes.length===0};
+ return {dados,faltantes:[...new Set(faltantes)],resumo,completo:faltantes.length===0};
+}
+
+/** Alteração parcial validada só contra a mensagem atual. Não substituir campos omitidos. */
+export function aplicarAlteracaoPublicada(anteriores:any,parcial:ReturnType<typeof validarColetaPublicada>){
+ if(!anteriores?.__coleta_publicada||!Array.isArray(anteriores.itens_orcamento))throw Error("Orçamento sem dados coletados confirmados para alterar.");
+ const itens=anteriores.itens_orcamento.map((i:any)=>({...i}));
+ const tocados=new Set<number>();let alterou=false;
+ for(const p of parcial.dados.itens_orcamento){
+  const candidatos=itens.map((i:any,index:number)=>({i,index})).filter(({i}:any)=>!p.categoria||i.categoria===p.categoria);
+  if(candidatos.length!==1)throw Error("Não foi possível identificar um único item para alterar.");
+  const {i,index}=candidatos[0];
+  if(tocados.has(index))throw Error("Alterações contraditórias para o mesmo item.");
+  tocados.add(index);
+  if(p.modelo){i.modelo=p.modelo;alterou=true;}
+  if(p.quantidade!==null){i.quantidade=p.quantidade;alterou=true;}
+  if(p.tamanhos){i.tamanhos=p.tamanhos;alterou=true;}
+ }
+ const nome=parcial.dados.nome_cliente||anteriores.nome_cliente;
+ const equipe=parcial.dados.equipe_empresa||anteriores.equipe_empresa;
+ if(parcial.dados.nome_cliente||parcial.dados.equipe_empresa)alterou=true;
+ if(!alterou)throw Error("Nenhuma alteração explícita identificada com segurança.");
+ return resumirDadosPublicados({nome_cliente:nome,equipe_empresa:equipe,itens_orcamento:itens});
 }
 
 /** Perguntas são selecionadas do texto publicado, nunca redigidas pelo modelo. */

@@ -3,6 +3,9 @@ const root=process.env.STRICT_SOURCE_ROOT||".";
 const dataSource=stripTypeScriptTypes(fs.readFileSync(root+"/lib/whatsapp-published-budget-data.ts","utf8")).replace(/export /g,"");
 const source=stripTypeScriptTypes(fs.readFileSync(root+"/lib/whatsapp-published-response-plan.ts","utf8")).replace(/import \{perguntasPublicadas\} from [^;]+;/,"").replace(/export /g,"");
 const scope={};vm.createContext(scope);vm.runInContext(dataSource+source+";this.plan=planejarRespostaEstrita;this.validate=validarColetaPublicada;this.questions=perguntasPublicadas;",scope);
+const namesSource=["commercial-name","whatsapp-customer-name"].map(n=>stripTypeScriptTypes(fs.readFileSync(root+"/lib/"+n+".ts","utf8")).replace(/export /g,"")).join("\n");
+const saverSource=stripTypeScriptTypes(fs.readFileSync(root+"/lib/whatsapp-published-budget-save.ts","utf8")).replace(/import[^;]+;/g,"").replace(/export /g,"");
+vm.runInContext(namesSource+saverSource+";this.save=salvarColetaPublicada;this.alter=aplicarAlteracaoPublicada;",scope);
 const base={disponivel:true,problemas:[],nodes:[
  {id:"start",type:"start"},{id:"input",type:"customer"},{id:"hello",type:"ai",text:"Saudação publicada.",choices:["Ver produtos","Orçamento"]},
  {id:"catalogo-camisas",type:"catalog"},{id:"after",type:"ai",text:"Próximo bloco publicado.",choices:["Orçamento"]},
@@ -51,9 +54,11 @@ const executorSource=stripTypeScriptTypes(fs.readFileSync(root+"/lib/whatsapp-pu
 async function runExecutor(options={}){
  let sent=0,saved=0,responses=0,labels=0,dataWrites=0,extractions=0;
  const log=[];
- const db={connect:async()=>({query:async(sql)=>({rows:[{ok:true}]}),release(){}}),query:async(sql,args)=>{
+ const db={connect:async()=>({query:async(sql,args)=>sql.includes("advisory")?{rows:[{ok:true}]}:db.query(sql,args),release(){}}),query:async(sql,args)=>{
   log.push(sql);
-  if(sql.includes("SELECT dados_coletados"))return {rows:[{dados_coletados:{arquivo_pendente:"preservado"}}]};
+  if(sql.includes("SELECT dados_coletados"))return {rows:[{dados_coletados:options.memory||{arquivo_pendente:"preservado"}}]};
+  if(sql.includes("SELECT cliente_id,nome"))return {rows:[{cliente_id:"client-fixture",nome:null}]};
+  if(sql.includes("UPDATE clientes")&&options.nameSaveFail)throw Error("Falha simulada na gravação do nome");
   if(sql.includes("SELECT texto FROM whatsapp_thread_mensagens"))return {rows:options.historyRows||[]};
   if(sql.includes("UPDATE whatsapp_threads SET dados_coletados")){
    assert.equal(JSON.parse(args[1]).arquivo_pendente,"preservado");dataWrites++;
@@ -71,6 +76,7 @@ async function runExecutor(options={}){
   return {rows:[],rowCount:1};
  }};
  const mocks={
+  "@/lib/whatsapp-published-budget-save":{salvarColetaPublicada:scope.save},
   "@/lib/whatsapp-published-budget-extract":{extrairDadosOrcamentoPublicado:async(fontes)=>{extractions++;assert.ok(fontes.includes(options.text));if(options.extractFail)throw Error("Dados sem evidência");if(options.collection)return options.collection;throw Error("Unexpected collection")}},
   "@/lib/whatsapp-ai-usage":{consultarOpenAiMedido:async()=>({response:{ok:true},data:{output_text:JSON.stringify({edge_id:options.edgeId,confianca:options.lowConfidence?"BAIXA":"ALTA",resposta:"Texto livre malicioso"})}})},
   "@/lib/db":{db},"@/lib/whatsapp-flow-runtime":{obterFluxoPublicadoParaIA:async()=>({...options.flow||base,publicado_em:"2026-10-23T01:00:00Z"})},
@@ -88,7 +94,7 @@ async function runExecutor(options={}){
  };
  const ctx={mocks,process:{env:{OPENAI_API_KEY:"fake-test-only",OPENAI_MODEL:"fake-test-model"}}};vm.createContext(ctx);vm.runInContext(executorSource+";this.run=executarRespostaPublicada;",ctx);
  const result=await ctx.run({threadId:"fixture",mensagemId:"entry",texto:options.text||"Olá",waId:"fixture"});
- return {result,sent,saved,responses,labels,dataWrites,extractions};
+ return {result,sent,saved,responses,labels,dataWrites,extractions,log};
 }
 let result=await runExecutor();ok(result.result.enviada&&result.sent===1&&result.saved===1&&result.responses===1);
 for(const options of [{history:true},{disabled:true},{changedVersion:true},{reserved:true}]){

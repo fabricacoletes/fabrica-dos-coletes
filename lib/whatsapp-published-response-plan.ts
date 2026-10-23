@@ -47,9 +47,10 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
   if(vistos.has(atual.id))return fail("Ciclo sem espera pelo cliente.");
   vistos.add(atual.id);
   if(atual.type==="finish")return {seguro:true as const,motivo:"Final publicado.",passos,estado:{bloco_atual:atual.id,aguardando_cliente:false}};
-  if(atual.type==="collect"&&atual.id==="ler-contexto-orcamento"){
+  if(atual.type==="collect"&&["ler-contexto-orcamento","atualizar-dados-alteracao"].includes(atual.id)){
+   if(atual.id==="atualizar-dados-alteracao"&&!coleta)return fail("Alteração de orçamento necessária.");
    if(!coleta)return fail("Coleta de orçamento necessária.");
-   passos.push({tipo:"DADOS_COLETADOS",blocoId:atual.id,dados:coleta.dados,resumo:coleta.resumo});
+   if(!passos.some(p=>p.tipo==="DADOS_COLETADOS"))passos.push({tipo:"DADOS_COLETADOS",blocoId:atual.id,dados:coleta.dados,resumo:coleta.resumo});
    const saidas=fluxo.edges.filter(e=>e.from===atual.id);
    if(saidas.length!==1||(saidas[0].sourceHandle&&saidas[0].sourceHandle!=="__default")||(saidas[0].label&&saidas[0].label!=="__default"))return fail("Coleta sem saída padrão única.");
    atual=nos.get(saidas[0].to);continue;
@@ -111,7 +112,7 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
    if(!categorias[atual.id])return fail("Catálogo sem categoria homologada.");
    passos.push({tipo:"CATALOGO",blocoId:atual.id,categoria:categorias[atual.id]});
   }else if(atual.type!=="start"&&atual.type!=="customer")return fail("Bloco exige executor específico: "+atual.id);
-  if(atual.type==="customer"&&passos.length)return {seguro:true as const,motivo:"Aguardando cliente.",passos,estado:{bloco_atual:atual.id,aguardando_cliente:true}};
+  if(atual.type==="customer"&&passos.length&&!passos.some(p=>p.tipo==="DADOS_COLETADOS"))return {seguro:true as const,motivo:"Aguardando cliente.",passos,estado:{bloco_atual:atual.id,aguardando_cliente:true}};
   const aresta=escolher(atual.id);
   if(!aresta)return fail("Conexão ausente, duplicada ou ambígua: "+atual.id);
   atual=nos.get(aresta.to);

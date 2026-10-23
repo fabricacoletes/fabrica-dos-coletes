@@ -62,6 +62,25 @@ for(const bad of [false,true]){
  count++;
 }
 console.log(JSON.stringify({totalChecks:count,extractorModelTextNeverSent:true,realCalls:0}));
+const alteracaoTexto="Altere apenas a quantidade para 15 coletes. Mantenha os demais dados.";
+const alteracaoBruta={confianca:"ALTA",nome:c(),equipe:c(),itens:[{produto:c("COLETE","coletes"),modelo:c(),quantidade:{valor:15,evidencia:"15"},tamanhos:c()}]};
+const baseline={...coleta.dados,arquivo_pendente:"preservado",__coleta_publicada:{versao:"2026-10-23T01:00:00Z",fontes:[mensagem]}};
+const patch=scope.validate(alteracaoBruta,[alteracaoTexto],true);
+const alterado=scope.alter(baseline,patch);
+ok(alterado.dados.itens_orcamento[0].quantidade===15);ok(alterado.dados.itens_orcamento[0].modelo==="DUPLA_FACE");ok(alterado.dados.nome_cliente==="Vinícius Lopes");ok(alterado.dados.equipe_empresa==="Baba do Vieira");ok(baseline.itens_orcamento[0].quantidade===10);
+assert.throws(()=>scope.validate({...alteracaoBruta,nome:c("Carlos Oliveira")},[alteracaoTexto],true));count++;
+const budgetAlter={...budget,nodes:[...budget.nodes,{id:"perguntar-alteracao-orcamento",type:"ai",text:"Claro! O que você deseja alterar?"},{id:"atualizar-dados-alteracao",type:"collect"}],edges:[...budget.edges,
+ {id:"change1",from:"confirmar-dados-orcamento",to:"perguntar-alteracao-orcamento",sourceHandle:"Quero alterar"},
+ {id:"change2",from:"perguntar-alteracao-orcamento",to:"atualizar-dados-alteracao",sourceHandle:"__default"},
+ {id:"change3",from:"atualizar-dados-alteracao",to:"cliente-responde-dados-orcamento-inicial",sourceHandle:"__default"}
+]};
+const changeState={bloco_atual:"perguntar-alteracao-orcamento",aguardando_cliente:true};
+ok(scope.plan(budgetAlter,changeState,alteracaoTexto,true).motivo==="Alteração de orçamento necessária.");
+const changePlan=scope.plan(budgetAlter,changeState,alteracaoTexto,true,null,alterado);ok(changePlan.seguro);ok(changePlan.passos.filter(p=>p.tipo==="DADOS_COLETADOS").length===1);ok(changePlan.estado.bloco_atual==="confirmar-dados-orcamento");ok(changePlan.passos[1].texto.includes("15 Coletes dupla face"));
+result=await runExecutor({flow:budgetAlter,state:changeState,text:alteracaoTexto,collection:alterado,memory:baseline,expectedText:changePlan.passos[1].texto});ok(result.result.enviada&&result.saved===1&&result.dataWrites===1);ok(result.log.some(sql=>sql.includes("UPDATE clientes SET nome")));ok(result.log.includes("COMMIT"));
+result=await runExecutor({flow:budgetAlter,state:changeState,text:alteracaoTexto,collection:alterado,memory:baseline,nameSaveFail:true,expectedText:changePlan.passos[1].texto});ok(!result.result.enviada&&result.sent===0&&result.saved===0);ok(result.log.includes("ROLLBACK"));
+const ambigua={...baseline,itens_orcamento:[...baseline.itens_orcamento,...baseline.itens_orcamento]};assert.throws(()=>scope.alter(ambigua,patch));count++;
+console.log(JSON.stringify({totalChecks:count,quantityOnlyChangePreservesOtherFields:true,nameSyncAtomic:true,productionWrites:0,realMessages:0}));
 `;
 // Imports internos do teste original são exclusivamente módulos padrão do Node.
 await import("data:text/javascript;base64,"+Buffer.from(original+checks).toString("base64"));
