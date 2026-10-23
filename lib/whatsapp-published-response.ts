@@ -1,3 +1,4 @@
+import {nomeExplicitoNaMensagem} from "@/lib/whatsapp-customer-name";
 import {inferirEtapaRetomada} from "@/lib/whatsapp-resume-inference";
 import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
 import {consultarOpenAiMedido} from "@/lib/whatsapp-ai-usage";
@@ -69,7 +70,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
      const selecao=response.ok?JSON.parse(output):null;
      const escolhidas=saidas.filter(e=>e.id===selecao?.edge_id);
      if(selecao?.confianca==="ALTA"&&escolhidas.length===1)
-      plano=planejarRespostaEstrita(fluxo,estado,String(escolhidas[0].label||escolhidas[0].sourceHandle),true,dentro);
+      plano=planejarRespostaEstrita(fluxo,estado,String(escolhidas[0].label||escolhidas[0].sourceHandle),true,dentro,null,args.texto);
     }catch{/* A indisponibilidade da interpretação não libera resposta livre. */}
    }
   }
@@ -117,6 +118,15 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
     String(estadoAtual.atualizado_em||"")!==String(estado.atualizado_em||""))
      throw Error("Conversa, configuração ou publicação mudou; execução interrompida.");
   };
+  const nomeInformado=nomeExplicitoNaMensagem(args.texto);
+  if(nomeInformado&&!plano.passos.some(p=>p.tipo==="DADOS_COLETADOS")){
+   await validarAtualidade();
+   const memoria=await db.query("SELECT dados_coletados,nome,resumo_ia FROM whatsapp_threads WHERE id=$1",[args.threadId]);
+   if(memoria.rows.length!==1)throw Error("Conversa indisponível para salvar o nome.");
+   const anterior=memoria.rows[0];
+   await salvarColetaPublicada(c,{threadId:args.threadId,dados:{...(anterior.dados_coletados||{}),nome_cliente:nomeInformado},
+    resumo:anterior.resumo_ia||"",anteriores:anterior.dados_coletados??null,nomeAnterior:anterior.nome??null});
+  }
   for(const passo of plano.passos){
    await validarAtualidade();
    if(passo.tipo==="TEXTO"){
