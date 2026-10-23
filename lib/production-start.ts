@@ -124,11 +124,11 @@ export async function iniciarProducaoProcesso(
       UPDATE eventos_calendario
       SET titulo=$1,tipo='ENTREGA',
           data_inicio=CASE WHEN origem='ENTREGA_AJUSTADA' AND NOT $6::boolean THEN data_inicio ELSE ($2::date + time '12:00') AT TIME ZONE 'America/Bahia' END,
-          origem=CASE WHEN $7::boolean THEN 'ENTREGA_AUTOMATICA' ELSE origem END,
+          origem=CASE WHEN $7::boolean THEN 'ENTREGA_AUTOMATICA' WHEN $8::boolean THEN 'ENTREGA_AJUSTADA' ELSE origem END,
           data_fim=NULL,descricao=$3,
           cliente_id=$4,concluido=false,ativo=true,atualizado_em=now()
       WHERE id=$5
-    `,[titulo,entrega,descricao,p.cliente_id??null,evento.rows[0].id,Boolean(temDataPrevistaOverride||!dataAjustada),Boolean(!dataAjustada&&evento.rows[0]?.origem==="ENTREGA_AJUSTADA")]);
+    `,[titulo,entrega,descricao,p.cliente_id??null,evento.rows[0].id,Boolean(temDataPrevistaOverride||!dataAjustada),Boolean(!dataAjustada&&evento.rows[0]?.origem==="ENTREGA_AJUSTADA"),Boolean(dataAjustada)]);
   }else{
     await client.query(`
       INSERT INTO eventos_calendario
