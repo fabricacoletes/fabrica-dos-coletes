@@ -1,0 +1,81 @@
+import type {FlowRuntimeSnapshot} from "@/lib/whatsapp-flow-runtime";
+export type StrictState={bloco_atual?:string;aguardando_cliente?:boolean};
+const norm=(v:any)=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictState,texto:string,temHistorico:boolean,dentroHorario:boolean|null=null){
+ const fail=(motivo:string)=>({seguro:false as const,motivo,passos:[] as any[],estado});
+ if(!fluxo.disponivel||fluxo.problemas.length)return fail("Fluxo publicado ausente ou com problemas.");
+ const nos=new Map(fluxo.nodes.map(n=>[String(n.id),n]));
+ const entrada=norm(texto);
+ const escolher=(id:string)=>{
+  const saidas=fluxo.edges.filter(e=>e.from===id);
+  const no=nos.get(id);
+  const opcoes=Array.isArray(no?.choices)?no.choices.filter((v:any)=>String(v).trim()):[];
+  const numero=/^[1-9]\d*$/.test(entrada)?Number(entrada)-1:-1;
+  const escolha=numero>=0?opcoes[numero]:null;
+  const exatas=saidas.filter(e=>[e.label,e.sourceHandle].some(v=>norm(v)&&norm(v)===norm(escolha||texto)));
+  if(exatas.length===1)return exatas[0];
+  if(exatas.length>1)return null;
+  if(opcoes.length)return null;
+  return saidas.length===1&&(!saidas[0].sourceHandle||saidas[0].sourceHandle==="__default")&&(!saidas[0].label||saidas[0].label==="__default")?saidas[0]:null;
+ };
+ let atual:any;
+ if(estado.bloco_atual){
+  atual=nos.get(estado.bloco_atual);
+  if(!atual)return fail("Etapa salva não existe no publicado.");
+  if(!estado.aguardando_cliente)return fail("Etapa salva não está aguardando resposta do cliente.");
+  if(atual.type==="ai"||atual.type==="customer"){
+   const aresta=escolher(atual.id);
+   if(!aresta)return fail("Resposta sem conexão única na etapa atual.");
+   atual=nos.get(aresta.to);
+  }else return fail("Etapa exige executor específico.");
+ }else{
+  if(temHistorico)return fail("Conversa com histórico e sem etapa publicada confirmada. Preparar retomada antes de responder.");
+  const inicios=fluxo.nodes.filter(n=>n.type==="start");
+  if(inicios.length!==1)return fail("Início do fluxo não é único.");
+  atual=inicios[0];
+ }
+ const passos:any[]=[],vistos=new Set<string>();
+ for(let i=0;i<24;i++){
+  if(!atual)return fail("Destino inexistente.");
+  if(vistos.has(atual.id))return fail("Ciclo sem espera pelo cliente.");
+  vistos.add(atual.id);
+  if(atual.type==="finish")return {seguro:true as const,motivo:"Final publicado.",passos,estado:{bloco_atual:atual.id,aguardando_cliente:false}};
+  if(atual.type==="condition"&&atual.id==="verificar-horario-atendimento-humano"){
+   if(dentroHorario===null)return fail("Horário humano não configurado.");
+   const opcao=dentroHorario?"dentro do horario":"fora do horario";
+   const saidas=fluxo.edges.filter(e=>e.from===atual.id&&[e.label,e.sourceHandle].some(v=>norm(v)===opcao));
+   if(saidas.length!==1)return fail("Horário sem conexão única.");
+   atual=nos.get(saidas[0].to);continue;
+  }
+  if(atual.type==="human"){
+   passos.push({tipo:"HUMANO",blocoId:atual.id});
+   const saidas=fluxo.edges.filter(e=>e.from===atual.id);
+   if(saidas.length!==1||nos.get(saidas[0].to)?.type!=="finish")return fail("Encaminhamento humano sem final único.");
+   atual=nos.get(saidas[0].to);continue;
+  }
+  if(atual.type==="ai"){
+   const mensagem=String(atual.text||"").replace(/\\n/g,"\n").trim();
+   // Variáveis dinâmicas precisam de executor tipado; nunca preenchidas pelo modelo.
+   if(!mensagem||/\{[a-z_][a-z0-9_]*\}/i.test(mensagem))return fail("Mensagem vazia ou com variáveis sem executor.");
+   const escolhas=Array.isArray(atual.choices)?atual.choices.filter((v:any)=>String(v).trim()):[];
+   const incluir=escolhas.length&&!escolhas.every((v:any)=>mensagem.includes(String(v)));
+   passos.push({tipo:"TEXTO",blocoId:atual.id,texto:mensagem+(incluir?"\n\n"+escolhas.join("\n"):"")});
+   const seguintes=fluxo.edges.filter(e=>e.from===atual.id);
+   if(!escolhas.length&&seguintes.length===1&&(!seguintes[0].sourceHandle||seguintes[0].sourceHandle==="__default")&&(!seguintes[0].label||seguintes[0].label==="__default")&&nos.get(seguintes[0].to)?.type==="human"){
+    atual=nos.get(seguintes[0].to);continue;
+   }
+   // Uma mensagem é um ponto de espera. A próxima entrada seguirá somente suas conexões.
+   return {seguro:true as const,motivo:"Texto do próximo bloco publicado.",passos,estado:{bloco_atual:atual.id,aguardando_cliente:true}};
+  }
+  if(atual.type==="catalog"){
+   const categorias:Record<string,string>={"catalogo-camisas":"CAMISA","catalogo-coletes":"COLETE","catalogo-shorts":"SHORT","catalogo-abadas":"ABADA","catalogo-completo-4":"COMPLETO"};
+   if(!categorias[atual.id])return fail("Catálogo sem categoria homologada.");
+   passos.push({tipo:"CATALOGO",blocoId:atual.id,categoria:categorias[atual.id]});
+  }else if(atual.type!=="start"&&atual.type!=="customer")return fail("Bloco exige executor específico: "+atual.id);
+  if(atual.type==="customer"&&passos.length)return {seguro:true as const,motivo:"Aguardando cliente.",passos,estado:{bloco_atual:atual.id,aguardando_cliente:true}};
+  const aresta=escolher(atual.id);
+  if(!aresta)return fail("Conexão ausente, duplicada ou ambígua: "+atual.id);
+  atual=nos.get(aresta.to);
+ }
+ return fail("Limite de transições sem espera excedido.");
+}

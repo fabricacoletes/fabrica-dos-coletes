@@ -1,3 +1,4 @@
+import {executarRespostaPublicada} from "@/lib/whatsapp-published-response";
 import { continuacaoCatalogoPublicado } from "@/lib/whatsapp-catalog-published-continuation";
 import {ensureWhatsappOwnershipSchema} from "@/lib/whatsapp-ownership";
 import { mensagemColetaDoFluxo } from "@/lib/whatsapp-orcamento-mensagem";
@@ -711,6 +712,17 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
       console.info("[whatsapp-batch] aguardando mensagem mais recente",JSON.stringify({threadId:thread.id}));
       return;
     }
+  }
+
+  // A continuação automática passa exclusivamente pelo executor do publicado.
+  // Retorna inclusive quando bloqueado: nunca cair nos atalhos ou no texto livre legado.
+  if(atendimentoIaAtivo){
+    if(texto&&metaWhatsappConfigured()){
+      await executarRespostaPublicada({threadId:thread.id,mensagemId:String(inserted.rows[0].id),texto,waId,phoneNumberId});
+    }else{
+      await db.query("UPDATE whatsapp_threads SET erro_ia=$2 WHERE id=$1",[thread.id,"Fluxo publicado: mensagem sem texto interpretável ou provedor indisponível."]);
+    }
+    return;
   }
 
   if(
