@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 
-const ETAPAS=[
+export const ETAPAS=[
   "GERAR ORÇAMENTO",
   "EM NEGOCIAÇÃO",
   "CRIAR LAYOUT",
@@ -89,7 +89,19 @@ export async function garantirEtiquetasComerciaisWhatsapp(){
   }
 }
 
-export async function definirEtiquetaEtapaWhatsapp(threadId:string,nomeEtiqueta:string){
+export function permitirEtiquetaAutomatica(args:{manual:boolean;atuais:string[];nome:string;pdf:boolean;status?:string;reconciliacao?:boolean;pdfConfirmado?:boolean}){
+  const iniciais=["GERAR ORÇAMENTO","Orçamento","Novo contato","Aguardando cliente"];
+  const iniciaisOuNegociacao=[...iniciais,"EM NEGOCIAÇÃO"];
+  if(args.nome==="EM NEGOCIAÇÃO"&&args.atuais.some(n=>!iniciaisOuNegociacao.includes(n)))return false;
+  if(args.manual&&!(args.pdfConfirmado&&args.nome==="EM NEGOCIAÇÃO"&&args.atuais.every(n=>iniciaisOuNegociacao.includes(n))))return false;
+  if(iniciais.includes(args.nome)&&(args.pdf||["EM_NEGOCIACAO","PROPOSTA_ENVIADA"].includes(args.status||"")||args.atuais.some(n=>!iniciais.includes(n))))return false;
+  if(args.reconciliacao&&args.atuais.length){
+    return args.nome==="EM NEGOCIAÇÃO"&&args.pdf&&args.atuais.every(n=>iniciaisOuNegociacao.includes(n));
+  }
+  return true;
+}
+
+export async function definirEtiquetaEtapaWhatsapp(threadId:string,nomeEtiqueta:string,opts:{reconciliacao?:boolean;pdfConfirmado?:boolean}={}){
   await garantirEtiquetasComerciaisWhatsapp();
   if(nomeEtiqueta==="PEDIDO CONCLUIDO")nomeEtiqueta="MATERIAL ENTREGUE";
   if(!ETAPAS.includes(nomeEtiqueta))return;
@@ -104,6 +116,22 @@ export async function definirEtiquetaEtapaWhatsapp(threadId:string,nomeEtiqueta:
   const client=await db.connect();
   try{
     await client.query("BEGIN");
+    const atual=await client.query(`
+      SELECT t.etapa_etiqueta_manual,p.status,
+        ARRAY(SELECT e.nome FROM whatsapp_thread_etiquetas w JOIN whatsapp_etiquetas e ON e.id=w.etiqueta_id
+          WHERE w.thread_id=t.id AND e.nome=ANY($2::text[])) AS etapas,
+        EXISTS(SELECT 1 FROM whatsapp_thread_mensagens m WHERE m.thread_id=t.id
+          AND m.direcao='SAIDA' AND m.tipo='DOCUMENT' AND m.excluido_em IS NULL
+          AND m.meta_message_id IS NOT NULL AND m.status IN ('ENVIADA','ENTREGUE','LIDA')
+          AND (m.raw_json->>'processo_id'=p.id::text OR m.nome_arquivo LIKE '#'||p.numero::text||' - %.pdf')) AS pdf
+      FROM whatsapp_threads t LEFT JOIN processos p ON p.id=t.processo_id
+      WHERE t.id=$1 FOR UPDATE OF t
+    `,[threadId,ETAPAS]);
+    const a=atual.rows[0];
+    if(!a||!permitirEtiquetaAutomatica({manual:Boolean(a.etapa_etiqueta_manual),atuais:a.etapas||[],nome:nomeEtiqueta,pdf:Boolean(a.pdf),status:a.status,...opts})){
+      await client.query("COMMIT");return;
+    }
+    if(opts.pdfConfirmado)await client.query("UPDATE whatsapp_threads SET etapa_etiqueta_manual=false WHERE id=$1",[threadId]);
     await client.query(`
       DELETE FROM whatsapp_thread_etiquetas wte
       USING whatsapp_etiquetas e
@@ -137,3 +165,4 @@ export async function marcarEtiquetaHumanizadaWhatsapp(threadId:string){
     VALUES($1,$2) ON CONFLICT DO NOTHING
   `,[threadId,r.rows[0].id]);
 }
+

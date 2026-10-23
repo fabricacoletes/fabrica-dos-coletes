@@ -22,19 +22,20 @@ async function promoverParaVenda(processoId:string){
 }
 
 async function etiqueta(threadId:string,p:any|null){
+  const aplicar=(nome:string)=>definirEtiquetaEtapaWhatsapp(threadId,nome,{reconciliacao:true});
   // Conversa sem orçamento/pedido começa sem etapa comercial.
   // "GERAR ORÇAMENTO" só deve nascer de intenção comercial real ou ação manual.
   if(!p)return;
   if(p.fase==="VENDA"){
     if(["PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"].includes(String(p.status||"").toUpperCase())){
-      return definirEtiquetaEtapaWhatsapp(threadId,"EM PRODUÇÃO");
+      return aplicar("EM PRODUÇÃO");
     }
-    return definirEtiquetaEtapaWhatsapp(threadId,"LAYOUT EM DESENVOLVIMENTO");
+    return aplicar("LAYOUT EM DESENVOLVIMENTO");
   }
   if(["PROPOSTA_ENVIADA","EM_NEGOCIACAO"].includes(String(p.status||"").toUpperCase())){
-    return definirEtiquetaEtapaWhatsapp(threadId,"EM NEGOCIAÇÃO");
+    return aplicar("EM NEGOCIAÇÃO");
   }
-  return definirEtiquetaEtapaWhatsapp(threadId,"GERAR ORÇAMENTO");
+  return aplicar("GERAR ORÇAMENTO");
 }
 
 export async function reconciliarWhatsappOperacao(opts?:{force?:boolean;maxMidias?:number}){
@@ -53,6 +54,15 @@ export async function reconciliarWhatsappOperacao(opts?:{force?:boolean;maxMidia
     }
 
     await garantirEtiquetasComerciaisWhatsapp();
+    // Corrige proposta já enviada, sem reenviar o documento.
+    await db.query(`
+      UPDATE processos p SET status='EM_NEGOCIACAO',atualizado_em=now()
+      WHERE p.fase='ORCAMENTO' AND p.ativo=true AND p.status IN ('EM_ABERTO','PROPOSTA_ENVIADA')
+        AND EXISTS(SELECT 1 FROM whatsapp_threads t JOIN whatsapp_thread_mensagens m ON m.thread_id=t.id
+          WHERE t.processo_id=p.id AND m.direcao='SAIDA' AND m.tipo='DOCUMENT' AND m.excluido_em IS NULL
+            AND m.meta_message_id IS NOT NULL AND m.status IN ('ENVIADA','ENTREGUE','LIDA')
+            AND (m.raw_json->>'processo_id'=p.id::text OR m.nome_arquivo LIKE '#'||p.numero::text||' - %.pdf'))
+    `);
 
     // Remove falso positivo legado: conversas sem processo não devem aparecer
     // automaticamente como "GERAR ORÇAMENTO".
@@ -63,6 +73,7 @@ export async function reconciliarWhatsappOperacao(opts?:{force?:boolean;maxMidia
         AND wte.thread_id=t.id
         AND e.nome='GERAR ORÇAMENTO'
         AND t.processo_id IS NULL
+        AND t.etapa_etiqueta_manual=false
     `);
 
     const iaGlobalAtiva=cfg.automacao_ativa===true && cfg.ia_24h===true && cfg.fluxo_ia_ativo===true;
@@ -217,3 +228,4 @@ export async function reconciliarWhatsappOperacao(opts?:{force?:boolean;maxMidia
     return {ok:true,...resumo};
   }finally{running=false}
 }
+
