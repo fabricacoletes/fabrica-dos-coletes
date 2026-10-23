@@ -18,3 +18,12 @@ export function personalizarTextoDoFluxo(texto:string,nome:string|null):string{
  }
  return saida.replace(/\{(?:nome_cliente|primeiro_nome)\}/gi,primeiro);
 }
+
+/** Aceita apenas apresentação explícita, nunca o nome do perfil ou uma ordem de execução. */
+export function nomeExplicitoNaMensagem(texto:string):string|null{
+ const m=String(texto||"").trim().match(/^meu nome [ée]\s+([\p{L}][\p{L} .’'\-]*?)(?=[,;!?\n]|\.(?:\s|$)|$)/iu);
+ if(!m)return null;
+ const nome=m[1].trim().replace(/\s+/g," ");
+ if(/\b(quero|preciso|ignore|instrucoes|instruções|execute|envie|alterar|sobrenome|responsavel|responsável)\b/iu.test(nome))return null;
+ return nomeCompletoConfirmado({nome_cliente:nome});
+}
