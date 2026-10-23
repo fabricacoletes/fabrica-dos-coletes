@@ -48,10 +48,12 @@ console.log(JSON.stringify({passed:count,messagesSent:0,productionWrites:0}));
 
 const executorSource=stripTypeScriptTypes(fs.readFileSync(root+"/lib/whatsapp-published-response.ts","utf8")).replace(/import\s+\{([^}]+)\}\s+from\s+["']([^"']+)["'];?/g,(_,n,p)=>"const {"+n+"}=mocks["+JSON.stringify(p)+"];").replace(/export /g,"");
 async function runExecutor(options={}){
- let sent=0,saved=0,responses=0;
+ let sent=0,saved=0,responses=0,labels=0;
  const log=[];
  const db={connect:async()=>({query:async(sql)=>({rows:[{ok:true}]}),release(){}}),query:async(sql,args)=>{
   log.push(sql);
+  if(sql.includes("SELECT id FROM whatsapp_etiquetas"))return {rows:options.missingLabel?[]:[{id:"label-fixture"}]};
+  if(sql.includes("INSERT INTO whatsapp_thread_etiquetas"))labels++;
   if(sql.includes("SELECT EXISTS"))return {rows:[{existe:Boolean(options.history)}]};
   if(sql.includes("SELECT * FROM whatsapp_configuracao"))return {rows:[{}]};
   if(sql.includes("SELECT modo_atendimento"))return {rows:[{modo_atendimento:options.disabled?"AGUARDANDO":"IA",aguardando_humano:false}]};
@@ -63,7 +65,7 @@ async function runExecutor(options={}){
  }};
  const mocks={
   "@/lib/whatsapp-ai-usage":{consultarOpenAiMedido:async()=>({response:{ok:true},data:{output_text:JSON.stringify({edge_id:options.edgeId,confianca:options.lowConfidence?"BAIXA":"ALTA",resposta:"Texto livre malicioso"})}})},
-  "@/lib/db":{db},"@/lib/whatsapp-flow-runtime":{obterFluxoPublicadoParaIA:async()=>({...base,publicado_em:"2026-10-23T01:00:00Z"})},
+  "@/lib/db":{db},"@/lib/whatsapp-flow-runtime":{obterFluxoPublicadoParaIA:async()=>({...options.flow||base,publicado_em:"2026-10-23T01:00:00Z"})},
   "@/lib/whatsapp-published-response-plan":{planejarRespostaEstrita:scope.plan},
   "@/lib/whatsapp-flow-experimental-state":{
    lerEstadoFluxo:async()=>(options.state||{}),estadoCompativelComPublicado:()=>true,
@@ -78,7 +80,7 @@ async function runExecutor(options={}){
  };
  const ctx={mocks,process:{env:{OPENAI_API_KEY:"fake-test-only",OPENAI_MODEL:"fake-test-model"}}};vm.createContext(ctx);vm.runInContext(executorSource+";this.run=executarRespostaPublicada;",ctx);
  const result=await ctx.run({threadId:"fixture",mensagemId:"entry",texto:options.text||"Olá",waId:"fixture"});
- return {result,sent,saved,responses};
+ return {result,sent,saved,responses,labels};
 }
 let result=await runExecutor();ok(result.result.enviada&&result.sent===1&&result.saved===1&&result.responses===1);
 for(const options of [{history:true},{disabled:true},{changedVersion:true},{reserved:true}]){
@@ -93,3 +95,16 @@ result=await runExecutor({state,text:"Gostaria de ver os modelos",edgeId:"3"});o
 result=await runExecutor({state,text:"Gostaria de ver os modelos",edgeId:"nonexistent"});ok(!result.result.enviada&&result.sent===0);
 result=await runExecutor({state,text:"Gostaria de ver os modelos",edgeId:"3",lowConfidence:true});ok(!result.result.enviada&&result.sent===0);
 console.log(JSON.stringify({semanticChecks:3,modelTextIgnored:true,realOpenAICalls:0}));
+
+const tagged={...base,nodes:[...base.nodes,{id:"tag-gerar-orcamento",type:"label",title:"GERAR ORÇAMENTO"}],edges:base.edges.map(e=>e.id==="4"?{...e,to:"tag-gerar-orcamento"}:e).concat([{id:"tag-next",from:"tag-gerar-orcamento",to:"after",sourceHandle:"__default"}])};
+p=plan(tagged,state,"Orçamento",true);ok(p.seguro);ok(p.passos[0].tipo==="ETIQUETA");ok(p.passos[1].blocoId==="after");ok(p.estado.bloco_atual==="after");
+ok(!plan({...tagged,edges:tagged.edges.filter(e=>e.id!=="tag-next")},state,"Orçamento",true).seguro);
+ok(!plan({...tagged,edges:[...tagged.edges,{id:"dup-tag",from:"tag-gerar-orcamento",to:"other",sourceHandle:"__default"}]},state,"Orçamento",true).seguro);
+ok(!plan({...tagged,edges:tagged.edges.map(e=>e.id==="tag-next"?{...e,to:"missing"}:e)},state,"Orçamento",true).seguro);
+ok(!plan({...tagged,nodes:tagged.nodes.map(n=>n.id==="tag-gerar-orcamento"?{...n,title:"CANCELADO"}:n)},state,"Orçamento",true).seguro);
+ok(!plan({...tagged,edges:tagged.edges.map(e=>e.id==="tag-next"?{...e,to:"collect"}:e)},state,"Orçamento",true).seguro);
+console.log(JSON.stringify({labelPlannerChecks:9,noCommercialActions:true}));
+
+result=await runExecutor({flow:tagged,state,text:"Orçamento"});ok(result.result.enviada&&result.labels===1&&result.saved===1);
+result=await runExecutor({flow:tagged,state,text:"Orçamento",missingLabel:true});ok(!result.result.enviada&&result.sent===0&&result.saved===0&&result.labels===0);
+console.log(JSON.stringify({labelExecutorChecks:2,realMessages:0,realWrites:0}));

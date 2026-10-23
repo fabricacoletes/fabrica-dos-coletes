@@ -80,6 +80,12 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
      categorias:(passo.categoria==="COMPLETO"?["CAMISA","COLETE","SHORT","ABADA"]:[passo.categoria]) as any});
     if(!result.enviadas)throw Error("Nenhuma mídia de catálogo confirmada.");
     enviada=true;
+   }else if(passo.tipo==="ETIQUETA"){
+    if(passo.nome!=="GERAR ORÇAMENTO")throw Error("Etiqueta não homologada.");
+    // Vinculação idempotente e aditiva: preserva as demais etiquetas e dados.
+    const etiqueta=await db.query("SELECT id FROM whatsapp_etiquetas WHERE nome=$1 AND ativo=true",[passo.nome]);
+    if(etiqueta.rows.length!==1)throw Error("Etiqueta publicada ausente, inativa ou duplicada.");
+    await db.query("INSERT INTO whatsapp_thread_etiquetas(thread_id,etiqueta_id) VALUES($1,$2) ON CONFLICT DO NOTHING",[args.threadId,etiqueta.rows[0].id]);
    }else if(passo.tipo==="HUMANO"){
     await marcarEtiquetaHumanizadaWhatsapp(args.threadId);
     await db.query("UPDATE whatsapp_threads SET aguardando_humano=true,modo_atendimento='AGUARDANDO',status_atendimento='AGUARDANDO_HUMANO',motivo_humano='Encaminhamento pelo fluxo publicado' WHERE id=$1",[args.threadId]);

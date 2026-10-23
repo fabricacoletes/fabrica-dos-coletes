@@ -67,6 +67,16 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
    // Uma mensagem é um ponto de espera. A próxima entrada seguirá somente suas conexões.
    return {seguro:true as const,motivo:"Texto do próximo bloco publicado.",passos,estado:{bloco_atual:atual.id,aguardando_cliente:true}};
   }
+  if(atual.type==="label"){
+   // Somente a etiqueta de intenção de orçamento; não executa ações comerciais.
+   if(!["tag-gerar-orcamento","label-muzrapzk-k3rc"].includes(atual.id)||norm(atual.title)!=="gerar orcamento")
+    return fail("Etiqueta sem executor homologado: "+atual.id);
+   const saidas=fluxo.edges.filter(e=>e.from===atual.id);
+   if(saidas.length!==1||![null,undefined,"","__default"].includes(saidas[0].sourceHandle)||![null,undefined,"","__default"].includes(saidas[0].label))
+    return fail("Etiqueta sem saída padrão única: "+atual.id);
+   passos.push({tipo:"ETIQUETA",blocoId:atual.id,nome:"GERAR ORÇAMENTO"});
+   atual=nos.get(saidas[0].to);continue;
+  }
   if(atual.type==="catalog"){
    const categorias:Record<string,string>={"catalogo-camisas":"CAMISA","catalogo-coletes":"COLETE","catalogo-shorts":"SHORT","catalogo-abadas":"ABADA","catalogo-completo-4":"COMPLETO"};
    if(!categorias[atual.id])return fail("Catálogo sem categoria homologada.");
