@@ -139,7 +139,7 @@ export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threa
       thread_id:args.threadId,meta_message_id:metaId,arquivo:filename,origem:"FLUXO_PUBLICADO_ESTRITO"
     }]).catch(()=>{});
   }
-  await definirEtiquetaEtapaWhatsapp(args.threadId,'EM NEGOCIAÇÃO').catch((erro)=>console.warn('[orcamento-etiqueta-negociacao]',String(erro)));
+  await definirEtiquetaEtapaWhatsapp(args.threadId,'EM NEGOCIAÇÃO');
   return {enviado:true,repetido:false};
 }
 
