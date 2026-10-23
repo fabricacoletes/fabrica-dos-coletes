@@ -105,7 +105,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
     const dados={...(dadosAnteriores||{}),...passo.dados,__coleta_publicada:{versao:fluxo.publicado_em,fontes:fontesColeta}};
     const r=await db.query(`UPDATE whatsapp_threads SET dados_coletados=$2::jsonb,resumo_ia=$3
      WHERE id=$1 AND dados_coletados IS NOT DISTINCT FROM $4::jsonb RETURNING id`,
-     [args.threadId,JSON.stringify(dados),passo.resumo,JSON.stringify(dadosAnteriores)]);
+     [args.threadId,JSON.stringify(dados),passo.resumo,dadosAnteriores===null?null:JSON.stringify(dadosAnteriores)]);
     if(r.rowCount!==1)throw Error("Dados da conversa mudaram durante a coleta.");
    }else if(passo.tipo==="ETIQUETA"){
     if(passo.nome!=="GERAR ORÇAMENTO")throw Error("Etiqueta não homologada.");
