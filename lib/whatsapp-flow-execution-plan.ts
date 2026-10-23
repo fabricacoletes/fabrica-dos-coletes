@@ -2,7 +2,7 @@ import type {FlowRuntimeSnapshot} from "@/lib/whatsapp-flow-runtime";
 import {rotearMensagemNoFluxo} from "@/lib/whatsapp-dynamic-router";
 import {normalizar} from "@/lib/whatsapp-flow-decision-dryrun";
 
-export type EstadoFluxo={bloco_atual?:string;aguardando_cliente?:boolean;atualizado_em?:string};
+export type EstadoFluxo={bloco_atual?:string;aguardando_cliente?:boolean;atualizado_em?:string;reiniciado_em?:string|Date|null};
 export type PassoFluxo={id:string;tipo:string;titulo:string;texto:string|null;acao:"ENVIAR_TEXTO"|"ENVIAR_CATALOGO"|"AGUARDAR_CLIENTE"|"EXECUTOR_PENDENTE"};
 export type PlanoFluxo={seguro:boolean;intencao:string;inicio:string|null;passos:PassoFluxo[];proximoEstado:EstadoFluxo;motivo:string};
 
