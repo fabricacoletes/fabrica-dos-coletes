@@ -8,6 +8,7 @@ import { nomeOuNull } from "@/lib/commercial-name";
 import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
 import { iniciarProducaoProcesso } from "@/lib/production-start";
 import { calcularStatusFinanceiro } from "@/lib/financeiro";
+import { calcularDataPrevistaEntrega } from "@/lib/prazo";
 import { validarAvancoStatus, entrouEmProducao } from "@/lib/processo";
 
 const STATUS_VENDA=["LAYOUT_APROVACAO","PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE","CANCELADA"];
@@ -167,7 +168,7 @@ export async function PATCH(
   try{
     await client.query("BEGIN");
     const atual=await client.query(
-      "SELECT id,vendedor_id,equipe_empresa,status,numero,cliente_id,valor_total,valor_pago,forma_pagamento,reposicao,valor_entrada_acordado,observacoes,data_prevista_entrega,estoque_baixado_em FROM processos WHERE id=$1 AND fase='VENDA' AND ativo=true FOR UPDATE",
+      "SELECT id,vendedor_id,equipe_empresa,status,numero,cliente_id,valor_total,valor_pago,forma_pagamento,reposicao,valor_entrada_acordado,observacoes,data_prevista_entrega,data_inicio_producao,prazo_dias_uteis,estoque_baixado_em FROM processos WHERE id=$1 AND fase='VENDA' AND ativo=true FOR UPDATE",
       [id]
     );
     if(!atual.rowCount){
@@ -195,7 +196,16 @@ export async function PATCH(
       }
     }
     const novasObservacoes=temObservacoes?(String(body.observacoes||"").trim()||null):atual.rows[0].observacoes;
-    const novaDataPrevista=temDataPrevista?dataPrevista:atual.rows[0].data_prevista_entrega;
+    // Limpar uma data manual durante a produção restaura a previsão automática,
+    // sem apagar a entrega do Calendário. A contagem parte do início original.
+    const restaurarPrevisaoAutomatica=temDataPrevista&&!dataPrevista&&
+      ["PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"].includes(String(novoStatus))&&
+      Boolean(atual.rows[0].data_inicio_producao);
+    const previsaoAutomatica=restaurarPrevisaoAutomatica
+      ? calcularDataPrevistaEntrega(new Date(atual.rows[0].data_inicio_producao),Number(atual.rows[0].prazo_dias_uteis??8))
+      : null;
+    if(restaurarPrevisaoAutomatica&&!previsaoAutomatica)throw new Error("Não foi possível recalcular a previsão automática da entrega.");
+    const novaDataPrevista=temDataPrevista?(restaurarPrevisaoAutomatica?previsaoAutomatica:dataPrevista):atual.rows[0].data_prevista_entrega;
      const mudandoStatus=novoStatus!==atual.rows[0].status;
      const entradaEfetiva=temEntrada?entrada:(atual.rows[0].valor_entrada_acordado==null?null:Number(atual.rows[0].valor_entrada_acordado));
      // Revalidate the persisted entry when the total changes, even if the entry field is omitted.
@@ -291,11 +301,11 @@ export async function PATCH(
         UPDATE eventos_calendario
            SET data_inicio=CASE WHEN $1::date IS NULL THEN data_inicio ELSE ($1::date + time '12:00') AT TIME ZONE 'America/Bahia' END,
                ativo=($1::date IS NOT NULL),
-               origem=CASE WHEN $1::date IS NULL THEN origem ELSE 'ENTREGA_AJUSTADA' END,
+               origem=CASE WHEN $1::date IS NULL THEN origem WHEN $3::boolean THEN 'ENTREGA_AUTOMATICA' ELSE 'ENTREGA_AJUSTADA' END,
                atualizado_em=now()
          WHERE processo_id=$2
            AND origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA')
-      `,[novaDataPrevista,id]);
+      `,[novaDataPrevista,id,restaurarPrevisaoAutomatica]);
     }
 
     const pago=await client.query("SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",[id]);
