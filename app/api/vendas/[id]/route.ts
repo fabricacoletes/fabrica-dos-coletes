@@ -284,7 +284,9 @@ export async function PATCH(
       `,[novoVendedor,novaEquipe,novoStatus,novoValorTotal,novasObservacoes,novaDataPrevista,id]);
     }
 
-    if(temDataPrevista){
+    // Ao iniciar a produção sem data manual, a rotina já calcula e cria a entrega automática.
+    // Não desative esse evento por causa do campo opcional enviado como null/vazio.
+    if(temDataPrevista && !(mudandoStatus && entrouEmProducao(atual.rows[0].status,String(novoStatus)) && !dataPrevista)){
       await client.query(`
         UPDATE eventos_calendario
            SET data_inicio=CASE WHEN $1::date IS NULL THEN data_inicio ELSE ($1::date + time '12:00') AT TIME ZONE 'America/Bahia' END,
