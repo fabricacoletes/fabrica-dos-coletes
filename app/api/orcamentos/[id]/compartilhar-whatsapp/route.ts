@@ -72,6 +72,12 @@ export async function POST(
     lockAdquirido=lock.rows[0]?.obtido===true;
     if(!lockAdquirido)return Response.json({ok:false,erro:"Envio deste orçamento já em andamento. Confira a conversa antes de tentar novamente."},{status:409});
     await assumirParaEnvio(thread.id,session.userId);
+    // O PDF deve refletir quem assumiu a conversa, mesmo antes de vincular o processo.
+    await db.query(`
+      UPDATE processos SET vendedor_id=$2,atualizado_em=now()
+      WHERE id=$1 AND ativo=true AND fase='ORCAMENTO'
+        AND vendedor_id IS DISTINCT FROM $2::uuid
+    `,[id,session.userId]);
     // Gerar PDF somente após assumir e sincronizar o vendedor do processo.
       const pdfResponse=await gerarPdfOrcamento(request,{params:Promise.resolve({id})});
       if(!pdfResponse.ok){
