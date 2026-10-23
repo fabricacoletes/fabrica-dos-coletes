@@ -1,8 +1,9 @@
+import {categoriaCatalogoExplicita} from "@/lib/whatsapp-explicit-input";
 import type {FlowRuntimeSnapshot} from "@/lib/whatsapp-flow-runtime";
 import {perguntasPublicadas} from "@/lib/whatsapp-published-budget-data";
 export type StrictState={bloco_atual?:string;aguardando_cliente?:boolean};
 const norm=(v:any)=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
-export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictState,texto:string,temHistorico:boolean,dentroHorario:boolean|null=null,coleta:any=null){
+export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictState,texto:string,temHistorico:boolean,dentroHorario:boolean|null=null,coleta:any=null,textoContexto:string=texto){
  const fail=(motivo:string)=>({seguro:false as const,motivo,passos:[] as any[],estado});
  if(!fluxo.disponivel||fluxo.problemas.length)return fail("Fluxo publicado ausente ou com problemas.");
  const nos=new Map(fluxo.nodes.map(n=>[String(n.id),n]));
@@ -86,6 +87,13 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
    atual=nos.get(saidas[0].to);continue;
   }
   if(atual.type==="ai"){
+   const categoria=categoriaCatalogoExplicita(textoContexto);
+   if(categoria){
+    const ids:Record<string,string>={CAMISA:"catalogo-camisas",COLETE:"catalogo-coletes",SHORT:"catalogo-shorts",ABADA:"catalogo-abadas"};
+    const opcoes=fluxo.edges.filter(e=>e.from===atual.id&&e.to===ids[categoria]&&
+     (atual.choices||[]).some((v:any)=>norm(v)===norm(e.label||e.sourceHandle)));
+    if(opcoes.length===1&&nos.get(opcoes[0].to)?.type==="catalog"){atual=nos.get(opcoes[0].to);continue;}
+   }
    let mensagem=String(atual.text||"").replace(/\\n/g,"\n").trim();
    if(coleta&&atual.id==="confirmar-dados-orcamento"&&coleta.completo)
     mensagem=mensagem.replace("{resumo_do_orcamento}",()=>coleta.resumo);
