@@ -126,7 +126,7 @@ export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threa
     INSERT INTO whatsapp_thread_mensagens
     (thread_id,meta_message_id,direcao,tipo,texto,mime_type,nome_arquivo,status,raw_json)
     VALUES ($1,$2,'SAIDA','DOCUMENT',$3,'application/pdf',$4,'ENVIADA',$5)
-  `,[args.threadId,metaId,caption,filename,args.chaveExecucao?{...envio,origem:"FLUXO_PUBLICADO_ESTRITO",bloco:"gerar-orcamento-pdf",chave_execucao:args.chaveExecucao}:envio]);
+  `,[args.threadId,metaId,caption,filename,args.chaveExecucao?{...envio,origem:"FLUXO_PUBLICADO_ESTRITO",bloco:"gerar-orcamento-pdf",processo_id:id,chave_execucao:args.chaveExecucao}:envio]);
   // Somente após a confirmação Meta e registro do documento.
   // A atualização é monotônica: nunca reabrir orçamento já aprovado/cancelado.
   const proposta=await db.query(`
@@ -143,7 +143,8 @@ export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threa
       thread_id:args.threadId,meta_message_id:metaId,arquivo:filename,origem:"FLUXO_PUBLICADO_ESTRITO"
     }]).catch(()=>{});
   }
-  await definirEtiquetaEtapaWhatsapp(args.threadId,'EM NEGOCIAÇÃO');
+  await definirEtiquetaEtapaWhatsapp(args.threadId,'EM NEGOCIAÇÃO',{pdfConfirmado:true});
   return {enviado:true,repetido:false};
 }
+
 
