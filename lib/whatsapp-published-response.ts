@@ -138,6 +138,15 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   return {enviada,motivo:plano.motivo};
  }catch(error:any){
   const motivo=String(error?.message||"Execução interrompida.");
+  if(motivo.startsWith("ATENDIMENTO_VARIACAO:")){
+   await db.query(`WITH etiqueta AS (
+    INSERT INTO whatsapp_etiquetas(nome,cor,ativo) VALUES ('AGUARDANDO ATENDIMENTO','#F59E0B',true)
+    ON CONFLICT (nome) DO UPDATE SET ativo=true RETURNING id
+   ) INSERT INTO whatsapp_thread_etiquetas(thread_id,etiqueta_id) SELECT $1,id FROM etiqueta ON CONFLICT DO NOTHING`,[args.threadId]);
+   await db.query("UPDATE whatsapp_threads SET aguardando_humano=true,modo_atendimento='AGUARDANDO',status_atendimento='AGUARDANDO_HUMANO',motivo_humano='Produto fora do padrão de sublimação total',erro_ia=NULL WHERE id=$1",[args.threadId]);
+   if(reservado)await falharExecucaoFluxoExperimental(args.mensagemId,motivo).catch(()=>{});
+   return {enviada:false,motivo:"AGUARDANDO ATENDIMENTO"};
+  }
   if(reservado)await falharExecucaoFluxoExperimental(args.mensagemId,motivo).catch(()=>{});
   return await bloquear(motivo);
  }finally{

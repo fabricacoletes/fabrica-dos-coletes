@@ -12,19 +12,20 @@ function load(name,mocks={},extra={}){
 const data=load('whatsapp-published-budget-data');
 const products=load('whatsapp-published-budget-products');
 const resolve=products.resolverItensPdfPublicado;
-const item={categoria:'COLETE',descricao:'Coletes',modelo:'DUPLA_FACE',quantidade:15,tamanhos:'',variacao:'PERSONALIZACAO'};
+const item={categoria:'COLETE',descricao:'Coletes',modelo:'DUPLA_FACE',quantidade:15,tamanhos:'',variacao:'SUBLIMACAO_TOTAL'};
 const catalog=[['1040','SEM PERSONALIZAÇÃO',35],['1050','PERSONALIZAÇÃO',50],['1060','SUBLIMAÇÃO TOTAL',65]].map(([codigo,sufixo,preco])=>({id:codigo,codigo,nome:'COLETE DUPLA FACE '+(codigo==='1060'?'':'COLORIDO ')+sufixo,preco,ativo:true,unidade:'UN',tamanho:'TAM. P AO GG',uso_interno:false,automacao_ativa:true}));
 const version='2026-10-23T08:13:49.800Z';
 const dados={nome_cliente:'Pessoa Teste',equipe_empresa:'Equipe Teste',itens_orcamento:[item],__coleta_publicada:{versao:version,fontes:[]}};
-let result=resolve(dados,catalog);ok(result.total===750&&result.itens[0].produto_id==='1050'&&result.itens[0].quantidade===15);
-for(const [variacao,preco] of [['SEM_PERSONALIZACAO',35],['PERSONALIZACAO',50],['SUBLIMACAO_TOTAL',65]])ok(resolve({...dados,itens_orcamento:[{...item,variacao}]},catalog).total===15*preco);
-for(const [changes,prods] of [[{variacao:''},catalog],[{tamanhos:'2 XG'},catalog],[{quantidade:0},catalog],[{},catalog.map(p=>({...p,ativo:false}))],[{},catalog.map(p=>({...p,uso_interno:true}))],[{},catalog.map(p=>({...p,automacao_ativa:false}))],[{},catalog.map(p=>({...p,preco:0}))],[{},[...catalog,catalog[1]]]]){
+let result=resolve(dados,catalog);ok(result.total===975&&result.itens[0].produto_id==='1060'&&result.itens[0].quantidade===15);
+for(const variacao of ['SEM_PERSONALIZACAO','PERSONALIZACAO']){assert.throws(()=>resolve({...dados,itens_orcamento:[{...item,variacao}]},catalog),/ATENDIMENTO_VARIACAO/);checks++;}
+ok(resolve({...dados,itens_orcamento:[{...item,variacao:''}]},catalog).total===975);
+for(const [changes,prods] of [[{variacao:''},catalog.filter(p=>p.codigo!=='1060')],[{tamanhos:'2 XG'},catalog],[{quantidade:0},catalog],[{},catalog.map(p=>({...p,ativo:false}))],[{},catalog.map(p=>({...p,uso_interno:true}))],[{},catalog.map(p=>({...p,automacao_ativa:false}))],[{},catalog.map(p=>({...p,preco:0}))],[{},[...catalog,catalog[2]]]]){
  assert.throws(()=>resolve({...dados,itens_orcamento:[{...item,...changes}]},prods));checks++;
 }
 const campo=(valor='',evidencia=valor)=>({valor,evidencia});
-const raw={confianca:'ALTA',nome:campo(),equipe:campo(),itens:[{produto:campo('COLETE','coletes'),modelo:campo(),variacao:campo('PERSONALIZACAO','com personalização'),quantidade:{valor:null,evidencia:''},tamanhos:campo()}]};
-const parcial=data.validarColetaPublicada(raw,['Quero coletes com personalização'],true);
-const alterado=data.aplicarAlteracaoPublicada(dados,parcial);ok(alterado.dados.itens_orcamento[0].variacao==='PERSONALIZACAO'&&alterado.dados.itens_orcamento[0].quantidade===15&&alterado.resumo.includes('colorido com personalização'));
+const raw={confianca:'ALTA',nome:campo(),equipe:campo(),itens:[{produto:campo('COLETE','coletes'),modelo:campo(),variacao:campo('SUBLIMACAO_TOTAL','sublimação total'),quantidade:{valor:null,evidencia:''},tamanhos:campo()}]};
+const parcial=data.validarColetaPublicada(raw,['Quero coletes sublimação total'],true);
+const alterado=data.aplicarAlteracaoPublicada(dados,parcial);ok(alterado.dados.itens_orcamento[0].variacao==='SUBLIMACAO_TOTAL'&&alterado.dados.itens_orcamento[0].quantidade===15&&alterado.resumo.includes('sublimação total'));
 assert.throws(()=>data.validarColetaPublicada(raw,['Quero coletes sem personalização'],true));checks++;
 const confirma={id:'confirmar-dados-orcamento',type:'ai',text:'Perfeito! Vou considerar:\n{resumo_do_orcamento}\n\nPosso seguir com seu orçamento?',choices:['Sim, pode gerar','Quero alterar']};
 const fluxo={disponivel:true,problemas:[],publicado_em:version,nodes:[confirma,{id:'gerar-orcamento-pdf',type:'pdf'},{id:'enviar-orcamento-pronto',type:'ai',text:'Seu orçamento está pronto!'}],edges:[{id:'yes',from:confirma.id,to:'gerar-orcamento-pdf',sourceHandle:'Sim, pode gerar'},{id:'next',from:'gerar-orcamento-pdf',to:'enviar-orcamento-pronto',sourceHandle:'__default'}]};
@@ -32,6 +33,12 @@ const planner=load('whatsapp-published-response-plan',{'@/lib/whatsapp-published
 const state={bloco_atual:confirma.id,aguardando_cliente:true};
 for(const text of ['Sim, pode gerar','1']){const p=planner.planejarRespostaEstrita(fluxo,state,text,true);ok(p.seguro&&p.passos[0].tipo==='ORCAMENTO_PDF'&&p.passos[1].blocoId==='enviar-orcamento-pronto');}
 for(const [f,s,text] of [[fluxo,state,'Pode ser'],[fluxo,state,'Quero alterar'],[{...fluxo,edges:[...fluxo.edges,{...fluxo.edges[1],id:'dup'}]},state,'Sim, pode gerar'],[{...fluxo,edges:fluxo.edges.map(e=>e.id==='next'?{...e,to:'missing'}:e)},state,'Sim, pode gerar'],[fluxo,{...state,aguardando_cliente:false},'Sim, pode gerar']])ok(!planner.planejarRespostaEstrita(f,s,text,true).seguro);
+for(const categoria of ['COLETE','CAMISA','SHORT']){
+ const modelo={...item,categoria,variacao:''};
+ const produtos=catalog.map(p=>({...p,nome:p.nome.replace('COLETE',categoria)}));
+ ok(resolve({...dados,itens_orcamento:[modelo]},produtos).total===975);
+ assert.throws(()=>data.resumirDadosPublicados({...dados,itens_orcamento:[{...modelo,variacao:'SEM_PERSONALIZACAO'}]}),/ATENDIMENTO_VARIACAO/);checks++;
+}
 const confirmation=confirma.text.replace('{resumo_do_orcamento}',data.resumirDadosPublicados(dados).resumo)+'\n\n'+confirma.choices.join('\n');
 const outgoing={texto:confirmation,raw_json:{origem:'FLUXO_PUBLICADO_ESTRITO',bloco:confirma.id,publicado_em:version}};
 const expected=result.itens;
@@ -43,7 +50,7 @@ async function prepare(options={}){
   if(sql.includes('SELECT texto,raw_json'))return {rows:[options.outgoing||outgoing]};
   if(sql.includes('SELECT id,nome FROM clientes'))return {rows:[{id:'client',nome:options.wrongName?'Outro Teste':'Pessoa Teste'}]};
   if(sql.includes('FROM produtos p'))return {rows:options.catalog||catalog};
-  if(sql.includes('SELECT * FROM processos'))return {rows:[{id:'quote',ativo:true,fase:'ORCAMENTO',cliente_id:'client',origem:'WHATSAPP',status:'EM_ABERTO',reposicao:false,desconto_total:0,valor_total:options.existing?750:0,equipe_empresa:'Equipe Teste',...options.process}]};
+  if(sql.includes('SELECT * FROM processos'))return {rows:[{id:'quote',ativo:true,fase:'ORCAMENTO',cliente_id:'client',origem:'WHATSAPP',status:'EM_ABERTO',reposicao:false,desconto_total:0,valor_total:options.existing?975:0,equipe_empresa:'Equipe Teste',...options.process}]};
   if(sql.includes('SELECT produto_id,descricao'))return {rows:options.existing||[]};
   if(sql.includes('INSERT INTO processos('))return {rows:[{id:'new'}]};
   if(options.insertFail&&sql.includes('INSERT INTO processo_itens'))throw Error('Falha simulada');
@@ -60,7 +67,7 @@ for(const options of [{wrongName:true},{memory:{...dados,__coleta_publicada:{ver
 }
 async function send(options={}){
  let sends=0,inserts=0,gates=0,renderings=0;
- const o={numero:3000,valor_total:750,equipe_empresa:'Equipe Teste',cliente_nome:'Pessoa Teste'};
+ const o={numero:3000,valor_total:975,equipe_empresa:'Equipe Teste',cliente_nome:'Pessoa Teste'};
  const rows=expected.map(i=>({...i,produto_nome:i.descricao}));
  const db={query:async(sql,args)=>{
   if(sql.includes('SELECT p.valor_total'))return {rows:[options.quoteChanged?{...o,valor_total:100}:o]};
@@ -107,6 +114,8 @@ for(const extra of [{pdfPrepareFail:true},{pdfSendFail:true},{changedVersion:tru
  result=await runExecutor({...pdfOptions,...extra});ok(!result.result.enviada&&result.saved===0&&result.sent===0);
 }
 result=await runExecutor({...pdfOptions,text:"Talvez possa gerar",edgeId:"yes"});ok(!result.result.enviada&&!result.log.includes("PREPARAR_PDF"));
-console.log(JSON.stringify({pdfExecutorChecks:7,pdfBeforePublishedText:true,noSemanticAuthorization:true,realWhatsAppMessages:0,productionWrites:0}));
+result=await runExecutor({...pdfOptions,pdfVariation:true});
+ok(result.result.motivo==="AGUARDANDO ATENDIMENTO"&&result.sent===0&&result.log.some(s=>s.includes("AGUARDANDO ATENDIMENTO"))&&result.log.some(s=>s.includes("aguardando_humano=true")));
+console.log(JSON.stringify({pdfExecutorChecks:8,pdfBeforePublishedText:true,noSemanticAuthorization:true,realWhatsAppMessages:0,productionWrites:0}));
 `;
 await import('data:text/javascript;base64,'+Buffer.from(fs.readFileSync(root+'/scripts/testar-resposta-publicada-estrita.mjs','utf8')+integration).toString('base64'));

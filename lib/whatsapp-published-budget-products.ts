@@ -8,6 +8,9 @@ export function resolverItensPdfPublicado(dados:any,produtos:any[]){
   if(!categoria||!Number.isSafeInteger(i.quantidade)||i.quantidade<=0||i.quantidade>100000)throw Error("Produto ou quantidade confirmados inválidos.");
   // Tamanhos especiais precisam de decomposição explícita, nunca do preço base por suposição.
   if(i.tamanhos&&/\b(XG|XGG|XXG|GGG|XXL|XXXL|INFANTIL|SOB MEDIDA)\b/.test(normalizar(i.tamanhos)))throw Error("Tamanhos especiais exigem conferência da composição do orçamento.");
+  const padrao=["COLETE","CAMISA","SHORT"].includes(i.categoria);
+  if(padrao&&i.variacao&&i.variacao!=="SUBLIMACAO_TOTAL")throw Error("ATENDIMENTO_VARIACAO: Produto fora do padrão de sublimação total.");
+  const variacao=i.variacao||(padrao?"SUBLIMACAO_TOTAL":"");
   const encontrados=produtos.filter(p=>{
    const nome=normalizar(p.nome),tam=normalizar(p.tamanho);
    if(p.ativo!==true||p.uso_interno||p.automacao_ativa===false||!categoria.test(nome)||!/^UN(?:D)?$/.test(normalizar(p.unidade)))return false;
@@ -16,7 +19,7 @@ export function resolverItensPdfPublicado(dados:any,produtos:any[]){
     if(!["DUPLA_FACE","FACE_UNICA"].includes(i.modelo))return false;
     if(!(i.modelo==="DUPLA_FACE"?/\bDUPLA FACE\b/:/\b(?:FACE UNICA|UNICA FACE)\b/).test(nome))return false;
    }
-   if(i.variacao&&(!variacoes[i.variacao]||!variacoes[i.variacao].test(nome)))return false;
+   if(variacao&&(!variacoes[variacao]||!variacoes[variacao].test(nome)))return false;
    return true;
   });
   if(encontrados.length!==1)throw Error(encontrados.length?"Produto ambíguo no catálogo: informe a versão exata antes de gerar o PDF.":"Produto confirmado não localizado com segurança no catálogo.");

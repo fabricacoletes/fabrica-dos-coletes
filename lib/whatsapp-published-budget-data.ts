@@ -27,6 +27,7 @@ export function validarColetaPublicada(bruto:ColetaExtraida,fontes:string[],parc
   const variacao=i.variacao?.valor||"";
   const variacoes:Record<string,RegExp>={SEM_PERSONALIZACAO:/\bsem personalizacao\b/,PERSONALIZACAO:/\b(?:com personalizacao|colorido personalizado|colorido com personalizacao)\b/,SUBLIMACAO_TOTAL:/\bsublimacao total\b/};
   if(variacao&&(!variacoes[variacao]||!evidencia(i.variacao?.evidencia)||!variacoes[variacao].test(normal(i.variacao!.evidencia))))throw Error("Variação do produto sem evidência na conversa.");
+  if(["COLETE","CAMISA","SHORT"].includes(produto)&&variacao&&variacao!=="SUBLIMACAO_TOTAL")throw Error("ATENDIMENTO_VARIACAO: Produto fora do padrão de sublimação total.");
   const descricao={COLETE:"Coletes",CAMISA:"Camisas",SHORT:"Shorts",ABADA:"Abadás"}[produto as "COLETE"|"CAMISA"|"SHORT"|"ABADA"];
   return {descricao,categoria:produto,modelo,variacao,quantidade:qtd,tamanhos};
  });
@@ -35,6 +36,7 @@ export function validarColetaPublicada(bruto:ColetaExtraida,fontes:string[],parc
 
 export function resumirDadosPublicados(dados:{nome_cliente:string;equipe_empresa:string;itens_orcamento:Array<any>}){
  const nome=dados.nome_cliente,equipe=dados.equipe_empresa,itens=dados.itens_orcamento;
+ for(const i of itens)if(["COLETE","CAMISA","SHORT"].includes(i.categoria)&&i.variacao&&i.variacao!=="SUBLIMACAO_TOTAL")throw Error("ATENDIMENTO_VARIACAO: Produto fora do padrão de sublimação total.");
  const faltantes:string[]=[];
  if(!nome||nome.trim().split(/\s+/).length<2)faltantes.push("nome");
  if(!itens.length)faltantes.push("produto","modelo","quantidade");
@@ -42,7 +44,7 @@ export function resumirDadosPublicados(dados:{nome_cliente:string;equipe_empresa
   if(itens.some(i=>i.categoria!=="ABADA"&&!i.modelo))faltantes.push("modelo");
   if(itens.some(i=>!i.quantidade))faltantes.push("quantidade");
  }
- const resumo=[nome?"Responsável: "+nome:"",equipe?"Equipe: "+equipe:"",...itens.map(i=>[i.quantidade?String(i.quantidade):"",i.descricao,i.modelo==="DUPLA_FACE"?"dupla face":i.modelo==="FACE_UNICA"?"face única":"",i.variacao==="SEM_PERSONALIZACAO"?"sem personalização":i.variacao==="PERSONALIZACAO"?"colorido com personalização":i.variacao==="SUBLIMACAO_TOTAL"?"sublimação total":"",i.tamanhos?"— tamanhos: "+i.tamanhos:""].filter(Boolean).join(" "))].filter(Boolean).join("\n");
+ const resumo=[nome?"Responsável: "+nome:"",equipe?"Equipe: "+equipe:"",...itens.map(i=>[i.quantidade?String(i.quantidade):"",i.descricao,i.modelo==="DUPLA_FACE"?"dupla face":i.modelo==="FACE_UNICA"?"face única":"",i.variacao==="SEM_PERSONALIZACAO"?"sem personalização":i.variacao==="PERSONALIZACAO"?"colorido com personalização":(i.variacao==="SUBLIMACAO_TOTAL"||(!i.variacao&&["COLETE","CAMISA","SHORT"].includes(i.categoria)))?"sublimação total":"",i.tamanhos?"— tamanhos: "+i.tamanhos:""].filter(Boolean).join(" "))].filter(Boolean).join("\n");
  return {dados,faltantes:[...new Set(faltantes)],resumo,completo:faltantes.length===0};
 }
 
