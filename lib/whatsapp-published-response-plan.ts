@@ -43,8 +43,18 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
   if(informacao)return {seguro:true as const,motivo:"Informação do bloco publicado.",passos:[{tipo:"TEXTO",blocoId:atual.id,texto:informacao}],estado:{bloco_atual:atual.id,aguardando_cliente:true}};
   if(atual.type==="ai"||atual.type==="customer"){
    const aresta=escolher(atual.id);
-   if(!aresta)return fail("Resposta sem conexão única na etapa atual.");
-   atual=nos.get(aresta.to);
+   if(!aresta){
+    // Saudação no bloco inicial: usar apenas a ligação explícita publicada
+    // para boas-vindas, sem interpretar ou inventar outros caminhos.
+    const saudacaoInicial=atual.id==="primeira-mensagem"
+      &&/^(oi|ola|bom dia|boa tarde|boa noite|ola bom dia|ola boa tarde|ola boa noite|oi bom dia|oi boa tarde|oi boa noite)$/.test(norm(textoContexto));
+    const boasVindas=fluxo.edges.filter(e=>e.from===atual.id&&e.to==="boas-vindas");
+    if(saudacaoInicial&&boasVindas.length>0&&nos.get("boas-vindas")?.type==="ai"){
+      atual=nos.get("boas-vindas");
+    }else{
+      return fail("Resposta sem conexão única na etapa atual: "+atual.id+".");
+    }
+   }else atual=nos.get(aresta.to);
   }else return fail("Etapa exige executor específico.");
  }else{
   if(temHistorico)return fail("Conversa com histórico e sem etapa publicada confirmada. Preparar retomada antes de responder.");
