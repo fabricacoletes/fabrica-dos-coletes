@@ -1,7 +1,8 @@
 import type {FlowRuntimeSnapshot} from "@/lib/whatsapp-flow-runtime";
+import {perguntasPublicadas} from "@/lib/whatsapp-published-budget-data";
 export type StrictState={bloco_atual?:string;aguardando_cliente?:boolean};
 const norm=(v:any)=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
-export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictState,texto:string,temHistorico:boolean,dentroHorario:boolean|null=null){
+export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictState,texto:string,temHistorico:boolean,dentroHorario:boolean|null=null,coleta:any=null){
  const fail=(motivo:string)=>({seguro:false as const,motivo,passos:[] as any[],estado});
  if(!fluxo.disponivel||fluxo.problemas.length)return fail("Fluxo publicado ausente ou com problemas.");
  const nos=new Map(fluxo.nodes.map(n=>[String(n.id),n]));
@@ -16,6 +17,12 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
   if(exatas.length===1)return exatas[0];
   if(exatas.length>1)return null;
   if(opcoes.length)return null;
+  // Em blocos de entrada livre, exemplos convergentes não são escolhas obrigatórias.
+  // Exigir um único padrão e que todos os exemplos apontem para o mesmo destino.
+  if(no?.type==="customer"){
+   const padrao=saidas.filter(e=>(!e.sourceHandle||e.sourceHandle==="__default")&&(!e.label||e.label==="__default"));
+   if(padrao.length===1&&saidas.every(e=>e.to===padrao[0].to))return padrao[0];
+  }
   return saidas.length===1&&(!saidas[0].sourceHandle||saidas[0].sourceHandle==="__default")&&(!saidas[0].label||saidas[0].label==="__default")?saidas[0]:null;
  };
  let atual:any;
@@ -40,6 +47,20 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
   if(vistos.has(atual.id))return fail("Ciclo sem espera pelo cliente.");
   vistos.add(atual.id);
   if(atual.type==="finish")return {seguro:true as const,motivo:"Final publicado.",passos,estado:{bloco_atual:atual.id,aguardando_cliente:false}};
+  if(atual.type==="collect"&&atual.id==="ler-contexto-orcamento"){
+   if(!coleta)return fail("Coleta de orçamento necessária.");
+   passos.push({tipo:"DADOS_COLETADOS",blocoId:atual.id,dados:coleta.dados,resumo:coleta.resumo});
+   const saidas=fluxo.edges.filter(e=>e.from===atual.id);
+   if(saidas.length!==1||(saidas[0].sourceHandle&&saidas[0].sourceHandle!=="__default")||(saidas[0].label&&saidas[0].label!=="__default"))return fail("Coleta sem saída padrão única.");
+   atual=nos.get(saidas[0].to);continue;
+  }
+  if(atual.type==="condition"&&atual.id==="dados-orcamento-faltando"){
+   if(!coleta)return fail("Coleta de orçamento necessária.");
+   const opcao=coleta.completo?"nao":"sim";
+   const saidas=fluxo.edges.filter(e=>e.from===atual.id&&[e.label,e.sourceHandle].some(v=>norm(v)===opcao));
+   if(saidas.length!==1)return fail("Condição de dados sem saída única.");
+   atual=nos.get(saidas[0].to);continue;
+  }
   if(atual.type==="condition"&&atual.id==="verificar-horario-atendimento-humano"){
    if(dentroHorario===null)return fail("Horário humano não configurado.");
    const opcao=dentroHorario?"dentro do horario":"fora do horario";
@@ -54,7 +75,15 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
    atual=nos.get(saidas[0].to);continue;
   }
   if(atual.type==="ai"){
-   const mensagem=String(atual.text||"").replace(/\\n/g,"\n").trim();
+   let mensagem=String(atual.text||"").replace(/\\n/g,"\n").trim();
+   if(coleta&&atual.id==="confirmar-dados-orcamento"&&coleta.completo)
+    mensagem=mensagem.replace("{resumo_do_orcamento}",()=>coleta.resumo);
+   if(coleta&&atual.id==="perguntar-dados-faltantes"&&!coleta.completo){
+    const origem=nos.get("solicitar-dados-orcamento-pos-catalogo");
+    if(origem?.type!=="ai")return fail("Perguntas publicadas indisponíveis.");
+    try{mensagem=mensagem.replace("{perguntas_dados_faltantes}",()=>perguntasPublicadas(String(origem.text||""),coleta.faltantes));}
+    catch{return fail("Perguntas obrigatórias ausentes no bloco publicado.");}
+   }
    // Variáveis dinâmicas precisam de executor tipado; nunca preenchidas pelo modelo.
    if(!mensagem||/\{[a-z_][a-z0-9_]*\}/i.test(mensagem))return fail("Mensagem vazia ou com variáveis sem executor.");
    const escolhas=Array.isArray(atual.choices)?atual.choices.filter((v:any)=>String(v).trim()):[];

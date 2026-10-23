@@ -1,7 +1,8 @@
 import fs from "node:fs";import vm from "node:vm";import assert from "node:assert/strict";import {stripTypeScriptTypes} from "node:module";
 const root=process.env.STRICT_SOURCE_ROOT||".";
-const source=stripTypeScriptTypes(fs.readFileSync(root+"/lib/whatsapp-published-response-plan.ts","utf8")).replace(/export /g,"");
-const scope={};vm.createContext(scope);vm.runInContext(source+";this.plan=planejarRespostaEstrita;",scope);
+const dataSource=stripTypeScriptTypes(fs.readFileSync(root+"/lib/whatsapp-published-budget-data.ts","utf8")).replace(/export /g,"");
+const source=stripTypeScriptTypes(fs.readFileSync(root+"/lib/whatsapp-published-response-plan.ts","utf8")).replace(/import \{perguntasPublicadas\} from [^;]+;/,"").replace(/export /g,"");
+const scope={};vm.createContext(scope);vm.runInContext(dataSource+source+";this.plan=planejarRespostaEstrita;this.validate=validarColetaPublicada;this.questions=perguntasPublicadas;",scope);
 const base={disponivel:true,problemas:[],nodes:[
  {id:"start",type:"start"},{id:"input",type:"customer"},{id:"hello",type:"ai",text:"Saudação publicada.",choices:["Ver produtos","Orçamento"]},
  {id:"catalogo-camisas",type:"catalog"},{id:"after",type:"ai",text:"Próximo bloco publicado.",choices:["Orçamento"]},
@@ -48,10 +49,16 @@ console.log(JSON.stringify({passed:count,messagesSent:0,productionWrites:0}));
 
 const executorSource=stripTypeScriptTypes(fs.readFileSync(root+"/lib/whatsapp-published-response.ts","utf8")).replace(/import\s+\{([^}]+)\}\s+from\s+["']([^"']+)["'];?/g,(_,n,p)=>"const {"+n+"}=mocks["+JSON.stringify(p)+"];").replace(/export /g,"");
 async function runExecutor(options={}){
- let sent=0,saved=0,responses=0,labels=0;
+ let sent=0,saved=0,responses=0,labels=0,dataWrites=0,extractions=0;
  const log=[];
  const db={connect:async()=>({query:async(sql)=>({rows:[{ok:true}]}),release(){}}),query:async(sql,args)=>{
   log.push(sql);
+  if(sql.includes("SELECT dados_coletados"))return {rows:[{dados_coletados:{arquivo_pendente:"preservado"}}]};
+  if(sql.includes("SELECT texto FROM whatsapp_thread_mensagens"))return {rows:options.historyRows||[]};
+  if(sql.includes("UPDATE whatsapp_threads SET dados_coletados")){
+   assert.equal(JSON.parse(args[1]).arquivo_pendente,"preservado");dataWrites++;
+   return {rows:[],rowCount:options.dataConflict?0:1};
+  }
   if(sql.includes("SELECT id FROM whatsapp_etiquetas"))return {rows:options.missingLabel?[]:[{id:"label-fixture"}]};
   if(sql.includes("INSERT INTO whatsapp_thread_etiquetas"))labels++;
   if(sql.includes("SELECT EXISTS"))return {rows:[{existe:Boolean(options.history)}]};
@@ -64,6 +71,7 @@ async function runExecutor(options={}){
   return {rows:[],rowCount:1};
  }};
  const mocks={
+  "@/lib/whatsapp-published-budget-extract":{extrairDadosOrcamentoPublicado:async(fontes)=>{extractions++;assert.ok(fontes.includes(options.text));if(options.extractFail)throw Error("Dados sem evidência");if(options.collection)return options.collection;throw Error("Unexpected collection")}},
   "@/lib/whatsapp-ai-usage":{consultarOpenAiMedido:async()=>({response:{ok:true},data:{output_text:JSON.stringify({edge_id:options.edgeId,confianca:options.lowConfidence?"BAIXA":"ALTA",resposta:"Texto livre malicioso"})}})},
   "@/lib/db":{db},"@/lib/whatsapp-flow-runtime":{obterFluxoPublicadoParaIA:async()=>({...options.flow||base,publicado_em:"2026-10-23T01:00:00Z"})},
   "@/lib/whatsapp-published-response-plan":{planejarRespostaEstrita:scope.plan},
@@ -73,14 +81,14 @@ async function runExecutor(options={}){
    reservarExecucaoFluxoExperimental:async()=>!options.reserved,concluirExecucaoFluxoExperimental:async()=>{},
    falharExecucaoFluxoExperimental:async()=>{}
   },
-  "@/lib/meta-whatsapp":{enviarTextoWhatsapp:async(to,text)=>{sent++;assert.equal(text,options.state?"Próximo bloco publicado.\n\nOrçamento":"Saudação publicada.\n\nVer produtos\nOrçamento");return options.providerBlocked?{blocked:true}:{messages:[{id:"confirmed"}]}}},
+  "@/lib/meta-whatsapp":{enviarTextoWhatsapp:async(to,text)=>{sent++;assert.equal(text,options.expectedText||(options.state?"Próximo bloco publicado.\n\nOrçamento":"Saudação publicada.\n\nVer produtos\nOrçamento"));return options.providerBlocked?{blocked:true}:{messages:[{id:"confirmed"}]}}},
   "@/lib/whatsapp-catalog-flow":{enviarCatalogos:async()=>({enviadas:1})},
   "@/lib/whatsapp-label-flow":{marcarEtiquetaHumanizadaWhatsapp:async()=>{throw Error("Unexpected handoff")}},
   "@/lib/whatsapp-hours":{atendimentoHumanoDisponivel:()=>false}
  };
  const ctx={mocks,process:{env:{OPENAI_API_KEY:"fake-test-only",OPENAI_MODEL:"fake-test-model"}}};vm.createContext(ctx);vm.runInContext(executorSource+";this.run=executarRespostaPublicada;",ctx);
  const result=await ctx.run({threadId:"fixture",mensagemId:"entry",texto:options.text||"Olá",waId:"fixture"});
- return {result,sent,saved,responses,labels};
+ return {result,sent,saved,responses,labels,dataWrites,extractions};
 }
 let result=await runExecutor();ok(result.result.enviada&&result.sent===1&&result.saved===1&&result.responses===1);
 for(const options of [{history:true},{disabled:true},{changedVersion:true},{reserved:true}]){

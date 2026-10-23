@@ -1,4 +1,5 @@
 import {consultarOpenAiMedido} from "@/lib/whatsapp-ai-usage";
+import {extrairDadosOrcamentoPublicado} from "@/lib/whatsapp-published-budget-extract";
 import {db} from "@/lib/db";
 import {obterFluxoPublicadoParaIA} from "@/lib/whatsapp-flow-runtime";
 import {planejarRespostaEstrita} from "@/lib/whatsapp-published-response-plan";
@@ -49,6 +50,26 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
     }catch{/* A indisponibilidade da interpretação não libera resposta livre. */}
    }
   }
+  let fontesColeta:string[]=[],dadosAnteriores:any=null;
+  if(!plano.seguro&&plano.motivo==="Coleta de orçamento necessária."){
+   const [memoria,mensagens]=await Promise.all([
+    db.query("SELECT dados_coletados FROM whatsapp_threads WHERE id=$1",[args.threadId]),
+    // Só mensagens posteriores à saudação estrita mais recente. Nunca ler testes antigos após reinício.
+    db.query(`SELECT texto FROM whatsapp_thread_mensagens
+     WHERE thread_id=$1 AND direcao='ENTRADA' AND excluido_em IS NULL AND texto IS NOT NULL
+      AND criado_em>(SELECT max(criado_em) FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND direcao='SAIDA'
+       AND excluido_em IS NULL AND raw_json->>'origem'='FLUXO_PUBLICADO_ESTRITO' AND raw_json->>'bloco'='boas-vindas')
+     ORDER BY criado_em DESC,id DESC LIMIT 61`,[args.threadId])
+   ]);
+   dadosAnteriores=memoria.rows[0]?.dados_coletados??null;
+   if(mensagens.rows.length>60)throw Error("Histórico da coleta exige revisão antes de continuar.");
+   const anteriores=dadosAnteriores?.__coleta_publicada;
+   fontesColeta=mensagens.rows.length?mensagens.rows.slice().reverse().map((m:any)=>String(m.texto)):
+    (anteriores?.versao===fluxo.publicado_em&&Array.isArray(anteriores?.fontes)?anteriores.fontes:[]);
+   if(!fontesColeta.includes(args.texto))fontesColeta.push(args.texto);
+   const coleta=await extrairDadosOrcamentoPublicado(fontesColeta);
+   plano=planejarRespostaEstrita(fluxo,estado,args.texto,Boolean(historico.rows[0]?.existe),dentro,coleta);
+  }
   if(!plano.seguro)return await bloquear(plano.motivo);
   reservado=await reservarExecucaoFluxoExperimental(args.threadId,args.mensagemId);
   if(!reservado)return {enviada:false,motivo:"Mensagem já reservada; nenhuma repetição automática."};
@@ -80,6 +101,12 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
      categorias:(passo.categoria==="COMPLETO"?["CAMISA","COLETE","SHORT","ABADA"]:[passo.categoria]) as any});
     if(!result.enviadas)throw Error("Nenhuma mídia de catálogo confirmada.");
     enviada=true;
+   }else if(passo.tipo==="DADOS_COLETADOS"){
+    const dados={...(dadosAnteriores||{}),...passo.dados,__coleta_publicada:{versao:fluxo.publicado_em,fontes:fontesColeta}};
+    const r=await db.query(`UPDATE whatsapp_threads SET dados_coletados=$2::jsonb,resumo_ia=$3
+     WHERE id=$1 AND dados_coletados IS NOT DISTINCT FROM $4::jsonb RETURNING id`,
+     [args.threadId,JSON.stringify(dados),passo.resumo,JSON.stringify(dadosAnteriores)]);
+    if(r.rowCount!==1)throw Error("Dados da conversa mudaram durante a coleta.");
    }else if(passo.tipo==="ETIQUETA"){
     if(passo.nome!=="GERAR ORÇAMENTO")throw Error("Etiqueta não homologada.");
     // Vinculação idempotente e aditiva: preserva as demais etiquetas e dados.
