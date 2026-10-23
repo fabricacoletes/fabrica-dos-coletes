@@ -32,6 +32,7 @@ export async function ensureWhatsappInboxSchema(){
     ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS aguardando_humano BOOLEAN NOT NULL DEFAULT false;
     ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS motivo_humano TEXT;
     ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS erro_ia TEXT;
+    ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS etapa_etiqueta_manual BOOLEAN NOT NULL DEFAULT false;
 
     CREATE INDEX IF NOT EXISTS idx_whatsapp_threads_ultima
       ON whatsapp_threads(ultima_mensagem_em DESC);
@@ -143,3 +144,4 @@ export async function ensureWhatsappInboxSchema(){
 
   ready=true;
 }
+
