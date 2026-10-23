@@ -196,9 +196,12 @@ export async function PATCH(
     }
     const novasObservacoes=temObservacoes?(String(body.observacoes||"").trim()||null):atual.rows[0].observacoes;
     const novaDataPrevista=temDataPrevista?dataPrevista:atual.rows[0].data_prevista_entrega;
-     if(temEntrada&&entrada!==null&&Number(entrada)>novoValorTotal)throw new Error("Entrada acordada não pode superar o valor total.");
      const mudandoStatus=novoStatus!==atual.rows[0].status;
      const entradaEfetiva=temEntrada?entrada:(atual.rows[0].valor_entrada_acordado==null?null:Number(atual.rows[0].valor_entrada_acordado));
+     // Revalidate the persisted entry when the total changes, even if the entry field is omitted.
+     if((temEntrada||temValorTotal)&&entradaEfetiva!==null&&(!Number.isFinite(entradaEfetiva)||entradaEfetiva<=0||entradaEfetiva>novoValorTotal)){
+       throw new Error("Entrada acordada não pode superar o valor total ou ser inválida.");
+     }
      if(mudandoStatus){
        if(["PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"].includes(String(novoStatus)))await validarSaldoRegistrado(client,atual.rows[0]);
        validarAvancoStatus({
