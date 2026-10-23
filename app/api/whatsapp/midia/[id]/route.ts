@@ -11,7 +11,7 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
 
   const {id}=await context.params;
   const result=await db.query(`
-    SELECT id,media_id,media_path,mime_type,nome_arquivo,raw_json
+    SELECT id,thread_id,media_id,media_path,mime_type,nome_arquivo,raw_json
     FROM whatsapp_thread_mensagens
     WHERE id=$1
     LIMIT 1
@@ -19,6 +19,36 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
 
   if(!result.rowCount)return new Response("Mídia não encontrada.",{status:404});
   const mensagem=result.rows[0];
+
+  // Preserve the exact sent PDF without depending on Meta or the media volume.
+  const pdfBase64=mensagem.raw_json?.pdf_base64;
+  if(mensagem.mime_type==="application/pdf"&&typeof pdfBase64==="string"){
+    const bytes=Buffer.from(pdfBase64,"base64");
+    if(bytes.subarray(0,5).toString()==="%PDF-"){
+      const safeName=String(mensagem.nome_arquivo||"orcamento.pdf").replace(/[\r\n"]/g,"_");
+      return new Response(bytes,{headers:{
+        "Content-Type":"application/pdf",
+        "Content-Disposition":`inline; filename="${safeName}"`,
+        "Cache-Control":"private, no-store"
+      }});
+    }
+  }
+  // Legacy generated budgets have no stored bytes. Open the current ERP
+  // version, only after checking this message's thread/process association.
+  const processoId=mensagem.raw_json?.processo_id;
+  if(!pdfBase64&&mensagem.mime_type==="application/pdf"&&
+      mensagem.raw_json?.origem==="FLUXO_PUBLICADO_ESTRITO"&&
+      mensagem.raw_json?.bloco==="gerar-orcamento-pdf"&&
+      typeof processoId==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(processoId)){
+    const vinculo=await db.query(`SELECT p.id FROM processos p
+      JOIN whatsapp_threads t ON t.processo_id=p.id
+      WHERE t.id=$1 AND p.id=$2 AND p.ativo=true
+        AND p.fase IN ('ORCAMENTO','VENDA') LIMIT 1`,[mensagem.thread_id,processoId]);
+    if(vinculo.rowCount)return new Response(null,{status:302,headers:{
+      Location:"/api/orcamentos/"+processoId+"/pdf",
+      "Cache-Control":"private, no-store"
+    }});
+  }
 
   let mediaPath=mensagem.media_path as string|null;
   let mimeType=mensagem.mime_type as string|null;
