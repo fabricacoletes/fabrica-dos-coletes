@@ -4,6 +4,7 @@ import type {FlowRuntimeSnapshot} from "@/lib/whatsapp-flow-runtime";
 import {perguntasPublicadas} from "@/lib/whatsapp-published-budget-data";
 export type StrictState={bloco_atual?:string;aguardando_cliente?:boolean};
 const norm=(v:any)=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const opcaoConfirmacao=(v:any)=>norm(v).replace(/^[1-9]\d*\s+/,"");
 export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictState,texto:string,temHistorico:boolean,dentroHorario:boolean|null=null,coleta:any=null,textoContexto:string=texto){
  const fail=(motivo:string)=>({seguro:false as const,motivo,passos:[] as any[],estado});
  if(!fluxo.disponivel||fluxo.problemas.length)return fail("Fluxo publicado ausente ou com problemas.");
@@ -15,7 +16,8 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
   const opcoes=Array.isArray(no?.choices)?no.choices.filter((v:any)=>String(v).trim()):[];
   const numero=/^[1-9]\d*$/.test(entrada)?Number(entrada)-1:-1;
   const escolha=numero>=0?opcoes[numero]:null;
-  const exatas=saidas.filter(e=>[e.label,e.sourceHandle].some(v=>norm(v)&&norm(v)===norm(escolha||texto)));
+  const comparar=id==="confirmar-dados-orcamento"?opcaoConfirmacao:norm;
+  const exatas=saidas.filter(e=>[e.label,e.sourceHandle].some(v=>comparar(v)&&comparar(v)===comparar(escolha||texto)));
   if(exatas.length===1)return exatas[0];
   if(exatas.length>1)return null;
   if(opcoes.length)return null;
@@ -70,7 +72,7 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
   if(atual.type==="pdf"&&atual.id==="gerar-orcamento-pdf"){
    const origem=nos.get(estado.bloco_atual||"");
    const opcoes=Array.isArray(origem?.choices)?origem.choices:[];
-   const autorizado=entrada==="sim pode gerar"||(/^[1-9]\d*$/.test(entrada)&&norm(opcoes[Number(entrada)-1])==="sim pode gerar");
+   const autorizado=opcaoConfirmacao(texto)==="sim pode gerar"||(/^[1-9]\d*$/.test(entrada)&&opcaoConfirmacao(opcoes[Number(entrada)-1])==="sim pode gerar");
    if(estado.bloco_atual!=="confirmar-dados-orcamento"||!autorizado||passos.length)return fail("PDF exige confirmação explícita dos dados na etapa publicada.");
    const saidas=fluxo.edges.filter(e=>e.from===atual.id);
    if(saidas.length!==1||![null,undefined,"","__default"].includes(saidas[0].sourceHandle)||![null,undefined,"","__default"].includes(saidas[0].label)||!["ai","label"].includes(String(nos.get(saidas[0].to)?.type||"")))return fail("PDF sem próxima etapa publicada única.");
