@@ -76,6 +76,8 @@ async function runExecutor(options={}){
   return {rows:[],rowCount:1};
  }};
  const mocks={
+  "@/lib/whatsapp-published-budget-pdf":{prepararOrcamentoPdfPublicado:async()=>{log.push("PREPARAR_PDF");if(options.pdfPrepareFail)throw Error("Produto ambíguo");return {processoId:"quote",dadosConfirmados:{}}}},
+  "@/lib/whatsapp-orcamento-pdf-send":{enviarPdfOrcamentoConfirmado:async(args)=>{await args.validarAntesEnvio();log.push("ENVIAR_PDF");if(options.pdfSendFail)throw Error("PDF sem confirmação");return {enviado:true}}},
   "@/lib/whatsapp-published-budget-save":{salvarColetaPublicada:scope.save},
   "@/lib/whatsapp-published-budget-extract":{extrairDadosOrcamentoPublicado:async(fontes)=>{extractions++;assert.ok(fontes.includes(options.text));if(options.extractFail)throw Error("Dados sem evidência");if(options.collection)return options.collection;throw Error("Unexpected collection")}},
   "@/lib/whatsapp-ai-usage":{consultarOpenAiMedido:async()=>({response:{ok:true},data:{output_text:JSON.stringify({edge_id:options.edgeId,confianca:options.lowConfidence?"BAIXA":"ALTA",resposta:"Texto livre malicioso"})}})},

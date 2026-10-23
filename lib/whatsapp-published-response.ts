@@ -1,6 +1,8 @@
 import {consultarOpenAiMedido} from "@/lib/whatsapp-ai-usage";
 import {extrairDadosOrcamentoPublicado} from "@/lib/whatsapp-published-budget-extract";
 import {salvarColetaPublicada} from "@/lib/whatsapp-published-budget-save";
+import {prepararOrcamentoPdfPublicado} from "@/lib/whatsapp-published-budget-pdf";
+import {enviarPdfOrcamentoConfirmado} from "@/lib/whatsapp-orcamento-pdf-send";
 import {db} from "@/lib/db";
 import {obterFluxoPublicadoParaIA} from "@/lib/whatsapp-flow-runtime";
 import {planejarRespostaEstrita} from "@/lib/whatsapp-published-response-plan";
@@ -34,7 +36,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   if(!plano.seguro&&plano.motivo==="Resposta sem conexão única na etapa atual."&&estado.bloco_atual&&process.env.OPENAI_API_KEY&&process.env.OPENAI_MODEL){
    const no=fluxo.nodes.find(n=>n.id===estado.bloco_atual);
    const saidas=fluxo.edges.filter(e=>e.from===estado.bloco_atual&&e.sourceHandle!=="__default"&&(e.label||e.sourceHandle));
-   if(no?.type==="ai"&&no.choices?.length&&saidas.length){
+   if(no?.type==="ai"&&no.id!=="confirmar-dados-orcamento"&&no.choices?.length&&saidas.length){
     try{
      const {response,data}=await consultarOpenAiMedido("ATENDIMENTO",process.env.OPENAI_MODEL,"https://api.openai.com/v1/responses",{
       method:"POST",headers:{Authorization:"Bearer "+process.env.OPENAI_API_KEY,"Content-Type":"application/json"},
@@ -79,7 +81,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   reservado=await reservarExecucaoFluxoExperimental(args.threadId,args.mensagemId);
   if(!reservado)return {enviada:false,motivo:"Mensagem já reservada; nenhuma repetição automática."};
   let enviada=false;
-  for(const passo of plano.passos){
+  const validarAtualidade=async()=>{
    const [t,v,atual,ultima,estadoAtual]=await Promise.all([
     db.query("SELECT modo_atendimento,aguardando_humano,status_atendimento FROM whatsapp_threads WHERE id=$1",[args.threadId]),
     db.query("SELECT publicado_em FROM whatsapp_fluxos WHERE id=1"),
@@ -94,6 +96,9 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
     new Date(v.rows[0]?.publicado_em).getTime()!==new Date(fluxo.publicado_em!).getTime()||
     String(estadoAtual.atualizado_em||"")!==String(estado.atualizado_em||""))
      throw Error("Conversa, configuração ou publicação mudou; execução interrompida.");
+  };
+  for(const passo of plano.passos){
+   await validarAtualidade();
    if(passo.tipo==="TEXTO"){
     const result=await enviarTextoWhatsapp(args.waId,passo.texto,args.phoneNumberId,{automatico:true,origem:"FLUXO_PUBLICADO_ESTRITO"});
     if(!result?.messages?.[0]?.id)throw Error("WhatsApp não confirmou a mensagem publicada.");
@@ -105,6 +110,12 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
     const result=await enviarCatalogos({threadId:args.threadId,waId:args.waId,phoneNumberId:args.phoneNumberId,
      categorias:(passo.categoria==="COMPLETO"?["CAMISA","COLETE","SHORT","ABADA"]:[passo.categoria]) as any});
     if(!result.enviadas)throw Error("Nenhuma mídia de catálogo confirmada.");
+    enviada=true;
+   }else if(passo.tipo==="ORCAMENTO_PDF"){
+    const preparado=await prepararOrcamentoPdfPublicado(c,{threadId:args.threadId,mensagemId:args.mensagemId,fluxo,validarAtualidade});
+    const result=await enviarPdfOrcamentoConfirmado({...preparado,threadId:args.threadId,waId:args.waId,phoneNumberId:args.phoneNumberId,
+     chaveExecucao:args.mensagemId+":gerar-orcamento-pdf",validarAntesEnvio:validarAtualidade});
+    if(!result.enviado)throw Error("PDF do orçamento não confirmado.");
     enviada=true;
    }else if(passo.tipo==="DADOS_COLETADOS"){
     const dados={...(dadosAnteriores||{}),...passo.dados,__coleta_publicada:{versao:fluxo.publicado_em,fontes:fontesColeta}};

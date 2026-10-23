@@ -1,6 +1,6 @@
 /** Dados extraídos com evidência literal; sem preços, IDs de produtos ou ações no ERP. */
 export type CampoExtraido={valor:string;evidencia:string};
-export type ItemExtraido={produto:CampoExtraido;modelo:CampoExtraido;quantidade:{valor:number|null;evidencia:string};tamanhos:CampoExtraido};
+export type ItemExtraido={produto:CampoExtraido;modelo:CampoExtraido;variacao?:CampoExtraido;quantidade:{valor:number|null;evidencia:string};tamanhos:CampoExtraido};
 export type ColetaExtraida={confianca:string;nome:CampoExtraido;equipe:CampoExtraido;itens:ItemExtraido[]};
 const normal=(v:string)=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
 export function validarColetaPublicada(bruto:ColetaExtraida,fontes:string[],parcial=false){
@@ -24,8 +24,11 @@ export function validarColetaPublicada(bruto:ColetaExtraida,fontes:string[],parc
   const qtd=i.quantidade?.valor;
   if(qtd!==null&&(!Number.isSafeInteger(qtd)||Number(qtd)<=0||Number(qtd)>100000||!evidencia(i.quantidade.evidencia)||!/^\d+$/.test(i.quantidade.evidencia.trim())||Number(i.quantidade.evidencia)!==qtd))throw Error("Quantidade sem evidência numérica segura.");
   const tamanhos=literal(i.tamanhos,150);
+  const variacao=i.variacao?.valor||"";
+  const variacoes:Record<string,RegExp>={SEM_PERSONALIZACAO:/\bsem personalizacao\b/,PERSONALIZACAO:/\b(?:com personalizacao|colorido personalizado|colorido com personalizacao)\b/,SUBLIMACAO_TOTAL:/\bsublimacao total\b/};
+  if(variacao&&(!variacoes[variacao]||!evidencia(i.variacao?.evidencia)||!variacoes[variacao].test(normal(i.variacao!.evidencia))))throw Error("Variação do produto sem evidência na conversa.");
   const descricao={COLETE:"Coletes",CAMISA:"Camisas",SHORT:"Shorts",ABADA:"Abadás"}[produto as "COLETE"|"CAMISA"|"SHORT"|"ABADA"];
-  return {descricao,categoria:produto,modelo,quantidade:qtd,tamanhos};
+  return {descricao,categoria:produto,modelo,variacao,quantidade:qtd,tamanhos};
  });
  return resumirDadosPublicados({nome_cliente:nome,equipe_empresa:equipe,itens_orcamento:itens});
 }
@@ -39,7 +42,7 @@ export function resumirDadosPublicados(dados:{nome_cliente:string;equipe_empresa
   if(itens.some(i=>i.categoria!=="ABADA"&&!i.modelo))faltantes.push("modelo");
   if(itens.some(i=>!i.quantidade))faltantes.push("quantidade");
  }
- const resumo=[nome?"Responsável: "+nome:"",equipe?"Equipe: "+equipe:"",...itens.map(i=>[i.quantidade?String(i.quantidade):"",i.descricao,i.modelo==="DUPLA_FACE"?"dupla face":i.modelo==="FACE_UNICA"?"face única":"",i.tamanhos?"— tamanhos: "+i.tamanhos:""].filter(Boolean).join(" "))].filter(Boolean).join("\n");
+ const resumo=[nome?"Responsável: "+nome:"",equipe?"Equipe: "+equipe:"",...itens.map(i=>[i.quantidade?String(i.quantidade):"",i.descricao,i.modelo==="DUPLA_FACE"?"dupla face":i.modelo==="FACE_UNICA"?"face única":"",i.variacao==="SEM_PERSONALIZACAO"?"sem personalização":i.variacao==="PERSONALIZACAO"?"colorido com personalização":i.variacao==="SUBLIMACAO_TOTAL"?"sublimação total":"",i.tamanhos?"— tamanhos: "+i.tamanhos:""].filter(Boolean).join(" "))].filter(Boolean).join("\n");
  return {dados,faltantes:[...new Set(faltantes)],resumo,completo:faltantes.length===0};
 }
 
@@ -55,6 +58,7 @@ export function aplicarAlteracaoPublicada(anteriores:any,parcial:ReturnType<type
   if(tocados.has(index))throw Error("Alterações contraditórias para o mesmo item.");
   tocados.add(index);
   if(p.modelo){i.modelo=p.modelo;alterou=true;}
+  if(p.variacao){i.variacao=p.variacao;alterou=true;}
   if(p.quantidade!==null){i.quantidade=p.quantidade;alterou=true;}
   if(p.tamanhos){i.tamanhos=p.tamanhos;alterou=true;}
  }

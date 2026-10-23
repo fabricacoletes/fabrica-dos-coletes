@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { renderizarOrcamentoPdf } from "@/lib/orcamento-pdf-renderer";
 import { enviarDocumentoWhatsapp, metaWhatsappConfigured } from "@/lib/meta-whatsapp";
 
-export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threadId:string;waId:string;phoneNumberId?:string|null;dadosConfirmados?:Record<string,any>}){
+export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threadId:string;waId:string;phoneNumberId?:string|null;dadosConfirmados?:Record<string,any>;chaveExecucao?:string;validarAntesEnvio?:()=>Promise<void>}){
   if(!metaWhatsappConfigured())throw new Error("WhatsApp Meta não configurado.");
   const id=args.processoId;
   const [p,itens,empresa,whatsapp]=await Promise.all([
@@ -33,11 +33,27 @@ export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threa
       ORDER BY pi.id
     `,[id]),
     db.query("SELECT * FROM empresa_configuracao WHERE id=1").catch(()=>({rows:[] as any[]})),
-    db.query(`SELECT dados_coletados,resumo_ia FROM whatsapp_threads WHERE processo_id=$1 ORDER BY atualizado_em DESC LIMIT 1`,[id]).catch(()=>({rows:[] as any[]}))
+    db.query(`SELECT dados_coletados,resumo_ia FROM whatsapp_threads WHERE processo_id=$1 AND ($2::uuid IS NULL OR id=$2::uuid) ORDER BY atualizado_em DESC LIMIT 1`,[id,args.chaveExecucao?args.threadId:null]).catch(()=>({rows:[] as any[]}))
   ]);
 
   const o=p.rows[0];
   if(!o)throw new Error("Orçamento não encontrado.");
+  const validarSnapshot=async()=>{
+    await args.validarAntesEnvio?.();
+    if(!args.chaveExecucao)return;
+    const [atual,linhas]=await Promise.all([
+      db.query(`SELECT p.valor_total,p.equipe_empresa,c.nome AS cliente_nome FROM processos p
+       JOIN whatsapp_threads t ON t.processo_id=p.id AND t.cliente_id=p.cliente_id
+       JOIN clientes c ON c.id=p.cliente_id AND c.ativo=true
+       WHERE p.id=$1 AND t.id=$2 AND p.fase='ORCAMENTO' AND p.ativo=true`,[id,args.threadId]),
+      db.query("SELECT produto_id,descricao,quantidade,valor_unitario,desconto,subtotal FROM processo_itens WHERE processo_id=$1 ORDER BY id",[id])
+    ]);
+    const a=atual.rows[0];
+    const campos=["produto_id","descricao","quantidade","valor_unitario","desconto","subtotal"];
+    const assinatura=(rows:any[])=>JSON.stringify(rows.map(i=>campos.map(k=>String(i[k]??""))));
+    if(!a||Number(a.valor_total)!==Number(o.valor_total)||String(a.equipe_empresa||"")!==String(o.equipe_empresa||"")||a.cliente_nome!==o.cliente_nome||assinatura(linhas.rows)!==assinatura(itens.rows))
+      throw new Error("Orçamento mudou durante a geração do PDF; revisar antes de enviar.");
+  };
   if(!itens.rows.length||itens.rows.some((i:any)=>!i.quantidade||Number(i.quantidade)<=0||!i.valor_unitario||Number(i.valor_unitario)<=0))
     throw new Error("Orçamento sem itens válidos e precificados.");
   // A conversa pode estar ligada a um orçamento anterior: nunca enviar PDF
@@ -60,12 +76,22 @@ export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threa
        (nome && nome===usarTexto(i.descricao)))
     );
     if(idx<0)throw new Error("Modelo ou quantidade diferente dos dados confirmados.");
+    if(args.chaveExecucao){
+      const gravado=pendentes[idx];
+      if(Number(gravado.valor_unitario)!==Number(declarado.valor_unitario)||Number(gravado.subtotal)!==Number(declarado.subtotal)||Number(gravado.desconto||0)!==0)
+        throw new Error("Preço gravado mudou após a confirmação.");
+    }
     pendentes.splice(idx,1);
   }
   const resposta=await renderizarOrcamentoPdf(o,itens,empresa,whatsapp);
   if(!resposta.ok)throw new Error("Falha ao renderizar PDF do orçamento.");
   const bytes=Buffer.from(await resposta.arrayBuffer());
-  const jaEnviado=await db.query(`
+  if(args.chaveExecucao&&bytes.subarray(0,5).toString()!=="%PDF-")throw new Error("Documento renderizado não é um PDF válido.");
+  await validarSnapshot();
+  const jaEnviado= args.chaveExecucao ? await db.query(`
+    SELECT 1 FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND tipo='DOCUMENT'
+      AND raw_json->>'chave_execucao'=$2 AND excluido_em IS NULL LIMIT 1
+  `,[args.threadId,args.chaveExecucao]) : await db.query(`
     SELECT 1 FROM whatsapp_thread_mensagens
     WHERE thread_id=$1 AND tipo='DOCUMENT'
       AND nome_arquivo=$2 AND excluido_em IS NULL LIMIT 1
@@ -73,13 +99,15 @@ export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threa
   if(jaEnviado.rowCount)return {enviado:true,repetido:true};
   const filename=nomeArquivoOrcamento(o);
   const caption=filename.replace(/\.pdf$/i,"");
-  const envio=await enviarDocumentoWhatsapp({waId:args.waId,bytes,filename,mimeType:"application/pdf",caption,phoneNumberIdOverride:args.phoneNumberId});
+  const envio=await enviarDocumentoWhatsapp({waId:args.waId,bytes,filename,mimeType:"application/pdf",caption,phoneNumberIdOverride:args.phoneNumberId,
+    ...(args.chaveExecucao?{options:{automatico:true,origem:"FLUXO_PUBLICADO_ESTRITO"},validarAntesEnvio:validarSnapshot}:{})});
   const metaId=String(envio?.messages?.[0]?.id||"");
   if(!metaId)throw new Error("WhatsApp Meta não confirmou o envio do PDF; não registrar como enviado.");
   await db.query(`
     INSERT INTO whatsapp_thread_mensagens
     (thread_id,meta_message_id,direcao,tipo,texto,mime_type,nome_arquivo,status,raw_json)
     VALUES ($1,$2,'SAIDA','DOCUMENT',$3,'application/pdf',$4,'ENVIADA',$5)
-  `,[args.threadId,metaId,caption,filename,envio]);
+  `,[args.threadId,metaId,caption,filename,args.chaveExecucao?{...envio,origem:"FLUXO_PUBLICADO_ESTRITO",bloco:"gerar-orcamento-pdf",chave_execucao:args.chaveExecucao}:envio]);
   return {enviado:true,repetido:false};
 }
+

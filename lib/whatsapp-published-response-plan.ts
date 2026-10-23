@@ -46,6 +46,16 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
   if(!atual)return fail("Destino inexistente.");
   if(vistos.has(atual.id))return fail("Ciclo sem espera pelo cliente.");
   vistos.add(atual.id);
+  if(atual.type==="pdf"&&atual.id==="gerar-orcamento-pdf"){
+   const origem=nos.get(estado.bloco_atual||"");
+   const opcoes=Array.isArray(origem?.choices)?origem.choices:[];
+   const autorizado=entrada==="sim pode gerar"||(/^[1-9]\d*$/.test(entrada)&&norm(opcoes[Number(entrada)-1])==="sim pode gerar");
+   if(estado.bloco_atual!=="confirmar-dados-orcamento"||!autorizado||passos.length)return fail("PDF exige confirmação explícita dos dados na etapa publicada.");
+   const saidas=fluxo.edges.filter(e=>e.from===atual.id);
+   if(saidas.length!==1||![null,undefined,"","__default"].includes(saidas[0].sourceHandle)||![null,undefined,"","__default"].includes(saidas[0].label)||nos.get(saidas[0].to)?.type!=="ai")return fail("PDF sem próximo texto publicado único.");
+   passos.push({tipo:"ORCAMENTO_PDF",blocoId:atual.id});
+   atual=nos.get(saidas[0].to);continue;
+  }
   if(atual.type==="finish")return {seguro:true as const,motivo:"Final publicado.",passos,estado:{bloco_atual:atual.id,aguardando_cliente:false}};
   if(atual.type==="collect"&&["ler-contexto-orcamento","atualizar-dados-alteracao"].includes(atual.id)){
    if(atual.id==="atualizar-dados-alteracao"&&!coleta)return fail("Alteração de orçamento necessária.");

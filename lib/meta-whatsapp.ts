@@ -113,6 +113,7 @@ export async function enviarDocumentoWhatsapp(args:{
   caption?:string|null;
   phoneNumberIdOverride?:string|null;
   options?:{automatico?:boolean;origem?:string};
+  validarAntesEnvio?:()=>Promise<void>;
 }){
   const automatico=args.options?.automatico===true;
   if(automatico){
@@ -148,6 +149,7 @@ export async function enviarDocumentoWhatsapp(args:{
     args.filename
   );
 
+  await args.validarAntesEnvio?.();
   const upload=await fetch(
     "https://graph.facebook.com/"+version+"/"+phoneNumberId+"/media",
     {
@@ -161,6 +163,7 @@ export async function enviarDocumentoWhatsapp(args:{
     throw new Error(uploaded?.error?.message||"Não foi possível enviar o PDF para o WhatsApp.");
   }
 
+  await args.validarAntesEnvio?.();
   const payload:any={
     messaging_product:"whatsapp",
     recipient_type:"individual",
@@ -277,3 +280,4 @@ export async function enviarMidiaWhatsapp(args:{
 
   return {...enviado,media_id:uploaded.id};
 }
+
