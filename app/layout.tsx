@@ -1,4 +1,5 @@
 import "./globals.css";
+import "./tablet.css";
 
 export const metadata = {
   title: "Fábrica dos Coletes",
