@@ -39,6 +39,11 @@ for(const categoria of ['COLETE','CAMISA','SHORT']){
  ok(resolve({...dados,itens_orcamento:[modelo]},produtos).total===975);
  assert.throws(()=>data.resumirDadosPublicados({...dados,itens_orcamento:[{...modelo,variacao:'SEM_PERSONALIZACAO'}]}),/ATENDIMENTO_VARIACAO/);checks++;
 }
+for(const [categoria,nome,preco] of [['COLETE','COLETE FACE ÚNICA SUBLIMAÇÃO COM ELÁSTICO TOTAL',35],['SHORT','SHORT SIMPLES SUBLIMAÇÃO TOTAL',50]]){
+ const cadastro={...catalog[2],nome,preco};
+ ok(resolve({...dados,itens_orcamento:[{...item,categoria,modelo:'FACE_UNICA',variacao:''}]},[cadastro]).total===15*preco);
+ assert.throws(()=>resolve({...dados,itens_orcamento:[{...item,categoria,modelo:'DUPLA_FACE',variacao:''}]},[cadastro]));checks++;
+}
 const confirmation=confirma.text.replace('{resumo_do_orcamento}',data.resumirDadosPublicados(dados).resumo)+'\n\n'+confirma.choices.join('\n');
 const outgoing={texto:confirmation,raw_json:{origem:'FLUXO_PUBLICADO_ESTRITO',bloco:confirma.id,publicado_em:version}};
 const expected=result.itens;

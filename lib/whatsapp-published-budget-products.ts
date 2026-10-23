@@ -2,7 +2,7 @@ const normalizar=(v:any)=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f
 export function resolverItensPdfPublicado(dados:any,produtos:any[]){
  if(!Array.isArray(dados?.itens_orcamento)||!dados.itens_orcamento.length)throw Error("Orçamento sem itens confirmados.");
  const categorias:Record<string,RegExp>={COLETE:/^COLETE\b/,CAMISA:/^CAMISA\b/,SHORT:/^SHORT\b/,ABADA:/^ABADA\b/};
- const variacoes:Record<string,RegExp>={SEM_PERSONALIZACAO:/\bSEM PERSONALIZACAO\b/,PERSONALIZACAO:/\bCOLORIDO PERSONALIZACAO\b/,SUBLIMACAO_TOTAL:/\bSUBLIMACAO TOTAL\b/};
+ const variacoes:Record<string,RegExp>={SEM_PERSONALIZACAO:/\bSEM PERSONALIZACAO\b/,PERSONALIZACAO:/\bCOLORIDO PERSONALIZACAO\b/,SUBLIMACAO_TOTAL:/\bSUBLIMACAO (?:COM ELASTICO )?TOTAL\b/};
  const itens=dados.itens_orcamento.map((i:any)=>{
   const categoria=categorias[i.categoria];
   if(!categoria||!Number.isSafeInteger(i.quantidade)||i.quantidade<=0||i.quantidade>100000)throw Error("Produto ou quantidade confirmados inválidos.");
@@ -17,7 +17,7 @@ export function resolverItensPdfPublicado(dados:any,produtos:any[]){
    if(tam&&!/^(TAM|TAMANHO)?\s*P AO GG$/.test(tam))return false;
    if(i.categoria!=="ABADA"){
     if(!["DUPLA_FACE","FACE_UNICA"].includes(i.modelo))return false;
-    if(!(i.modelo==="DUPLA_FACE"?/\bDUPLA FACE\b/:/\b(?:FACE UNICA|UNICA FACE)\b/).test(nome))return false;
+    if(!(i.modelo==="DUPLA_FACE"?/\bDUPLA FACE\b/:i.categoria==="SHORT"?/\b(?:FACE UNICA|UNICA FACE|SIMPLES)\b/:/\b(?:FACE UNICA|UNICA FACE)\b/).test(nome))return false;
    }
    if(variacao&&(!variacoes[variacao]||!variacoes[variacao].test(nome)))return false;
    return true;
