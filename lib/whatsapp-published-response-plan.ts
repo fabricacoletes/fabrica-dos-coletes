@@ -60,7 +60,18 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
     if(saudacaoInicial&&boasVindas.length>0&&nos.get("boas-vindas")?.type==="ai"){
       atual=nos.get("boas-vindas");
     }else{
-      return fail("Resposta sem conexão única na etapa atual: "+atual.id+".");
+      // Em pós-catálogo, a categoria informada explicitamente pode percorrer
+      // o caminho JÁ PUBLICADO "Ver outra categoria" -> escolha -> catálogo.
+      // Não cria atalhos se qualquer uma das ligações estiver ambígua.
+      const categorias:Record<string,string>={camisa:"catalogo-camisas",camisas:"catalogo-camisas",colete:"catalogo-coletes",coletes:"catalogo-coletes",short:"catalogo-shorts",shorts:"catalogo-shorts",abada:"catalogo-abadas",abadas:"catalogo-abadas"};
+      const destino=categorias[norm(textoContexto)];
+      const mudar=fluxo.edges.filter(e=>e.from==="pos-catalogo"&&e.to==="escolher-categoria-produtos"
+        &&[e.label,e.sourceHandle].some(v=>norm(v)==="ver outra categoria"));
+      const categoria=fluxo.edges.filter(e=>e.from==="escolher-categoria-produtos"&&e.to===destino);
+      if(atual.id==="pos-catalogo"&&destino&&mudar.length===1&&categoria.length===1
+        &&nos.get(destino)?.type==="catalog"){
+        atual=nos.get(destino);
+      }else return fail("Resposta sem conexão única na etapa atual: "+atual.id+".");
     }
    }else atual=nos.get(aresta.to);
   }else return fail("Etapa exige executor específico.");
