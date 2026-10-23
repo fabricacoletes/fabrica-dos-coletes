@@ -107,8 +107,7 @@ export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threa
       RETURNING id
     `,[id]);
     if(recuperado.rowCount){
-      await definirEtiquetaEtapaWhatsapp(args.threadId,'EM NEGOCIAÇÃO')
-        .catch((erro)=>console.warn('[orcamento-etiqueta-recuperacao]',String(erro)));
+      await definirEtiquetaEtapaWhatsapp(args.threadId,'EM NEGOCIAÇÃO');
     }
     return {enviado:true,repetido:true};
   }
