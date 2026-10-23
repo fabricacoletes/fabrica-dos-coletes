@@ -58,7 +58,7 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
    // Variáveis dinâmicas precisam de executor tipado; nunca preenchidas pelo modelo.
    if(!mensagem||/\{[a-z_][a-z0-9_]*\}/i.test(mensagem))return fail("Mensagem vazia ou com variáveis sem executor.");
    const escolhas=Array.isArray(atual.choices)?atual.choices.filter((v:any)=>String(v).trim()):[];
-   const incluir=escolhas.length&&!escolhas.every((v:any)=>mensagem.includes(String(v)));
+   const incluir=escolhas.length&&!escolhas.every((v:any)=>mensagem.split("\n").some(linha=>norm(linha)===norm(v)));
    passos.push({tipo:"TEXTO",blocoId:atual.id,texto:mensagem+(incluir?"\n\n"+escolhas.join("\n"):"")});
    const seguintes=fluxo.edges.filter(e=>e.from===atual.id);
    if(!escolhas.length&&seguintes.length===1&&(!seguintes[0].sourceHandle||seguintes[0].sourceHandle==="__default")&&(!seguintes[0].label||seguintes[0].label==="__default")&&nos.get(seguintes[0].to)?.type==="human"){
