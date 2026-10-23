@@ -109,8 +109,10 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
   }
   if(atual.type==="label"){
    const ehOrcamento=["tag-gerar-orcamento","label-muzrapzk-k3rc"].includes(atual.id)&&norm(atual.title)==="gerar orcamento";
-   const ehNegociacao=atual.id==="tag-em-negociacao-apos-pdf"&&norm(atual.title)==="em negociacao"
-    &&passos.some(p=>p.tipo==="ORCAMENTO_PDF");
+   const ehNegociacao=(atual.id==="tag-em-negociacao-apos-pdf"||atual.id.startsWith("tag-negociacao-apos-"))
+    &&norm(atual.title)==="em negociacao"
+    &&passos.some(p=>p.tipo==="ORCAMENTO_PDF")
+    &&fluxo.edges.some(e=>e.to===atual.id&&nos.get(e.from)?.type==="pdf");
    if(!ehOrcamento&&!ehNegociacao)return fail("Etiqueta sem executor homologado: "+atual.id);
    const saidas=fluxo.edges.filter(e=>e.from===atual.id);
    if(saidas.length!==1||![null,undefined,"","__default"].includes(saidas[0].sourceHandle)||![null,undefined,"","__default"].includes(saidas[0].label))
