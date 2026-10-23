@@ -60,20 +60,6 @@ export async function POST(
     },{status:409});
   }
 
-  const pdfResponse=await gerarPdfOrcamento(request,{params:Promise.resolve({id})});
-  if(!pdfResponse.ok){
-    const erro=await pdfResponse.json().catch(()=>({}));
-    return Response.json({
-      ok:false,
-      erro:erro?.erro||"Não foi possível gerar o PDF do orçamento."
-    },{status:400});
-  }
-
-  const bytes=Buffer.from(await pdfResponse.arrayBuffer());
-  const pdfHash=createHash("sha256").update(bytes).digest("hex");
-  const filename=nomeArquivoOrcamento(o);
-  const caption=filename.replace(/\.pdf$/i,"");
-
   // Lock consultivo por conversa + orçamento durante a checagem e o envio.
   // Uma segunda requisição recebe conflito, sem enviar o PDF em duplicidade.
   const lockClient=await db.connect();
@@ -86,6 +72,22 @@ export async function POST(
     lockAdquirido=lock.rows[0]?.obtido===true;
     if(!lockAdquirido)return Response.json({ok:false,erro:"Envio deste orçamento já em andamento. Confira a conversa antes de tentar novamente."},{status:409});
     await assumirParaEnvio(thread.id,session.userId);
+    // Gerar PDF somente após assumir e sincronizar o vendedor do processo.
+      const pdfResponse=await gerarPdfOrcamento(request,{params:Promise.resolve({id})});
+      if(!pdfResponse.ok){
+        const erro=await pdfResponse.json().catch(()=>({}));
+        return Response.json({
+          ok:false,
+          erro:erro?.erro||"Não foi possível gerar o PDF do orçamento."
+        },{status:400});
+      }
+    
+      const bytes=Buffer.from(await pdfResponse.arrayBuffer());
+      const pdfHash=createHash("sha256").update(bytes).digest("hex");
+      const filename=nomeArquivoOrcamento(o);
+      const caption=filename.replace(/\.pdf$/i,"");
+    
+    
     // Repetição só é segura se o conteúdo do PDF for idêntico.
     // PDF atualizado com mesmo nome deve poder seguir o fluxo de envio.
     const anterior=await db.query(`
