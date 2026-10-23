@@ -51,6 +51,8 @@ async function prepare(options={}){
  const log=[];
  const client={query:async(sql,args=[])=>{
   log.push({sql,args});
+  // concat_ws é variádica: PostgreSQL exige tipo explícito no parâmetro livre.
+  if(sql.includes('observacoes=concat_ws')&&!sql.includes('$4::text'))throw Error('could not determine data type of parameter $4');
   if(sql.includes('SELECT cliente_id,processo_id'))return {rows:[{cliente_id:'client',processo_id:options.newQuote?null:'quote',dados_coletados:options.memory||dados}]};
   if(sql.includes('SELECT texto,raw_json'))return {rows:[options.outgoing||outgoing]};
   if(sql.includes('SELECT id,nome FROM clientes'))return {rows:[{id:'client',nome:options.wrongName?'Outro Teste':'Pessoa Teste'}]};

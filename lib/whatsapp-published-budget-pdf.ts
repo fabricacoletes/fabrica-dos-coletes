@@ -51,7 +51,7 @@ export async function prepararOrcamentoPdfPublicado(c:any,args:{threadId:string;
   }
   if(vazio){
    for(const item of resolvido.itens)await c.query(`INSERT INTO processo_itens(processo_id,produto_id,descricao,quantidade,valor_unitario,desconto,subtotal) VALUES($1,$2,$3,$4,$5,0,$6)`,[processoId,item.produto_id,item.descricao,item.quantidade,item.valor_unitario,item.subtotal]);
-   await c.query("UPDATE processos SET valor_total=$2,equipe_empresa=$3,observacoes=concat_ws(E'\\n\\n',NULLIF(observacoes,''),$4),atualizado_em=now() WHERE id=$1",[processoId,resolvido.total,dados.equipe_empresa||null,"Dados confirmados no fluxo publicado:\n"+coleta.resumo]);
+   await c.query("UPDATE processos SET valor_total=$2,equipe_empresa=$3,observacoes=concat_ws(E'\\n\\n',NULLIF(observacoes,''),$4::text),atualizado_em=now() WHERE id=$1",[processoId,resolvido.total,dados.equipe_empresa||null,"Dados confirmados no fluxo publicado:\n"+coleta.resumo]);
   }
   await args.validarAtualidade();
   await c.query("COMMIT");
