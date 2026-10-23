@@ -94,8 +94,11 @@ export async function iniciarProducaoProcesso(
 
   const agora=new Date();
   const prazo=Number(options?.prazoDiasOverride??p.prazo_dias_uteis??8);
-  const dataAjustada=options?.dataPrevistaOverride
-    ?? (evento.rows[0]?.origem==="ENTREGA_AJUSTADA" ? p.data_prevista_entrega : null);
+  // Explicit null clears a manually adjusted date; an omitted override preserves it.
+  const temDataPrevistaOverride=options!=null&&Object.prototype.hasOwnProperty.call(options,"dataPrevistaOverride");
+  const dataAjustada=temDataPrevistaOverride
+    ? options?.dataPrevistaOverride
+    : (evento.rows[0]?.origem==="ENTREGA_AJUSTADA" ? p.data_prevista_entrega : null);
   const entrega=dataAjustada||calcularDataPrevistaEntrega(agora,prazo);
 
   await client.query(`
@@ -119,10 +122,11 @@ export async function iniciarProducaoProcesso(
       UPDATE eventos_calendario
       SET titulo=$1,tipo='ENTREGA',
           data_inicio=CASE WHEN origem='ENTREGA_AJUSTADA' AND NOT $6::boolean THEN data_inicio ELSE ($2::date + time '12:00') AT TIME ZONE 'America/Bahia' END,
+          origem=CASE WHEN $7::boolean THEN 'ENTREGA_AUTOMATICA' ELSE origem END,
           data_fim=NULL,descricao=$3,
           cliente_id=$4,concluido=false,ativo=true,atualizado_em=now()
       WHERE id=$5
-    `,[titulo,entrega,descricao,p.cliente_id??null,evento.rows[0].id,Boolean(options?.dataPrevistaOverride)]);
+    `,[titulo,entrega,descricao,p.cliente_id??null,evento.rows[0].id,Boolean(temDataPrevistaOverride||!dataAjustada),Boolean(!dataAjustada&&evento.rows[0]?.origem==="ENTREGA_AJUSTADA")]);
   }else{
     await client.query(`
       INSERT INTO eventos_calendario
