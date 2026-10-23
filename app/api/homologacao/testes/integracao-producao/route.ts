@@ -2,7 +2,7 @@ import {getSession} from "@/lib/auth";
 import {db} from "@/lib/db";
 import {iniciarHomologacao} from "@/lib/homologacao-init";
 import {ensureProcessLifecycleSchema} from "@/lib/ensure-process-lifecycle-schema";
-import {iniciarProducaoProcesso} from "@/lib/production-start";
+import {aprovarLayoutEIniciarProducao,iniciarProducaoProcesso} from "@/lib/production-start";
 import {validarAvancoStatus} from "@/lib/processo";
 export const runtime="nodejs";export const dynamic="force-dynamic";
 export async function POST(){
@@ -33,31 +33,46 @@ export async function POST(){
   await client.query("INSERT INTO processo_itens(processo_id,produto_id,descricao,quantidade,valor_unitario,subtotal) VALUES($1,$2,'CAMISA TESTE',2,60,120)",[processoId,produto.id]);
   await client.query("INSERT INTO estoque(produto_id,quantidade_atual) VALUES($1,10)",[produto.id]);
   await client.query("INSERT INTO pagamentos(processo_id,forma,valor) VALUES($1,'PIX',499)",[processoId]);
+
+  let semLayout=false;
+  try{await iniciarProducaoProcesso(client,processoId)}catch(e:any){semLayout=/Aprove o layout/.test(String(e?.message))}
+  testes.push({nome:"Rotina real exige aprovação de layout antes de iniciar produção",passou:semLayout});
   let bloqueado=false;
-  try{await iniciarProducaoProcesso(client,processoId)}catch(e:any){bloqueado=/Pagamento insuficiente/.test(String(e.message))}
-  testes.push({nome:"Rotina real bloqueia produção com entrada insuficiente",passou:bloqueado});
-  const anterior=(await client.query("SELECT status,data_inicio_producao FROM processos WHERE id=$1",[processoId])).rows[0];
+  try{await aprovarLayoutEIniciarProducao(client,processoId)}catch(e:any){bloqueado=/Pagamento insuficiente/.test(String(e?.message))}
+  const aprovado=(await client.query("SELECT data_aprovacao_layout,status,data_inicio_producao FROM processos WHERE id=$1",[processoId])).rows[0];
+  testes.push({nome:"Layout aprovado não dispensa entrada PIX de 60%",passou:bloqueado&&Boolean(aprovado.data_aprovacao_layout)&&aprovado.status==="LAYOUT_APROVACAO"&&!aprovado.data_inicio_producao});
   const movAnterior=(await client.query("SELECT count(*)::int n FROM movimentacoes_estoque")).rows[0].n;
-  testes.push({nome:"Falha financeira não muda status nem movimenta estoque",passou:anterior.status==="LAYOUT_APROVACAO"&&!anterior.data_inicio_producao&&movAnterior===0});
+  testes.push({nome:"Falha financeira não movimenta estoque",passou:movAnterior===0});
   await client.query("INSERT INTO pagamentos(processo_id,forma,valor) VALUES($1,'PIX',1)",[processoId]);
   await client.query("UPDATE processos SET valor_pago=500 WHERE id=$1",[processoId]);
-  validarAvancoStatus({statusAtual:"LAYOUT_APROVACAO",novoStatus:"PRENSA",formaPagamento:"PIX",valorTotal:1000,valorPago:500,reposicao:false,valorEntradaAcordado:500});
-  const inicio=await iniciarProducaoProcesso(client,processoId);
-  testes.push({nome:"Rotina real inicia produção com entrada negociada",passou:inicio.ok===true});
+  let bloqueadoAos50=false;
+  try{validarAvancoStatus({statusAtual:"LAYOUT_APROVACAO",novoStatus:"PRENSA",formaPagamento:"PIX",valorTotal:1000,valorPago:500,reposicao:false,valorEntradaAcordado:500})}catch{bloqueadoAos50=true}
+  testes.push({nome:"Entrada PIX de 50% continua insuficiente mesmo quando negociada",passou:bloqueadoAos50});
+  await client.query("INSERT INTO pagamentos(processo_id,forma,valor) VALUES($1,'PIX',100)",[processoId]);
+  await client.query("UPDATE processos SET valor_pago=600 WHERE id=$1",[processoId]);
+  let liberadoAos60=true;
+  try{validarAvancoStatus({statusAtual:"LAYOUT_APROVACAO",novoStatus:"PRENSA",formaPagamento:"PIX",valorTotal:1000,valorPago:600,reposicao:false,valorEntradaAcordado:500})}catch{liberadoAos60=false}
+  testes.push({nome:"Entrada PIX de 60% permite avanço após aprovação",passou:liberadoAos60});
+  // Fixture temporária: preservar entrega ajustada sem duplicar evento.
+  const dataAjustada="2030-01-10";
+  await client.query("UPDATE processos SET data_prevista_entrega=$1 WHERE id=$2",[dataAjustada,processoId]);
+  await client.query("INSERT INTO eventos_calendario(titulo,tipo,data_inicio,processo_id,origem,concluido,ativo) VALUES('Entrega ajustada','ENTREGA',$1,$2,'ENTREGA_AJUSTADA',false,true)",["2030-01-10T15:00:00.000Z",processoId]);
+  const inicio=await aprovarLayoutEIniciarProducao(client,processoId);
+  testes.push({nome:"Rotina real inicia produção após entrada mínima e aprovação",passou:inicio.ok===true});
   const atual=(await client.query("SELECT status,estoque_baixado_em,data_inicio_producao,data_prevista_entrega FROM processos WHERE id=$1",[processoId])).rows[0];
   testes.push({nome:"Pedido passou para Prensa com datas preenchidas",passou:atual.status==="PRENSA"&&Boolean(atual.estoque_baixado_em)&&Boolean(atual.data_inicio_producao)&&Boolean(atual.data_prevista_entrega)});
   const saldo=(await client.query("SELECT quantidade_atual FROM estoque WHERE produto_id=$1",[produto.id])).rows[0];
   testes.push({nome:"Estoque baixado exatamente duas unidades",passou:Number(saldo.quantidade_atual)===8});
-  const calendario=(await client.query("SELECT titulo,tipo,origem FROM eventos_calendario WHERE processo_id=$1",[processoId])).rows;
-  testes.push({nome:"Evento de entrega criado no calendário temporário",passou:calendario.length===1&&calendario[0].tipo==="ENTREGA"&&calendario[0].origem==="ENTREGA_AUTOMATICA"});
+  const calendario=(await client.query("SELECT titulo,tipo,origem,data_inicio FROM eventos_calendario WHERE processo_id=$1 AND ativo=true",[processoId])).rows;
+  testes.push({nome:"Calendário mantém uma entrega ajustada e preserva a data",passou:calendario.length===1&&calendario[0].tipo==="ENTREGA"&&calendario[0].origem==="ENTREGA_AJUSTADA"&&new Date(calendario[0].data_inicio).toISOString().slice(0,10)===dataAjustada&&new Date(atual.data_prevista_entrega).toISOString().slice(0,10)===dataAjustada});
   const segundo=await iniciarProducaoProcesso(client,processoId);
   const contagem=(await client.query("SELECT count(*)::int n FROM movimentacoes_estoque")).rows[0].n;
   testes.push({nome:"Segundo início é idempotente, sem baixa duplicada",passou:segundo.ja_iniciado===true&&contagem===1});
   await client.query("ROLLBACK");tx=false;
   const res=(await db.query("SELECT count(*)::int n FROM processos WHERE id=$1",[processoId])).rows[0].n;
   testes.push({nome:"Rollback apaga pedido fictício e alterações",passou:res===0});
-  return Response.json({ok:testes.length===10&&testes.every(t=>t.passou),total:10,aprovados:testes.filter(t=>t.passou).length,testes,limite:"Executa iniciarProducaoProcesso real em transação revertida. Estoque/calendário/histórico são tabelas temporárias da sessão, não as estruturas definitivas. Não chama API HTTP de status nem testa pagamentos reais ou mensagens."},{headers:{"Cache-Control":"no-store"}});
- }catch(e:any){return Response.json({ok:false,total:10,aprovados:testes.filter(t=>t.passou).length,testes,erro:String(e?.message||e).slice(0,300)},{status:500})}
+  return Response.json({ok:testes.length===13&&testes.every(t=>t.passou),total:13,aprovados:testes.filter(t=>t.passou).length,testes,limite:"Executa iniciarProducaoProcesso real em transação revertida. Estoque/calendário/histórico são tabelas temporárias da sessão, não as estruturas definitivas. Não chama API HTTP de status nem testa pagamentos reais ou mensagens."},{headers:{"Cache-Control":"no-store"}});
+ }catch(e:any){return Response.json({ok:false,total:13,aprovados:testes.filter(t=>t.passou).length,testes,erro:String(e?.message||e).slice(0,300)},{status:500})}
  finally{if(client){if(tx)await client.query("ROLLBACK").catch(()=>{});client.release()}}
 }
 
