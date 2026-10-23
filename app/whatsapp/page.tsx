@@ -1246,7 +1246,7 @@ export default function WhatsappPage(){
                 >Não lida</button>
                 
                 <button type="button" className="button-secondary" disabled={reiniciandoContexto} onClick={reiniciarContexto}>{reiniciandoContexto?"Reiniciando...":"Reiniciar contexto da IA"}</button>
-                {avisoContexto?<span role="status" style={{fontSize:12}}>{avisoContexto}</span>}
+                {avisoContexto?<span role="status" style={{fontSize:12}}>{avisoContexto}</span>:null}
                 <div className="wa-mode" role="group" aria-label="Atendimento por IA">
                 <button className={selecionada.modo_atendimento==="IA"?"active":""} onClick={()=>modo("IA")}>IA ligada</button>
                 
