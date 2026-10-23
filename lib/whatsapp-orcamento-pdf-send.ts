@@ -108,6 +108,22 @@ export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threa
     (thread_id,meta_message_id,direcao,tipo,texto,mime_type,nome_arquivo,status,raw_json)
     VALUES ($1,$2,'SAIDA','DOCUMENT',$3,'application/pdf',$4,'ENVIADA',$5)
   `,[args.threadId,metaId,caption,filename,args.chaveExecucao?{...envio,origem:"FLUXO_PUBLICADO_ESTRITO",bloco:"gerar-orcamento-pdf",chave_execucao:args.chaveExecucao}:envio]);
+  // Somente após a confirmação Meta e registro do documento.
+  // A atualização é monotônica: nunca reabrir orçamento já aprovado/cancelado.
+  const proposta=await db.query(`
+    UPDATE processos SET status='PROPOSTA_ENVIADA',atualizado_em=now()
+    WHERE id=$1 AND fase='ORCAMENTO' AND ativo=true AND status='EM_ABERTO'
+    RETURNING id
+  `,[id]);
+  if(proposta.rowCount){
+    await db.query(`
+      INSERT INTO processo_historico
+      (processo_id,tipo_evento,descricao,dados_novos)
+      VALUES ($1,'ORCAMENTO_ENVIADO',$2,$3)
+    `,[id,"Orçamento enviado automaticamente pelo WhatsApp",{
+      thread_id:args.threadId,meta_message_id:metaId,arquivo:filename,origem:"FLUXO_PUBLICADO_ESTRITO"
+    }]).catch(()=>{});
+  }
   return {enviado:true,repetido:false};
 }
 
