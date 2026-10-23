@@ -1,3 +1,4 @@
+import {lerEstadoFluxo} from "@/lib/whatsapp-flow-experimental-state";
 import {contatoAutorizadoTesteIA} from "@/lib/whatsapp-test-contacts";
 import {db} from "@/lib/db";
 import {executarRespostaPublicada} from "@/lib/whatsapp-published-response";
@@ -36,13 +37,8 @@ export async function retomarConversaIA(threadId:string){
  if(!base||base.direcao!=="ENTRADA"||!String(base.texto||"").trim())return {enviada:false,motivo:"Não há texto pendente para retomar."};
  // Reiniciar IA estabelece um novo ponto de partida. Não reproduzir mensagens
  // recebidas antes do reinício ao simplesmente alternar IA OFF -> IA ON.
- const estado=await db.query(`
-   SELECT bloco_atual,aguardando_cliente,atualizado_em
-   FROM whatsapp_fluxo_estados_experimentais WHERE thread_id=$1 LIMIT 1
- `,[threadId]).catch(()=>({rows:[] as any[]}));
- const ponto=estado.rows[0];
- if(ponto?.bloco_atual==="primeira-mensagem"&&ponto.aguardando_cliente===true
-    &&new Date(base.criado_em).getTime()<=new Date(ponto.atualizado_em).getTime()){
+ const ponto=await lerEstadoFluxo(threadId);
+ if(ponto.reiniciado_em&&new Date(base.criado_em).getTime()<=new Date(ponto.reiniciado_em).getTime()){
    await db.query("UPDATE whatsapp_threads SET erro_ia=NULL WHERE id=$1",[threadId]);
    return {enviada:false,motivo:"IA ativada. Aguardando nova mensagem após reiniciar o contexto."};
  }
