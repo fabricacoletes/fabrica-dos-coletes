@@ -37,7 +37,13 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
   return saidas.length===1&&(!saidas[0].sourceHandle||saidas[0].sourceHandle==="__default")&&(!saidas[0].label||saidas[0].label==="__default")?saidas[0]:null;
  };
  let atual:any;
- if(estado.bloco_atual){
+ const pedidoHumano=/^(?:quero|preciso|gostaria de) falar com (?:um |uma |o |a )?(?:atendente|consultor|consultora|vendedor|vendedora|pessoa)(?: por favor)?$/.test(norm(textoContexto));
+ if(pedidoHumano&&estado.bloco_atual&&estado.aguardando_cliente&&nos.get(estado.bloco_atual)?.type==="ai"){
+  // Reuse the explicitly published human-service entry, at any waiting AI step.
+  const saidas=fluxo.edges.filter(e=>e.from==="boas-vindas"&&e.to==="verificar-horario-atendimento-humano"&&[e.label,e.sourceHandle].some(v=>norm(v)==="falar com atendente"));
+  if(saidas.length!==1||nos.get(saidas[0].to)?.type!=="condition")return fail("Atendimento humano sem entrada publicada única.");
+  atual=nos.get(saidas[0].to);
+ }else if(estado.bloco_atual){
   atual=nos.get(estado.bloco_atual);
   if(!atual)return fail("Etapa salva não existe no publicado.");
   if(!estado.aguardando_cliente)return fail("Etapa salva não está aguardando resposta do cliente.");
