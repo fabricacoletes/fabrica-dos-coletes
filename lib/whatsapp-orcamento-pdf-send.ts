@@ -3,6 +3,7 @@ import { nomeArquivoOrcamento } from "@/lib/orcamento-filename";
 import { db } from "@/lib/db";
 import { renderizarOrcamentoPdf } from "@/lib/orcamento-pdf-renderer";
 import { enviarDocumentoWhatsapp, metaWhatsappConfigured } from "@/lib/meta-whatsapp";
+import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
 
 export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threadId:string;waId:string;phoneNumberId?:string|null;dadosConfirmados?:Record<string,any>;chaveExecucao?:string;validarAntesEnvio?:()=>Promise<void>}){
   if(!metaWhatsappConfigured())throw new Error("WhatsApp Meta não configurado.");
@@ -124,6 +125,7 @@ export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threa
       thread_id:args.threadId,meta_message_id:metaId,arquivo:filename,origem:"FLUXO_PUBLICADO_ESTRITO"
     }]).catch(()=>{});
   }
+  await definirEtiquetaEtapaWhatsapp(args.threadId,'EM NEGOCIAÇÃO').catch((erro)=>console.warn('[orcamento-etiqueta-negociacao]',String(erro)));
   return {enviado:true,repetido:false};
 }
 
