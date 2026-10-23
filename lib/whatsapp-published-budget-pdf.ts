@@ -4,6 +4,11 @@ import {resumirDadosPublicados} from "@/lib/whatsapp-published-budget-data";
 const mesmaData=(a:any,b:any)=>Number.isFinite(new Date(a).getTime())&&new Date(a).getTime()===new Date(b).getTime();
 const normal=(v:any)=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 
+export function assinaturaRevisaoPublicada(p:any,itens:any[]){
+ const campos=["produto_id","descricao","quantidade","valor_unitario","desconto","subtotal"];
+ return JSON.stringify({processo:["id","cliente_id","fase","origem","ativo","status","reposicao","desconto_total","valor_total","equipe_empresa","observacoes"].map(k=>String(p[k]??"")),itens:itens.map(i=>campos.map(k=>String(i[k]??"")))});
+}
+
 /** Só orçamento confirmado desta conversa/publicação; não transforma em venda. */
 export async function prepararOrcamentoPdfPublicado(c:any,args:{threadId:string;mensagemId:string;fluxo:any;validarAtualidade:()=>Promise<void>}){
  await c.query("BEGIN");
@@ -27,9 +32,12 @@ export async function prepararOrcamentoPdfPublicado(c:any,args:{threadId:string;
   const resolvido=resolverItensPdfPublicado(dados,catalogo.rows);
   let processoId=t.processo_id;
   let vazio=true;
+  let substituiu=false;
   if(processoId){
    const p=(await c.query("SELECT * FROM processos WHERE id=$1 FOR UPDATE",[processoId])).rows[0];
-   if(!p||!p.ativo||p.fase!=="ORCAMENTO"||p.cliente_id!==t.cliente_id||p.origem!=="WHATSAPP"||p.reposicao||p.status!=="EM_ABERTO"||Number(p.desconto_total||0)!==0)throw Error("Orçamento vinculado não pode ser alterado automaticamente.");
+   const revisao=dados.__revisao_orcamento;
+   const revisando=revisao?.processo_id===String(processoId)&&typeof revisao?.assinatura==="string";
+   if(!p||!p.ativo||p.fase!=="ORCAMENTO"||p.cliente_id!==t.cliente_id||p.origem!=="WHATSAPP"||p.reposicao||(p.status!=="EM_ABERTO"&&!(revisando&&p.status==="EM_NEGOCIACAO"))||Number(p.desconto_total||0)!==0)throw Error("Orçamento vinculado não pode ser alterado automaticamente.");
    const gravados=(await c.query("SELECT produto_id,descricao,quantidade,valor_unitario,desconto,subtotal FROM processo_itens WHERE processo_id=$1 ORDER BY id FOR UPDATE",[processoId])).rows;
    vazio=gravados.length===0;
    if(vazio&&Number(p.valor_total||0)!==0)throw Error("Orçamento vazio com valor divergente exige conferência.");
@@ -37,10 +45,15 @@ export async function prepararOrcamentoPdfPublicado(c:any,args:{threadId:string;
     const pendentes=[...gravados];
     for(const item of resolvido.itens){
      const idx=pendentes.findIndex((g:any)=>String(g.produto_id)===item.produto_id&&g.descricao===item.descricao&&Number(g.quantidade)===item.quantidade&&Number(g.valor_unitario)===item.valor_unitario&&Number(g.desconto||0)===0&&Number(g.subtotal)===item.subtotal);
-     if(idx<0)throw Error("Orçamento já possui itens diferentes; nenhuma substituição automática realizada.");
+     if(idx<0)break;
      pendentes.splice(idx,1);
     }
-    if(pendentes.length||Number(p.valor_total)!==resolvido.total||normal(p.equipe_empresa)!==normal(dados.equipe_empresa))throw Error("Orçamento gravado diverge dos dados confirmados.");
+    const igual=pendentes.length===0&&gravados.length===resolvido.itens.length&&Number(p.valor_total)===resolvido.total&&normal(p.equipe_empresa)===normal(dados.equipe_empresa);
+    if(!igual){
+     if(!revisando||p.status!=="EM_NEGOCIACAO"||revisao.assinatura!==assinaturaRevisaoPublicada(p,gravados))throw Error("Orçamento mudou desde o pedido de alteração; revisar antes de substituir itens.");
+     await c.query("DELETE FROM processo_itens WHERE processo_id=$1",[processoId]);
+     vazio=true;substituiu=true;
+    }
    }
   }else{
    const criado=await c.query(`INSERT INTO processos(numero,fase,cliente_id,vendedor_id,equipe_empresa,origem,status,observacoes,valor_total,desconto_total,reposicao,ativo)
@@ -53,6 +66,8 @@ export async function prepararOrcamentoPdfPublicado(c:any,args:{threadId:string;
    for(const item of resolvido.itens)await c.query(`INSERT INTO processo_itens(processo_id,produto_id,descricao,quantidade,valor_unitario,desconto,subtotal) VALUES($1,$2,$3,$4,$5,0,$6)`,[processoId,item.produto_id,item.descricao,item.quantidade,item.valor_unitario,item.subtotal]);
    await c.query("UPDATE processos SET valor_total=$2,equipe_empresa=$3,observacoes=concat_ws(E'\\n\\n',NULLIF(observacoes,''),$4::text),atualizado_em=now() WHERE id=$1",[processoId,resolvido.total,dados.equipe_empresa||null,"Dados confirmados no fluxo publicado:\n"+coleta.resumo]);
   }
+  if(substituiu)await c.query(`INSERT INTO processo_historico(processo_id,tipo_evento,descricao,dados_novos)
+    VALUES($1,'ORCAMENTO_ALTERADO',$2,$3)`,[processoId,"Revisão confirmada pelo cliente no fluxo publicado",{mensagem_id:args.mensagemId,resumo:coleta.resumo}]);
   await args.validarAtualidade();
   await c.query("COMMIT");
   return {processoId:String(processoId),dadosConfirmados:{...dados,itens_orcamento:resolvido.itens}};

@@ -44,6 +44,11 @@ export function resumirDadosPublicados(dados:{nome_cliente:string;equipe_empresa
   if(itens.some(i=>i.categoria!=="ABADA"&&!i.modelo))faltantes.push("modelo");
   if(itens.some(i=>!i.quantidade))faltantes.push("quantidade");
  }
+ // A counted size distribution must account for the entire declared item.
+ for(const i of itens){
+  const distribuicao=[...String(i.tamanhos||"").toUpperCase().matchAll(/\b(\d+)\s*(?:(?:UNIDADES?|PECAS?|PEÇAS?)\s*)?(?:TAMANHOS?\s*)?(XGG|XG|GG|G|M|P)\b/g)];
+  if(/\d/.test(String(i.tamanhos||""))&&i.quantidade&&(!distribuicao.length||distribuicao.some(m=>Number(m[1])<=0)||distribuicao.reduce((n,m)=>n+Number(m[1]),0)!==Number(i.quantidade)))faltantes.push("tamanhos");
+ }
  const resumo=[nome?"Responsável: "+nome:"",equipe?"Equipe: "+equipe:"",...itens.map(i=>[i.quantidade?String(i.quantidade):"",i.descricao,i.modelo==="DUPLA_FACE"?"dupla face":i.modelo==="FACE_UNICA"?"face única":"",i.variacao==="SEM_PERSONALIZACAO"?"sem personalização":i.variacao==="PERSONALIZACAO"?"colorido com personalização":(i.variacao==="SUBLIMACAO_TOTAL"||(!i.variacao&&["COLETE","CAMISA","SHORT"].includes(i.categoria)))?"sublimação total":"",i.tamanhos?"— tamanhos: "+i.tamanhos:""].filter(Boolean).join(" "))].filter(Boolean).join("\n");
  return {dados,faltantes:[...new Set(faltantes)],resumo,completo:faltantes.length===0};
 }
@@ -90,7 +95,7 @@ export function alterarQuantidadeExplicita(anteriores:any,mensagem:string){
 /** Perguntas são selecionadas do texto publicado, nunca redigidas pelo modelo. */
 export function perguntasPublicadas(texto:string,faltantes:string[]){
  const linhas=texto.replace(/\\n/g,"\n").split("\n").filter(l=>/^\s*[1-5](?:️⃣|[.)-])/u.test(l));
- const campo=(l:string)=>{const t=normal(l);return /nome|responsavel/.test(t)?"nome":/quantidade/.test(t)?"quantidade":/modelo|face/.test(t)?"modelo":/produto/.test(t)?"produto":"";};
+ const campo=(l:string)=>{const t=normal(l);return /tamanhos/.test(t)?"tamanhos":/nome|responsavel/.test(t)?"nome":/quantidade/.test(t)?"quantidade":/modelo|face/.test(t)?"modelo":/produto/.test(t)?"produto":"";};
  if(faltantes.some(f=>!linhas.some(l=>campo(l)===f)))throw Error("Perguntas obrigatórias ausentes no bloco publicado.");
- return linhas.filter(l=>faltantes.includes(campo(l))).slice(0,3).map(l=>l.trim()).join("\n");
+ return linhas.filter(l=>faltantes.includes(campo(l))).slice(0,5).map(l=>l.trim()).join("\n");
 }

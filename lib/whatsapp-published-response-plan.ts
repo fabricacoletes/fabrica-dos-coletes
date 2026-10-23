@@ -94,6 +94,20 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
    if(saidas.length!==1||(saidas[0].sourceHandle&&saidas[0].sourceHandle!=="__default")||(saidas[0].label&&saidas[0].label!=="__default"))return fail("Coleta sem saída padrão única.");
    atual=nos.get(saidas[0].to);continue;
   }
+  if(atual.type==="condition"&&atual.id==="interpretar-pos-orcamento"){
+   if(!/^(?:quero |gostaria de |preciso )?(?:alterar|mudar|trocar|corrigir|altere|mude)\b/.test(norm(textoContexto)))return fail("Resposta pós-orçamento exige interpretação homologada.");
+   const saidas=fluxo.edges.filter(e=>e.from===atual.id&&[e.label,e.sourceHandle].some(v=>norm(v)==="pediu alteracao"));
+   if(saidas.length!==1)return fail("Alteração pós-PDF sem conexão única.");
+   atual=nos.get(saidas[0].to);continue;
+  }
+  if(atual.type==="collect"&&atual.id==="atualizar-orcamento-pos-pdf"){
+   if(!coleta)return fail("Alteração pós-PDF necessária.");
+   const saidas=fluxo.edges.filter(e=>e.from===atual.id);
+   if(saidas.length!==1||saidas[0].to!=="perguntar-alteracao-orcamento"||
+      ![null,undefined,"","__default"].includes(saidas[0].sourceHandle)||
+      ![null,undefined,"","__default"].includes(saidas[0].label))return fail("Alteração pós-PDF sem continuação publicada única.");
+   atual=nos.get(saidas[0].to);continue;
+  }
   if(atual.type==="condition"&&atual.id==="dados-orcamento-faltando"){
    if(!coleta)return fail("Coleta de orçamento necessária.");
    const opcao=coleta.completo?"nao":"sim";
@@ -115,6 +129,20 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
    atual=nos.get(saidas[0].to);continue;
   }
   if(atual.type==="ai"){
+   // Carry an explicit budget choice across the informational block's menu.
+   if(estado.bloco_atual==="explicar-face-unica-dupla-face"&&atual.id!==estado.bloco_atual&&
+       (atual.choices||[]).some((v:any)=>norm(v)===norm(textoContexto))){
+    const escolhida=escolher(atual.id);
+    if(!escolhida)return fail("Escolha do próximo bloco sem conexão única.");
+    atual=nos.get(escolhida.to);continue;
+   }
+   if(atual.id==="perguntar-alteracao-orcamento"&&coleta){
+    const saidas=fluxo.edges.filter(e=>e.from===atual.id);
+    if(saidas.length!==1||saidas[0].to!=="atualizar-dados-alteracao"||
+      ![null,undefined,"","__default"].includes(saidas[0].sourceHandle)||
+      ![null,undefined,"","__default"].includes(saidas[0].label))return fail("Alteração sem coletor publicado único.");
+    atual=nos.get(saidas[0].to);continue;
+   }
    const categoria=categoriaCatalogoExplicita(textoContexto);
    if(categoria){
     const ids:Record<string,string>={CAMISA:"catalogo-camisas",COLETE:"catalogo-coletes",SHORT:"catalogo-shorts",ABADA:"catalogo-abadas"};
@@ -165,15 +193,16 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
   }
   if(atual.type==="label"){
    const ehOrcamento=["tag-gerar-orcamento","label-muzrapzk-k3rc"].includes(atual.id)&&norm(atual.title)==="gerar orcamento";
+   const ehRevisao=atual.id==="tag-em-negociacao"&&norm(atual.title)==="em negociacao"&&vistos.has("interpretar-pos-orcamento");
    const ehNegociacao=(atual.id==="tag-em-negociacao-apos-pdf"||atual.id.startsWith("tag-negociacao-apos-"))
     &&norm(atual.title)==="em negociacao"
     &&passos.some(p=>p.tipo==="ORCAMENTO_PDF")
     &&fluxo.edges.some(e=>e.to===atual.id&&nos.get(e.from)?.type==="pdf");
-   if(!ehOrcamento&&!ehNegociacao)return fail("Etiqueta sem executor homologado: "+atual.id);
+   if(!ehOrcamento&&!ehNegociacao&&!ehRevisao)return fail("Etiqueta sem executor homologado: "+atual.id);
    const saidas=fluxo.edges.filter(e=>e.from===atual.id);
    if(saidas.length!==1||![null,undefined,"","__default"].includes(saidas[0].sourceHandle)||![null,undefined,"","__default"].includes(saidas[0].label))
     return fail("Etiqueta sem saída padrão única: "+atual.id);
-   passos.push({tipo:"ETIQUETA",blocoId:atual.id,nome:ehNegociacao?"EM NEGOCIAÇÃO":"GERAR ORÇAMENTO"});
+   passos.push({tipo:"ETIQUETA",blocoId:atual.id,nome:(ehNegociacao||ehRevisao)?"EM NEGOCIAÇÃO":"GERAR ORÇAMENTO"});
    atual=nos.get(saidas[0].to);continue;
   }
   if(atual.type==="catalog"){

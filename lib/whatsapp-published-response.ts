@@ -5,7 +5,7 @@ import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
 import {consultarOpenAiMedido} from "@/lib/whatsapp-ai-usage";
 import {extrairDadosOrcamentoPublicado} from "@/lib/whatsapp-published-budget-extract";
 import {salvarColetaPublicada} from "@/lib/whatsapp-published-budget-save";
-import {prepararOrcamentoPdfPublicado} from "@/lib/whatsapp-published-budget-pdf";
+import {assinaturaRevisaoPublicada,prepararOrcamentoPdfPublicado} from "@/lib/whatsapp-published-budget-pdf";
 import {enviarPdfOrcamentoConfirmado} from "@/lib/whatsapp-orcamento-pdf-send";
 import {db} from "@/lib/db";
 import {obterFluxoPublicadoParaIA} from "@/lib/whatsapp-flow-runtime";
@@ -81,9 +81,10 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
     }catch{/* A indisponibilidade da interpretação não libera resposta livre. */}
    }
   }
-  let fontesColeta:string[]=[],dadosAnteriores:any=null,nomeAnterior:string|null=null;
-  if(!plano.seguro&&["Coleta de orçamento necessária.","Alteração de orçamento necessária."].includes(plano.motivo)){
-   const alterando=plano.motivo==="Alteração de orçamento necessária.";
+  let fontesColeta:string[]=[],dadosAnteriores:any=null,nomeAnterior:string|null=null,revisao:any=null;
+  if(!plano.seguro&&["Coleta de orçamento necessária.","Alteração de orçamento necessária.","Alteração pós-PDF necessária."].includes(plano.motivo)){
+   const posPdf=plano.motivo==="Alteração pós-PDF necessária.";
+   let alterando=posPdf||plano.motivo==="Alteração de orçamento necessária.";
    const [memoria,mensagens]=await Promise.all([
     db.query("SELECT dados_coletados,nome FROM whatsapp_threads WHERE id=$1",[args.threadId]),
     // O reinício é um limite explícito, mesmo sem boas-vindas neste atendimento.
@@ -94,6 +95,18 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    ]);
    dadosAnteriores=memoria.rows[0]?.dados_coletados??null;
    nomeAnterior=memoria.rows[0]?.nome??null;
+   revisao=dadosAnteriores?.__revisao_orcamento||null;
+   if(posPdf){
+    const processo=(await c.query(`SELECT p.* FROM processos p JOIN whatsapp_threads t ON t.processo_id=p.id
+      WHERE t.id=$1 AND p.cliente_id=t.cliente_id AND p.ativo=true AND p.fase='ORCAMENTO'
+        AND p.origem='WHATSAPP' AND p.status='EM_NEGOCIACAO' AND NOT p.reposicao
+        AND COALESCE(p.desconto_total,0)=0`,[args.threadId])).rows;
+    if(processo.length!==1)throw Error("Orçamento em negociação não está apto para revisão automática.");
+    const itens=(await c.query("SELECT produto_id,descricao,quantidade,valor_unitario,desconto,subtotal FROM processo_itens WHERE processo_id=$1 ORDER BY id",[processo[0].id])).rows;
+    if(!itens.length)throw Error("Orçamento anterior sem itens para revisar.");
+    revisao={processo_id:String(processo[0].id),assinatura:assinaturaRevisaoPublicada(processo[0],itens)};
+   }
+   if(revisao)alterando=true;
    if(mensagens.rows.length>60)throw Error("Histórico da coleta exige revisão antes de continuar.");
    const anteriores=dadosAnteriores?.__coleta_publicada;
    const mesmaVersao=anteriores&&Number.isFinite(new Date(anteriores.versao).getTime())&&new Date(anteriores.versao).getTime()===new Date(fluxo.publicado_em!).getTime();
@@ -154,7 +167,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
     if(!result.enviado)throw Error("PDF do orçamento não confirmado.");
     enviada=true;
    }else if(passo.tipo==="DADOS_COLETADOS"){
-    const dados={...(dadosAnteriores||{}),...passo.dados,__coleta_publicada:{versao:fluxo.publicado_em,fontes:fontesColeta}};
+    const dados={...(dadosAnteriores||{}),...passo.dados,__coleta_publicada:{versao:fluxo.publicado_em,fontes:fontesColeta},...(revisao?{__revisao_orcamento:revisao}:{})};
     await salvarColetaPublicada(c,{threadId:args.threadId,dados,resumo:passo.resumo,anteriores:dadosAnteriores,nomeAnterior});
    }else if(passo.tipo==="ETIQUETA"){
     if(passo.nome==="EM NEGOCIAÇÃO"){
@@ -192,4 +205,3 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   c.release();
  }
 }
-
