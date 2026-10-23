@@ -107,6 +107,17 @@ export async function POST(
        WHERE id=$3
     `,[id,"[ORÇAMENTO #"+o.numero+" ENVIADO]",thread.id]);
 
+    // Uma conversa vinculada ao orçamento pode ter sido assumida antes da associação.
+    // Sincronizar o vendedor ao vincular, sem sobrescrever quando não há responsável.
+    await db.query(`
+      UPDATE processos p SET vendedor_id=t.responsavel_id,atualizado_em=now()
+      FROM whatsapp_threads t
+      WHERE p.id=$1 AND t.id=$2 AND t.responsavel_id IS NOT NULL
+        AND p.ativo=true AND p.fase='ORCAMENTO'
+        AND EXISTS (SELECT 1 FROM vendedores v WHERE v.id=t.responsavel_id AND v.ativo=true)
+        AND p.vendedor_id IS DISTINCT FROM t.responsavel_id
+    `,[id,thread.id]);
+
     await db.query(`
       UPDATE processos
          SET status='EM_NEGOCIACAO',
