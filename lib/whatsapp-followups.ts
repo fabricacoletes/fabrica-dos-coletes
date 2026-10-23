@@ -190,6 +190,9 @@ export async function executarFollowupsWhatsapp(){
           "UPDATE whatsapp_threads SET ultima_mensagem=$1,ultima_mensagem_em=now(),atualizado_em=now() WHERE id=$2",
           [String(f.texto).trim(),t.id]
         );
+        await db.query(`UPDATE processos p SET status='AGUARDANDO_CLIENTE',atualizado_em=now()
+          FROM whatsapp_threads t WHERE t.id=$1 AND p.id=t.processo_id AND p.ativo=true
+          AND p.fase='ORCAMENTO' AND p.status IN ('EM_NEGOCIACAO','PROPOSTA_ENVIADA')`,[t.id]);
         enviados++;
         // Nunca disparar 24h e 72h no mesmo ciclo. O próximo cron só envia
         // o próximo lembrete se o cliente continuar sem responder.
