@@ -61,7 +61,8 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   if(!plano.seguro&&plano.motivo.startsWith("Resposta sem conexão única na etapa atual")&&estado.bloco_atual&&process.env.OPENAI_API_KEY&&process.env.OPENAI_MODEL){
    const no=fluxo.nodes.find(n=>n.id===estado.bloco_atual);
    const saidas=fluxo.edges.filter(e=>e.from===estado.bloco_atual&&e.sourceHandle!=="__default"&&(e.label||e.sourceHandle));
-   if((no?.type==="ai"||no?.type==="customer")&&no.id!=="confirmar-dados-orcamento"&&no.choices?.length&&saidas.length){
+   // Blocos de cliente usam exemplos nas arestas, não opções de botão.
+   if((no?.type==="ai"||no?.type==="customer")&&no.id!=="confirmar-dados-orcamento"&&(no.type==="customer"||no.choices?.length)&&saidas.length){
     try{
      const {response,data}=await consultarOpenAiMedido("ATENDIMENTO",process.env.OPENAI_MODEL,"https://api.openai.com/v1/responses",{
       method:"POST",headers:{Authorization:"Bearer "+process.env.OPENAI_API_KEY,"Content-Type":"application/json"},

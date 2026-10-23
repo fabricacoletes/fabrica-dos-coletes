@@ -7,7 +7,7 @@ function load(file,mocks,names){
 const pure=load('lib/whatsapp-published-response-plan.ts',{respostaInformativaPublicada:()=>null,categoriaCatalogoExplicita:()=>null,perguntasPublicadas:()=>''},['planejarRespostaEstrita']);
 const state={bloco_atual:'primeira-mensagem',aguardando_cliente:true};
 const flow={disponivel:true,problemas:[],publicado_em:'2026-10-23',nodes:[
- {id:'primeira-mensagem',type:'customer',choices:['Oi','Quero fazer um orçamento','Falar com atendente']},
+ {id:'primeira-mensagem',type:'customer',choices:[],examples:['Oi','Quero fazer um orçamento','Falar com atendente']},
  {id:'welcome',type:'ai',text:'Olá publicado'},
  {id:'ler-contexto-orcamento',type:'collect'},
  {id:'confirmar-dados-orcamento',type:'ai',text:'Confirma {resumo_do_orcamento}?',choices:['Sim, pode gerar']},
