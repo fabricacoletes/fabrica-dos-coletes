@@ -97,7 +97,21 @@ export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threa
     WHERE thread_id=$1 AND tipo='DOCUMENT'
       AND nome_arquivo=$2 AND excluido_em IS NULL LIMIT 1
   `,[args.threadId,nomeArquivoOrcamento(o)]);
-  if(jaEnviado.rowCount)return {enviado:true,repetido:true};
+  if(jaEnviado.rowCount){
+    // Reconciliar envios antigos confirmados sem reenviar documento.
+    // Não alterar estados avançados nem substituir a etiqueta se houve follow-up.
+    const recuperado=await db.query(`
+      UPDATE processos SET status='EM_NEGOCIACAO',atualizado_em=now()
+      WHERE id=$1 AND fase='ORCAMENTO' AND ativo=true
+        AND status IN ('EM_ABERTO','PROPOSTA_ENVIADA')
+      RETURNING id
+    `,[id]);
+    if(recuperado.rowCount){
+      await definirEtiquetaEtapaWhatsapp(args.threadId,'EM NEGOCIAÇÃO')
+        .catch((erro)=>console.warn('[orcamento-etiqueta-recuperacao]',String(erro)));
+    }
+    return {enviado:true,repetido:true};
+  }
   const filename=nomeArquivoOrcamento(o);
   const caption=filename.replace(/\.pdf$/i,"");
   const envio=await enviarDocumentoWhatsapp({waId:args.waId,bytes,filename,mimeType:"application/pdf",caption,phoneNumberIdOverride:args.phoneNumberId,
