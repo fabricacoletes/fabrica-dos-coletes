@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
 
-const FLOW_TEMPLATE_VERSION=28;
+const FLOW_TEMPLATE_VERSION=29;
 
 type FlowNode={
   id:string;
@@ -219,6 +219,14 @@ const fluxoPadrao={
       y:240
     },
     {
+      id:"tag-em-negociacao-apos-pdf",
+      type:"label",
+      title:"EM NEGOCIAÇÃO",
+      text:"Aplicar a etiqueta EM NEGOCIAÇÃO somente após a confirmação do envio do PDF do orçamento.",
+      x:3860,
+      y:240
+    },
+    {
       id:"enviar-orcamento-pronto",
       type:"ai",
       title:"Enviar orçamento pronto",
@@ -258,7 +266,8 @@ const fluxoPadrao={
     {id:"e30",from:"confirmar-dados-orcamento",to:"perguntar-alteracao-orcamento",label:"Quero alterar",sourceHandle:"Quero alterar"},
     {id:"e31",from:"perguntar-alteracao-orcamento",to:"atualizar-dados-alteracao",sourceHandle:"__default"},
     {id:"e32",from:"atualizar-dados-alteracao",to:"ler-contexto-orcamento",sourceHandle:"__default"},
-    {id:"e29",from:"gerar-orcamento-pdf",to:"enviar-orcamento-pronto",sourceHandle:"__default"}
+    {id:"e29a",from:"gerar-orcamento-pdf",to:"tag-em-negociacao-apos-pdf",sourceHandle:"__default"},
+    {id:"e29b",from:"tag-em-negociacao-apos-pdf",to:"enviar-orcamento-pronto",sourceHandle:"__default"}
   ] as FlowEdge[]
 };
 
@@ -408,6 +417,19 @@ function migrateToCurrent(draft:any){
       label:"72h sem resposta",
       sourceHandle:"__default"
     });
+  }
+
+  // v29: posicionar a etiqueta após PDF, mantendo os demais caminhos do fluxo.
+  const pdf=nodes.find((n:any)=>String(n.id)==="gerar-orcamento-pdf");
+  if(pdf){
+    addNode({id:"tag-em-negociacao-apos-pdf",type:"label",title:"EM NEGOCIAÇÃO",
+      text:"Aplicar a etiqueta EM NEGOCIAÇÃO somente após a confirmação do envio do PDF do orçamento.",
+      x:Number(pdf.x||0)+320,y:Number(pdf.y||0)});
+    const saidas=edges.filter((e:any)=>String(e.from)==="gerar-orcamento-pdf"
+      &&String(e.to)!=="tag-em-negociacao-apos-pdf");
+    for(const e of saidas)e.from="tag-em-negociacao-apos-pdf";
+    addEdge({id:"v29-pdf-para-etiqueta-negociacao",from:"gerar-orcamento-pdf",
+      to:"tag-em-negociacao-apos-pdf",sourceHandle:"__default"});
   }
 
   return {...draft,version:FLOW_TEMPLATE_VERSION,nodes,edges};
