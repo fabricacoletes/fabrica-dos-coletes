@@ -11,7 +11,7 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
 
   const {id}=await context.params;
   const result=await db.query(`
-    SELECT id,thread_id,media_id,media_path,mime_type,nome_arquivo,raw_json
+    SELECT id,thread_id,direcao,tipo,media_id,media_path,mime_type,nome_arquivo,raw_json
     FROM whatsapp_thread_mensagens
     WHERE id=$1
     LIMIT 1
@@ -46,6 +46,21 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
         AND p.fase IN ('ORCAMENTO','VENDA') LIMIT 1`,[mensagem.thread_id,processoId]);
     if(vinculo.rowCount)return new Response(null,{status:302,headers:{
       Location:"/api/orcamentos/"+processoId+"/pdf",
+      "Cache-Control":"private, no-store"
+    }});
+  }
+
+  // Older outbound PDFs predate executor metadata. Match the explicit
+  // document number AND the current thread's linked process, never the name alone.
+  const numeroLegado=/^#(\d+)\s*[-–]\s*.+\.pdf$/i.exec(String(mensagem.nome_arquivo||""));
+  if(!pdfBase64&&!processoId&&mensagem.direcao==="SAIDA"&&mensagem.tipo==="DOCUMENT"&&
+      mensagem.mime_type==="application/pdf"&&numeroLegado){
+    const vinculo=await db.query(`SELECT p.id FROM processos p
+      JOIN whatsapp_threads t ON t.processo_id=p.id
+      WHERE t.id=$1 AND p.numero::text=$2 AND p.ativo=true
+        AND p.fase IN ('ORCAMENTO','VENDA') LIMIT 1`,[mensagem.thread_id,numeroLegado[1]]);
+    if(vinculo.rowCount===1)return new Response(null,{status:302,headers:{
+      Location:"/api/orcamentos/"+vinculo.rows[0].id+"/pdf",
       "Cache-Control":"private, no-store"
     }});
   }
