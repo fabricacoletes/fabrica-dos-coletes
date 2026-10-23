@@ -780,22 +780,29 @@ export default function WhatsappFlowPage(){
           </button>
           <button className="button-secondary" onClick={()=>setModalFollowups(true)}>Editar Follow-ups</button>
           <button className="button-secondary" onClick={startSimulator}>▶ Testar fluxo</button>
-          <button className="button-secondary" onClick={executar30Testes} disabled={testing30}>{testing30?"Verificando...":"Executar 30 cenários"}</button>
-          <button className="button-secondary" onClick={homologarRoteadorDinamico}>Testar IA Dinâmica (sem envio)</button>
-          <button className="button-secondary" onClick={executarTesteCatalogo} disabled={testingCatalog}>{testingCatalog?"Validando...":"Testar catálogo real (sem gravação)"}</button>
-          <button className="button-secondary" onClick={analisarCorrecoes} disabled={repairBusy}>{repairBusy?"Analisando...":"Analisar 4 conectores"}</button>
-          <button className="button-secondary" onClick={revisarPrazoEGatilhos}>Revisar prazo e gatilhos (rascunho)</button>
-          <button className="button-secondary" onClick={()=>testarIntegracaoSegura("pdf")} disabled={Boolean(integratedBusy)}>{integratedBusy==="pdf"?"Gerando PDF...":"1. Validar PDF fictício"}</button>
-          <button className="button-secondary" onClick={()=>testarIntegracaoSegura("followups")} disabled={Boolean(integratedBusy)}>{integratedBusy==="followups"?"Testando...":"2. Validar 24h/72h"}</button>
-          <button className="button-secondary" onClick={()=>testarIntegracaoSegura("concorrencia")} disabled={Boolean(integratedBusy)}>{integratedBusy==="concorrencia"?"Testando conexões...":"4. Testar concorrência PostgreSQL"}</button>
-          <button className="button-secondary" onClick={()=>testarIntegracaoSegura("integracao")} disabled={Boolean(integratedBusy)}>{integratedBusy==="integracao"?"Validando...":"3. Testar IA → ERP → PDF (isolado)"}</button>
-          <button className="button-secondary" onClick={testarAutorizacao} disabled={authorizationRunning}>{authorizationRunning?"Testando...":"Testar segurança das confirmações"}</button>
-          <button className="button-secondary" onClick={executarTesteSemantico} disabled={semanticRunning}>{semanticRunning?"Consultando OpenAI...":"Testar 30 diálogos com OpenAI real"}</button>
-          <button className="button-secondary" onClick={personalizarNomeNoRascunho}>Personalizar nome no rascunho</button>
           <button className="button-secondary" onClick={salvar} disabled={saving}>{saving?"Salvando...":"Salvar rascunho"}</button>
           <button className="primary flow-publish" onClick={publicar}>Publicar</button>
         </div>
       </div>
+
+      <details style={{marginBottom:12,border:"1px solid #e2e8f0",borderRadius:10,padding:"8px 12px"}}>
+        <summary style={{cursor:"pointer",fontSize:13,fontWeight:600}}>Testes e manutenção</summary>
+        <p style={{fontSize:12,margin:"8px 0",color:"#64748b"}}>Validações técnicas sem envio de mensagens. Os testes com IA usam a OpenAI. As ferramentas de manutenção abaixo podem alterar o rascunho; revise antes de publicar.</p>
+        <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
+          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={executar30Testes} disabled={testing30}>{testing30?"Verificando...":"30 cenários"}</button>
+          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={homologarRoteadorDinamico}>Roteamento da IA</button>
+          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={executarTesteCatalogo} disabled={testingCatalog}>{testingCatalog?"Validando...":"Catálogo"}</button>
+          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={analisarCorrecoes} disabled={repairBusy}>{repairBusy?"Analisando...":"Conexões"}</button>
+          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={revisarPrazoEGatilhos}>Prazo e gatilhos</button>
+          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={()=>testarIntegracaoSegura("pdf")} disabled={Boolean(integratedBusy)}>{integratedBusy==="pdf"?"Gerando PDF...":"PDF fictício"}</button>
+          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={()=>testarIntegracaoSegura("followups")} disabled={Boolean(integratedBusy)}>{integratedBusy==="followups"?"Testando...":"Follow-ups 24h/72h"}</button>
+          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={()=>testarIntegracaoSegura("concorrencia")} disabled={Boolean(integratedBusy)}>{integratedBusy==="concorrencia"?"Testando conexões...":"Concorrência"}</button>
+          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={()=>testarIntegracaoSegura("integracao")} disabled={Boolean(integratedBusy)}>{integratedBusy==="integracao"?"Validando...":"IA → ERP → PDF"}</button>
+          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={testarAutorizacao} disabled={authorizationRunning}>{authorizationRunning?"Testando...":"Confirmações"}</button>
+          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={executarTesteSemantico} disabled={semanticRunning}>{semanticRunning?"Consultando OpenAI...":"30 diálogos com IA"}</button>
+          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={personalizarNomeNoRascunho}>Nome no rascunho</button>
+        </div>
+      </details>
 
       {status?<div className="flow-status">{status}</div>:null}
       {repairPreview?<section className="flow-status" style={{marginBottom:12,background:"#f8fafc",color:"#172554"}}>
