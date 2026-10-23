@@ -27,6 +27,10 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
    // Continua bloqueando destinos diferentes, opções distintas e conexões sem saída.
    if(padrao.length>0&&padrao.length===saidas.length&&
       saidas.every(e=>e.to===padrao[0].to))return padrao[0];
+   // Alguns fluxos publicados possuem conexões antigas equivalentes com rótulos
+   // diferentes. Em entrada livre SEM opções, um destino único não é ambíguo.
+   if(!opcoes.length&&saidas.length>0&&saidas.every(e=>e.to===saidas[0].to)
+      &&nos.has(saidas[0].to))return saidas[0];
   }
   return saidas.length===1&&(!saidas[0].sourceHandle||saidas[0].sourceHandle==="__default")&&(!saidas[0].label||saidas[0].label==="__default")?saidas[0]:null;
  };
