@@ -89,10 +89,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
     // O reinício é um limite explícito, mesmo sem boas-vindas neste atendimento.
     db.query(`SELECT texto FROM whatsapp_thread_mensagens
      WHERE thread_id=$1 AND direcao='ENTRADA' AND excluido_em IS NULL AND texto IS NOT NULL
-      AND criado_em>GREATEST(
-       COALESCE((SELECT max(criado_em) FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND direcao='SAIDA'
-        AND excluido_em IS NULL AND raw_json->>'origem'='FLUXO_PUBLICADO_ESTRITO' AND raw_json->>'bloco'='boas-vindas'),'-infinity'::timestamptz),
-       COALESCE((SELECT reiniciado_em FROM whatsapp_fluxo_estados_experimentais WHERE thread_id=$1),'-infinity'::timestamptz))
+      AND criado_em>COALESCE((SELECT reiniciado_em FROM whatsapp_fluxo_estados_experimentais WHERE thread_id=$1),'-infinity'::timestamptz)
      ORDER BY criado_em DESC,id DESC LIMIT 61`,[args.threadId])
    ]);
    dadosAnteriores=memoria.rows[0]?.dados_coletados??null;
