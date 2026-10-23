@@ -1,4 +1,4 @@
-import { podeEntrarProducao, podeEntregar } from "@/lib/financeiro";
+import { podeEntrarProducao } from "@/lib/financeiro";
 
 const ORDEM: Record<string, number> = {
   LAYOUT_APROVACAO: 0,
@@ -44,9 +44,6 @@ export function validarAvancoStatus(args: {
   } = args;
 
   if (transicaoConclusao(statusAtual, novoStatus)) {
-    if (novoStatus === "ENTREGUE" && !podeEntregar(valorTotal, valorPago)) {
-      throw new Error("O pedido precisa estar totalmente quitado antes da entrega.");
-    }
     return;
   }
 
@@ -91,7 +88,4 @@ export function validarAvancoStatus(args: {
     }
   }
 
-  if (novoStatus === "ENTREGUE" && !podeEntregar(valorTotal, valorPago)) {
-    throw new Error("O pedido precisa estar totalmente quitado antes da entrega.");
-  }
 }

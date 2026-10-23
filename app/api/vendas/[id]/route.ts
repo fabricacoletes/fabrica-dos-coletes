@@ -257,13 +257,6 @@ export async function PATCH(
       }
     }
 
-    if(novoStatus==="ENTREGUE"&&atual.rows[0].status!=="ENTREGUE"){
-      const recebimentos=await client.query("SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",[id]);
-      const pago=Number(recebimentos.rows[0]?.total??0);
-      if(novoValorTotal<=0||pago+0.005<novoValorTotal){
-        throw new Error("O pedido precisa estar totalmente quitado antes da entrega.");
-      }
-    }
 
     if(novoStatus==="PRENSA"&&atual.rows[0].status!=="PRENSA"&&statusAtual!=="ENTREGUE"){
       await client.query(`
