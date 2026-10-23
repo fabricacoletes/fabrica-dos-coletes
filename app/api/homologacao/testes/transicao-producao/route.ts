@@ -16,14 +16,16 @@ export async function POST(){
   const seguro=cfg?.automacao_ativa===false&&cfg?.fluxo_ia_ativo===false&&cfg?.followups_ativos===false;
   testes.push({nome:"Todas as automações permanecem desligadas",passou:seguro});if(!seguro)throw Error("Automação ligada");
   testes.push({nome:"Entrada R$ 499 bloqueia passagem para Prensa",passou:!permitido({...base,valorPago:499})});
-  testes.push({nome:"Entrada negociada R$ 500 permite passagem para Prensa",passou:permitido({...base,valorPago:500})});
-  testes.push({nome:"Negociação alterada para R$ 400 respeitada",passou:permitido({...base,valorEntradaAcordado:400,valorPago:400})});
-  testes.push({nome:"Sem valor negociado a produção não é liberada",passou:!permitido({...base,valorEntradaAcordado:null,valorPago:600})});
+  testes.push({nome:"Entrada negociada R$ 500 não dispensa mínimo PIX de 60%",passou:!permitido({...base,valorPago:500})});
+  testes.push({nome:"Entrada negociada R$ 400 não dispensa mínimo PIX de 60%",passou:!permitido({...base,valorEntradaAcordado:400,valorPago:400})});
+  testes.push({nome:"Sem valor negociado, PIX de 60% libera produção",passou:permitido({...base,valorEntradaAcordado:null,valorPago:600})});
+  testes.push({nome:"Entrada negociada R$ 700 bloqueia PIX de R$ 600",passou:!permitido({...base,valorEntradaAcordado:700,valorPago:600})});
+  testes.push({nome:"Entrada negociada R$ 700 libera PIX de R$ 700",passou:permitido({...base,valorEntradaAcordado:700,valorPago:700})});
   testes.push({nome:"Sinalização manual antiga não ignora pagamento",passou:!permitido({...base,valorPago:100,liberacaoFinanceiraManual:true} as Parameters<typeof validarAvancoStatus>[0])});
   testes.push({nome:"Transição de Layout para Prensa reconhecida",passou:entrouEmProducao("LAYOUT_APROVACAO","PRENSA")});
   testes.push({nome:"Transição Prensa para Costura não repete início",passou:!entrouEmProducao("PRENSA","COSTURA")});
   testes.push({nome:"Entrega com saldo pendente é bloqueada",passou:!permitido({...base,statusAtual:"MATERIAL_EM_LOJA",novoStatus:"ENTREGUE",valorPago:500})});
   testes.push({nome:"Entrega quitada é permitida",passou:permitido({...base,statusAtual:"MATERIAL_EM_LOJA",novoStatus:"ENTREGUE",valorPago:1000})});
-  return Response.json({ok:testes.length===10&&testes.every(t=>t.passou),total:10,aprovados:testes.filter(t=>t.passou).length,testes,limite:"Testes da função real de validação de transição e conexão isolada. Não executa a rota HTTP de status nem movimenta estoque/calendário; estas integrações seguem pendentes."},{headers:{"Cache-Control":"no-store"}});
- }catch(e:any){return Response.json({ok:false,total:10,aprovados:testes.filter(t=>t.passou).length,testes,erro:String(e?.message||e).slice(0,250)},{status:500})}
+  return Response.json({ok:testes.length===12&&testes.every(t=>t.passou),total:12,aprovados:testes.filter(t=>t.passou).length,testes,limite:"Testes da função real de validação de transição e conexão isolada. Não executa a rota HTTP de status nem movimenta estoque/calendário; estas integrações seguem pendentes."},{headers:{"Cache-Control":"no-store"}});
+ }catch(e:any){return Response.json({ok:false,total:12,aprovados:testes.filter(t=>t.passou).length,testes,erro:String(e?.message||e).slice(0,250)},{status:500})}
 }
