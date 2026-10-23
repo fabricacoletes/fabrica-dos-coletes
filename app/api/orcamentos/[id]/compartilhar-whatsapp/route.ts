@@ -4,6 +4,7 @@ import { nomeArquivoOrcamento } from "@/lib/orcamento-filename";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { enviarDocumentoWhatsapp } from "@/lib/meta-whatsapp";
+import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
 import { GET as gerarPdfOrcamento } from "@/app/api/orcamentos/[id]/pdf/route";
 
 export async function POST(
@@ -128,6 +129,8 @@ export async function POST(
         arquivo:filename
       }
     ]).catch(()=>{});
+
+    await definirEtiquetaEtapaWhatsapp(thread.id,"EM NEGOCIAÇÃO").catch((erro)=>console.warn("[orcamento-etiqueta-negociacao-manual]",String(erro)));
 
     return Response.json({
       ok:true,
