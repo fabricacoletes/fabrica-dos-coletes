@@ -79,6 +79,7 @@ export async function POST(
       phoneNumberIdOverride:thread.phone_number_id
     });
     const metaId=enviado?.messages?.[0]?.id??null;
+    if(!metaId)throw new Error('WhatsApp não confirmou o envio do orçamento. Status preservado.');
 
     const mensagem=await db.query(`
       INSERT INTO whatsapp_thread_mensagens
@@ -109,7 +110,7 @@ export async function POST(
       UPDATE processos
          SET status='EM_NEGOCIACAO',
              atualizado_em=now()
-       WHERE id=$1 AND fase='ORCAMENTO'
+       WHERE id=$1 AND fase='ORCAMENTO' AND ativo=true AND status IN ('EM_ABERTO','PROPOSTA_ENVIADA')
     `,[id]);
 
     await db.query(`
