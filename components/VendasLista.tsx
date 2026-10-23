@@ -6,7 +6,7 @@ import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
 
 type Venda = {
-  id:string; numero:number; data_fechamento:string|null; data_prevista_entrega:string|null; data_aprovacao_layout:string|null;
+  id:string; numero:number; data_entrega:string|null; data_fechamento:string|null; data_prevista_entrega:string|null; data_aprovacao_layout:string|null;
   status:string|null; valor_total:string|number; valor_pago:string|number; status_financeiro:string|null;
   forma_pagamento:string|null; parcelas_cartao:number|null; reposicao:boolean; equipe_empresa:string|null;
   valor_entrada_acordado:string|number|null;
@@ -422,14 +422,14 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
     </div>
 
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
-      <th>Equipe/Empresa</th><th>Nº</th><th>Cliente</th><th>Entrega</th>
+      <th>Equipe/Empresa</th><th>Nº</th><th>Cliente</th>{concluidos?<th>Entrega</th>:null}
       <th>Vendedor</th><th>Contato</th><th>Status</th><th>Peças</th><th>Financeiro</th><th>Pago</th><th>Total</th><th>Ações</th>
     </tr></thead><tbody>
       {filtradas.map(v=><tr key={v.id}>
         <td data-label="Equipe/Empresa"><strong>{v.equipe_empresa||"-"}</strong></td>
         <td data-label="Nº"><strong>#{v.numero}</strong>{atraso(v)?<div><span className="badge danger">Atrasado</span></div>:null}</td>
         <td data-label="Cliente"><strong>{v.cliente_nome||"-"}</strong></td>
-        <td data-label="Entrega">{formatarDataCalendario(v.data_prevista_entrega)??(v.data_aprovacao_layout?"Calculando":"Aguardando layout")}</td>
+        {concluidos?<td data-label="Entrega">{formatarDataCalendario(v.data_entrega)??"Não registrada"}</td>:null}
         <td data-label="Vendedor">
           <select
             value={v.vendedor_id||""}
@@ -474,7 +474,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
           ]}/>
         </td>
       </tr>)}
-      {!filtradas.length&&<tr><td colSpan={12} className="empty">Nenhuma venda encontrada.</td></tr>}
+      {!filtradas.length&&<tr><td colSpan={concluidos?12:11} className="empty">Nenhuma venda encontrada.</td></tr>}
     </tbody></table></div>
 
     {modal==="editar"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>

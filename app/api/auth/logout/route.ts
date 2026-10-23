@@ -1,6 +1,9 @@
 import { destroySession } from "@/lib/auth";
 
-export async function POST() {
+export async function POST(request: Request) {
   await destroySession();
-  return Response.json({ ok: true });
+  return new Response(null, {
+    status: 303,
+    headers: { Location: new URL("/login", request.url).toString(), "Cache-Control": "no-store" },
+  });
 }
