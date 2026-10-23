@@ -273,9 +273,9 @@ export async function PATCH(
            SET vendedor_id=$1,equipe_empresa=$2,valor_total=$3,observacoes=$4,data_prevista_entrega=$5,atualizado_em=now()
          WHERE id=$6
       `,[novoVendedor,novaEquipe,novoValorTotal,novasObservacoes,novaDataPrevista,id]);
-      await iniciarProducaoProcesso(client,id,session.userId,{
-        dataPrevistaOverride:temDataPrevista?dataPrevista:null
-      });
+      await iniciarProducaoProcesso(client,id,session.userId,
+        temDataPrevista ? {dataPrevistaOverride:dataPrevista} : {}
+      );
     }else{
       await client.query(`
         UPDATE processos
