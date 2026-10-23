@@ -47,6 +47,16 @@ export default function AppShell({children,title}:{children:ReactNode;title?:str
   const pathname=usePathname();
   const router=useRouter();
   const [open,setOpen]=useState(false);
+  const [nomeUsuario,setNomeUsuario]=useState("");
+
+  useEffect(()=>{
+    const controller=new AbortController();
+    fetch("/api/auth/me",{cache:"no-store",signal:controller.signal})
+      .then(r=>r.ok?r.json():null)
+      .then(d=>{if(typeof d?.nome==="string")setNomeUsuario(d.nome.trim().split(/\s+/)[0]||"");})
+      .catch(()=>{});
+    return ()=>controller.abort();
+  },[]);
 
   useEffect(()=>{
     if(!open) return;
@@ -87,7 +97,7 @@ export default function AppShell({children,title}:{children:ReactNode;title?:str
         <div className="topbar-actions">
           {pathname!=="/"?<button className="topbar-back bp-back-button" type="button" onClick={()=>router.back()} aria-label="Voltar"><span className="bp-back-arrow">←</span><span>Voltar</span></button>:null}
           <button className="topbar-icon" type="button" aria-label="Notificações" title="Notificações">🔔</button>
-          <span className="topbar-user">Olá, <strong>Equipe</strong></span>
+          <span className="topbar-user">Olá{nomeUsuario?<>, <strong>{nomeUsuario}</strong></>:null}</span>
           <form action="/api/auth/logout" method="post">
             <button className="topbar-pill danger" type="submit">Sair</button>
           </form>
