@@ -114,6 +114,26 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
      (atual.choices||[]).some((v:any)=>norm(v)===norm(e.label||e.sourceHandle)));
     if(opcoes.length===1&&nos.get(opcoes[0].to)?.type==="catalog"){atual=nos.get(opcoes[0].to);continue;}
    }
+   if(atual.id==="solicitar-dados-orcamento-pos-catalogo"){
+    // Ler dados ANTES de perguntar. Só antecipar a coleta se a própria
+    // publicação liga esta pergunta a ela por entradas livres sem bifurcação.
+    let cursor=atual;
+    const caminho=new Set<string>();
+    while(cursor?.type==="ai"||cursor?.type==="customer"){
+     if(caminho.has(cursor.id))return fail("Ciclo antes da coleta publicada.");
+     caminho.add(cursor.id);
+     if(cursor.type==="customer"&&(cursor.choices||[]).length)return fail("Coleta depende de escolha publicada.");
+     const conexoes=fluxo.edges.filter(e=>e.from===cursor.id);
+     const mesmaSaida=conexoes.length>0&&conexoes.every(e=>e.to===conexoes[0].to);
+     const padrao=cursor.type==="customer"||conexoes.every(e=>[null,undefined,"","__default"].includes(e.sourceHandle)&&[null,undefined,"","__default"].includes(e.label));
+     if(!mesmaSaida||!padrao)return fail("Perguntas sem caminho único para a coleta publicada.");
+     cursor=nos.get(conexoes[0].to);
+     if(cursor?.type==="ai")return fail("Coleta exige outra mensagem publicada antes da leitura.");
+    }
+    if(cursor?.type!=="collect"||cursor.id!=="ler-contexto-orcamento")return fail("Perguntas sem coletor publicado homologado.");
+    if(!coleta)return fail("Coleta de orçamento necessária.");
+    atual=cursor;continue;
+   }
    let mensagem=String(atual.text||"").replace(/\\n/g,"\n").trim();
    if(coleta&&atual.id==="confirmar-dados-orcamento"&&coleta.completo)
     mensagem=mensagem.replace("{resumo_do_orcamento}",()=>coleta.resumo);
