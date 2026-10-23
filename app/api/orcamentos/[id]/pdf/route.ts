@@ -20,7 +20,7 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
       FROM processos p
       LEFT JOIN clientes c ON c.id=p.cliente_id
       LEFT JOIN vendedores v ON v.id=p.vendedor_id AND ${vendedorComercialSql('v')}
-      WHERE p.id=$1 AND p.fase='ORCAMENTO' AND p.ativo=true
+      WHERE p.id=$1 AND p.fase IN ('ORCAMENTO','VENDA') AND p.ativo=true
       LIMIT 1
     `,[id]),
     db.query(`
@@ -39,5 +39,10 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
   const o=p.rows[0];
   if(!o)return Response.json({ok:false,erro:"Orçamento não encontrado."},{status:404});
 
-  return renderizarOrcamentoPdf(o,itens,empresa,whatsapp);
+  const resposta=await renderizarOrcamentoPdf(o,itens,empresa,whatsapp);
+  if(resposta.ok&&new URL(_request.url).searchParams.get("download")==="1"){
+    const disposicao=resposta.headers.get("Content-Disposition")||"inline";
+    resposta.headers.set("Content-Disposition",disposicao.replace(/^inline/i,"attachment"));
+  }
+  return resposta;
 }
