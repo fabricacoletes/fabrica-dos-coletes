@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 type IconName =
@@ -48,8 +48,15 @@ export default function AppShell({children,title}:{children:ReactNode;title?:str
   const router=useRouter();
   const [open,setOpen]=useState(false);
 
+  useEffect(()=>{
+    if(!open) return;
+    const close=(event:KeyboardEvent)=>{if(event.key==="Escape") setOpen(false);};
+    window.addEventListener("keydown",close);
+    return ()=>window.removeEventListener("keydown",close);
+  },[open]);
+
   return <div className="app-frame">
-    <aside className={"app-sidebar "+(open?"is-open":"")}>
+    <aside id="app-navigation" className={"app-sidebar "+(open?"is-open":"")}>
       <div className="sidebar-close-row">
         <button type="button" className="sidebar-close" onClick={()=>setOpen(false)} aria-label="Fechar menu">×</button>
       </div>
@@ -73,7 +80,7 @@ export default function AppShell({children,title}:{children:ReactNode;title?:str
     <div className="app-main">
       <header className="app-topbar">
         <div className="topbar-left">
-          <button className="mobile-menu" aria-label="Abrir menu" onClick={()=>setOpen(true)}>☰</button>
+          <button type="button" className="mobile-menu" aria-controls="app-navigation" aria-expanded={open} aria-label="Abrir menu" onClick={()=>setOpen(true)}>☰</button>
           <span className="topbar-title">{title||"Painel de Controle"}</span>
         </div>
 

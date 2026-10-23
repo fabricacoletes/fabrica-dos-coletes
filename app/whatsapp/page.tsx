@@ -145,6 +145,7 @@ function moedaInputParaNumero(valor:string){
 
 export default function WhatsappPage(){
   const [larguraLista,setLarguraLista]=useState(340);
+  const [detalhesTablet,setDetalhesTablet]=useState(false);
   const redimensionandoLista=useRef<{inicioX:number;largura:number}|null>(null);
   useEffect(()=>{
     const salvo=Number(window.localStorage.getItem("fdc-whatsapp-list-width"));
@@ -1211,6 +1212,7 @@ export default function WhatsappPage(){
                 <span>{formatPhone(selecionada.wa_id)}{selecionada.processo_numero?" · "+(selecionada.processo_fase==="ORCAMENTO"?"Orçamento #":"Pedido #")+selecionada.processo_numero:""}</span>
               </div>
               <div className="wa-head-actions">
+                <button type="button" className="button-secondary wa-tablet-details" aria-controls="wa-client-details" aria-expanded={detalhesTablet} onClick={()=>setDetalhesTablet(true)}>Dados do cliente</button>
                 {selecionada.processo_id&&selecionada.processo_numero?<button
                   type="button"
                   className="wa-process-link"
@@ -1350,7 +1352,9 @@ export default function WhatsappPage(){
           </>:<div className="wa-empty-chat"><strong>Selecione uma conversa</strong><span>As mensagens aparecerão aqui.</span></div>}
         </section>
 
-        <aside className="wa-context">
+        {detalhesTablet?<button type="button" className="wa-tablet-backdrop" aria-label="Fechar dados do cliente" onClick={()=>setDetalhesTablet(false)}/>:null}
+        <aside id="wa-client-details" className={"wa-context "+(detalhesTablet?"is-tablet-open":"")}>
+          <button type="button" className="wa-tablet-close button-secondary" onClick={()=>setDetalhesTablet(false)}>Fechar dados ×</button>
           {selecionada?<>
             <div className="wa-context-block">
               <h3>Cliente</h3>
