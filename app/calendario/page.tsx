@@ -37,7 +37,7 @@ export default function CalendarioPage(){
   const [processos,setProcessos]=useState<Processo[]>([]);
   const [referencia,setReferencia]=useState(()=>new Date());
   const [view,setView]=useState<ViewMode>("mes");
-  const [modal,setModal]=useState<"novo"|"editar"|null>(null);
+  const [modal,setModal]=useState<"novo"|"editar"|"visualizar"|null>(null);
   const [selecionado,setSelecionado]=useState<Evento|null>(null);
   const [dayModal,setDayModal]=useState<{data:Date;eventos:Evento[]}|null>(null);
   const [form,setForm]=useState<any>({titulo:"",tipo:"MANUAL",data_inicio:"",data_fim:"",descricao:"",cliente_id:"",processo_id:"",concluido:false});
@@ -128,12 +128,12 @@ export default function CalendarioPage(){
     setDayModal(null);
     setSelecionado(e);setErro("");
     setForm({titulo:e.titulo,tipo:e.tipo??"MANUAL",data_inicio:localInputValue(e.data_inicio),data_fim:localInputValue(e.data_fim),descricao:e.descricao??"",cliente_id:e.cliente_id??"",processo_id:e.processo_id??"",concluido:e.concluido});
-    setModal("editar");
+    setModal(e.origem&&e.origem!=="MANUAL"?"visualizar":"editar");
   }
 
   async function salvar(ev:FormEvent){
     ev.preventDefault();
-    if(salvando)return;
+    if(salvando||modal==="visualizar")return;
     setSalvando(true);setErro("");
     try{
       const url=modal==="editar"&&selecionado?"/api/calendario/"+selecionado.id:"/api/calendario";
@@ -264,8 +264,15 @@ export default function CalendarioPage(){
 
     {modal&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2>{modal==="novo"?"Novo Compromisso":"Editar compromisso"}</h2><button onClick={()=>setModal(null)}>✕</button></div>
-        <form onSubmit={salvar}>
+        <div className="modal-head"><h2>{modal==="novo"?"Novo Compromisso":modal==="visualizar"?"Compromisso automático":"Editar compromisso"}</h2><button onClick={()=>setModal(null)}>✕</button></div>
+        {modal==="visualizar"&&selecionado?<div style={{display:"grid",gap:12}}>
+          <strong>{selecionado.titulo}</strong>
+          <p>{new Date(selecionado.data_inicio).toLocaleString("pt-BR")}</p>
+          {selecionado.processo_numero?<p>Pedido #{selecionado.processo_numero}</p>:null}
+          {selecionado.descricao?<p>{selecionado.descricao}</p>:null}
+          <p className="muted">Este compromisso é gerado automaticamente e não pode ser editado ou excluído pelo Calendário. Para alterar a previsão de entrega, edite a venda correspondente.</p>
+          <div className="modal-footer"><button type="button" onClick={()=>setModal(null)}>Fechar</button></div>
+        </div>:<form onSubmit={salvar}>
           <div className="form-grid">
             <label className="span2">Título *<input required value={form.titulo} onChange={e=>setForm({...form,titulo:e.target.value})}/></label>
             <label>Tipo<select value={form.tipo} onChange={e=>setForm({...form,tipo:e.target.value})}><option>MANUAL</option><option>ENTREGA</option><option>PAGAR</option><option>RECEBER</option><option>COMPRA_MATERIAL</option><option>ARTE</option><option>FOLLOW_UP</option></select></label>
@@ -282,7 +289,7 @@ export default function CalendarioPage(){
             <button type="button" onClick={()=>setModal(null)}>Cancelar</button>
             <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Salvar"}</button>
           </div>
-        </form>
+        </form>}
       </div>
     </div>}
   </main></AppShell>
