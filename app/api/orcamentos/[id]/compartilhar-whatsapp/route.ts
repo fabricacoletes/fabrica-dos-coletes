@@ -107,7 +107,7 @@ export async function POST(
 
     await db.query(`
       UPDATE processos
-         SET status='PROPOSTA_ENVIADA',
+         SET status='EM_NEGOCIACAO',
              atualizado_em=now()
        WHERE id=$1 AND fase='ORCAMENTO'
     `,[id]);
