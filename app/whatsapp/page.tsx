@@ -1055,6 +1055,24 @@ export default function WhatsappPage(){
     alert("Evento criado na agenda.");
   }
 
+  const [reiniciandoContexto,setReiniciandoContexto]=useState(false);
+  const [avisoContexto,setAvisoContexto]=useState("");
+  async function reiniciarContexto(){
+    if(!selecionada?.id||reiniciandoContexto)return;
+    if(!window.confirm("Reiniciar somente o contexto da IA desta conversa? As mensagens, o cliente e os orçamentos serão preservados. Nenhuma mensagem será enviada."))return;
+    setReiniciandoContexto(true);setAvisoContexto("");
+    try{
+      const r=await fetch("/api/whatsapp/conversas/"+selecionada.id,{
+        method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({reiniciar_contexto_ia:true})
+      });
+      const d=await r.json();
+      if(!r.ok)throw Error(d.erro||"Falha ao reiniciar o contexto.");
+      await abrir(selecionada.id);
+      setAvisoContexto("Contexto reiniciado. Envie uma nova mensagem.");
+    }catch(error:any){setAvisoContexto(error?.message||"Falha ao reiniciar contexto.");}
+    finally{setReiniciandoContexto(false);}
+  }
+
   async function modo(modo_atendimento:string){
     if(!selecionada)return;
     if(modo_atendimento==="IA"&&
@@ -1227,6 +1245,8 @@ export default function WhatsappPage(){
                   title="Marcar esta conversa como não lida"
                 >Não lida</button>
                 
+                <button type="button" className="button-secondary" disabled={reiniciandoContexto} onClick={reiniciarContexto}>{reiniciandoContexto?"Reiniciando...":"Reiniciar contexto da IA"}</button>
+                {avisoContexto?<span role="status" style={{fontSize:12}}>{avisoContexto}</span>}
                 <div className="wa-mode" role="group" aria-label="Atendimento por IA">
                 <button className={selecionada.modo_atendimento==="IA"?"active":""} onClick={()=>modo("IA")}>IA ligada</button>
                 

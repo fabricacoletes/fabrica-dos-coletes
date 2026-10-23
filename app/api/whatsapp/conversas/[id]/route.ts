@@ -1,3 +1,4 @@
+import {reiniciarContextoIa} from "@/lib/whatsapp-flow-experimental-state";
 import { vendedorComercialSql } from "@/lib/vendedor-comercial";
 import {ensureWhatsappOwnershipSchema} from "@/lib/whatsapp-ownership";
 import {retomarConversaIA} from "@/lib/whatsapp-resume";
@@ -115,6 +116,11 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
 
   const {id}=await context.params;
   const body=await request.json().catch(()=>({}));
+
+  if(body.reiniciar_contexto_ia===true){
+    try{return Response.json(await reiniciarContextoIa(id));}
+    catch(error:any){return Response.json({ok:false,erro:error?.message||"Não foi possível reiniciar o contexto."},{status:409});}
+  }
 
   const client=await db.connect();
   try{

@@ -64,3 +64,38 @@ export function estadoCompativelComPublicado(estado:EstadoFluxo & {versao_public
  const vigente=new Date(publicadoEm).getTime();
  return Number.isFinite(registrado)&&Number.isFinite(vigente)&&registrado===vigente;
 }
+
+/** Reinicia somente a memória automática e o cursor; preserva mensagens, cliente e processo. */
+export async function reiniciarContextoIa(threadId:string){
+ await garantirEstadoFluxo();
+ const c=await db.connect();
+ try{
+  await c.query("BEGIN");
+  const lock=await c.query("SELECT pg_try_advisory_xact_lock(hashtextextended($1,0)) AS ok",["fluxo-publicado:"+threadId]);
+  if(!lock.rows[0]?.ok)throw Error("A IA está processando esta conversa. Aguarde terminar antes de reiniciar.");
+  const t=await c.query("SELECT id,processo_id,modo_atendimento FROM whatsapp_threads WHERE id=$1 AND ativo=true FOR UPDATE",[threadId]);
+  if(!t.rowCount)throw Error("Conversa não encontrada.");
+  const r=await c.query("SELECT publicado,publicado_em FROM whatsapp_fluxos WHERE id=1 FOR SHARE");
+  const fluxo=r.rows[0]?.publicado,versao=r.rows[0]?.publicado_em;
+  if(!Array.isArray(fluxo?.nodes)||!Array.isArray(fluxo?.edges)||!versao)throw Error("Fluxo publicado indisponível.");
+  const inicios=fluxo.nodes.filter((n:any)=>n.type==="start");
+  if(inicios.length!==1)throw Error("O início publicado não é único.");
+  let atual=inicios[0];
+  const vistos=new Set<string>();
+  while(atual?.type==="start"){
+   if(vistos.has(atual.id))throw Error("Início publicado contém ciclo.");
+   vistos.add(atual.id);
+   const saidas=fluxo.edges.filter((e:any)=>e.from===atual.id);
+   if(saidas.length!==1||(saidas[0].sourceHandle&&saidas[0].sourceHandle!=="__default")||(saidas[0].label&&saidas[0].label!=="__default"))throw Error("Início publicado sem conexão única.");
+   atual=fluxo.nodes.find((n:any)=>n.id===saidas[0].to);
+  }
+  if(atual?.type!=="customer")throw Error("Início publicado precisa aguardar a mensagem do cliente.");
+  await c.query("UPDATE whatsapp_threads SET dados_coletados='{}'::jsonb,resumo_ia=NULL,erro_ia=NULL,atualizado_em=now() WHERE id=$1",[threadId]);
+  await c.query(`INSERT INTO whatsapp_fluxo_estados_experimentais(thread_id,bloco_atual,aguardando_cliente,versao_publicada_em)
+   VALUES($1,$2,true,$3) ON CONFLICT(thread_id) DO UPDATE SET bloco_atual=EXCLUDED.bloco_atual,
+   aguardando_cliente=true,versao_publicada_em=EXCLUDED.versao_publicada_em,atualizado_em=now()`,[threadId,atual.id,versao]);
+  await c.query("COMMIT");
+  return {ok:true,bloco_inicial:atual.id,publicado_em:versao,processo_id_preservado:t.rows[0].processo_id,modo_ia_preservado:t.rows[0].modo_atendimento};
+ }catch(error){await c.query("ROLLBACK").catch(()=>{});throw error;}
+ finally{c.release();}
+}
