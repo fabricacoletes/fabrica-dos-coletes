@@ -470,6 +470,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
         <td data-label="Pago">{Number(v.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td data-label="Total">{Number(v.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td className="actions" data-label="Ações">
+          <a className="button-secondary" href={"/api/orcamentos/"+v.id+"/pdf?download=1"} style={{marginBottom:6}}>Baixar PDF</a>
           <ActionsMenu items={[
             {label:"Abrir pedido",icon:"edit",onClick:()=>abrirEdicao(v)}
           ]}/>
@@ -626,6 +627,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
         {abaVenda==="arquivos"?<div>
           <div style={{display:"flex",gap:10,flexWrap:"wrap",marginBottom:18}}>
             <a className="button-secondary" href={"/api/orcamentos/"+selecionada.id+"/pdf"} target="_blank">Abrir PDF do orçamento/pedido</a>
+            <a className="button-secondary" href={"/api/orcamentos/"+selecionada.id+"/pdf?download=1"}>Baixar PDF</a>
           </div>
 
           {erro&&<div className="login-error" role="alert">{erro}</div>}
