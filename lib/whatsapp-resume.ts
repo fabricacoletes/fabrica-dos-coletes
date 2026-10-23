@@ -34,6 +34,18 @@ export async function retomarConversaIA(threadId:string){
   return {enviada:false,motivo:"Conversa fora do contato autorizado para teste."};
  const base=(await db.query("SELECT id,direcao,texto,criado_em FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND excluido_em IS NULL AND direcao=\'ENTRADA\' ORDER BY criado_em DESC,id DESC LIMIT 1",[threadId])).rows[0];
  if(!base||base.direcao!=="ENTRADA"||!String(base.texto||"").trim())return {enviada:false,motivo:"Não há texto pendente para retomar."};
+ // Reiniciar IA estabelece um novo ponto de partida. Não reproduzir mensagens
+ // recebidas antes do reinício ao simplesmente alternar IA OFF -> IA ON.
+ const estado=await db.query(`
+   SELECT bloco_atual,aguardando_cliente,atualizado_em
+   FROM whatsapp_fluxo_estados_experimentais WHERE thread_id=$1 LIMIT 1
+ `,[threadId]).catch(()=>({rows:[] as any[]}));
+ const ponto=estado.rows[0];
+ if(ponto?.bloco_atual==="primeira-mensagem"&&ponto.aguardando_cliente===true
+    &&new Date(base.criado_em).getTime()<=new Date(ponto.atualizado_em).getTime()){
+   await db.query("UPDATE whatsapp_threads SET erro_ia=NULL WHERE id=$1",[threadId]);
+   return {enviada:false,motivo:"IA ativada. Aguardando nova mensagem após reiniciar o contexto."};
+ }
  if(Date.now()-new Date(base.criado_em).getTime()>24*60*60*1000)return {enviada:false,motivo:"Aguarde nova mensagem: janela de 24 horas encerrada."};
  return executarRespostaPublicada({threadId,mensagemId:String(base.id),texto:base.texto,waId:t.wa_id,phoneNumberId:t.phone_number_id,retomarHistorico:true});
 }
