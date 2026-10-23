@@ -23,7 +23,10 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
   // Exigir um único padrão e que todos os exemplos apontem para o mesmo destino.
   if(no?.type==="customer"){
    const padrao=saidas.filter(e=>(!e.sourceHandle||e.sourceHandle==="__default")&&(!e.label||e.label==="__default"));
-   if(padrao.length===1&&saidas.every(e=>e.to===padrao[0].to))return padrao[0];
+   // Duas ligações idênticas para o mesmo destino não são caminhos ambíguos.
+   // Continua bloqueando destinos diferentes, opções distintas e conexões sem saída.
+   if(padrao.length>0&&padrao.length===saidas.length&&
+      saidas.every(e=>e.to===padrao[0].to))return padrao[0];
   }
   return saidas.length===1&&(!saidas[0].sourceHandle||saidas[0].sourceHandle==="__default")&&(!saidas[0].label||saidas[0].label==="__default")?saidas[0]:null;
  };
