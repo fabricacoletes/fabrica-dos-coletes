@@ -111,8 +111,8 @@ export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threa
   // Somente após a confirmação Meta e registro do documento.
   // A atualização é monotônica: nunca reabrir orçamento já aprovado/cancelado.
   const proposta=await db.query(`
-    UPDATE processos SET status='PROPOSTA_ENVIADA',atualizado_em=now()
-    WHERE id=$1 AND fase='ORCAMENTO' AND ativo=true AND status='EM_ABERTO'
+    UPDATE processos SET status='EM_NEGOCIACAO',atualizado_em=now()
+    WHERE id=$1 AND fase='ORCAMENTO' AND ativo=true AND status IN ('EM_ABERTO','PROPOSTA_ENVIADA')
     RETURNING id
   `,[id]);
   if(proposta.rowCount){
