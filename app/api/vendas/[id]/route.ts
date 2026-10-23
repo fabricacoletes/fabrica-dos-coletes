@@ -305,6 +305,7 @@ export async function PATCH(
                atualizado_em=now()
          WHERE processo_id=$2
            AND origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA')
+           AND ativo=true
       `,[novaDataPrevista,id,restaurarPrevisaoAutomatica]);
     }
 
