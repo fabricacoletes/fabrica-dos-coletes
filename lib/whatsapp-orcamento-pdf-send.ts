@@ -106,7 +106,12 @@ export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threa
         AND status IN ('EM_ABERTO','PROPOSTA_ENVIADA')
       RETURNING id
     `,[id]);
-    if(recuperado.rowCount){
+    // O status já pode estar em negociação enquanto a etiqueta ficou na etapa anterior.
+    // Reparar apenas quando o orçamento ainda está nessa fase comercial.
+    const situacao=await db.query(`
+      SELECT status FROM processos WHERE id=$1 AND fase='ORCAMENTO' AND ativo=true LIMIT 1
+    `,[id]);
+    if(situacao.rows[0]?.status==='EM_NEGOCIACAO'){
       await definirEtiquetaEtapaWhatsapp(args.threadId,'EM NEGOCIAÇÃO');
     }
     return {enviado:true,repetido:true};
