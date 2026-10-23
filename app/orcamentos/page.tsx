@@ -16,7 +16,6 @@ type ItemForm = { produto_id:string; produto_busca:string; descricao:string; qua
 
 const statusLabel:Record<string,string>={
   EM_ABERTO:"Em aberto",
-  PROPOSTA_ENVIADA:"Proposta enviada",
   AGUARDANDO_CLIENTE:"Aguardando cliente",
   EM_NEGOCIACAO:"Em negociação",
 };
@@ -65,10 +64,11 @@ export default function OrcamentosPage(){
   useEffect(()=>{carregar()},[]);
 
   const filtrados=useMemo(()=>{
-    const q=busca.trim().toLowerCase();
+    const normalizar=(valor:unknown)=>String(valor??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+    const q=normalizar(busca.trim());
     if(!q)return orcamentos;
     return orcamentos.filter(o=>[o.numero,o.cliente_nome,o.equipe_empresa,o.vendedor_nome,statusLabel[o.status||""]]
-      .filter(Boolean).some(v=>String(v).toLowerCase().includes(q)));
+      .filter(Boolean).some(v=>normalizar(v).includes(q)));
   },[orcamentos,busca]);
 
   function novo(){
@@ -200,7 +200,7 @@ export default function OrcamentosPage(){
     const x=d.orcamento;
     setForm({
       fase:x.fase||"ORCAMENTO",
-      status:x.status||"EM_ABERTO",
+      status:x.status==="PROPOSTA_ENVIADA"?"EM_NEGOCIACAO":x.status||"EM_ABERTO",
       cliente_id:x.cliente_id||"",
       cliente_nome:x.cliente_nome||"",
       vendedor_id:x.vendedor_id||"",
