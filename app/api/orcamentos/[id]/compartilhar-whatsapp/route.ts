@@ -72,6 +72,18 @@ export async function POST(
 
   try{
     await assumirParaEnvio(thread.id,session.userId);
+    // Evita reenvio acidental do mesmo PDF já registrado na conversa.
+    // Um novo envio exige revisão explícita, não repetição silenciosa.
+    const anterior=await db.query(`
+      SELECT meta_message_id FROM whatsapp_thread_mensagens
+      WHERE thread_id=$1 AND direcao='SAIDA' AND tipo='DOCUMENT'
+        AND nome_arquivo=$2 AND excluido_em IS NULL
+      ORDER BY id DESC LIMIT 1
+    `,[thread.id,filename]);
+    if(anterior.rowCount){
+      return Response.json({ok:true,repetido:true,conversa_id:thread.id,
+        meta_message_id:anterior.rows[0].meta_message_id,numero:o.numero});
+    }
     const enviado=await enviarDocumentoWhatsapp({
       waId:thread.wa_id,
       bytes,
