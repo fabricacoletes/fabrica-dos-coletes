@@ -8,10 +8,11 @@ export async function garantirEstadoFluxo(){
   bloco_atual TEXT, aguardando_cliente BOOLEAN NOT NULL DEFAULT false,
   versao_publicada_em TIMESTAMPTZ, atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
  )`);
+ await db.query("ALTER TABLE whatsapp_fluxo_estados_experimentais ADD COLUMN IF NOT EXISTS reiniciado_em TIMESTAMPTZ");
 }
 export async function lerEstadoFluxo(threadId:string):Promise<EstadoFluxo>{
  await garantirEstadoFluxo();
- const r=await db.query("SELECT bloco_atual,aguardando_cliente,atualizado_em,versao_publicada_em FROM whatsapp_fluxo_estados_experimentais WHERE thread_id=$1",[threadId]);
+ const r=await db.query("SELECT bloco_atual,aguardando_cliente,atualizado_em,reiniciado_em,versao_publicada_em FROM whatsapp_fluxo_estados_experimentais WHERE thread_id=$1",[threadId]);
  return r.rows[0]||{};
 }
 export async function salvarEstadoFluxoExperimental(args:{
@@ -91,9 +92,9 @@ export async function reiniciarContextoIa(threadId:string){
   }
   if(atual?.type!=="customer")throw Error("Início publicado precisa aguardar a mensagem do cliente.");
   await c.query("UPDATE whatsapp_threads SET dados_coletados='{}'::jsonb,resumo_ia=NULL,erro_ia=NULL,atualizado_em=now() WHERE id=$1",[threadId]);
-  await c.query(`INSERT INTO whatsapp_fluxo_estados_experimentais(thread_id,bloco_atual,aguardando_cliente,versao_publicada_em)
-   VALUES($1,$2,true,$3) ON CONFLICT(thread_id) DO UPDATE SET bloco_atual=EXCLUDED.bloco_atual,
-   aguardando_cliente=true,versao_publicada_em=EXCLUDED.versao_publicada_em,atualizado_em=now()`,[threadId,atual.id,versao]);
+  await c.query(`INSERT INTO whatsapp_fluxo_estados_experimentais(thread_id,bloco_atual,aguardando_cliente,versao_publicada_em,reiniciado_em)
+   VALUES($1,$2,true,$3,now()) ON CONFLICT(thread_id) DO UPDATE SET bloco_atual=EXCLUDED.bloco_atual,
+   aguardando_cliente=true,versao_publicada_em=EXCLUDED.versao_publicada_em,reiniciado_em=EXCLUDED.reiniciado_em,atualizado_em=now()`,[threadId,atual.id,versao]);
   await c.query("COMMIT");
   return {ok:true,bloco_inicial:atual.id,publicado_em:versao,processo_id_preservado:t.rows[0].processo_id,modo_ia_preservado:t.rows[0].modo_atendimento};
  }catch(error){await c.query("ROLLBACK").catch(()=>{});throw error;}
