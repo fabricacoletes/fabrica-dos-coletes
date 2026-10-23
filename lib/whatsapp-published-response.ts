@@ -198,6 +198,12 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    if(reservado)await falharExecucaoFluxoExperimental(args.mensagemId,motivo).catch(()=>{});
    return {enviada:false,motivo:"AGUARDANDO ATENDIMENTO"};
   }
+  if(motivo==="Conversa, configuração ou publicação mudou; execução interrompida."){
+   // Mensagens novas e alterações de configuração invalidam o plano antigo.
+   // Não apresentar como falha da IA; jamais enviar a resposta desatualizada.
+   if(reservado)await falharExecucaoFluxoExperimental(args.mensagemId,motivo).catch(()=>{});
+   return {enviada:false,motivo:"Execução anterior cancelada por atualização da conversa. Aguardar mensagem atual."};
+  }
   if(reservado)await falharExecucaoFluxoExperimental(args.mensagemId,motivo).catch(()=>{});
   return await bloquear(motivo);
  }finally{
