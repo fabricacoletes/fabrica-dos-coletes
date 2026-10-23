@@ -29,8 +29,10 @@ function dataBR(v:any){
 
 
 export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:any,whatsapp:any,formato:"pdf"|"png"="pdf"){
-  const emp=(empresa as any).rows?.[0]??{};
-  const empresaEndereco=[emp.logradouro,emp.numero,emp.complemento,emp.bairro].filter(Boolean).join(", ");
+  const cadastro=(empresa as any).rows?.[0]??{};
+  const enderecoAnterior=String(cadastro.logradouro||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase()==="estrada da paciencia"&&String(cadastro.numero||"").trim()==="55";
+  const emp=enderecoAnterior?{...cadastro,logradouro:"Rua Artênio Castro Valente",numero:"2020",complemento:null,bairro:"Canabrava",cidade:"Salvador",uf:"BA",cep:"41260-300"}:cadastro;
+  const empresaEndereco=enderecoAnterior?"Rua Artênio Castro Valente, 2020 - Canabrava":[emp.logradouro,emp.numero,emp.complemento,emp.bairro].filter(Boolean).join(", ");
   const empresaCidade=[emp.cidade,emp.uf].filter(Boolean).join("/");
   const clienteEndereco=[o.cliente_logradouro,o.cliente_numero,o.cliente_complemento,o.cliente_bairro].filter(Boolean).join(", ");
   const previsao="8 dias úteis a partir da aprovação do layout.";
