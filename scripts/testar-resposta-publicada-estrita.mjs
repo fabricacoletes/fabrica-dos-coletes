@@ -5,7 +5,7 @@ const source=stripTypeScriptTypes(fs.readFileSync(root+"/lib/whatsapp-published-
 const scope={};vm.createContext(scope);vm.runInContext(dataSource+source+";this.plan=planejarRespostaEstrita;this.validate=validarColetaPublicada;this.questions=perguntasPublicadas;",scope);
 const namesSource=["commercial-name","whatsapp-customer-name"].map(n=>stripTypeScriptTypes(fs.readFileSync(root+"/lib/"+n+".ts","utf8")).replace(/export /g,"")).join("\n");
 const saverSource=stripTypeScriptTypes(fs.readFileSync(root+"/lib/whatsapp-published-budget-save.ts","utf8")).replace(/import[^;]+;/g,"").replace(/export /g,"");
-vm.runInContext(namesSource+saverSource+";this.save=salvarColetaPublicada;this.alter=aplicarAlteracaoPublicada;",scope);
+vm.runInContext(namesSource+saverSource+";this.save=salvarColetaPublicada;this.alter=aplicarAlteracaoPublicada;this.quantity=alterarQuantidadeExplicita;",scope);
 const base={disponivel:true,problemas:[],nodes:[
  {id:"start",type:"start"},{id:"input",type:"customer"},{id:"hello",type:"ai",text:"Saudação publicada.",choices:["Ver produtos","Orçamento"]},
  {id:"catalogo-camisas",type:"catalog"},{id:"after",type:"ai",text:"Próximo bloco publicado.",choices:["Orçamento"]},

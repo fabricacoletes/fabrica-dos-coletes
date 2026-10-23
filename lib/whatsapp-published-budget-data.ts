@@ -65,6 +65,22 @@ export function aplicarAlteracaoPublicada(anteriores:any,parcial:ReturnType<type
  return resumirDadosPublicados({nome_cliente:nome,equipe_empresa:equipe,itens_orcamento:itens});
 }
 
+/** Gramática completa para mudança exclusiva de quantidade; não aceita instruções extras. */
+export function alterarQuantidadeExplicita(anteriores:any,mensagem:string){
+ const t=normal(mensagem);
+ const m=t.match(/^(?:altere|alterar|mude|mudar)\s+(?:(?:apenas|somente)\s+)?(?:a\s+)?quantidade\s+para\s+(\d+)\s*(coletes?|camisas?|shorts?|abadas?|unidades?|pecas?)?\s*[.,]?\s*(?:mantenha\s+(?:os\s+)?(?:demais|outros)\s+dados[.!]?)?$/);
+ if(!m)return null;
+ const q=Number(m[1]);
+ if(!Number.isSafeInteger(q)||q<=0||q>100000)throw Error("Quantidade inválida para alteração.");
+ const palavra=m[2]||"";
+ const categoria=/^colete/.test(palavra)?"COLETE":/^camisa/.test(palavra)?"CAMISA":/^short/.test(palavra)?"SHORT":/^abada/.test(palavra)?"ABADA":"";
+ const vazio={valor:"",evidencia:""};
+ const parcial=validarColetaPublicada({confianca:"ALTA",nome:vazio,equipe:vazio,itens:[{
+  produto:categoria?{valor:categoria,evidencia:palavra}:vazio,modelo:vazio,tamanhos:vazio,quantidade:{valor:q,evidencia:m[1]}
+ }]},[mensagem],true);
+ return aplicarAlteracaoPublicada(anteriores,parcial);
+}
+
 /** Perguntas são selecionadas do texto publicado, nunca redigidas pelo modelo. */
 export function perguntasPublicadas(texto:string,faltantes:string[]){
  const linhas=texto.replace(/\\n/g,"\n").split("\n").filter(l=>/^\s*[1-5](?:️⃣|[.)-])/u.test(l));

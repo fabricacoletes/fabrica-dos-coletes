@@ -81,6 +81,16 @@ result=await runExecutor({flow:budgetAlter,state:changeState,text:alteracaoTexto
 result=await runExecutor({flow:budgetAlter,state:changeState,text:alteracaoTexto,collection:alterado,memory:baseline,nameSaveFail:true,expectedText:changePlan.passos[1].texto});ok(!result.result.enviada&&result.sent===0&&result.saved===0);ok(result.log.includes("ROLLBACK"));
 const ambigua={...baseline,itens_orcamento:[...baseline.itens_orcamento,...baseline.itens_orcamento]};assert.throws(()=>scope.alter(ambigua,patch));count++;
 console.log(JSON.stringify({totalChecks:count,quantityOnlyChangePreservesOtherFields:true,nameSyncAtomic:true,productionWrites:0,realMessages:0}));
+const direta=scope.quantity(baseline,alteracaoTexto);ok(direta.dados.itens_orcamento[0].quantidade===15);ok(direta.dados.nome_cliente===baseline.nome_cliente);ok(direta.dados.equipe_empresa===baseline.equipe_empresa);ok(direta.dados.itens_orcamento[0].modelo===baseline.itens_orcamento[0].modelo);
+ok(scope.quantity(baseline,"Altere a quantidade para 20 unidades.").dados.itens_orcamento[0].quantidade===20);
+ok(scope.quantity(baseline,"Altere apenas a quantidade para 15 coletes e mude o nome para Carlos.")===null);
+ok(scope.quantity(baseline,"Altere a quantidade para 15 ou 20 coletes.")===null);
+for(const texto of ["Altere a quantidade para 0 coletes.","Altere a quantidade para 999999 coletes."]){assert.throws(()=>scope.quantity(baseline,texto));count++;}
+assert.throws(()=>scope.quantity(ambigua,alteracaoTexto));count++;
+const directScope={mocks:{"@/lib/whatsapp-published-budget-data":{validarColetaPublicada:scope.validate,aplicarAlteracaoPublicada:scope.alter,alterarQuantidadeExplicita:scope.quantity},"@/lib/whatsapp-ai-usage":{consultarOpenAiMedido:async()=>{throw Error("Não deveria consumir créditos")}}},process:{env:{}}};
+vm.createContext(directScope);vm.runInContext(extractSource+";this.extract=extrairDadosOrcamentoPublicado;",directScope);
+ok((await directScope.extract([alteracaoTexto],{anteriores:baseline,mensagem:alteracaoTexto})).dados.itens_orcamento[0].quantidade===15);
+console.log(JSON.stringify({totalChecks:count,directQuantityConsumesAICredits:false,productionWrites:0,realMessages:0}));
 `;
 // Imports internos do teste original são exclusivamente módulos padrão do Node.
 await import("data:text/javascript;base64,"+Buffer.from(original+checks).toString("base64"));
