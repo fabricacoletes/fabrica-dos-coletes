@@ -46,6 +46,7 @@ export async function alterarResponsavelConversa(args:{threadId:string;usuarioId
   await c.query(`UPDATE whatsapp_threads SET responsavel_id=$2,responsavel_versao=responsavel_versao+1,
    responsavel_desde=CASE WHEN responsavel_id IS DISTINCT FROM $2::uuid THEN now() ELSE responsavel_desde END,
    atendimento_encerrado=$3,atualizado_em=now() WHERE id=$1`,[args.threadId,destino,encerrado]);
+  if(destino)await c.query(`UPDATE processos p SET vendedor_id=$2,atualizado_em=now() FROM whatsapp_threads t WHERE t.id=$1 AND p.id=t.processo_id AND p.ativo=true AND p.fase IN ('ORCAMENTO','VENDA')`,[args.threadId,destino]);
   await c.query("COMMIT");
   return {ok:true,responsavel_id:destino,atendimento_encerrado:encerrado,versao:args.versao+1};
  }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
@@ -60,4 +61,5 @@ export async function assumirParaEnvio(threadId:string,usuarioId:string){
  AND EXISTS(SELECT 1 FROM vendedores WHERE id=$2 AND ativo=true AND ${vendedorComercialSql()})
  RETURNING responsavel_id`,[threadId,usuarioId]);
  if(!r.rowCount)throw Object.assign(new Error("Conversa em atendimento por outro vendedor. Transfira o atendimento antes de enviar."),{status:409});
+ await db.query(`UPDATE processos p SET vendedor_id=$2,atualizado_em=now() FROM whatsapp_threads t WHERE t.id=$1 AND p.id=t.processo_id AND p.ativo=true AND p.fase IN ('ORCAMENTO','VENDA')`,[threadId,usuarioId]);
 }
