@@ -38,7 +38,11 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
  };
  let atual:any;
  const pedidoHumano=/^(?:quero|preciso|gostaria de) falar com (?:um |uma |o |a )?(?:atendente|consultor|consultora|vendedor|vendedora|pessoa)(?: por favor)?$/.test(norm(textoContexto));
- if(pedidoHumano&&estado.bloco_atual&&estado.aguardando_cliente&&nos.get(estado.bloco_atual)?.type==="ai"){
+ // Após receber o PDF, fechar o pedido exige conferência humana; não converter
+ // orçamento em venda por interpretação de uma mensagem de texto.
+ const fecharPedido=estado.bloco_atual==="enviar-orcamento-pronto"
+  &&/^(?:quero|gostaria de|vamos|podemos|pode|preciso) (?:fechar|aprovar|confirmar)(?: (?:o|meu|esse|este))? (?:pedido|orcamento)(?: agora)?$/.test(norm(textoContexto));
+ if((pedidoHumano||fecharPedido)&&estado.bloco_atual&&estado.aguardando_cliente&&nos.get(estado.bloco_atual)?.type==="ai"){
   // Reuse the explicitly published human-service entry, at any waiting AI step.
   const saidas=fluxo.edges.filter(e=>e.from==="boas-vindas"&&e.to==="verificar-horario-atendimento-humano"&&[e.label,e.sourceHandle].some(v=>norm(v)==="falar com atendente"));
   if(saidas.length!==1||nos.get(saidas[0].to)?.type!=="condition")return fail("Atendimento humano sem entrada publicada única.");
