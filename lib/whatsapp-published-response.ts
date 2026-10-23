@@ -32,9 +32,9 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   let estado=estadoInicial;
   if(args.retomarHistorico||(!estado.bloco_atual&&historico.rows[0]?.existe)||!estadoCompativelComPublicado(estado,fluxo.publicado_em)){
    const [mensagens,memoria]=await Promise.all([
-    c.query("SELECT id,direcao,tipo,texto,raw_json,enviado_por,criado_em FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND excluido_em IS NULL
+    c.query(`SELECT id,direcao,tipo,texto,raw_json,enviado_por,criado_em FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND excluido_em IS NULL
       AND criado_em>COALESCE((SELECT reiniciado_em FROM whatsapp_fluxo_estados_experimentais WHERE thread_id=$1),'-infinity'::timestamptz)
-      ORDER BY criado_em,id",[args.threadId]),
+      ORDER BY criado_em,id`,[args.threadId]),
     c.query("SELECT dados_coletados FROM whatsapp_threads WHERE id=$1",[args.threadId])
    ]);
    const retomada=inferirEtapaRetomada(fluxo,estado,mensagens.rows,memoria.rows[0]?.dados_coletados);
