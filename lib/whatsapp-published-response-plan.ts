@@ -52,7 +52,7 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
    const autorizado=entrada==="sim pode gerar"||(/^[1-9]\d*$/.test(entrada)&&norm(opcoes[Number(entrada)-1])==="sim pode gerar");
    if(estado.bloco_atual!=="confirmar-dados-orcamento"||!autorizado||passos.length)return fail("PDF exige confirmação explícita dos dados na etapa publicada.");
    const saidas=fluxo.edges.filter(e=>e.from===atual.id);
-   if(saidas.length!==1||![null,undefined,"","__default"].includes(saidas[0].sourceHandle)||![null,undefined,"","__default"].includes(saidas[0].label)||nos.get(saidas[0].to)?.type!=="ai")return fail("PDF sem próximo texto publicado único.");
+   if(saidas.length!==1||![null,undefined,"","__default"].includes(saidas[0].sourceHandle)||![null,undefined,"","__default"].includes(saidas[0].label)||!["ai","label"].includes(String(nos.get(saidas[0].to)?.type||"")))return fail("PDF sem próxima etapa publicada única.");
    passos.push({tipo:"ORCAMENTO_PDF",blocoId:atual.id});
    atual=nos.get(saidas[0].to);continue;
   }
@@ -108,13 +108,14 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
    return {seguro:true as const,motivo:"Texto do próximo bloco publicado.",passos,estado:{bloco_atual:atual.id,aguardando_cliente:true}};
   }
   if(atual.type==="label"){
-   // Somente a etiqueta de intenção de orçamento; não executa ações comerciais.
-   if(!["tag-gerar-orcamento","label-muzrapzk-k3rc"].includes(atual.id)||norm(atual.title)!=="gerar orcamento")
-    return fail("Etiqueta sem executor homologado: "+atual.id);
+   const ehOrcamento=["tag-gerar-orcamento","label-muzrapzk-k3rc"].includes(atual.id)&&norm(atual.title)==="gerar orcamento";
+   const ehNegociacao=atual.id==="tag-em-negociacao-apos-pdf"&&norm(atual.title)==="em negociacao"
+    &&passos.some(p=>p.tipo==="ORCAMENTO_PDF");
+   if(!ehOrcamento&&!ehNegociacao)return fail("Etiqueta sem executor homologado: "+atual.id);
    const saidas=fluxo.edges.filter(e=>e.from===atual.id);
    if(saidas.length!==1||![null,undefined,"","__default"].includes(saidas[0].sourceHandle)||![null,undefined,"","__default"].includes(saidas[0].label))
     return fail("Etiqueta sem saída padrão única: "+atual.id);
-   passos.push({tipo:"ETIQUETA",blocoId:atual.id,nome:"GERAR ORÇAMENTO"});
+   passos.push({tipo:"ETIQUETA",blocoId:atual.id,nome:ehNegociacao?"EM NEGOCIAÇÃO":"GERAR ORÇAMENTO"});
    atual=nos.get(saidas[0].to);continue;
   }
   if(atual.type==="catalog"){
