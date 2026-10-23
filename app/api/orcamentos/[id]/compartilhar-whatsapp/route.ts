@@ -36,7 +36,8 @@ export async function POST(
       AND (
         t.processo_id=$1
         OR (
-          t.cliente_id=$2
+          t.processo_id IS NULL
+          AND t.cliente_id=$2
           AND RIGHT(regexp_replace(COALESCE(t.wa_id,''),'\\D','','g'),11)=
               RIGHT(regexp_replace(COALESCE($3,''),'\\D','','g'),11)
         )
@@ -100,7 +101,7 @@ export async function POST(
 
     await db.query(`
       UPDATE whatsapp_threads
-         SET processo_id=COALESCE(processo_id,$1),
+         SET processo_id=$1,
              ultima_mensagem=$2,
              ultima_mensagem_em=now(),
              atualizado_em=now()
