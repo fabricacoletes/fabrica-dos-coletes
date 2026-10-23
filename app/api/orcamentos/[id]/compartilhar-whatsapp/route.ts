@@ -177,7 +177,7 @@ export async function POST(
       }
     ]).catch(()=>{});
 
-    await definirEtiquetaEtapaWhatsapp(thread.id,"EM NEGOCIAÇÃO").catch((erro)=>console.warn("[orcamento-etiqueta-negociacao-manual]",String(erro)));
+    await definirEtiquetaEtapaWhatsapp(thread.id,"EM NEGOCIAÇÃO");
 
     return Response.json({
       ok:true,
