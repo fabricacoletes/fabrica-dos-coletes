@@ -55,12 +55,13 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    segSexInicio:String(config.humano_seg_sex_inicio).slice(0,5),segSexFim:String(config.humano_seg_sex_fim).slice(0,5),
    sabInicio:String(config.humano_sab_inicio).slice(0,5),sabFim:String(config.humano_sab_fim).slice(0,5),domingo:Boolean(config.humano_domingo)
   },config.timezone):null;
-  let plano=planejarRespostaEstrita(fluxo,estado,args.texto,Boolean(historico.rows[0]?.existe),dentro);
+  let textoRoteado=args.texto;
+  let plano=planejarRespostaEstrita(fluxo,estado,textoRoteado,Boolean(historico.rows[0]?.existe),dentro);
   // A IA interpreta somente qual saída existente foi escolhida; nunca redige a mensagem.
-  if(!plano.seguro&&plano.motivo==="Resposta sem conexão única na etapa atual."&&estado.bloco_atual&&process.env.OPENAI_API_KEY&&process.env.OPENAI_MODEL){
+  if(!plano.seguro&&plano.motivo.startsWith("Resposta sem conexão única na etapa atual")&&estado.bloco_atual&&process.env.OPENAI_API_KEY&&process.env.OPENAI_MODEL){
    const no=fluxo.nodes.find(n=>n.id===estado.bloco_atual);
    const saidas=fluxo.edges.filter(e=>e.from===estado.bloco_atual&&e.sourceHandle!=="__default"&&(e.label||e.sourceHandle));
-   if(no?.type==="ai"&&no.id!=="confirmar-dados-orcamento"&&no.choices?.length&&saidas.length){
+   if((no?.type==="ai"||no?.type==="customer")&&no.id!=="confirmar-dados-orcamento"&&no.choices?.length&&saidas.length){
     try{
      const {response,data}=await consultarOpenAiMedido("ATENDIMENTO",process.env.OPENAI_MODEL,"https://api.openai.com/v1/responses",{
       method:"POST",headers:{Authorization:"Bearer "+process.env.OPENAI_API_KEY,"Content-Type":"application/json"},
@@ -72,8 +73,10 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
      const output=typeof data?.output_text==="string"?data.output_text:(data?.output||[]).flatMap((m:any)=>m.content||[]).filter((p:any)=>p.type==="output_text").map((p:any)=>p.text).join("");
      const selecao=response.ok?JSON.parse(output):null;
      const escolhidas=saidas.filter(e=>e.id===selecao?.edge_id);
-     if(selecao?.confianca==="ALTA"&&escolhidas.length===1)
-      plano=planejarRespostaEstrita(fluxo,estado,String(escolhidas[0].label||escolhidas[0].sourceHandle),true,dentro,null,args.texto);
+     if(selecao?.confianca==="ALTA"&&escolhidas.length===1){
+      textoRoteado=String(escolhidas[0].label||escolhidas[0].sourceHandle);
+      plano=planejarRespostaEstrita(fluxo,estado,textoRoteado,true,dentro,null,args.texto);
+     }
     }catch{/* A indisponibilidade da interpretação não libera resposta livre. */}
    }
   }
@@ -101,7 +104,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    if(!fontesColeta.includes(args.texto))fontesColeta.push(args.texto);
    if(alterando&&!mesmaVersao)throw Error("Dados da alteração pertencem a outra publicação.");
    const coleta=await extrairDadosOrcamentoPublicado(fontesColeta,alterando?{anteriores:dadosAnteriores,mensagem:args.texto}:undefined);
-   plano=planejarRespostaEstrita(fluxo,estado,args.texto,Boolean(historico.rows[0]?.existe),dentro,coleta);
+   plano=planejarRespostaEstrita(fluxo,estado,textoRoteado,Boolean(historico.rows[0]?.existe),dentro,coleta,args.texto);
   }
   if(!plano.seguro)return await bloquear(plano.motivo);
   reservado=await reservarExecucaoFluxoExperimental(args.threadId,args.mensagemId);
