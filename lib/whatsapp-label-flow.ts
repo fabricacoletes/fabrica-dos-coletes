@@ -100,19 +100,29 @@ export async function definirEtiquetaEtapaWhatsapp(threadId:string,nomeEtiqueta:
   );
   if(!etiqueta.rowCount)return;
 
-  await db.query(`
-    DELETE FROM whatsapp_thread_etiquetas wte
-    USING whatsapp_etiquetas e
-    WHERE wte.etiqueta_id=e.id
-      AND wte.thread_id=$1
-      AND e.nome = ANY($2::text[])
-  `,[threadId,ETAPAS]);
-
-  await db.query(`
-    INSERT INTO whatsapp_thread_etiquetas(thread_id,etiqueta_id)
-    VALUES($1,$2)
-    ON CONFLICT DO NOTHING
-  `,[threadId,etiqueta.rows[0].id]);
+  // Remover a etiqueta antiga e aplicar a nova na mesma transação.
+  const client=await db.connect();
+  try{
+    await client.query("BEGIN");
+    await client.query(`
+      DELETE FROM whatsapp_thread_etiquetas wte
+      USING whatsapp_etiquetas e
+      WHERE wte.etiqueta_id=e.id
+        AND wte.thread_id=$1
+        AND e.nome = ANY($2::text[])
+    `,[threadId,ETAPAS]);
+    await client.query(`
+      INSERT INTO whatsapp_thread_etiquetas(thread_id,etiqueta_id)
+      VALUES($1,$2)
+      ON CONFLICT DO NOTHING
+    `,[threadId,etiqueta.rows[0].id]);
+    await client.query("COMMIT");
+  }catch(error){
+    await client.query("ROLLBACK");
+    throw error;
+  }finally{
+    client.release();
+  }
 }
 
 export async function marcarEtiquetaHumanizadaWhatsapp(threadId:string){
