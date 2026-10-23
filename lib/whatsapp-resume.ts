@@ -38,7 +38,9 @@ export async function retomarConversaIA(threadId:string){
  // Reiniciar IA estabelece um novo ponto de partida. Não reproduzir mensagens
  // recebidas antes do reinício ao simplesmente alternar IA OFF -> IA ON.
  const ponto=await lerEstadoFluxo(threadId);
- if(ponto.reiniciado_em&&new Date(base.criado_em).getTime()<=new Date(ponto.reiniciado_em).getTime()){
+ // Compatibilidade com reinícios realizados antes da criação do marco explícito.
+ const limite=ponto.reiniciado_em||((ponto.bloco_atual==="primeira-mensagem"&&ponto.aguardando_cliente===true)?ponto.atualizado_em:null);
+ if(limite&&new Date(base.criado_em).getTime()<=new Date(limite).getTime()){
    await db.query("UPDATE whatsapp_threads SET erro_ia=NULL WHERE id=$1",[threadId]);
    return {enviada:false,motivo:"IA ativada. Aguardando nova mensagem após reiniciar o contexto."};
  }
