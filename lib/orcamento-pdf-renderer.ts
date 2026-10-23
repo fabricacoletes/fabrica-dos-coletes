@@ -104,7 +104,7 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
       <td class="num">${numero(i.subtotal)}</td>
     </tr>`).join("");
 
-  const pagamento="PIX: 60% de entrada e os 40% restantes antes da entrega ou retirada. Cartão de crédito: até 3x sem juros. A produção será iniciada após a aprovação do layout, e o material será liberado somente após a quitação integral do pedido.";
+  const pagamento="PIX: 60% de entrada e os 40% restantes antes da entrega ou retirada. Cartão de crédito: até 3x sem juros. Material liberado após quitação integral do pedido.";
 
   const temValor=(v:any)=>{
     if(v==null||v==="")return false;
@@ -379,7 +379,6 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
     </tbody>
   </table>
 
-  ${o.observacoes?`<div class="obs"><b>OBSERVAÇÕES:</b> ${esc(o.observacoes)}</div>`:""}
 
   ${!tamanhosInformados?`<div class="policy-note"><div class="policy-title">OBSERVAÇÃO SOBRE TAMANHOS</div>${esc(observacaoTamanhos)}</div>`:""}
 
