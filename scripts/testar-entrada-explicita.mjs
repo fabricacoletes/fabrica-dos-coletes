@@ -8,6 +8,7 @@ function load(name,exports){
  let js=stripTypeScriptTypes(fs.readFileSync('lib/'+name+'.ts','utf8'));
  js=js.replace(/import\s+\{([^}]+)\}\s+from\s+["']([^"']+)["'];?/g,(_,n,p)=>'const {'+n+'}=require('+JSON.stringify(p)+');').replace(/export\s+/g,'');
  const out={};vm.runInNewContext(js+'\nObject.assign(exports,{'+exports.join(',')+'});',{exports:out,require:p=>{
+ if(p==='@/lib/whatsapp-published-step-identity')return load('whatsapp-published-step-identity',['estruturaEtapaPublicada','respostaInformativaPublicada']);
  if(p==='@/lib/whatsapp-ai-usage')return {consultarOpenAiMedido:()=>{throw Error('API não deveria ser chamada');}};
  const mod=p.split('/').at(-1);
  if(mod==='whatsapp-customer-name')return load(mod,['nomeCompletoConfirmado','nomeExplicitoNaMensagem']);
@@ -55,3 +56,4 @@ assert.equal(missing.passos[0].tipo,'TEXTO');assert.equal(missing.passos[0].text
 const actual=await extract.extrairDadosOrcamentoPublicado(['Meu nome é Tainá Lopes','Quero 20 coletes dupla face tamanho M']);
 assert.equal(actual.completo,true);
 console.log('Regressões aprovadas: coleta Tainá sem API, nome Glauber, catálogo publicado, ambiguidades e entradas inválidas. Nenhum envio real.');
+
