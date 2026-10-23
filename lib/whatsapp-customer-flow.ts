@@ -289,7 +289,13 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
 
   const cliente=await db.query("SELECT vendedor_padrao_id,equipe_empresa FROM clientes WHERE id=$1",[args.clienteId]);
   if(!equipe)equipe=nomeOuNull(cliente.rows[0]?.equipe_empresa);
-  let vendedorId=cliente.rows[0]?.vendedor_padrao_id??null;
+  // Atendimento automático não atribui vendedor padrão por conveniência.
+  // O vendedor só é definido quando alguém assume a conversa.
+  const responsavel=await db.query(
+    "SELECT responsavel_id FROM whatsapp_threads WHERE id=$1 AND ativo=true LIMIT 1",
+    [args.threadId]
+  );
+  let vendedorId=responsavel.rows[0]?.responsavel_id??null;
   if(!vendedorId){
     const coluna=await db.query(`
       SELECT is_nullable
