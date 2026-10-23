@@ -74,7 +74,8 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
   useEffect(()=>{carregar()},[]);
 
   const filtradas=useMemo(()=>{
-    const q=busca.trim().toLowerCase();
+    const normalizar=(v:unknown)=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+    const q=normalizar(busca.trim());
     return vendas.filter(v=>{
       if(filtroStatus==="ATRASADOS"){
         if(!dataCalendario(v.data_prevista_entrega)||v.status==="ENTREGUE")return false;
@@ -82,7 +83,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
       }else if(filtroStatus && v.status!==filtroStatus)return false;
       if(!q)return true;
       return [v.numero,v.cliente_nome,v.equipe_empresa,v.vendedor_nome,statusLabel[v.status||""],v.status_financeiro]
-        .filter(Boolean).some(x=>String(x).toLowerCase().includes(q));
+        .filter(Boolean).some(x=>normalizar(x).includes(q));
     });
   },[vendas,busca,filtroStatus]);
 
