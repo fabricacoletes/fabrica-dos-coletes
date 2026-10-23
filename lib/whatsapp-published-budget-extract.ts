@@ -1,9 +1,11 @@
 import {coletaSimplesExplicita} from "@/lib/whatsapp-explicit-input";
 import {consultarOpenAiMedido} from "@/lib/whatsapp-ai-usage";
-import {validarColetaPublicada,aplicarAlteracaoPublicada,alterarQuantidadeExplicita} from "@/lib/whatsapp-published-budget-data";
+import {validarColetaPublicada,aplicarAlteracaoPublicada,alterarQuantidadeExplicita,alterarDistribuicaoExplicita} from "@/lib/whatsapp-published-budget-data";
 
 export async function extrairDadosOrcamentoPublicado(fontes:string[],alteracao?:{anteriores:any;mensagem:string}){
  if(alteracao){
+  const distribuida=alterarDistribuicaoExplicita(alteracao.anteriores,alteracao.mensagem);
+  if(distribuida)return distribuida;
   const direta=alterarQuantidadeExplicita(alteracao.anteriores,alteracao.mensagem);
   if(direta)return direta;
  }

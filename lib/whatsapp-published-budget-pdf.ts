@@ -27,7 +27,7 @@ export async function prepararOrcamentoPdfPublicado(c:any,args:{threadId:string;
   if(!no||!esperado||/\{[a-z_][a-z0-9_]*\}/i.test(esperado)||m?.texto!==esperado||m.raw_json?.origem!=="FLUXO_PUBLICADO_ESTRITO"||m.raw_json?.bloco!==no.id||!mesmaData(m.raw_json?.publicado_em,args.fluxo.publicado_em))throw Error("Os dados atuais não correspondem à última confirmação publicada enviada.");
   const cliente=await c.query("SELECT id,nome FROM clientes WHERE id=$1 AND ativo=true FOR SHARE",[t.cliente_id]);
   if(cliente.rows.length!==1||normal(cliente.rows[0].nome)!==normal(dados.nome_cliente))throw Error("Cliente do orçamento precisa de conferência.");
-  const catalogo=await c.query(`SELECT p.id,p.codigo,p.nome,p.preco,p.ativo,p.unidade,p.tamanho,pa.uso_interno,COALESCE(pa.ativo,false) AS automacao_ativa
+  const catalogo=await c.query(`SELECT p.id,p.codigo,p.nome,p.preco,p.ativo,p.unidade,p.tamanho,pa.uso_interno,pa.adicional_xg_xgg,COALESCE(pa.ativo,false) AS automacao_ativa
    FROM produtos p JOIN produto_automacoes pa ON pa.produto_id=p.id WHERE p.ativo=true FOR SHARE OF p,pa`);
   const resolvido=resolverItensPdfPublicado(dados,catalogo.rows);
   let processoId=t.processo_id;

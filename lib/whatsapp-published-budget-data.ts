@@ -99,3 +99,22 @@ export function perguntasPublicadas(texto:string,faltantes:string[]){
  if(faltantes.some(f=>!linhas.some(l=>campo(l)===f)))throw Error("Perguntas obrigatórias ausentes no bloco publicado.");
  return linhas.filter(l=>faltantes.includes(campo(l))).slice(0,5).map(l=>l.trim()).join("\n");
 }
+
+/** Complete, literal grammar for a single item's counted size revision. */
+export function alterarDistribuicaoExplicita(anteriores:any,mensagem:string){
+ const t=normal(mensagem);
+ const m=t.match(/^(?:quero |gostaria de )?(?:alterar|altere|mudar|mude)\s+(?:(?:a\s+)?quantidade\s+|a\s+)?para\s+(\d+)\s+(coletes?|camisas?|shorts?|abadas?)\s+(dupla face|face unica|unica face)\s*:\s*(.+?)(?:[.]\s*mantenha (?:os )?demais dados[.]?)?$/);
+ if(!m)return null;
+ const partes=m[4].replace(/[.]$/,'').split(/\s*(?:,|\be\b)\s*/).filter(Boolean);
+ const vistos=new Set<string>();
+ if(!partes.length||partes.length>6)return null;
+ const tamanhos=partes.map(p=>{
+  const x=p.match(/^(\d+)\s*(?:unidades?\s*)?(?:tamanho\s*)?(xgg|xg|gg|g|m|p)$/);
+  if(!x||vistos.has(x[2])||Number(x[1])<=0||Number(x[1])>100000)throw Error("Distribuição de tamanhos exige conferência.");
+  vistos.add(x[2]);return x[1]+" "+x[2].toUpperCase();
+ }).join(', ');
+ const categoria=/^colete/.test(m[2])?'COLETE':/^camisa/.test(m[2])?'CAMISA':/^short/.test(m[2])?'SHORT':'ABADA';
+ const quantidade=Number(m[1]);
+ if(!Number.isSafeInteger(quantidade)||quantidade<=0||quantidade>100000)throw Error("Quantidade inválida para alteração.");
+ return aplicarAlteracaoPublicada(anteriores,{dados:{nome_cliente:'',equipe_empresa:'',itens_orcamento:[{categoria,descricao:'',modelo:m[3]==='dupla face'?'DUPLA_FACE':'FACE_UNICA',variacao:'',quantidade,tamanhos}]}} as any);
+}
