@@ -13,6 +13,7 @@ export async function iniciarProducaoProcesso(
   options?:{
     ignorarFinanceiro?:boolean;
     prazoDiasOverride?:number;
+    dataPrevistaOverride?:string|null;
     origem?:string;
   }
 ){
@@ -81,9 +82,21 @@ export async function iniciarProducaoProcesso(
     };
   }
 
+  // Reuse the active delivery event, including a manually adjusted one.
+  // A new manual date submitted together with PRENSA takes precedence.
+  const evento=await client.query(`
+    SELECT id,origem
+    FROM eventos_calendario
+    WHERE processo_id=$1 AND origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA') AND ativo=true
+    ORDER BY CASE WHEN origem='ENTREGA_AJUSTADA' THEN 0 ELSE 1 END, criado_em DESC
+    LIMIT 1
+  `,[processoId]);
+
   const agora=new Date();
   const prazo=Number(options?.prazoDiasOverride??p.prazo_dias_uteis??8);
-  const entrega=calcularDataPrevistaEntrega(agora,prazo);
+  const dataAjustada=options?.dataPrevistaOverride
+    ?? (evento.rows[0]?.origem==="ENTREGA_AJUSTADA" ? p.data_prevista_entrega : null);
+  const entrega=dataAjustada||calcularDataPrevistaEntrega(agora,prazo);
 
   await client.query(`
     UPDATE processos
@@ -95,22 +108,18 @@ export async function iniciarProducaoProcesso(
 
   const equipeEmpresa=String(p.equipe_empresa||"").trim();
   const titulo=equipeEmpresa||`Pedido #${p.numero} - ${p.cliente_nome||"Cliente"}`;
-  const descricao=options?.origem==="APROVACAO_LAYOUT"
-    ?`Entrega prevista do pedido #${p.numero}, calculada em ${prazo} dias úteis a partir da aprovação do layout.`
-    :`Entrega prevista do pedido #${p.numero}, calculada em ${prazo} dias úteis a partir da entrada em produção.`;
-
-  const evento=await client.query(`
-    SELECT id
-    FROM eventos_calendario
-    WHERE processo_id=$1 AND origem='ENTREGA_AUTOMATICA'
-    ORDER BY criado_em DESC
-    LIMIT 1
-  `,[processoId]);
+  const descricao=dataAjustada
+    ?`Entrega prevista do pedido #${p.numero}, com data ajustada manualmente.`
+    :options?.origem==="APROVACAO_LAYOUT"
+      ?`Entrega prevista do pedido #${p.numero}, calculada em ${prazo} dias úteis a partir da aprovação do layout.`
+      :`Entrega prevista do pedido #${p.numero}, calculada em ${prazo} dias úteis a partir da entrada em produção.`;
 
   if(evento.rowCount){
     await client.query(`
       UPDATE eventos_calendario
-      SET titulo=$1,tipo='ENTREGA',data_inicio=$2,data_fim=NULL,descricao=$3,
+      SET titulo=$1,tipo='ENTREGA',
+          data_inicio=CASE WHEN origem='ENTREGA_AJUSTADA' THEN data_inicio ELSE $2 END,
+          data_fim=NULL,descricao=$3,
           cliente_id=$4,concluido=false,ativo=true,atualizado_em=now()
       WHERE id=$5
     `,[titulo,entrega,descricao,p.cliente_id??null,evento.rows[0].id]);
