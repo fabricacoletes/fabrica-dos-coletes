@@ -1,3 +1,4 @@
+import {estruturaEtapaPublicada} from "@/lib/whatsapp-published-step-identity";
 import {nomeExplicitoNaMensagem} from "@/lib/whatsapp-customer-name";
 import {inferirEtapaRetomada} from "@/lib/whatsapp-resume-inference";
 import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
@@ -133,7 +134,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
     const result=await enviarTextoWhatsapp(args.waId,passo.texto,args.phoneNumberId,{automatico:true,origem:"FLUXO_PUBLICADO_ESTRITO"});
     if(!result?.messages?.[0]?.id)throw Error("WhatsApp não confirmou a mensagem publicada.");
     await db.query(`INSERT INTO whatsapp_thread_mensagens(thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
-     VALUES($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)`,[args.threadId,result.messages[0].id,passo.texto,{...result,origem:"FLUXO_PUBLICADO_ESTRITO",bloco:passo.blocoId,publicado_em:fluxo.publicado_em}]);
+     VALUES($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)`,[args.threadId,result.messages[0].id,passo.texto,{...result,origem:"FLUXO_PUBLICADO_ESTRITO",bloco:passo.blocoId,publicado_em:fluxo.publicado_em,estrutura_bloco:estruturaEtapaPublicada(fluxo,passo.blocoId)}]);
     await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$2,ultima_mensagem_em=now() WHERE id=$1",[args.threadId,passo.texto]);
     enviada=true;
    }else if(passo.tipo==="CATALOGO"){
