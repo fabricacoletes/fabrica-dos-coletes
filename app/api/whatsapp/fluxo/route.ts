@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
 
-const FLOW_TEMPLATE_VERSION=29;
+const FLOW_TEMPLATE_VERSION=30;
 
 type FlowNode={
   id:string;
@@ -419,17 +419,20 @@ function migrateToCurrent(draft:any){
     });
   }
 
-  // v29: posicionar a etiqueta após PDF, mantendo os demais caminhos do fluxo.
-  const pdf=nodes.find((n:any)=>String(n.id)==="gerar-orcamento-pdf");
-  if(pdf){
-    addNode({id:"tag-em-negociacao-apos-pdf",type:"label",title:"EM NEGOCIAÇÃO",
-      text:"Aplicar a etiqueta EM NEGOCIAÇÃO somente após a confirmação do envio do PDF do orçamento.",
+  // v30: todos os blocos de PDF existentes recebem a etapa de negociação.
+  // Preservar conexões já vinculadas à etiqueta canônica.
+  for(const pdf of nodes.filter((n:any)=>n.type==="pdf")){
+    const pdfId=String(pdf.id);
+    const tagId=pdfId==="gerar-orcamento-pdf"?"tag-em-negociacao-apos-pdf":"tag-negociacao-apos-"+pdfId;
+    addNode({id:tagId,type:"label",title:"EM NEGOCIAÇÃO",
+      text:"Aplicar a etiqueta EM NEGOCIAÇÃO somente após a confirmação do envio do PDF.",
       x:Number(pdf.x||0)+320,y:Number(pdf.y||0)});
-    const saidas=edges.filter((e:any)=>String(e.from)==="gerar-orcamento-pdf"
-      &&String(e.to)!=="tag-em-negociacao-apos-pdf");
-    for(const e of saidas)e.from="tag-em-negociacao-apos-pdf";
-    addEdge({id:"v29-pdf-para-etiqueta-negociacao",from:"gerar-orcamento-pdf",
-      to:"tag-em-negociacao-apos-pdf",sourceHandle:"__default"});
+    const tag=nodes.find((n:any)=>String(n.id)===tagId);
+    if(tag){tag.type="label";tag.title="EM NEGOCIAÇÃO";}
+    for(const edge of edges){
+      if(String(edge.from)===pdfId&&String(edge.to)!==tagId)edge.from=tagId;
+    }
+    addEdge({id:"v30-pdf-etiqueta-"+pdfId,from:pdfId,to:tagId,sourceHandle:"__default"});
   }
 
   return {...draft,version:FLOW_TEMPLATE_VERSION,nodes,edges};
