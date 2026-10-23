@@ -39,6 +39,8 @@ export async function POST(
         OR (
           t.processo_id IS NULL
           AND t.cliente_id=$2
+          AND LENGTH(regexp_replace(COALESCE($3,''),'\\D','','g'))>=11
+          AND LENGTH(regexp_replace(COALESCE(t.wa_id,''),'\\D','','g'))>=11
           AND RIGHT(regexp_replace(COALESCE(t.wa_id,''),'\\D','','g'),11)=
               RIGHT(regexp_replace(COALESCE($3,''),'\\D','','g'),11)
         )
