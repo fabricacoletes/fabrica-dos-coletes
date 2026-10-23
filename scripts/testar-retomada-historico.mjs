@@ -1,5 +1,7 @@
 import fs from "node:fs";import vm from "node:vm";import assert from "node:assert/strict";import {stripTypeScriptTypes} from "node:module";
-const c={};vm.createContext(c);vm.runInContext(stripTypeScriptTypes(fs.readFileSync("lib/whatsapp-resume-inference.ts","utf8")).replace(/export /g,""),c);
+const helperCode=stripTypeScriptTypes(fs.readFileSync("lib/whatsapp-published-step-identity.ts","utf8")).replace(/export /g,"");
+const identity={};vm.createContext(identity);vm.runInContext(helperCode,identity);
+const c={estruturaEtapaPublicada:identity.estruturaEtapaPublicada};vm.createContext(c);vm.runInContext(stripTypeScriptTypes(fs.readFileSync("lib/whatsapp-resume-inference.ts","utf8")).replace(/import[^;]+;/g,"").replace(/export /g,""),c);
 const infer=c.inferirEtapaRetomada;let checks=0;
 const version="2026-10-23T12:00:00Z";
 const fluxo={disponivel:true,problemas:[],publicado_em:version,nodes:[{id:"start",type:"start"},{id:"entrada",type:"customer"},{id:"welcome",type:"ai",text:"Olá! Bem-vindo.",choices:["Orçamento","Catálogo"]},{id:"collect",type:"ai",text:"Informe nome, produto e quantidade."},{id:"confirm",type:"ai",text:"Confirma {resumo_do_orcamento}?"}],edges:[{from:"start",to:"entrada"}]};

@@ -1,3 +1,4 @@
+import {respostaInformativaPublicada} from "@/lib/whatsapp-published-step-identity";
 import {categoriaCatalogoExplicita} from "@/lib/whatsapp-explicit-input";
 import type {FlowRuntimeSnapshot} from "@/lib/whatsapp-flow-runtime";
 import {perguntasPublicadas} from "@/lib/whatsapp-published-budget-data";
@@ -31,6 +32,8 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
   atual=nos.get(estado.bloco_atual);
   if(!atual)return fail("Etapa salva não existe no publicado.");
   if(!estado.aguardando_cliente)return fail("Etapa salva não está aguardando resposta do cliente.");
+  const informacao=respostaInformativaPublicada(atual,textoContexto);
+  if(informacao)return {seguro:true as const,motivo:"Informação do bloco publicado.",passos:[{tipo:"TEXTO",blocoId:atual.id,texto:informacao}],estado:{bloco_atual:atual.id,aguardando_cliente:true}};
   if(atual.type==="ai"||atual.type==="customer"){
    const aresta=escolher(atual.id);
    if(!aresta)return fail("Resposta sem conexão única na etapa atual.");
