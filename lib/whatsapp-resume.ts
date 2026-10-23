@@ -1,3 +1,4 @@
+import {contatoAutorizadoTesteIA} from "@/lib/whatsapp-test-contacts";
 import {db} from "@/lib/db";
 import {executarRespostaPublicada} from "@/lib/whatsapp-published-response";
 import {mensagemColetaDoFluxo} from "@/lib/whatsapp-orcamento-mensagem";
@@ -29,8 +30,7 @@ export async function retomarConversaIA(threadId:string){
  if(!metaWhatsappConfigured())return {enviada:false,motivo:"Provedor WhatsApp indisponível."};
  const t=(await db.query("SELECT wa_id,phone_number_id FROM whatsapp_threads WHERE id=$1",[threadId])).rows[0];
  if(!t)return {enviada:false,motivo:"Conversa não encontrada."};
- const canon=(v:string)=>{const n=String(v||"").replace(/\D/g,"");return n.startsWith("55")&&n.length===13&&n[4]==="9"?n.slice(0,4)+n.slice(5):n;};
- if(process.env.WHATSAPP_IA_TEST_ONLY==="true"&&(!process.env.WHATSAPP_IA_TEST_WA_ID||canon(t.wa_id)!==canon(process.env.WHATSAPP_IA_TEST_WA_ID)))
+ if(process.env.WHATSAPP_IA_TEST_ONLY==="true"&&!contatoAutorizadoTesteIA(t.wa_id))
   return {enviada:false,motivo:"Conversa fora do contato autorizado para teste."};
  const base=(await db.query("SELECT id,direcao,texto,criado_em FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND excluido_em IS NULL ORDER BY criado_em DESC,id DESC LIMIT 1",[threadId])).rows[0];
  if(!base||base.direcao!=="ENTRADA"||!String(base.texto||"").trim())return {enviada:false,motivo:"Não há texto pendente para retomar."};

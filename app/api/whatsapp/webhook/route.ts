@@ -1,3 +1,4 @@
+import {contatoAutorizadoTesteIA} from "@/lib/whatsapp-test-contacts";
 import {executarRespostaPublicada} from "@/lib/whatsapp-published-response";
 import { continuacaoCatalogoPublicado } from "@/lib/whatsapp-catalog-published-continuation";
 import {ensureWhatsappOwnershipSchema} from "@/lib/whatsapp-ownership";
@@ -602,10 +603,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   // qualquer etapa automática para contatos diferentes do número autorizado.
   // A configuração global da IA permanece sob controle humano no painel.
   if(process.env.WHATSAPP_IA_TEST_ONLY==="true"){
-    const autorizado=String(process.env.WHATSAPP_IA_TEST_WA_ID||"").replace(/\D/g,"");
-    const remetente=waId.replace(/\D/g,"");
-    const semNonoDigito=(numero:string)=>numero.startsWith("55")&&numero.length===13&&numero[4]==="9" ? numero.slice(0,4)+numero.slice(5) : numero;
-    if(!autorizado||semNonoDigito(remetente)!==semNonoDigito(autorizado)){
+    if(!contatoAutorizadoTesteIA(waId)){
       console.info("[whatsapp-ia-teste] automação ignorada para conversa não autorizada",JSON.stringify({threadId:thread.id}));
       return;
     }
@@ -626,7 +624,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   // autorizado. Fluxos legados anteriores não devem interceptar a mensagem.
   const pilotoFluxoPublicado=process.env.WHATSAPP_IA_TEST_ONLY==="true" &&
     process.env.WHATSAPP_NOVO_FLUXO_EXECUTOR==="true" &&
-    Boolean(String(process.env.WHATSAPP_IA_TEST_WA_ID||"").replace(/\D/g,""));
+    contatoAutorizadoTesteIA(waId);
 
   // No piloto nenhuma mídia deve invocar uma resposta da IA antiga.
   if(pilotoFluxoPublicado && (message?.type!=="text" || !metaWhatsappConfigured())){
@@ -1033,10 +1031,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
        process.env.WHATSAPP_IA_TEST_ONLY==="true" &&
        atendimentoIaAtivo && !atendimentoHumanoAtivo &&
        message?.type==="text" && Boolean(String(texto||"").trim()) && metaWhatsappConfigured()){
-      const permitido=String(process.env.WHATSAPP_IA_TEST_WA_ID||"").replace(/[^0-9]/g,"");
-      const remetente=String(waId).replace(/[^0-9]/g,"");
-      const canon=(v:string)=>v.startsWith("55")&&v.length===13&&v[4]==="9"?v.slice(0,4)+v.slice(5):v;
-      if(permitido && canon(permitido)===canon(remetente)){
+      if(contatoAutorizadoTesteIA(waId)){
         try{
           // Não responder duas vezes ao mesmo evento se outro automatismo já enviou.
           const respostaPrevia=await db.query(`
