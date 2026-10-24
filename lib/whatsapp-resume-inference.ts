@@ -1,6 +1,6 @@
 import {estruturaEtapaPublicada} from "@/lib/whatsapp-published-step-identity";
 const norm=(v:any)=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
-const saudacao=(v:any)=>/^(oi|ola|bom dia|boa tarde|boa noite|oi tudo bem|ola tudo bem)$/.test(norm(v));
+const saudacao=(v:any)=>/^(?:(?:oi|ola)(?: (?:bom dia|boa tarde|boa noite))?|bom dia|boa tarde|boa noite)(?: (?:tudo bem|tudo bom|como vai|como voce esta))?$|^(?:tudo bem|tudo bom|como vai|como voce esta)$/.test(norm(v));
 function saudacaoBusiness(m:any){
  if(m.enviado_por||m.tipo!=="TEXT"||m.raw_json?.origem!=="WHATSAPP_BUSINESS_APP")return false;
  const t=norm(m.texto);
