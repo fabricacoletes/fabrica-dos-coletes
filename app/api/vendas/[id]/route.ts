@@ -309,6 +309,32 @@ export async function PATCH(
       `,[novaDataPrevista,id,restaurarPrevisaoAutomatica]);
     }
 
+
+    // Recriar apenas uma entrega que nunca existiu para uma venda ja em producao.
+    // Eventos arquivados nao podem ser reativados nem substituidos silenciosamente.
+    if(temDataPrevista && novaDataPrevista && atual.rows[0].data_inicio_producao &&
+      ["PRENSA","COSTURA","MATERIAL_EM_LOJA"].includes(String(novoStatus))){
+      await client.query(`
+        INSERT INTO eventos_calendario
+          (titulo,tipo,data_inicio,data_fim,descricao,cliente_id,processo_id,origem,concluido,ativo)
+        SELECT $1,'ENTREGA',($2::date + time '12:00') AT TIME ZONE 'America/Bahia',
+               NULL,$3,$4,$5,$6,false,true
+        WHERE NOT EXISTS (
+          SELECT 1 FROM eventos_calendario
+          WHERE processo_id=$5 AND origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA')
+        )
+      `,[
+        novaEquipe || `Pedido #${atual.rows[0].numero}`,
+        novaDataPrevista,
+        restaurarPrevisaoAutomatica
+          ? `Entrega prevista do pedido #${atual.rows[0].numero}, recalculada a partir do inicio da producao.`
+          : `Entrega prevista do pedido #${atual.rows[0].numero}, com data ajustada manualmente.`,
+        atual.rows[0].cliente_id,
+        id,
+        restaurarPrevisaoAutomatica ? "ENTREGA_AUTOMATICA" : "ENTREGA_AJUSTADA"
+      ]);
+    }
+
     const pago=await client.query("SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",[id]);
     const valorPago=Number(pago.rows[0]?.total??0);
     const statusFinanceiro=calcularStatusFinanceiro(novoValorTotal,valorPago);
