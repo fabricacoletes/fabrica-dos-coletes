@@ -2,6 +2,39 @@ import {validarColetaPublicada} from "@/lib/whatsapp-published-budget-data";
 import {nomeExplicitoNaMensagem} from "@/lib/whatsapp-customer-name";
 const normal=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
 /** Só atende uma gramática integral, com evidência literal. Demais entradas seguem a interpretação existente. */
+/** Pedido único informado em mensagens separadas, sem inferir modelo ou nome. */
+export function coletaFragmentadaExplicita(fontes:string[]){
+ const linhas=fontes.map(s=>s.trim()).filter(Boolean);
+ if(!linhas.length||linhas.length>25)return null;
+ const produto=linhas.filter(s=>/\b(camisas?|coletes?|shorts?|abad[aá]s?)\b/i.test(s));
+ const categorias=new Set(produto.map(s=>/\bcoletes?\b/i.test(s)?"COLETE":/\bcamisas?\b/i.test(s)?"CAMISA":/\bshorts?\b/i.test(s)?"SHORT":"ABADA"));
+ if(categorias.size!==1)return null;
+ const categoria=[...categorias][0];
+ const quantidade=linhas.map(s=>s.match(/^(?:eu )?(?:vou querer|quero|preciso de|gostaria de)\s+(\d+)\s*(?:unidades?|pe[cç]as?)?[.!]?$/i)).filter(Boolean);
+ if(quantidade.length!==1)return null;
+ const q=Number(quantidade[0]![1]);
+ if(!Number.isSafeInteger(q)||q<1||q>100000)return null;
+ const tamanho=linhas.filter(s=>/^(?:uma|um|duas|dois|tr[eê]s|\d+)\s+(?:p|m|g|gg|xg|xgg)\s+e\s+(?:uma|um|duas|dois|tr[eê]s|\d+)\s+(?:p|m|g|gg|xg|xgg)[.!]?$/i.test(s));
+ if(tamanho.length>1)return null;
+ const nomeFonte=linhas.map(s=>({s,n:nomeExplicitoNaMensagem(s)})).filter(x=>x.n);
+ if(nomeFonte.length>1)return null;
+ const vazio=()=>({valor:"",evidencia:""});
+ // A distribuição escrita por extenso é literal; não converter para números
+ // e nem considerá-la confirmada sem conferir o total informado.
+ const t=tamanho[0]||"";
+ if(t){
+  const valores:Record<string,number>={uma:1,um:1,duas:2,dois:2,tres:3};
+  const partes=normal(t).replace(/[.!]$/,"").split(/\s+e\s+/).map(s=>s.match(/^(uma|um|duas|dois|tres|\d+)\s+(p|m|g|gg|xg|xgg)$/));
+  if(partes.some(p=>!p)||partes.reduce((n,p)=>n+(valores[p![1]]||Number(p![1])),0)!==q)return null;
+ }
+ const match=/\b(camisas?|coletes?|shorts?|abad[aá]s?)\b/i.exec(produto[0]);
+ if(!match)return null;
+ return validarColetaPublicada({confianca:"ALTA",
+  nome:nomeFonte[0]?{valor:nomeFonte[0].n!,evidencia:nomeFonte[0].n!}:vazio(),
+  equipe:vazio(),itens:[{produto:{valor:categoria,evidencia:match[0]},
+   modelo:vazio(),variacao:vazio(),quantidade:{valor:q,evidencia:quantidade[0]![1]},
+   tamanhos:t?{valor:t,evidencia:t}:vazio()}]},linhas);
+}
 export function coletaSimplesExplicita(fontes:string[]){
  const vazio=()=>({valor:"",evidencia:""});
  let nome=vazio(),item:any=null;
