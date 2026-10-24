@@ -1,3 +1,4 @@
+import {reconciliarOrcamentoVinculado} from "@/lib/whatsapp-budget-reconciliation-store";
 import {lerEstadoFluxo} from "@/lib/whatsapp-flow-experimental-state";
 import {contatoAutorizadoTesteIA} from "@/lib/whatsapp-test-contacts";
 import {db} from "@/lib/db";
@@ -39,11 +40,7 @@ export async function retomarConversaIA(threadId:string){
   const processo=await db.query("SELECT id,fase,status FROM processos WHERE id=$1 LIMIT 1",[t.processo_id]);
   const atual=processo.rows[0];
   if(atual){
-   const estado=await lerEstadoFluxo(threadId);
-   await db.query("UPDATE whatsapp_threads SET erro_ia=NULL WHERE id=$1",[threadId]);
-   return {enviada:false,aguardandoNovaMensagem:true,
-    motivo:"Orçamento vinculado: histórico e dados preservados; retomada comercial precisa seguir a etapa publicada sem recriar o PDF.",
-    orcamentoVinculado:true,etapaAtual:estado.bloco_atual||null};
+   return reconciliarOrcamentoVinculado(threadId);
   }
  }
  const base=(await db.query("SELECT id,direcao,texto,criado_em FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND excluido_em IS NULL AND direcao=\'ENTRADA\' ORDER BY criado_em DESC,id DESC LIMIT 1",[threadId])).rows[0];
@@ -75,3 +72,4 @@ export async function retomarConversaIA(threadId:string){
  if(Date.now()-new Date(base.criado_em).getTime()>24*60*60*1000)return {enviada:false,motivo:"Aguarde nova mensagem: janela de 24 horas encerrada."};
  return executarRespostaPublicada({threadId,mensagemId:String(base.id),texto:base.texto,waId:t.wa_id,phoneNumberId:t.phone_number_id,retomarHistorico:true});
 }
+
