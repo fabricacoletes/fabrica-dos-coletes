@@ -166,6 +166,14 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
    if(saidas.length!==1||nos.get(saidas[0].to)?.type!=="finish")return fail("Encaminhamento humano sem final único.");
    atual=nos.get(saidas[0].to);continue;
   }
+  if(atual.type==="ai"&&atual.id==="enviar-chave-pix-cadastrada"){
+   const saidas=fluxo.edges.filter(e=>e.from===atual.id&&e.to==="fim-pix-comprovante-pendente");
+   if(saidas.length!==1)return fail("PIX sem destino publicado único.");
+   passos.push({tipo:"PIX_CADASTRADO",blocoId:atual.id});
+   // Aguardar comprovante; não tratar uma escolha como pagamento.
+   return {seguro:true as const,motivo:"PIX cadastrado enviado; aguardando comprovante.",passos,
+    estado:{bloco_atual:atual.id,aguardando_cliente:true}};
+  }
   if(atual.type==="ai"){
    // Carry an explicit budget choice across the informational block's menu.
    if(estado.bloco_atual==="explicar-face-unica-dupla-face"&&atual.id!==estado.bloco_atual&&
