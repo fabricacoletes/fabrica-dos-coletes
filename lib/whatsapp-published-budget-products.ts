@@ -1,7 +1,7 @@
 const normalizar=(v:any)=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]+/g," ").trim();
 export function resolverItensPdfPublicado(dados:any,produtos:any[]){
  if(!Array.isArray(dados?.itens_orcamento)||!dados.itens_orcamento.length)throw Error("Orçamento sem itens confirmados.");
- const categorias:Record<string,RegExp>={COLETE:/^COLETE\b/,CAMISA:/^CAMISA\b/,SHORT:/^SHORT\b/,ABADA:/^ABADA\b/};
+ const categorias:Record<string,RegExp>={COLETE:/^COLETE\b/,CAMISA:/^CAMI(?:SA|SETA)\b/,SHORT:/^SHORT\b/,ABADA:/^ABADA\b/};
  const variacoes:Record<string,RegExp>={SEM_PERSONALIZACAO:/\bSEM PERSONALIZACAO\b/,PERSONALIZACAO:/\bCOLORIDO PERSONALIZACAO\b/,SUBLIMACAO_TOTAL:/\bSUBLIMACAO (?:COM ELASTICO )?TOTAL\b/};
  const adicionais=new Map<string,number>();
  const itens=dados.itens_orcamento.map((i:any)=>{
@@ -27,10 +27,11 @@ export function resolverItensPdfPublicado(dados:any,produtos:any[]){
   const encontrados=produtos.filter(p=>{
    const nome=normalizar(p.nome),tam=normalizar(p.tamanho);
    if(p.ativo!==true||p.uso_interno||p.automacao_ativa===false||!categoria.test(nome)||!/^UN(?:D)?$/.test(normalizar(p.unidade)))return false;
+   if(i.categoria==="CAMISA"&&/MANGA LONGA/.test(nome)!==/MANGA LONGA/.test(normalizar(i.descricao||"")))return false;
    if(tam&&!/^(TAM|TAMANHO)?\s*P AO GG$/.test(tam))return false;
    if(i.categoria!=="ABADA"){
     if(!["DUPLA_FACE","FACE_UNICA"].includes(i.modelo))return false;
-    if(!(i.modelo==="DUPLA_FACE"?/\bDUPLA FACE\b/:i.categoria==="SHORT"?/\b(?:FACE UNICA|UNICA FACE|SIMPLES)\b/:/\b(?:FACE UNICA|UNICA FACE)\b/).test(nome))return false;
+    if(!(i.modelo==="DUPLA_FACE"?/\bDUPLA FACE\b/:i.categoria==="SHORT"?/\b(?:FACE UNICA|UNICA FACE|SIMPLES)\b/:/\b(?:FACE UNICA|UNICA FACE)\b/).test(nome)&&!(i.categoria==="CAMISA"&&i.modelo==="FACE_UNICA"&&/MANGA LONGA/.test(nome)&&!/DUPLA FACE/.test(nome)))return false;
    }
    if(variacao&&(!variacoes[variacao]||!variacoes[variacao].test(nome)))return false;
    return true;
@@ -39,7 +40,7 @@ export function resolverItensPdfPublicado(dados:any,produtos:any[]){
   // silenciosamente por camisas de manga curta, mesmo quando o modelo coincide.
   if(i.categoria==="CAMISA"&&/MANGA LONGA/.test(normalizar(i.descricao||""))){
    const mangaLonga=produtos.filter(p=>p.ativo===true&&!p.uso_interno&&p.automacao_ativa!==false
-    &&/^CAMI(?:SA|SETA)\\b/.test(normalizar(p.nome))&&/MANGA LONGA/.test(normalizar(p.nome)));
+    &&/^CAMI(?:SA|SETA)\b/.test(normalizar(p.nome))&&/MANGA LONGA/.test(normalizar(p.nome)));
    if(mangaLonga.length!==1)throw Error("Camiseta de manga longa precisa de cadastro único e ativo para o orçamento.");
    if(encontrados.length!==1||String(encontrados[0].id)!==String(mangaLonga[0].id))
     throw Error("Camiseta manga longa não corresponde ao produto selecionado: conferir o cadastro antes do PDF.");
