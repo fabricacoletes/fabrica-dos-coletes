@@ -56,6 +56,14 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
   atual=nos.get(estado.bloco_atual);
   if(!atual)return fail("Etapa salva não existe no publicado.");
   if(!estado.aguardando_cliente)return fail("Etapa salva não está aguardando resposta do cliente.");
+  if(fecharPedido){
+   const ligacoes=fluxo.edges.filter(e=>e.from==="enviar-orcamento-pronto"
+     &&e.to==="condicoes-pagamento-pos-pdf"
+     &&[e.label,e.sourceHandle].some(v=>norm(v)==="quero fechar o pedido"));
+   if(ligacoes.length!==1||nos.get("condicoes-pagamento-pos-pdf")?.type!=="ai")
+    return fail("Fechamento sem etapa publicada de condições de pagamento.");
+   atual=nos.get("condicoes-pagamento-pos-pdf");
+  }else{
   const informacao=respostaInformativaPublicada(atual,textoContexto);
   if(informacao)return {seguro:true as const,motivo:"Informação do bloco publicado.",passos:[{tipo:"TEXTO",blocoId:atual.id,texto:informacao}],estado:{bloco_atual:atual.id,aguardando_cliente:true}};
   if(atual.type==="ai"||atual.type==="customer"){
@@ -84,6 +92,7 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
     }
    }else atual=nos.get(aresta.to);
   }else return fail("Etapa exige executor específico.");
+  }
  }else{
   if(temHistorico)return fail("Conversa com histórico e sem etapa publicada confirmada. Preparar retomada antes de responder.");
   const inicios=fluxo.nodes.filter(n=>n.type==="start");
