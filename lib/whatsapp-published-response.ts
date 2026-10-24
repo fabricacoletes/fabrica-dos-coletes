@@ -164,7 +164,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
       pix.pix_titular?"Titular: "+String(pix.pix_titular).trim():"",
       pix.pix_cnpj?"CNPJ: "+String(pix.pix_cnpj).trim():"",
       pix.pix_banco?"Banco: "+String(pix.pix_banco).trim():"",
-      "Após o pagamento, envie o comprovante aqui para conferência da equipe."].filter(Boolean).join("\\n");
+      "Após o pagamento, envie o comprovante aqui para conferência da equipe."].filter(Boolean).join("\n");
     const enviadoPix=await enviarTextoWhatsapp(args.waId,textoPix,args.phoneNumberId,{automatico:true,origem:"FLUXO_PUBLICADO_ESTRITO"});
     if(!enviadoPix?.messages?.[0]?.id)throw Error("WhatsApp não confirmou envio do PIX.");
     await db.query(`INSERT INTO whatsapp_thread_mensagens(thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
