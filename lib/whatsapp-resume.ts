@@ -34,7 +34,22 @@ export async function retomarConversaIA(threadId:string){
  if(process.env.WHATSAPP_IA_TEST_ONLY==="true"&&!contatoAutorizadoTesteIA(t.wa_id))
   return {enviada:false,motivo:"Conversa fora do contato autorizado para teste."};
  const base=(await db.query("SELECT id,direcao,texto,criado_em FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND excluido_em IS NULL AND direcao=\'ENTRADA\' ORDER BY criado_em DESC,id DESC LIMIT 1",[threadId])).rows[0];
- if(!base||base.direcao!=="ENTRADA"||!String(base.texto||"").trim())return {enviada:false,motivo:"Não há texto pendente para retomar."};
+ // Ativar a IA não deve provocar erro nem reprocessar uma entrada de áudio,
+ // imagem ou documento sem transcrição textual utilizável.
+ if(!base||base.direcao!=="ENTRADA"||!String(base.texto||"").trim()){
+  await db.query("UPDATE whatsapp_threads SET erro_ia=NULL WHERE id=$1",[threadId]);
+  return {enviada:false,aguardandoNovaMensagem:true,motivo:"IA ativada; aguardando nova mensagem do cliente. Histórico preservado."};
+ }
+ // Uma mensagem já respondida por um vendedor não pode ser reproduzida
+ // automaticamente quando a IA é religada.
+ const posterior=await db.query(`SELECT EXISTS(
+   SELECT 1 FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND direcao='SAIDA'
+    AND excluido_em IS NULL AND criado_em >= $2::timestamptz
+ ) AS respondida`,[threadId,base.criado_em]);
+ if(posterior.rows[0]?.respondida){
+  await db.query("UPDATE whatsapp_threads SET erro_ia=NULL WHERE id=$1",[threadId]);
+  return {enviada:false,aguardandoNovaMensagem:true,motivo:"Última mensagem já atendida; aguardando nova mensagem do cliente."};
+ }
  // Reiniciar IA estabelece um novo ponto de partida. Não reproduzir mensagens
  // recebidas antes do reinício ao simplesmente alternar IA OFF -> IA ON.
  const ponto=await lerEstadoFluxo(threadId);
