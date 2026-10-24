@@ -440,8 +440,10 @@ function migrateToCurrent(draft:any){
   if(finalPdf){
     addNode({id:"condicoes-pagamento-pos-pdf",type:"ai",title:"Condições de pagamento",
       text:"Para seguir com seu pedido, estas são nossas condições de pagamento:\\n\\nPIX: 60% de entrada e os 40% restantes antes da entrega ou retirada.\\nCartão de crédito: até 3x sem juros.\\nO material será liberado após a quitação integral do pedido.\\n\\nQual forma de pagamento deseja utilizar?",
-      choices:["PIX","Cartão de crédito"],
+      choices:[],
       x:Number(finalPdf.x||0)+340,y:Number(finalPdf.y||0)});
+    addNode({id:"fim-condicoes-pagamento-pendente",type:"finish",title:"Aguardando implementação de pagamento",text:"Etapa financeira pendente de integração com comandos cadastrados.",x:Number(finalPdf.x||0)+680,y:Number(finalPdf.y||0)});
+    addEdge({id:"v31-condicoes-fim-seguro",from:"condicoes-pagamento-pos-pdf",to:"fim-condicoes-pagamento-pendente",sourceHandle:"__default"});
     addEdge({id:"v31-fechamento-condicoes",from:"enviar-orcamento-pronto",
       to:"condicoes-pagamento-pos-pdf",label:"Quero fechar o pedido",sourceHandle:"Quero fechar o pedido"});
   }
