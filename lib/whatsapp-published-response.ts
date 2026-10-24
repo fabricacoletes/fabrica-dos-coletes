@@ -1,3 +1,5 @@
+import {somenteListaJogadores} from "@/lib/whatsapp-player-list-data";
+import {capturarListaJogadores} from "@/lib/whatsapp-player-list";
 import {estruturaEtapaPublicada} from "@/lib/whatsapp-published-step-identity";
 import {resumirDadosPublicados} from "@/lib/whatsapp-published-budget-data";
 import {nomeExplicitoNaMensagem,apresentacaoNaBoasVindas} from "@/lib/whatsapp-customer-name";
@@ -161,7 +163,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    if(mensagens.rows.length>60)throw Error("Histórico da coleta exige revisão antes de continuar.");
    const anteriores=dadosAnteriores?.__coleta_publicada;
    const mesmaVersao=anteriores&&Number.isFinite(new Date(anteriores.versao).getTime())&&new Date(anteriores.versao).getTime()===new Date(fluxo.publicado_em!).getTime();
-   fontesColeta=mensagens.rows.length?mensagens.rows.slice().reverse().map((m:any)=>String(m.texto)):
+   fontesColeta=mensagens.rows.length?mensagens.rows.slice().reverse().map((m:any)=>String(m.texto)).filter((t:string)=>!somenteListaJogadores(t)):
     (mesmaVersao&&Array.isArray(anteriores?.fontes)?anteriores.fontes:[]);
    if(!fontesColeta.includes(args.texto))fontesColeta.push(args.texto);
    if(alterando&&!mesmaVersao)throw Error("Dados da alteração pertencem a outra publicação.");
@@ -239,6 +241,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
     enviada=true;
    }else if(passo.tipo==="ORCAMENTO_PDF"){
     const preparado=await prepararOrcamentoPdfPublicado(c,{threadId:args.threadId,mensagemId:args.mensagemId,fluxo,validarAtualidade});
+    await capturarListaJogadores(args.threadId).catch(error=>console.warn("[whatsapp-lista-jogadores]",String(error?.message||error)));
     const result=await enviarPdfOrcamentoConfirmado({...preparado,threadId:args.threadId,waId:args.waId,phoneNumberId:args.phoneNumberId,
      chaveExecucao:args.mensagemId+":gerar-orcamento-pdf",validarAntesEnvio:validarAtualidade});
     if(!result.enviado)throw Error("PDF do orçamento não confirmado.");
