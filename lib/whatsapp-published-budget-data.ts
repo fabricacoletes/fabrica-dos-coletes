@@ -38,7 +38,7 @@ export function resumirDadosPublicados(dados:{nome_cliente:string;equipe_empresa
  const nome=dados.nome_cliente,equipe=dados.equipe_empresa,itens=dados.itens_orcamento;
  for(const i of itens)if(["COLETE","CAMISA","SHORT"].includes(i.categoria)&&i.variacao&&i.variacao!=="SUBLIMACAO_TOTAL")throw Error("ATENDIMENTO_VARIACAO: Produto fora do padrão de sublimação total.");
  const faltantes:string[]=[];
- if(!nome||nome.trim().split(/\s+/).length<2)faltantes.push("nome");
+ if(!nome.trim())faltantes.push("nome");
  if(!itens.length)faltantes.push("produto","modelo","quantidade");
  else{
   if(itens.some(i=>i.categoria!=="ABADA"&&!i.modelo))faltantes.push("modelo");
