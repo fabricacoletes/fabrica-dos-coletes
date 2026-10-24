@@ -3,7 +3,7 @@ import {nomeExplicitoNaMensagem} from "@/lib/whatsapp-customer-name";
 const normal=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
 /** Só atende uma gramática integral, com evidência literal. Demais entradas seguem a interpretação existente. */
 /** Pedido único informado em mensagens separadas, sem inferir modelo ou nome. */
-export function coletaFragmentadaExplicita(fontes:string[]){
+export function coletaFragmentadaExplicita(fontes:string[],nomeConhecido?:string|null){
  const linhas=fontes.map(s=>s.trim()).filter(Boolean);
  if(!linhas.length||linhas.length>25)return null;
  const produto=linhas.filter(s=>/\b(camisas?|coletes?|shorts?|abad[aá]s?)\b/i.test(s));
@@ -20,6 +20,15 @@ export function coletaFragmentadaExplicita(fontes:string[]){
  if(new Set(modelos.map(x=>x.t==="dupla face"?"DUPLA_FACE":"FACE_UNICA")).size>1)return null;
  const modelo=modelos.length?{valor:modelos[modelos.length-1].t==="dupla face"?"DUPLA_FACE":"FACE_UNICA",evidencia:modelos[modelos.length-1].s}:null;
  const nomeFonte=linhas.map(s=>({s,n:nomeExplicitoNaMensagem(s)})).filter(x=>x.n);
+ // Resposta curta ao nome: usar só se o cliente escreveu exatamente o primeiro
+ // nome já cadastrado. Não extrair nomes arbitrários de frases comerciais.
+ if(!nomeFonte.length&&nomeConhecido){
+  const primeiro=normal(nomeConhecido).split(" ")[0];
+  const informados=linhas.filter(s=>normal(s).replace(/[.!?]$/,"")===primeiro);
+  if(informados.length===1&&/^[\\p{L}][\\p{L}'-]{1,49}$/u.test(informados[0]))
+   nomeFonte.push({s:informados[0],n:informados[0].trim()});
+ }
+
  if(nomeFonte.length>1)return null;
  const vazio=()=>({valor:"",evidencia:""});
  // A distribuição escrita por extenso é literal; não converter para números
