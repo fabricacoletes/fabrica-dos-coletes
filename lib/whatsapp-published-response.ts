@@ -92,7 +92,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   let textoRoteado=apresentacao?.intencao||args.texto;
   let plano=planejarRespostaEstrita(fluxo,estado,textoRoteado,Boolean(historico.rows[0]?.existe),dentro);
   // Nome sem intenção: confirmar o cadastro e continuar aguardando a escolha no mesmo bloco.
-  if(apresentacao&&!apresentacao.intencao)plano={seguro:true,motivo:"Nome confirmado; aguardando a escolha na etapa publicada.",passos:[],estado};
+  if(apresentacao&&!apresentacao.intencao)plano={seguro:true,motivo:"Nome confirmado; aguardando a escolha na etapa publicada.",passos:[],estado:{bloco_atual:"boas-vindas",aguardando_cliente:true}};
   // A IA interpreta somente qual saída existente foi escolhida; nunca redige a mensagem.
   if(!plano.seguro&&plano.motivo.startsWith("Resposta sem conexão única na etapa atual")&&estado.bloco_atual&&process.env.OPENAI_API_KEY&&process.env.OPENAI_MODEL){
    const no=fluxo.nodes.find(n=>n.id===estado.bloco_atual);
