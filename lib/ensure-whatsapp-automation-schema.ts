@@ -316,9 +316,6 @@ export async function ensureWhatsappAutomationSchema(){
 
 
 
-    DELETE FROM whatsapp_respostas_automaticas r
-     USING whatsapp_respostas_excluidas e
-     WHERE r.codigo=e.codigo;
 
 
 
@@ -332,6 +329,10 @@ export async function ensureWhatsappAutomationSchema(){
     WHERE NOT EXISTS (SELECT 1 FROM whatsapp_respostas_automaticas WHERE lower(comando)='/retirada')
     ON CONFLICT DO NOTHING;
 
+
+    DELETE FROM whatsapp_respostas_automaticas r
+     USING whatsapp_respostas_excluidas e
+     WHERE r.codigo=e.codigo;
 
     CREATE TABLE IF NOT EXISTS whatsapp_arquivos_classificados (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
