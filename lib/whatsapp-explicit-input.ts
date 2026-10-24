@@ -16,6 +16,9 @@ export function coletaFragmentadaExplicita(fontes:string[]){
  if(!Number.isSafeInteger(q)||q<1||q>100000)return null;
  const tamanho=linhas.filter(s=>/^(?:uma|um|duas|dois|tr[eê]s|\d+)\s+(?:p|m|g|gg|xg|xgg)\s+e\s+(?:uma|um|duas|dois|tr[eê]s|\d+)\s+(?:p|m|g|gg|xg|xgg)[.!]?$/i.test(s));
  if(tamanho.length>1)return null;
+ const modelos=linhas.map(s=>({s,t:normal(s).replace(/[.!?]$/,"")})).filter(x=>/^(face unica|unica face|dupla face)$/.test(x.t));
+ if(new Set(modelos.map(x=>x.t==="dupla face"?"DUPLA_FACE":"FACE_UNICA")).size>1)return null;
+ const modelo=modelos.length?{valor:modelos[modelos.length-1].t==="dupla face"?"DUPLA_FACE":"FACE_UNICA",evidencia:modelos[modelos.length-1].s}:null;
  const nomeFonte=linhas.map(s=>({s,n:nomeExplicitoNaMensagem(s)})).filter(x=>x.n);
  if(nomeFonte.length>1)return null;
  const vazio=()=>({valor:"",evidencia:""});
@@ -32,7 +35,7 @@ export function coletaFragmentadaExplicita(fontes:string[]){
  return validarColetaPublicada({confianca:"ALTA",
   nome:nomeFonte[0]?{valor:nomeFonte[0].n!,evidencia:nomeFonte[0].n!}:vazio(),
   equipe:vazio(),itens:[{produto:{valor:categoria,evidencia:match[0]},
-   modelo:vazio(),variacao:vazio(),quantidade:{valor:q,evidencia:quantidade[0]![1]},
+   modelo:modelo||vazio(),variacao:vazio(),quantidade:{valor:q,evidencia:quantidade[0]![1]},
    tamanhos:t?{valor:t,evidencia:t}:vazio()}]},linhas);
 }
 export function coletaSimplesExplicita(fontes:string[]){
