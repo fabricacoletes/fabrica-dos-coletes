@@ -30,6 +30,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    db.query("SELECT * FROM whatsapp_configuracao WHERE id=1")
   ]);
   let estado=estadoInicial;
+  let textoRoteado=args.texto;
   // Após o bloco publicado de PIX, o primeiro anexo é recebido para conferência
   // humana, nunca usado para registrar ou aprovar um pagamento automaticamente.
   if(!args.retomarHistorico&&estado.bloco_atual==="enviar-chave-pix-cadastrada"
@@ -70,6 +71,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    ]);
    const retomada=inferirEtapaRetomada(fluxo,estado,mensagens.rows,memoria.rows[0]?.dados_coletados);
    if(retomada.erro)return await bloquear(retomada.erro);
+   if(retomada.textoInicial)textoRoteado=String(retomada.textoInicial);
    if(retomada.estado!==estado){
     const salvo=await salvarEstadoFluxoExperimental({threadId:args.threadId,estado:retomada.estado,publicadoEm:fluxo.publicado_em,esperadoEm:estado.atualizado_em||null});
     if(!salvo)return await bloquear("Etapa mudou durante a análise do histórico.");
@@ -89,7 +91,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   const blocoNome=fluxo.nodes.find(n=>n.id===estado.bloco_atual);
   const pedeNome=estado.bloco_atual==="boas-vindas"&&estado.aguardando_cliente&&blocoNome?.type==="ai"&&/nome/i.test(String(blocoNome.text))&&/sobrenome/i.test(String(blocoNome.text));
   const apresentacao=pedeNome?apresentacaoNaBoasVindas(args.texto):null;
-  let textoRoteado=apresentacao?.intencao||args.texto;
+  textoRoteado=apresentacao?.intencao||textoRoteado;
   let plano=planejarRespostaEstrita(fluxo,estado,textoRoteado,Boolean(historico.rows[0]?.existe),dentro);
   // Nome sem intenção: confirmar o cadastro e continuar aguardando a escolha no mesmo bloco.
   if(apresentacao&&!apresentacao.intencao)plano={seguro:true,motivo:"Nome confirmado; aguardando a escolha na etapa publicada.",passos:[],estado:{bloco_atual:"boas-vindas",aguardando_cliente:true}};
