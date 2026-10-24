@@ -35,6 +35,15 @@ export function resolverItensPdfPublicado(dados:any,produtos:any[]){
    if(variacao&&(!variacoes[variacao]||!variacoes[variacao].test(nome)))return false;
    return true;
   });
+  // Camisetas de manga longa têm um cadastro distinto. Nunca substituí-las
+  // silenciosamente por camisas de manga curta, mesmo quando o modelo coincide.
+  if(i.categoria==="CAMISA"&&/MANGA LONGA/.test(normalizar(i.descricao||""))){
+   const mangaLonga=produtos.filter(p=>p.ativo===true&&!p.uso_interno&&p.automacao_ativa!==false
+    &&/^CAMI(?:SA|SETA)\\b/.test(normalizar(p.nome))&&/MANGA LONGA/.test(normalizar(p.nome)));
+   if(mangaLonga.length!==1)throw Error("Camiseta de manga longa precisa de cadastro único e ativo para o orçamento.");
+   if(encontrados.length!==1||String(encontrados[0].id)!==String(mangaLonga[0].id))
+    throw Error("Camiseta manga longa não corresponde ao produto selecionado: conferir o cadastro antes do PDF.");
+  }
   if(encontrados.length!==1)throw Error(encontrados.length?"Produto ambíguo no catálogo: informe a versão exata antes de gerar o PDF.":"Produto confirmado não localizado com segurança no catálogo.");
   const p=encontrados[0];
   if(especiais.size&&p.adicional_xg_xgg!==true)throw Error('Produto não autoriza acréscimos automáticos de tamanho.');
