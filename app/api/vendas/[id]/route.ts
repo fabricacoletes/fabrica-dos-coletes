@@ -7,7 +7,7 @@ import { getSession } from "@/lib/auth";
 import { nomeOuNull } from "@/lib/commercial-name";
 import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
 import { iniciarProducaoProcesso } from "@/lib/production-start";
-import { calcularStatusFinanceiro } from "@/lib/financeiro";
+import { calcularStatusFinanceiro, validarQuitacaoAposEdicaoDeTotal } from "@/lib/financeiro";
 import { calcularDataPrevistaEntrega } from "@/lib/prazo";
 import { validarAvancoStatus, entrouEmProducao } from "@/lib/processo";
 
@@ -194,6 +194,7 @@ export async function PATCH(
       if(!Number.isFinite(totalRegistrado)||novoValorTotal+0.005<totalRegistrado){
         throw new Error("O valor total da venda não pode ser inferior aos pagamentos registrados.");
       }
+      validarQuitacaoAposEdicaoDeTotal(atual.rows[0].status,novoValorTotal,totalRegistrado);
     }
     const novasObservacoes=temObservacoes?(String(body.observacoes||"").trim()||null):atual.rows[0].observacoes;
     // Limpar uma data manual durante a produção restaura a previsão automática,

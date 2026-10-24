@@ -39,3 +39,14 @@ export function podeEntrarProducao(args: {
 export function podeEntregar(valorTotal: number, valorPago: number) {
   return valorTotal > 0 && valorPago + 0.005 >= valorTotal;
 }
+
+// Editing the total of an already delivered sale must not recreate a debt.
+export function validarQuitacaoAposEdicaoDeTotal(
+  statusAtual: string | null,
+  novoValorTotal: number,
+  valorRegistrado: number
+): void {
+  if (statusAtual === "ENTREGUE" && novoValorTotal > valorRegistrado + 0.005) {
+    throw new Error("Venda entregue deve permanecer integralmente quitada. Registre o pagamento antes de aumentar o valor total.");
+  }
+}
