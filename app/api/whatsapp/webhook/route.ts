@@ -1,3 +1,5 @@
+import {somenteListaJogadores} from "@/lib/whatsapp-player-list-data";
+import {capturarListaJogadores} from "@/lib/whatsapp-player-list";
 import {reabrirConversaComMensagemNova} from "@/lib/whatsapp-reopen";
 import {contatoAutorizadoTesteIA} from "@/lib/whatsapp-test-contacts";
 import {executarRespostaPublicada} from "@/lib/whatsapp-published-response";
@@ -718,6 +720,8 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   // A continuação automática passa exclusivamente pelo executor do publicado.
   // Retorna inclusive quando bloqueado: nunca cair nos atalhos ou no texto livre legado.
   if(atendimentoIaAtivo){
+    const lista=await capturarListaJogadores(thread.id,String(inserted.rows[0].id)).catch(error=>{console.warn('[whatsapp-lista-jogadores]',String(error?.message||error));return {capturada:false};});
+    if(lista.capturada||somenteListaJogadores(texto||''))return;
     // Anexos devem chegar ao executor publicado mesmo quando a análise da mídia
     // não produziu texto (ex.: comprovante em imagem sem legenda).
     const anexoRecebido=Boolean(mediaId)&&(message?.type==="image"||message?.type==="document");
