@@ -1,0 +1,13 @@
+import fs from 'node:fs';import assert from 'node:assert/strict';import {stripTypeScriptTypes} from 'node:module';
+const src=fs.readFileSync('lib/whatsapp-reopen.ts','utf8');
+const {instanteMensagemWhatsapp:instant, reabrirConversaComMensagemNova:reopen}=await import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(src)).toString('base64'));
+assert.equal(instant('1700000000'),'2023-11-14T22:13:20.000Z');
+for(const bad of [null,'','abc','1;DELETE','NaN','1700000000x'])assert.equal(instant(bad),null);
+const cutoff='2023-11-14T22:13:20.000Z';let calls=0;
+const db={query:async(sql,params)=>{calls++;return {rowCount:new Date(params[1])>new Date(cutoff)?1:0};}};
+const old={id:'old',ativo:false,modo_atendimento:'IA',status_atendimento:'ENCERRADO'};
+assert.equal(await reopen(db,old,'1699999999'),false);assert.equal(old.ativo,false);
+assert.equal(await reopen(db,old,'1700000001'),true);assert.equal(old.ativo,true);assert.equal(old.modo_atendimento,'AGUARDANDO');assert.equal(old.status_atendimento,'ABERTO');
+const after=calls;assert.equal(await reopen(db,old,'1700000002'),false);assert.equal(calls,after);
+assert.equal(await reopen(db,{id:'invalid',ativo:false},'bad'),false);assert.equal(calls,after);
+console.log('PASS: mensagem recente reabre sem ativar IA; antiga, inválida e conversa ativa não reabrem.');
