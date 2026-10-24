@@ -1569,7 +1569,25 @@ export async function POST(request:Request){
           keys:Object.keys(value||{})
         }));
 
-        // Confirmações também podem acompanhar ecos do WhatsApp Business.
+        const loteEcos=field==="smb_message_echoes"||field==="message_echoes"||Array.isArray(value.message_echoes);
+        if(loteEcos){
+          // O formato oficial usa value.message_echoes. Alguns intermediários/versões
+          // podem normalizar a coleção como value.messages; aceitamos ambos sem
+          // jamais tratar eco de mensagem do atendente como entrada do cliente.
+          const echoes=Array.isArray(value.message_echoes)
+            ?value.message_echoes
+            :(Array.isArray(value.messages)?value.messages:[]);
+          console.info("[whatsapp-smb-echo-batch]",JSON.stringify({
+            field,
+            echoes:echoes.length,
+            source:Array.isArray(value.message_echoes)?"message_echoes":"messages"
+          }));
+          for(const echo of echoes){
+            await processMessageEcho(echo,value?.metadata?.phone_number_id??null);
+          }
+          // Processar os recibos depois de inserir os ecos, inclusive em lote misto.
+        }
+
         for(const receipt of (Array.isArray(value.statuses)?value.statuses:[])){
           const metaId=String(receipt?.id??"").trim();
           const estado=String(receipt?.status??"").toLowerCase();
@@ -1588,24 +1606,7 @@ export async function POST(request:Request){
           `,[metaId,proximo]);
         }
 
-        if(field==="smb_message_echoes"||field==="message_echoes"||Array.isArray(value.message_echoes)){
-          // O formato oficial usa value.message_echoes. Alguns intermediários/versões
-          // podem normalizar a coleção como value.messages; aceitamos ambos sem
-          // jamais tratar eco de mensagem do atendente como entrada do cliente.
-          const echoes=Array.isArray(value.message_echoes)
-            ?value.message_echoes
-            :(Array.isArray(value.messages)?value.messages:[]);
-          console.info("[whatsapp-smb-echo-batch]",JSON.stringify({
-            field,
-            echoes:echoes.length,
-            source:Array.isArray(value.message_echoes)?"message_echoes":"messages"
-          }));
-          for(const echo of echoes){
-            await processMessageEcho(echo,value?.metadata?.phone_number_id??null);
-          }
-          continue;
-        }
-
+        if(loteEcos)continue;
 
         for(const message of value.messages??[]){
           const contact=contacts.find((c:any)=>String(c.wa_id)===String(message.from))??contacts[0]??null;
