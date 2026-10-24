@@ -1569,6 +1569,25 @@ export async function POST(request:Request){
           keys:Object.keys(value||{})
         }));
 
+        // Confirmações também podem acompanhar ecos do WhatsApp Business.
+        for(const receipt of (Array.isArray(value.statuses)?value.statuses:[])){
+          const metaId=String(receipt?.id??"").trim();
+          const estado=String(receipt?.status??"").toLowerCase();
+          const estados:Record<string,string>={sent:"ENVIADA",delivered:"ENTREGUE",read:"LIDA",failed:"FALHA"};
+          const proximo=estados[estado];
+          if(!metaId||!proximo)continue;
+          await db.query(`
+            UPDATE whatsapp_thread_mensagens
+               SET status=CASE
+                 WHEN status='LIDA' THEN status
+                 WHEN status='ENTREGUE' AND $2 IN ('ENVIADA','FALHA') THEN status
+                 WHEN status='FALHA' AND $2='ENVIADA' THEN status
+                 ELSE $2
+               END
+             WHERE meta_message_id=$1 AND direcao='SAIDA'
+          `,[metaId,proximo]);
+        }
+
         if(field==="smb_message_echoes"||field==="message_echoes"||Array.isArray(value.message_echoes)){
           // O formato oficial usa value.message_echoes. Alguns intermediários/versões
           // podem normalizar a coleção como value.messages; aceitamos ambos sem
@@ -1587,23 +1606,6 @@ export async function POST(request:Request){
           continue;
         }
 
-        for(const receipt of (Array.isArray(value.statuses)?value.statuses:[])){
-          const metaId=String(receipt?.id??"").trim();
-          const estado=String(receipt?.status??"").toLowerCase();
-          const estados:Record<string,string>={sent:"ENVIADA",delivered:"ENTREGUE",read:"LIDA",failed:"FALHA"};
-          const proximo=estados[estado];
-          if(!metaId||!proximo)continue;
-          await db.query(`
-            UPDATE whatsapp_thread_mensagens
-               SET status=CASE
-                 WHEN status='LIDA' THEN status
-                 WHEN status='ENTREGUE' AND $2 IN ('ENVIADA','FALHA') THEN status
-                 WHEN status='FALHA' AND $2='ENVIADA' THEN status
-                 ELSE $2
-               END
-             WHERE meta_message_id=$1 AND direcao='SAIDA'
-          `,[metaId,proximo]);
-        }
 
         for(const message of value.messages??[]){
           const contact=contacts.find((c:any)=>String(c.wa_id)===String(message.from))??contacts[0]??null;
