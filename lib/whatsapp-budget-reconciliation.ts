@@ -15,9 +15,9 @@ export function reconciliarDadosOrcamento({fluxo,thread,processo,itens,mensagens
   &&ultimaSaida.raw_json.bloco===estado.bloco_atual&&new Date(ultimaSaida.raw_json.publicado_em).getTime()===new Date(fluxo.publicado_em).getTime())return {preservado:true,motivo:'Confirmação publicada já enviada; aguardar resposta sem repetir perguntas.'};
  if(estado.bloco_atual&&!coletaIds.includes(estado.bloco_atual))return {preservado:true,motivo:'Etapa operacional existente preservada.'};
  const anteriores=thread.dados_coletados||{};
- const dados={...anteriores,nome_cliente:String(anteriores.nome_cliente||''),equipe_empresa:String(anteriores.equipe_empresa||processo.equipe_empresa||''),itens_orcamento:(anteriores.itens_orcamento||[]).map((i:any)=>({...i}))};
- const entradas=mensagens.filter((m:any)=>m.direcao==='ENTRADA'&&m.tipo==='TEXT'&&String(m.texto||'').trim());
- const textos=entradas.map((m:any)=>String(m.texto));
+ const dados:any={...anteriores,nome_cliente:String(anteriores.nome_cliente||''),equipe_empresa:String(anteriores.equipe_empresa||processo.equipe_empresa||''),itens_orcamento:(anteriores.itens_orcamento||[]).map((i:any)=>({...i}))};
+ const entradas:any[]=mensagens.filter((m:any)=>m.direcao==='ENTRADA'&&m.tipo==='TEXT'&&String(m.texto||'').trim());
+ const textos:string[]=entradas.map((m:any)=>String(m.texto));
  const categorias:Record<string,RegExp>={CAMISA:/\bcami(?:sa|seta)s?\b/,COLETE:/\bcoletes?\b/,SHORT:/\bshorts?\b/,ABADA:/\babadas?\b/};
  // A rotina pode completar um único produto explícito. Pedidos múltiplos exigem
  // o coletor existente; nunca distribuir quantidades entre produtos por suposição.
