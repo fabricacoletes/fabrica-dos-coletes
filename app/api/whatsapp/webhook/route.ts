@@ -1,3 +1,4 @@
+import {reabrirConversaComMensagemNova} from "@/lib/whatsapp-reopen";
 import {contatoAutorizadoTesteIA} from "@/lib/whatsapp-test-contacts";
 import {executarRespostaPublicada} from "@/lib/whatsapp-published-response";
 import { continuacaoCatalogoPublicado } from "@/lib/whatsapp-catalog-published-continuation";
@@ -465,6 +466,7 @@ async function processMessageEcho(echo:any,phoneNumberId?:string|null){
   ]);
 
   if(!inserted.rowCount)return;
+  if(!['REVOKE','REACTION'].includes(type))await reabrirConversaComMensagemNova(db,thread,echo?.timestamp);
 
   const preview=texto||("["+type+"]");
 
@@ -524,7 +526,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     VALUES ($1,$2,$3,$4,now(),now())
     ON CONFLICT (wa_id) DO UPDATE SET
       phone_number_id=COALESCE(EXCLUDED.phone_number_id,whatsapp_threads.phone_number_id),
-      nome=COALESCE(EXCLUDED.nome,whatsapp_threads.nome),
+      nome=COALESCE(NULLIF(whatsapp_threads.nome,''),EXCLUDED.nome),
       cliente_id=COALESCE(EXCLUDED.cliente_id,whatsapp_threads.cliente_id),
       atualizado_em=now()
     RETURNING *
@@ -567,6 +569,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   `,[thread.id,message.id??null,tipoGravado,texto,mediaId,mimeType,nomeArquivo,message]);
 
   if(!inserted.rowCount)return;
+  if(!['REVOKE','REACTION'].includes(type))await reabrirConversaComMensagemNova(db,thread,message?.timestamp);
   // Revogação não é novo conteúdo do cliente e nunca deve disparar IA, orçamento ou pagamento.
   if(type==="REVOKE")return;
   if(type==="REACTION")return;
