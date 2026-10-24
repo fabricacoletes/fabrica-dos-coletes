@@ -1,4 +1,4 @@
-import {coletaSimplesExplicita} from "@/lib/whatsapp-explicit-input";
+import {coletaSimplesExplicita,coletaFragmentadaExplicita} from "@/lib/whatsapp-explicit-input";
 import {consultarOpenAiMedido} from "@/lib/whatsapp-ai-usage";
 import {validarColetaPublicada,aplicarAlteracaoPublicada,alterarQuantidadeExplicita,alterarDistribuicaoExplicita} from "@/lib/whatsapp-published-budget-data";
 
@@ -9,7 +9,7 @@ export async function extrairDadosOrcamentoPublicado(fontes:string[],alteracao?:
   const direta=alterarQuantidadeExplicita(alteracao.anteriores,alteracao.mensagem);
   if(direta)return direta;
  }
- if(!alteracao){const simples=coletaSimplesExplicita(fontes);if(simples)return simples;}
+ if(!alteracao){const simples=coletaSimplesExplicita(fontes)||coletaFragmentadaExplicita(fontes);if(simples)return simples;}
  if(!process.env.OPENAI_API_KEY||!process.env.OPENAI_MODEL)throw Error("Interpretação de dados não configurada.");
  if(!fontes.length||fontes.join("\n").length>24000)throw Error("Contexto da coleta excedeu o limite seguro.");
  if(alteracao)fontes=[alteracao.mensagem];
