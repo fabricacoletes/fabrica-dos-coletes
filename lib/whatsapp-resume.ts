@@ -29,10 +29,23 @@ export async function retomarConversaIA(threadId:string){
  if(!cfg.rows[0]?.automacao_ativa||!cfg.rows[0]?.ia_24h||!cfg.rows[0]?.fluxo_ia_ativo)
   return {enviada:false,motivo:"As chaves gerais não permitem a retomada."};
  if(!metaWhatsappConfigured())return {enviada:false,motivo:"Provedor WhatsApp indisponível."};
- const t=(await db.query("SELECT wa_id,phone_number_id FROM whatsapp_threads WHERE id=$1",[threadId])).rows[0];
+ const t=(await db.query("SELECT wa_id,phone_number_id,processo_id,dados_coletados,modo_atendimento FROM whatsapp_threads WHERE id=$1",[threadId])).rows[0];
  if(!t)return {enviada:false,motivo:"Conversa não encontrada."};
  if(process.env.WHATSAPP_IA_TEST_ONLY==="true"&&!contatoAutorizadoTesteIA(t.wa_id))
   return {enviada:false,motivo:"Conversa fora do contato autorizado para teste."};
+ // Orçamento já vinculado: analisar o histórico é permitido, mas a ativação
+ // não deve tratar as mensagens antigas como autorização para gerar outro PDF.
+ if(t.processo_id){
+  const processo=await db.query("SELECT id,fase,status FROM processos WHERE id=$1 LIMIT 1",[t.processo_id]);
+  const atual=processo.rows[0];
+  if(atual){
+   const estado=await lerEstadoFluxo(threadId);
+   await db.query("UPDATE whatsapp_threads SET erro_ia=NULL WHERE id=$1",[threadId]);
+   return {enviada:false,aguardandoNovaMensagem:true,
+    motivo:"Orçamento vinculado: histórico e dados preservados; retomada comercial precisa seguir a etapa publicada sem recriar o PDF.",
+    orcamentoVinculado:true,etapaAtual:estado.bloco_atual||null};
+  }
+ }
  const base=(await db.query("SELECT id,direcao,texto,criado_em FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND excluido_em IS NULL AND direcao=\'ENTRADA\' ORDER BY criado_em DESC,id DESC LIMIT 1",[threadId])).rows[0];
  // Ativar a IA não deve provocar erro nem reprocessar uma entrada de áudio,
  // imagem ou documento sem transcrição textual utilizável.
