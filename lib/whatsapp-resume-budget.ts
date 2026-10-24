@@ -16,8 +16,15 @@ export function candidatoRetomadaColeta(fluxo:any,estado:any,mensagens:any[],mem
  const entrada=fluxo.nodes.find((n:any)=>n.id===links[0].to&&n.type==="customer");
  if(!entrada)return null;
  const estadoEntrada={bloco_atual:entrada.id,aguardando_cliente:true};
- const candidatos=fluxo.edges.filter((e:any)=>e.from===entrada.id&&/\b(orcamento|cotacao)\b/.test(norm(e.label||e.sourceHandle)))
- .filter((e:any)=>planejarRespostaEstrita(fluxo,estadoEntrada,String(e.label||e.sourceHandle),false).motivo==="Coleta de orçamento necessária.");
- if(!candidatos.length||new Set(candidatos.map((e:any)=>e.to)).size!==1)return null;
- return {estado:estadoEntrada,pendente:true,base:mensagens.at(-1),textoInicial:String(candidatos[0].label||candidatos[0].sourceHandle),fontes};
+ const pontos=[entrada,...fluxo.nodes.filter((n:any)=>n.id==="boas-vindas"&&n.type==="ai"
+  &&fluxo.edges.some((e:any)=>e.from===entrada.id&&e.to===n.id))];
+ for(const ponto of pontos){
+  const estadoPonto={bloco_atual:ponto.id,aguardando_cliente:true};
+  const candidatos=fluxo.edges.filter((e:any)=>e.from===ponto.id&&/\b(orcamento|cotacao)\b/.test(norm(e.label||e.sourceHandle)))
+   .filter((e:any)=>planejarRespostaEstrita(fluxo,estadoPonto,String(e.label||e.sourceHandle),false).motivo==="Coleta de orçamento necessária.");
+  if(candidatos.length&&new Set(candidatos.map((e:any)=>e.to)).size===1)
+   return {estado:estadoPonto,pendente:true,base:mensagens.at(-1),
+    textoInicial:String(candidatos[0].label||candidatos[0].sourceHandle),fontes};
+ }
+ return null;
 }
