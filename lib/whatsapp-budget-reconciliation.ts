@@ -56,6 +56,9 @@ export function reconciliarDadosOrcamento({fluxo,thread,processo,itens,mensagens
   const bases=itens.filter((i:any)=>!/^adicional\b/.test(norm(i.descricao)));
   if(bases.length!==1)throw Error('Itens do orçamento exigem conferência antes de retomar.');
   const gravado=bases[0],nome=norm(gravado.descricao);
+  if(!item.quantidade)item.quantidade=Number(gravado.quantidade);
+  if(!item.modelo&&/\b(dupla face|face unica|unica face)\b/.test(nome))item.modelo=/dupla face/.test(nome)?'DUPLA_FACE':'FACE_UNICA';
+  if(item.categoria==='CAMISA'&&!manga&&/manga longa/.test(nome))item.descricao='Camiseta manga longa';
   if(!categorias[item.categoria].test(nome)||Number(gravado.quantidade)!==Number(item.quantidade)
    ||(item.categoria==='CAMISA'&&/manga longa/.test(nome)!==/manga longa/.test(norm(item.descricao)))
    ||(item.modelo==='DUPLA_FACE'&&!/dupla face/.test(nome))||(item.modelo==='FACE_UNICA'&&/dupla face/.test(nome)))throw Error('Histórico e itens do orçamento divergem; orçamento preservado para conferência.');
