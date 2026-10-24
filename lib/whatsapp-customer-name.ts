@@ -1,7 +1,7 @@
 export function nomeCompletoConfirmado(dados:any):string|null{
  const valor=String(dados?.nome_cliente||dados?.nome_responsavel||"").trim().replace(/\s+/g," ");
  const partes=valor.split(" ").filter(Boolean);
- if(partes.length<2||valor.length>100||/[0-9@]/.test(valor))return null;
+ if(partes.length<1||valor.length>100||/[0-9@]/.test(valor))return null;
  if(/^(cliente|teste|sem nome|nao informado)/i.test(valor))return null;
  return valor;
 }
@@ -28,7 +28,7 @@ export function nomeExplicitoNaMensagem(texto:string):string|null{
  return nomeCompletoConfirmado({nome_cliente:nome});
 }
 
-/** Usar somente na resposta ao bloco publicado que pede nome e sobrenome. */
+/** Usar somente na resposta ao bloco publicado que solicita o nome. */
 export function apresentacaoNaBoasVindas(texto:string):{nome:string;intencao:string|null}|null{
  const raw=String(texto||"").trim().replace(/^(?:meu nome [ée]|me chamo|sou(?:\s+[oa])?)\s+/iu,"");
  const indice=raw.search(/[,;\n]|\s+(?:e\s+)?(?=(?:quero|gostaria|preciso|ver|falar)\b)/iu);
