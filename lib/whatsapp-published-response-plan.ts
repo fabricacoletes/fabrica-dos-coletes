@@ -40,8 +40,13 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
  const pedidoHumano=/^(?:quero|preciso|gostaria de) falar com (?:um |uma |o |a )?(?:atendente|consultor|consultora|vendedor|vendedora|pessoa)(?: por favor)?$/.test(norm(textoContexto));
  // Após receber o PDF, fechar o pedido exige conferência humana; não converter
  // orçamento em venda por interpretação de uma mensagem de texto.
- const fecharPedido=estado.bloco_atual==="enviar-orcamento-pronto"
-  &&/^(?:quero|gostaria de|vamos|podemos|pode|preciso) (?:fechar|aprovar|confirmar)(?: (?:o|meu|esse|este))? (?:pedido|orcamento)(?: agora)?$/.test(norm(textoContexto));
+ const intencaoFechamento=(mensagem:string)=>{
+  const t=norm(mensagem).replace(/[.!?]+$/,"");
+  return /^(?:(?:eu )?(?:quero|gostaria de|preciso|desejo|vou|podemos|vamos|pode|poderia) )?(?:fechar|finalizar|concluir|confirmar|aprovar|aceitar|seguir com|prosseguir com)(?: (?:o|a|meu|minha|esse|essa|este|esta))? (?:pedido|orcamento|proposta|compra)(?: agora| por favor)?$/.test(t)
+   || /^(?:orcamento|proposta) (?:aprovado|aprovada|aceito|aceita)$/.test(t)
+   || /^(?:pode|podemos) (?:seguir|prosseguir|fechar)(?: com (?:o|esse|este))? (?:pedido|orcamento)$/.test(t);
+ };
+ const fecharPedido=estado.bloco_atual==="enviar-orcamento-pronto"&&intencaoFechamento(textoContexto);
  if(pedidoHumano&&estado.bloco_atual&&estado.aguardando_cliente&&nos.get(estado.bloco_atual)?.type==="ai"){
   // Reuse the explicitly published human-service entry, at any waiting AI step.
   const saidas=fluxo.edges.filter(e=>e.from==="boas-vindas"&&e.to==="verificar-horario-atendimento-humano"&&[e.label,e.sourceHandle].some(v=>norm(v)==="falar com atendente"));
