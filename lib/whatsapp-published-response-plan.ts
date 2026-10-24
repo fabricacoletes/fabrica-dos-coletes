@@ -72,7 +72,7 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
     // Saudação no bloco inicial: usar apenas a ligação explícita publicada
     // para boas-vindas, sem interpretar ou inventar outros caminhos.
     const saudacaoInicial=atual.id==="primeira-mensagem"
-      &&/^(oi|ola|bom dia|boa tarde|boa noite|ola bom dia|ola boa tarde|ola boa noite|oi bom dia|oi boa tarde|oi boa noite)$/.test(norm(textoContexto));
+      &&/^(?:(?:oi|ola)(?: (?:bom dia|boa tarde|boa noite))?|bom dia|boa tarde|boa noite)(?: (?:tudo bem|tudo bom|como vai|como voce esta))?$|^(?:tudo bem|tudo bom|como vai|como voce esta)$/.test(norm(textoContexto));
     const boasVindas=fluxo.edges.filter(e=>e.from===atual.id&&e.to==="boas-vindas");
     if(saudacaoInicial&&boasVindas.length>0&&nos.get("boas-vindas")?.type==="ai"){
       atual=nos.get("boas-vindas");
