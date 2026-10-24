@@ -30,6 +30,37 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    db.query("SELECT * FROM whatsapp_configuracao WHERE id=1")
   ]);
   let estado=estadoInicial;
+  // Após o bloco publicado de PIX, o primeiro anexo é recebido para conferência
+  // humana, nunca usado para registrar ou aprovar um pagamento automaticamente.
+  if(!args.retomarHistorico&&estado.bloco_atual==="enviar-chave-pix-cadastrada"
+     &&estado.aguardando_cliente&&estadoCompativelComPublicado(estado,fluxo.publicado_em)){
+    const conexao=fluxo.edges.filter(e=>e.from==="enviar-chave-pix-cadastrada"
+      &&e.to==="fim-pix-comprovante-pendente");
+    if(conexao.length!==1||!fluxo.nodes.some(n=>n.id==="fim-pix-comprovante-pendente"&&n.type==="finish"))
+      return await bloquear("Comprovante sem próximo bloco publicado seguro.");
+    const recebido=await c.query(`
+      SELECT tipo,mime_type,nome_arquivo,media_id,media_path FROM whatsapp_thread_mensagens
+      WHERE id=$1 AND thread_id=$2 AND direcao='ENTRADA' AND excluido_em IS NULL LIMIT 1
+    `,[args.mensagemId,args.threadId]);
+    const arquivo=recebido.rows[0];
+    const anexo=arquivo&&["IMAGE","DOCUMENT"].includes(String(arquivo.tipo))
+      &&(Boolean(arquivo.media_id)||Boolean(arquivo.media_path));
+    if(anexo){
+      reservado=await reservarExecucaoFluxoExperimental(args.threadId,args.mensagemId);
+      if(!reservado)return {enviada:false,motivo:"Comprovante já encaminhado anteriormente."};
+      await marcarEtiquetaHumanizadaWhatsapp(args.threadId);
+      await db.query(`UPDATE whatsapp_threads SET aguardando_humano=true,
+       modo_atendimento='AGUARDANDO',status_atendimento='AGUARDANDO_HUMANO',
+       motivo_humano='Anexo recebido após PIX: conferir comprovante manualmente',
+       erro_ia=NULL WHERE id=$1`,[args.threadId]);
+      const salvo=await salvarEstadoFluxoExperimental({threadId:args.threadId,
+       estado:{bloco_atual:"fim-pix-comprovante-pendente",aguardando_cliente:false},
+       publicadoEm:fluxo.publicado_em,esperadoEm:estado.atualizado_em||null});
+      if(!salvo)throw Error("Estado mudou antes do encaminhamento do comprovante.");
+      await concluirExecucaoFluxoExperimental(args.mensagemId,"fim-pix-comprovante-pendente","CONFERENCIA_HUMANA");
+      return {enviada:false,motivo:"Anexo recebido para conferência humana; pagamento não confirmado."};
+    }
+  }
   if(args.retomarHistorico||(!estado.bloco_atual&&historico.rows[0]?.existe)||!estadoCompativelComPublicado(estado,fluxo.publicado_em)){
    const [mensagens,memoria]=await Promise.all([
     c.query(`SELECT id,direcao,tipo,texto,raw_json,enviado_por,criado_em FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND excluido_em IS NULL
