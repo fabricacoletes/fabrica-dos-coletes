@@ -11,6 +11,8 @@ const saida=(id,texto,versao=version)=>({direcao:"SAIDA",tipo:"TEXT",texto,raw_j
 const known={bloco_atual:"collect",aguardando_cliente:true,versao_publicada_em:version};
 const check=(cond)=>{assert.ok(cond);checks++};
 for(const history of [[input()],[input(),business()],[input(),business("ola")],[input("Oi"),business(),input("Olá")]]){const r=infer(fluxo,{},history,{});check(r.estado.bloco_atual==="entrada"&&r.pendente);}
+for(const t of ["Tudo bem?","Tudo bom?","Como vai?","Como você está?","Olá, boa tarde! Tudo bem?"]){const r=infer(fluxo,{},[input("Boa tarde"),input(t)],{});check(r.estado?.bloco_atual==="entrada"&&r.pendente);}
+for(const t of ["Tudo bem, quero 20 coletes","Tudo bem, pode aprovar","Meu nome é Daniel","Quero pagar o orçamento"]){check(Boolean(infer(fluxo,{},[input("Boa tarde"),input(t)],{}).erro));}
 let r=infer(fluxo,known,[input(),saida("collect","Informe nome, produto e quantidade.")],{});check(r.estado===known&&!r.pendente);
 r=infer(fluxo,known,[saida("collect","Informe nome, produto e quantidade."),input("Maria Silva, 10 coletes dupla face")],{nome_cliente:"Maria Silva"});check(r.estado===known&&r.pendente);
 r=infer(fluxo,known,[input(),saida("collect","Informe nome, produto e quantidade."),business("ola")],{});check(!r.pendente);
