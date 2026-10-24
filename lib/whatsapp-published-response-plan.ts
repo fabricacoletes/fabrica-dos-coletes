@@ -42,7 +42,7 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
  // orçamento em venda por interpretação de uma mensagem de texto.
  const fecharPedido=estado.bloco_atual==="enviar-orcamento-pronto"
   &&/^(?:quero|gostaria de|vamos|podemos|pode|preciso) (?:fechar|aprovar|confirmar)(?: (?:o|meu|esse|este))? (?:pedido|orcamento)(?: agora)?$/.test(norm(textoContexto));
- if((pedidoHumano||fecharPedido)&&estado.bloco_atual&&estado.aguardando_cliente&&nos.get(estado.bloco_atual)?.type==="ai"){
+ if(pedidoHumano&&estado.bloco_atual&&estado.aguardando_cliente&&nos.get(estado.bloco_atual)?.type==="ai"){
   // Reuse the explicitly published human-service entry, at any waiting AI step.
   const saidas=fluxo.edges.filter(e=>e.from==="boas-vindas"&&e.to==="verificar-horario-atendimento-humano"&&[e.label,e.sourceHandle].some(v=>norm(v)==="falar com atendente"));
   if(saidas.length!==1||nos.get(saidas[0].to)?.type!=="condition")return fail("Atendimento humano sem entrada publicada única.");
@@ -110,6 +110,15 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
    atual=nos.get(saidas[0].to);continue;
   }
   if(atual.type==="condition"&&atual.id==="interpretar-pos-orcamento"){
+   if(fecharPedido){
+    // Usar exclusivamente a saída de fechamento efetivamente publicada.
+    // Nunca desviar para atendimento humano por simples intenção de compra.
+    const fechamento=fluxo.edges.filter(e=>e.from===atual.id&&[e.label,e.sourceHandle]
+      .some(v=>/^(?:aprovou|aprovar|aprovado|fechar|fechamento|confirmou|confirmar|pediu fechamento|quero fechar o pedido|aceitou orcamento|aceite)$/.test(norm(v))));
+    const destinos=new Set(fechamento.map(e=>e.to));
+    if(destinos.size!==1||!fechamento.length)return fail("Fechamento sem caminho publicado único para pagamento; revisar fluxograma.");
+    atual=nos.get(fechamento[0].to);continue;
+   }
    if(!/^(?:quero |gostaria de |preciso )?(?:alterar|mudar|trocar|corrigir|altere|mude)\b/.test(norm(textoContexto)))return fail("Resposta pós-orçamento exige interpretação homologada.");
    const saidas=fluxo.edges.filter(e=>e.from===atual.id&&[e.label,e.sourceHandle].some(v=>norm(v)==="pediu alteracao"));
    if(saidas.length!==1)return fail("Alteração pós-PDF sem conexão única.");
