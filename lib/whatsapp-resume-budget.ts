@@ -1,0 +1,23 @@
+import {planejarRespostaEstrita} from "@/lib/whatsapp-published-response-plan";
+const norm=(v:any)=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+/** Somente entrada comercial sem operação anterior. O caminho é escolhido do publicado. */
+export function candidatoRetomadaColeta(fluxo:any,estado:any,mensagens:any[],memoria:any){
+ if(!fluxo.disponivel||fluxo.problemas?.length||estado?.bloco_atual||memoria?.processo_id)return null;
+ const dados=memoria?.dados_coletados||{};
+ if(Object.keys(dados).some(k=>!k.startsWith("__")&&dados[k]))return null;
+ if(!mensagens.length||mensagens.length>60||mensagens.some(m=>m.direcao!=="ENTRADA"||m.tipo!=="TEXT"||!String(m.texto||"").trim()))return null;
+ const fontes=mensagens.map(m=>String(m.texto));const texto=norm(fontes.join("\n"));
+ if(!/\b(camisas?|coletes?|shorts?|abadas?)\b/.test(texto)||!/\b(quero|querer|orcamento|cotacao|comprar|preciso)\b/.test(texto))return null;
+ if(/\b(reposicao|repor|pedido|aprovado|pagamento|pix|comprovante|atendente|vendedor|cancelar|desistir)\b/.test(texto))return null;
+ const starts=fluxo.nodes.filter((n:any)=>n.type==="start");
+ if(starts.length!==1)return null;
+ const links=fluxo.edges.filter((e:any)=>e.from===starts[0].id);
+ if(links.length!==1)return null;
+ const entrada=fluxo.nodes.find((n:any)=>n.id===links[0].to&&n.type==="customer");
+ if(!entrada)return null;
+ const estadoEntrada={bloco_atual:entrada.id,aguardando_cliente:true};
+ const candidatos=fluxo.edges.filter((e:any)=>e.from===entrada.id&&/\b(orcamento|cotacao)\b/.test(norm(e.label||e.sourceHandle)))
+ .filter((e:any)=>planejarRespostaEstrita(fluxo,estadoEntrada,String(e.label||e.sourceHandle),false).motivo==="Coleta de orçamento necessária.");
+ if(!candidatos.length||new Set(candidatos.map((e:any)=>e.to)).size!==1)return null;
+ return {estado:estadoEntrada,pendente:true,base:mensagens.at(-1),textoInicial:String(candidatos[0].label||candidatos[0].sourceHandle),fontes};
+}

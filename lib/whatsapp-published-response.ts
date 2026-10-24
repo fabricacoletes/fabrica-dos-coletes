@@ -1,5 +1,6 @@
 import {estruturaEtapaPublicada} from "@/lib/whatsapp-published-step-identity";
 import {nomeExplicitoNaMensagem,apresentacaoNaBoasVindas} from "@/lib/whatsapp-customer-name";
+import {candidatoRetomadaColeta} from "@/lib/whatsapp-resume-budget";
 import {inferirEtapaRetomada} from "@/lib/whatsapp-resume-inference";
 import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
 import {consultarOpenAiMedido} from "@/lib/whatsapp-ai-usage";
@@ -31,6 +32,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   ]);
   let estado=estadoInicial;
   let textoRoteado=args.texto;
+  let coletaRetomada:Awaited<ReturnType<typeof extrairDadosOrcamentoPublicado>>|null=null;
   // Após o bloco publicado de PIX, o primeiro anexo é recebido para conferência
   // humana, nunca usado para registrar ou aprovar um pagamento automaticamente.
   if(!args.retomarHistorico&&estado.bloco_atual==="enviar-chave-pix-cadastrada"
@@ -67,9 +69,19 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
     c.query(`SELECT id,direcao,tipo,texto,raw_json,enviado_por,criado_em FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND excluido_em IS NULL
       AND criado_em>COALESCE((SELECT reiniciado_em FROM whatsapp_fluxo_estados_experimentais WHERE thread_id=$1),'-infinity'::timestamptz)
       ORDER BY criado_em,id`,[args.threadId]),
-    c.query("SELECT dados_coletados FROM whatsapp_threads WHERE id=$1",[args.threadId])
+    c.query("SELECT dados_coletados,processo_id FROM whatsapp_threads WHERE id=$1",[args.threadId])
    ]);
-   const retomada=inferirEtapaRetomada(fluxo,estado,mensagens.rows,memoria.rows[0]?.dados_coletados);
+   let retomada=inferirEtapaRetomada(fluxo,estado,mensagens.rows,memoria.rows[0]?.dados_coletados);
+   if(retomada.erro){
+    const candidato=candidatoRetomadaColeta(fluxo,estado,mensagens.rows,memoria.rows[0]);
+    if(candidato){
+     const coleta=await extrairDadosOrcamentoPublicado(candidato.fontes);
+     if(coleta.dados.itens_orcamento.length&&coleta.dados.itens_orcamento.every((i:any)=>i.categoria&&Number.isSafeInteger(i.quantidade)&&i.quantidade>0)){
+      coletaRetomada=coleta;
+      retomada={estado:candidato.estado,pendente:true,base:candidato.base,textoInicial:candidato.textoInicial};
+     }
+    }
+   }
    if(retomada.erro)return await bloquear(retomada.erro);
    if(retomada.textoInicial)textoRoteado=String(retomada.textoInicial);
    if(retomada.estado!==estado){
@@ -152,7 +164,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
     (mesmaVersao&&Array.isArray(anteriores?.fontes)?anteriores.fontes:[]);
    if(!fontesColeta.includes(args.texto))fontesColeta.push(args.texto);
    if(alterando&&!mesmaVersao)throw Error("Dados da alteração pertencem a outra publicação.");
-   const coleta=await extrairDadosOrcamentoPublicado(fontesColeta,alterando?{anteriores:dadosAnteriores,mensagem:args.texto}:undefined);
+   const coleta=coletaRetomada??await extrairDadosOrcamentoPublicado(fontesColeta,alterando?{anteriores:dadosAnteriores,mensagem:args.texto}:undefined);
    plano=planejarRespostaEstrita(fluxo,estado,textoRoteado,Boolean(historico.rows[0]?.existe),dentro,coleta,args.texto);
   }
   if(!plano.seguro)return await bloquear(plano.motivo);
