@@ -155,6 +155,25 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
      VALUES($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)`,[args.threadId,result.messages[0].id,passo.texto,{...result,origem:"FLUXO_PUBLICADO_ESTRITO",bloco:passo.blocoId,publicado_em:fluxo.publicado_em,estrutura_bloco:estruturaEtapaPublicada(fluxo,passo.blocoId)}]);
     await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$2,ultima_mensagem_em=now() WHERE id=$1",[args.threadId,passo.texto]);
     enviada=true;
+   }else if(passo.tipo==="PIX_CADASTRADO"){
+    const conf=await db.query("SELECT pix_chave,pix_titular,pix_cnpj,pix_banco FROM whatsapp_configuracao WHERE id=1");
+    const pix=conf.rows[0];
+    if(!String(pix?.pix_chave||"").trim())throw Error("Chave PIX não cadastrada no ERP; envio bloqueado.");
+    const textoPix=["Para pagamento via PIX, utilize os dados cadastrados:",
+      "Chave PIX: "+String(pix.pix_chave).trim(),
+      pix.pix_titular?"Titular: "+String(pix.pix_titular).trim():"",
+      pix.pix_cnpj?"CNPJ: "+String(pix.pix_cnpj).trim():"",
+      pix.pix_banco?"Banco: "+String(pix.pix_banco).trim():"",
+      "Após o pagamento, envie o comprovante aqui para conferência da equipe."].filter(Boolean).join("\\n");
+    const enviadoPix=await enviarTextoWhatsapp(args.waId,textoPix,args.phoneNumberId,{automatico:true,origem:"FLUXO_PUBLICADO_ESTRITO"});
+    if(!enviadoPix?.messages?.[0]?.id)throw Error("WhatsApp não confirmou envio do PIX.");
+    await db.query(`INSERT INTO whatsapp_thread_mensagens(thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
+      VALUES($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)`,[args.threadId,enviadoPix.messages[0].id,textoPix,{
+       ...enviadoPix,origem:"FLUXO_PUBLICADO_ESTRITO",bloco:passo.blocoId,publicado_em:fluxo.publicado_em,
+       estrutura_bloco:estruturaEtapaPublicada(fluxo,passo.blocoId)
+      }]);
+    await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$2,ultima_mensagem_em=now() WHERE id=$1",[args.threadId,textoPix]);
+    enviada=true;
    }else if(passo.tipo==="CATALOGO"){
     const result=await enviarCatalogos({threadId:args.threadId,waId:args.waId,phoneNumberId:args.phoneNumberId,
      categorias:(passo.categoria==="COMPLETO"?["CAMISA","COLETE","SHORT","ABADA"]:[passo.categoria]) as any});
