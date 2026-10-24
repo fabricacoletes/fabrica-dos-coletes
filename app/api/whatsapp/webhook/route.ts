@@ -715,8 +715,11 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   // A continuação automática passa exclusivamente pelo executor do publicado.
   // Retorna inclusive quando bloqueado: nunca cair nos atalhos ou no texto livre legado.
   if(atendimentoIaAtivo){
-    if(texto&&metaWhatsappConfigured()){
-      await executarRespostaPublicada({threadId:thread.id,mensagemId:String(inserted.rows[0].id),texto,waId,phoneNumberId});
+    // Anexos devem chegar ao executor publicado mesmo quando a análise da mídia
+    // não produziu texto (ex.: comprovante em imagem sem legenda).
+    const anexoRecebido=Boolean(mediaId)&&(message?.type==="image"||message?.type==="document");
+    if((texto||anexoRecebido)&&metaWhatsappConfigured()){
+      await executarRespostaPublicada({threadId:thread.id,mensagemId:String(inserted.rows[0].id),texto:texto||"[ANEXO RECEBIDO]",waId,phoneNumberId});
     }else{
       await db.query("UPDATE whatsapp_threads SET erro_ia=$2 WHERE id=$1",[thread.id,"Fluxo publicado: mensagem sem texto interpretável ou provedor indisponível."]);
     }
