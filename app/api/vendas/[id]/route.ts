@@ -336,6 +336,16 @@ export async function PATCH(
       ]);
     }
 
+    if(mudandoStatus && novoStatus==="ENTREGUE"){
+      await client.query(
+        `UPDATE eventos_calendario
+            SET concluido=true, atualizado_em=now()
+          WHERE processo_id=$1 AND ativo=true AND concluido=false
+            AND origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA')`,
+        [id]
+      );
+    }
+
     const pago=await client.query("SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",[id]);
     const valorPago=Number(pago.rows[0]?.total??0);
     const statusFinanceiro=calcularStatusFinanceiro(novoValorTotal,valorPago);
