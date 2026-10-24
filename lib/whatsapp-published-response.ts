@@ -1,5 +1,5 @@
 import {estruturaEtapaPublicada} from "@/lib/whatsapp-published-step-identity";
-import {nomeExplicitoNaMensagem} from "@/lib/whatsapp-customer-name";
+import {nomeExplicitoNaMensagem,apresentacaoNaBoasVindas} from "@/lib/whatsapp-customer-name";
 import {inferirEtapaRetomada} from "@/lib/whatsapp-resume-inference";
 import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
 import {consultarOpenAiMedido} from "@/lib/whatsapp-ai-usage";
@@ -86,8 +86,13 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    segSexInicio:String(config.humano_seg_sex_inicio).slice(0,5),segSexFim:String(config.humano_seg_sex_fim).slice(0,5),
    sabInicio:String(config.humano_sab_inicio).slice(0,5),sabFim:String(config.humano_sab_fim).slice(0,5),domingo:Boolean(config.humano_domingo)
   },config.timezone):null;
-  let textoRoteado=args.texto;
+  const blocoNome=fluxo.nodes.find(n=>n.id===estado.bloco_atual);
+  const pedeNome=estado.bloco_atual==="boas-vindas"&&estado.aguardando_cliente&&blocoNome?.type==="ai"&&/nome/i.test(String(blocoNome.text))&&/sobrenome/i.test(String(blocoNome.text));
+  const apresentacao=pedeNome?apresentacaoNaBoasVindas(args.texto):null;
+  let textoRoteado=apresentacao?.intencao||args.texto;
   let plano=planejarRespostaEstrita(fluxo,estado,textoRoteado,Boolean(historico.rows[0]?.existe),dentro);
+  // Nome sem intenção: confirmar o cadastro e continuar aguardando a escolha no mesmo bloco.
+  if(apresentacao&&!apresentacao.intencao)plano={seguro:true,motivo:"Nome confirmado; aguardando a escolha na etapa publicada.",passos:[],estado};
   // A IA interpreta somente qual saída existente foi escolhida; nunca redige a mensagem.
   if(!plano.seguro&&plano.motivo.startsWith("Resposta sem conexão única na etapa atual")&&estado.bloco_atual&&process.env.OPENAI_API_KEY&&process.env.OPENAI_MODEL){
    const no=fluxo.nodes.find(n=>n.id===estado.bloco_atual);
@@ -168,7 +173,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
     String(estadoAtual.atualizado_em||"")!==String(estado.atualizado_em||""))
      throw Error("Conversa, configuração ou publicação mudou; execução interrompida.");
   };
-  const nomeInformado=nomeExplicitoNaMensagem(args.texto);
+  const nomeInformado=apresentacao?.nome||nomeExplicitoNaMensagem(args.texto);
   if(nomeInformado&&!plano.passos.some(p=>p.tipo==="DADOS_COLETADOS")){
    await validarAtualidade();
    const memoria=await db.query("SELECT dados_coletados,nome,resumo_ia FROM whatsapp_threads WHERE id=$1",[args.threadId]);
