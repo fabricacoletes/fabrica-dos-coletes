@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
 
-const FLOW_TEMPLATE_VERSION=31;
+const FLOW_TEMPLATE_VERSION=32;
 
 type FlowNode={
   id:string;
@@ -440,10 +440,20 @@ function migrateToCurrent(draft:any){
   if(finalPdf){
     addNode({id:"condicoes-pagamento-pos-pdf",type:"ai",title:"Condições de pagamento",
       text:"Para seguir com seu pedido, estas são nossas condições de pagamento:\\n\\nPIX: 60% de entrada e os 40% restantes antes da entrega ou retirada.\\nCartão de crédito: até 3x sem juros.\\nO material será liberado após a quitação integral do pedido.\\n\\nQual forma de pagamento deseja utilizar?",
-      choices:[],
+      choices:["PIX","Cartão de crédito"],
       x:Number(finalPdf.x||0)+340,y:Number(finalPdf.y||0)});
-    addNode({id:"fim-condicoes-pagamento-pendente",type:"finish",title:"Aguardando implementação de pagamento",text:"Etapa financeira pendente de integração com comandos cadastrados.",x:Number(finalPdf.x||0)+680,y:Number(finalPdf.y||0)});
-    addEdge({id:"v31-condicoes-fim-seguro",from:"condicoes-pagamento-pos-pdf",to:"fim-condicoes-pagamento-pendente",sourceHandle:"__default"});
+    addNode({id:"enviar-chave-pix-cadastrada",type:"ai",title:"Enviar PIX cadastrado",
+      text:"Dados de PIX cadastrados no ERP. Aguardamos o comprovante após a transferência.",
+      x:Number(finalPdf.x||0)+680,y:Number(finalPdf.y||0)});
+    addNode({id:"fim-pix-comprovante-pendente",type:"finish",title:"Aguardar comprovante e conferência humana",
+      text:"Não registrar nem confirmar pagamento automaticamente.",x:Number(finalPdf.x||0)+1020,y:Number(finalPdf.y||0)});
+    addNode({id:"fim-cartao-atendimento",type:"finish",title:"Cartão: atendimento para pagamento",
+      text:"Condições de cartão confirmadas pela equipe.",x:Number(finalPdf.x||0)+680,y:Number(finalPdf.y||0)+200});
+    for(let i=edges.length-1;i>=0;i--)if(edges[i].from==="condicoes-pagamento-pos-pdf"&&edges[i].to==="fim-condicoes-pagamento-pendente")edges.splice(i,1);
+    for(let i=nodes.length-1;i>=0;i--)if(nodes[i].id==="fim-condicoes-pagamento-pendente")nodes.splice(i,1);
+    addEdge({id:"v32-condicoes-pix",from:"condicoes-pagamento-pos-pdf",to:"enviar-chave-pix-cadastrada",label:"PIX",sourceHandle:"PIX"});
+    addEdge({id:"v32-condicoes-cartao",from:"condicoes-pagamento-pos-pdf",to:"fim-cartao-atendimento",label:"Cartão de crédito",sourceHandle:"Cartão de crédito"});
+    addEdge({id:"v32-pix-comprovante",from:"enviar-chave-pix-cadastrada",to:"fim-pix-comprovante-pendente",sourceHandle:"__default"});
     addEdge({id:"v31-fechamento-condicoes",from:"enviar-orcamento-pronto",
       to:"condicoes-pagamento-pos-pdf",label:"Quero fechar o pedido",sourceHandle:"Quero fechar o pedido"});
   }
