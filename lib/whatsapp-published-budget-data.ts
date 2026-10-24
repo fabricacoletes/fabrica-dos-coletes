@@ -34,8 +34,28 @@ export function validarColetaPublicada(bruto:ColetaExtraida,fontes:string[],parc
  return resumirDadosPublicados({nome_cliente:nome,equipe_empresa:equipe,itens_orcamento:itens});
 }
 
+/** Preserva a evidência original, mas normaliza distribuições por extenso
+ * para o formato necessário ao orçamento e ao cálculo por tamanho. */
+function normalizarTamanhosConfirmados(valor:string){
+ const original=String(valor||"").trim();
+ const t=original.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[.!]$/,"");
+ const partes=t.split(/\s+e\s+|\s*,\s*/);
+ if(partes.length<2||partes.length>6)return original;
+ const numeros:Record<string,number>={um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10};
+ const vistos=new Set<string>();
+ const convertidos:string[]=[];
+ for(const parte of partes){
+  const m=parte.match(/^(um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|\d+)\s*(?:unidades?\s*)?(?:tamanho\s*)?(xgg|xg|gg|g|m|p)$/);
+  if(!m||vistos.has(m[2]))return original;
+  vistos.add(m[2]);
+  const n=numeros[m[1]]??Number(m[1]);
+  if(!Number.isSafeInteger(n)||n<=0)return original;
+  convertidos.push(n+" "+m[2].toUpperCase());
+ }
+ return convertidos.join(", ");
+}
 export function resumirDadosPublicados(dados:{nome_cliente:string;equipe_empresa:string;itens_orcamento:Array<any>}){
- const nome=dados.nome_cliente,equipe=dados.equipe_empresa,itens=dados.itens_orcamento;
+ const nome=dados.nome_cliente,equipe=dados.equipe_empresa,itens=dados.itens_orcamento.map(i=>({...i,tamanhos:normalizarTamanhosConfirmados(i.tamanhos)}));
  for(const i of itens)if(["COLETE","CAMISA","SHORT"].includes(i.categoria)&&i.variacao&&i.variacao!=="SUBLIMACAO_TOTAL")throw Error("ATENDIMENTO_VARIACAO: Produto fora do padrão de sublimação total.");
  const faltantes:string[]=[];
  if(!nome.trim())faltantes.push("nome");
