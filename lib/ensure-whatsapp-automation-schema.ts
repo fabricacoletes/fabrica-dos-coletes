@@ -37,6 +37,7 @@ export async function ensureWhatsappAutomationSchema(){
       ON whatsapp_respostas_automaticas (lower(comando))
       WHERE comando IS NOT NULL;
 
+    -- Os valores iniciais nunca substituem comandos editados pelo usuário.
     INSERT INTO whatsapp_respostas_automaticas
       (codigo,comando,nome,gatilhos,texto,automatico,ativo)
     VALUES (
@@ -48,13 +49,8 @@ export async function ensureWhatsappAutomationSchema(){
       true,
       true
     )
-    ON CONFLICT (codigo) DO NOTHING;
+    ON CONFLICT DO NOTHING;
 
-    UPDATE whatsapp_respostas_automaticas
-       SET texto='Claro! Seguem os dados para pagamento via PIX:\n\n**Chave PIX:** {chave_pix}\n**Titular:** {titular_pix}\n**CNPJ:** {cnpj_pix}\n**Banco:** {banco_pix}\n\nApós o pagamento, envie o comprovante por aqui. Assim que recebermos, vamos identificar e vincular o pagamento ao seu orçamento ou pedido.',
-           atualizado_em=now()
-     WHERE codigo='PIX_DADOS'
-       AND texto='Claro! Seguem os dados para pagamento via PIX:\n\nChave PIX: {chave_pix}\nNome: {titular_pix}\nCNPJ: {cnpj_pix}\nBanco: {banco_pix}\n\nApós o pagamento, envie o comprovante por aqui para anexarmos ao seu pedido.';
 
     INSERT INTO whatsapp_respostas_automaticas
       (codigo,comando,nome,gatilhos,texto,automatico,ativo)
@@ -63,11 +59,11 @@ export async function ensureWhatsappAutomationSchema(){
       '/retirada',
       'Informações de Retirada',
       ARRAY['onde retirar','endereço para retirada','endereco para retirada','local de retirada','onde fica a loja','onde vocês ficam','onde voces ficam'],
-      '**A retirada pode ser feita em:** Fábrica dos Coletes · Estrada da Paciência, 55, Loja Térreo – Cajazeiras VIII – Salvador/BA – CEP 41.338-700. **Google Maps:** [abrir localização](https://www.google.com/maps/search/?api=1&query=Estrada+da+Paci%C3%AAncia%2C+55%2C+Cajazeiras+VIII%2C+Salvador%2C+BA%2C+41338-700). **Horário disponível para retirada:** de segunda a sexta, das 08:00 às 17:00, e aos sábados, das 08:00 às 12:00. Antes de se deslocar, aguarde a confirmação de que o material está disponível para retirada.',
+      '**A retirada pode ser feita em:** Fábrica dos Coletes · {endereco_empresa}. **Google Maps:** [abrir localização]({maps_url}). **Horário disponível para retirada:** de segunda a sexta, das 08:00 às 17:00, e aos sábados, das 08:00 às 12:00. Antes de se deslocar, aguarde a confirmação de que o material está disponível para retirada.',
       true,
       true
     )
-    ON CONFLICT (codigo) DO NOTHING;
+    ON CONFLICT DO NOTHING;
 
     INSERT INTO whatsapp_respostas_automaticas
       (codigo,comando,nome,gatilhos,texto,automatico,ativo)
@@ -80,7 +76,7 @@ export async function ensureWhatsappAutomationSchema(){
       true,
       true
     )
-    ON CONFLICT (codigo) DO NOTHING;
+    ON CONFLICT DO NOTHING;
 
     INSERT INTO whatsapp_respostas_automaticas
       (codigo,comando,nome,gatilhos,texto,automatico,ativo)
@@ -157,19 +153,9 @@ export async function ensureWhatsappAutomationSchema(){
         'Não encontrei um pedido ativo para vincular este arquivo. Vou deixar registrado para a equipe conferir.',
         true,true
       )
-    ON CONFLICT (codigo) DO NOTHING;
+    ON CONFLICT DO NOTHING;
 
-    UPDATE whatsapp_respostas_automaticas
-       SET nome='Boas-vindas',
-           gatilhos=ARRAY['oi','olá','ola','bom dia','boa tarde','boa noite','quero atendimento','preciso de ajuda'],
-           texto='Olá{saudacao_nome}! 👋 Seja bem-vindo(a) à Fábrica dos Coletes. Como posso te ajudar?',
-           atualizado_em=now()
-     WHERE codigo='BOAS_VINDAS';
 
-    UPDATE whatsapp_respostas_automaticas
-       SET texto='Perfeito! Seu orçamento foi iniciado com o número **#{numero_orcamento}**. Vou te fazer as perguntas necessárias para definir corretamente os itens.',
-           atualizado_em=now()
-     WHERE codigo='ORCAMENTO_INICIADO';
 
     INSERT INTO whatsapp_respostas_automaticas
       (codigo,comando,nome,gatilhos,texto,automatico,ativo)
@@ -190,12 +176,8 @@ export async function ensureWhatsappAutomationSchema(){
         'Para identificarmos melhor seu atendimento, qual é o nome do seu time, baba ou empresa?',
         true,true
       )
-    ON CONFLICT (codigo) DO NOTHING;
+    ON CONFLICT DO NOTHING;
 
-    UPDATE whatsapp_respostas_automaticas
-       SET texto='Olá! Recebi sua mensagem. Posso te ajudar com orçamento de materiais esportivos. Escolha uma opção:\n\n1. Camisas\n2. Coletes\n3. Shorts\n4. Abadás\n5. Outros produtos\n6. Reposição',
-           atualizado_em=now()
-     WHERE codigo='FALLBACK';
 
     -- Respostas rápidas históricas do WhatsApp Business da empresa.
     -- São MANUAIS por padrão: ficam disponíveis ao vendedor, mas nunca
@@ -216,7 +198,7 @@ export async function ensureWhatsappAutomationSchema(){
         '/uber',
         'Endereço para Uber / retirada',
         ARRAY[]::TEXT[],
-        'ESTRADA DA PACIÊNCIA 2004, CAJAZEIRAS 8\nReferência, próximo ao final de linha de Cajazeiras 8, ficamos na principal',
+        '{endereco_empresa}',
         false,true
       ),
       (
@@ -231,7 +213,7 @@ export async function ensureWhatsappAutomationSchema(){
         '/endereco',
         'Endereço da Fábrica dos Coletes',
         ARRAY[]::TEXT[],
-        '📍 *Fábrica dos Coletes*\nEstrada da Paciência, 55 - Cajazeiras VIII\nSalvador - BA\nCEP 41338-700\n\nAbrir localização no Google Maps:\nhttps://share.google/lMVl4as7Ti5MgI4fz',
+        '📍 *Fábrica dos Coletes*\n{endereco_empresa}\n\nAbrir localização no Google Maps:\n{maps_url}',
         false,true
       ),
 
@@ -288,7 +270,7 @@ export async function ensureWhatsappAutomationSchema(){
         '/materialloja',
         'Material disponível na loja',
         ARRAY[]::TEXT[],
-        'Olá! 😊 Seu material já está pronto e disponível para retirada na Fábrica dos Coletes.\n\nPara organizarmos seu atendimento, a retirada é realizada mediante agendamento.\n\n**Horários disponíveis para retirada:**\nSegunda a sexta-feira, das **8h30 às 12h** e das **14h às 17h**.\n\nPor favor, me informe o **dia e horário de sua preferência** para realizarmos o agendamento.\n\n📍 **Local:** Estrada da Paciência, 55 - Cajazeiras VIII - Salvador/BA.',
+        'Olá! 😊 Seu material já está pronto e disponível para retirada na Fábrica dos Coletes.\n\nPara organizarmos seu atendimento, a retirada é realizada mediante agendamento.\n\n**Horários disponíveis para retirada:**\nSegunda a sexta-feira, das **8h30 às 12h** e das **14h às 17h**.\n\nPor favor, me informe o **dia e horário de sua preferência** para realizarmos o agendamento.\n\n📍 **Local:** {endereco_empresa}',
         false,true
       ),
       (
@@ -315,14 +297,7 @@ export async function ensureWhatsappAutomationSchema(){
         'Olá! 😊 Trabalhamos com reposição de peças, inclusive de 1 unidade para materiais já produzidos pela Fábrica dos Coletes.\n\nPara localizar o padrão correto, vou encaminhar seu atendimento para um vendedor verificar o pedido anterior e dar continuidade por aqui.\n\nSe puder, já me informe o nome do time/baba e qual peça deseja repor.',
         false,true
       )
-    ON CONFLICT (codigo) DO UPDATE SET
-      comando=EXCLUDED.comando,
-      nome=EXCLUDED.nome,
-      gatilhos=EXCLUDED.gatilhos,
-      texto=EXCLUDED.texto,
-      automatico=false,
-      ativo=true,
-      atualizado_em=now();
+    ON CONFLICT DO NOTHING;
 
     -- Seed de /retirada apenas para bancos novos. Nunca sobrescrever edição,
     -- status manual/automático ou gatilhos já salvos pelo usuário.
@@ -333,49 +308,29 @@ export async function ensureWhatsappAutomationSchema(){
       '/retirada',
       'Endereço e informações para retirada',
       ARRAY[]::TEXT[],
-      '📍 **Local para retirada:**\nFábrica dos Coletes\n**Estrada da Paciência, 55 - Loja Térreo**\nCajazeiras VIII - Salvador/BA\nCEP 41.338-700\n\n🗺️ **Localização no Google Maps:**\nhttps://maps.app.goo.gl/9SoeepsuZmkAYBzF7\n\n**Horários disponíveis para retirada:**\nSegunda a sexta-feira, das **8h30 às 12h** e das **14h às 17h**.\n\nA retirada é realizada mediante **agendamento prévio**.\n\nAntes de se deslocar, aguarde nossa confirmação do dia e horário.',
+      '📍 **Local para retirada:**\nFábrica dos Coletes\n{endereco_empresa}\n\n🗺️ **Localização no Google Maps:**\n{maps_url}\n\n**Horários disponíveis para retirada:**\nSegunda a sexta-feira, das **8h30 às 12h** e das **14h às 17h**.\n\nA retirada é realizada mediante **agendamento prévio**.\n\nAntes de se deslocar, aguarde nossa confirmação do dia e horário.',
       false,
       true
     )
-    ON CONFLICT (codigo) DO NOTHING;
+    ON CONFLICT DO NOTHING;
 
-    UPDATE whatsapp_respostas_automaticas
-       SET comando='/materialloja',
-           nome='Material disponível na loja',
-           gatilhos=ARRAY[]::TEXT[],
-           texto='Olá! 😊 Seu material já está pronto e disponível para retirada na Fábrica dos Coletes.\n\nPara organizarmos seu atendimento, a retirada é realizada mediante agendamento.\n\n**Horários disponíveis para retirada:**\nSegunda a sexta-feira, das **8h30 às 12h** e das **14h às 17h**.\n\nPor favor, me informe o **dia e horário de sua preferência** para realizarmos o agendamento.\n\n📍 **Local:** Estrada da Paciência, 55 - Cajazeiras VIII - Salvador/BA.',
-           automatico=false,
-           ativo=true,
-           atualizado_em=now()
-     WHERE codigo='RAPIDA_MATERIAL_LOJA';
 
-    DELETE FROM whatsapp_respostas_automaticas
-     WHERE codigo IN ('ARQUIVO_NAO_ARMAZENADO','PEDIDO_VINCULADO','PEDIDO_NAO_IDENTIFICADO','FALLBACK');
 
     DELETE FROM whatsapp_respostas_automaticas r
      USING whatsapp_respostas_excluidas e
      WHERE r.codigo=e.codigo;
 
-    -- Restauração expressamente aprovada de /retirada: preservar o comando e
-    -- assegurar Manual + Ativo, sem habilitar respostas automáticas.
-    DELETE FROM whatsapp_respostas_excluidas WHERE codigo='RETIRADA';
 
-    UPDATE whatsapp_respostas_automaticas
-       SET texto='📍 **Local para retirada:**\n\n**Fábrica dos Coletes**\nEstrada da Paciência, 55 – Loja Térreo\nCajazeiras VIII – Salvador/BA\nCEP 41.338-700\n\n🗺️ **Localização no Google Maps:**\nhttps://maps.app.goo.gl/9SoeepsuZmkAYBzF7\n\n🕒 **Horários disponíveis para retirada:**\nSegunda a sexta-feira: **8h30 às 12h e 14h às 17h.**\n\n📅 A retirada é realizada mediante **agendamento prévio**.\n\n⚠️ Antes de se deslocar, aguarde nossa confirmação do dia e horário.',
-           automatico=false,
-           ativo=true,
-           atualizado_em=now()
-     WHERE lower(comando)='/retirada';
 
     INSERT INTO whatsapp_respostas_automaticas
       (codigo,comando,nome,gatilhos,texto,automatico,ativo)
     SELECT
       'RETIRADA','/retirada','Endereço e informações para retirada',
       ARRAY[]::TEXT[],
-      '📍 **Local para retirada:**\n\n**Fábrica dos Coletes**\nEstrada da Paciência, 55 – Loja Térreo\nCajazeiras VIII – Salvador/BA\nCEP 41.338-700\n\n🗺️ **Localização no Google Maps:**\nhttps://maps.app.goo.gl/9SoeepsuZmkAYBzF7\n\n🕒 **Horários disponíveis para retirada:**\nSegunda a sexta-feira: **8h30 às 12h e 14h às 17h.**\n\n📅 A retirada é realizada mediante **agendamento prévio**.\n\n⚠️ Antes de se deslocar, aguarde nossa confirmação do dia e horário.',
+      '📍 **Local para retirada:**\n\n**Fábrica dos Coletes**\n{endereco_empresa}\n\n🗺️ **Localização no Google Maps:**\n{maps_url}\n\n🕒 **Horários disponíveis para retirada:**\nSegunda a sexta-feira: **8h30 às 12h e 14h às 17h.**\n\n📅 A retirada é realizada mediante **agendamento prévio**.\n\n⚠️ Antes de se deslocar, aguarde nossa confirmação do dia e horário.',
       false,true
     WHERE NOT EXISTS (SELECT 1 FROM whatsapp_respostas_automaticas WHERE lower(comando)='/retirada')
-    ON CONFLICT (codigo) DO NOTHING;
+    ON CONFLICT DO NOTHING;
 
 
     CREATE TABLE IF NOT EXISTS whatsapp_arquivos_classificados (
