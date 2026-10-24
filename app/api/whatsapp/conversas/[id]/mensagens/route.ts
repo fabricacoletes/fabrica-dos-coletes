@@ -19,9 +19,9 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
 
   let comandoPronto:any=null;
   if(texto.startsWith("/")){
-    comandoPronto=await montarRespostaPorComando(texto);
+    comandoPronto=await montarRespostaPorComando(texto,{manual:true});
     if(!comandoPronto){
-      return Response.json({ok:false,erro:"Os comandos estão desativados ou este comando não existe."},{status:409});
+      return Response.json({ok:false,erro:"Este comando não existe ou está inativo."},{status:409});
     }
     texto=String(comandoPronto.texto||"").trim();
   }
