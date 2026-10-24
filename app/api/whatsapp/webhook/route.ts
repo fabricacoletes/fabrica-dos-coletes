@@ -1,3 +1,4 @@
+import {receberPedidoLink} from "@/lib/public-quote";
 import {somenteListaJogadores} from "@/lib/whatsapp-player-list-data";
 import {capturarListaJogadores} from "@/lib/whatsapp-player-list";
 import {reabrirConversaComMensagemNova} from "@/lib/whatsapp-reopen";
@@ -596,7 +597,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     return;
   }
 
-  // Piloto supervisionado: somente uma conversa explicitamente ligada
+  // Solicitação expressa pelo link é independente da IA por conversa.\n  if(texto&&await receberPedidoLink(texto,String(thread.id),String(waId)))return;\n\n  // Piloto supervisionado: somente uma conversa explicitamente ligada
   // à IA pode executar qualquer ação automática do webhook.
   // As mensagens de entrada já foram registradas acima.
   if(thread.modo_atendimento!=="IA" || thread.aguardando_humano===true ||

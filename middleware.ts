@@ -11,6 +11,8 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (
+    pathname === "/orcamento-online" ||
+    pathname === "/api/orcamento-online" ||
     pathname.startsWith("/login") ||
     pathname.startsWith("/setup") ||
     pathname.startsWith("/api/setup") ||
