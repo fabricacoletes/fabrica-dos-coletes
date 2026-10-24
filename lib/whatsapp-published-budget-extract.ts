@@ -1,7 +1,15 @@
 import {coletaSimplesExplicita,coletaFragmentadaExplicita} from "@/lib/whatsapp-explicit-input";
 import {consultarOpenAiMedido} from "@/lib/whatsapp-ai-usage";
-import {validarColetaPublicada,aplicarAlteracaoPublicada,alterarQuantidadeExplicita,alterarDistribuicaoExplicita} from "@/lib/whatsapp-published-budget-data";
+import {validarColetaPublicada,resumirDadosPublicados,aplicarAlteracaoPublicada,alterarQuantidadeExplicita,alterarDistribuicaoExplicita} from "@/lib/whatsapp-published-budget-data";
 
+/** Manga longa só é selecionada quando o cliente a menciona expressamente. */
+function aplicarMangaLongaExplicita(coleta:ReturnType<typeof validarColetaPublicada>,fontes:string[]){
+ const mensagens=fontes.filter(s=>!String(s).startsWith("[MÍDIA ANALISADA]"));
+ const longa=mensagens.some(s=>/\bcami(?:sa|seta)s?\s+(?:de\s+)?manga\s+longa\b/i.test(s));
+ const curta=mensagens.some(s=>/\bcami(?:sa|seta)s?\s+(?:de\s+)?manga\s+curta\b/i.test(s));
+ if(!longa||curta||coleta.dados.itens_orcamento.length!==1||coleta.dados.itens_orcamento[0].categoria!=="CAMISA")return coleta;
+ return resumirDadosPublicados({...coleta.dados,itens_orcamento:coleta.dados.itens_orcamento.map((i:any)=>({...i,descricao:"Camiseta manga longa"}))});
+}
 export async function extrairDadosOrcamentoPublicado(fontes:string[],alteracao?:{anteriores:any;mensagem:string},opcoes?:{nomeConhecido?:string|null}){
  if(alteracao){
   const distribuida=alterarDistribuicaoExplicita(alteracao.anteriores,alteracao.mensagem);
@@ -9,7 +17,7 @@ export async function extrairDadosOrcamentoPublicado(fontes:string[],alteracao?:
   const direta=alterarQuantidadeExplicita(alteracao.anteriores,alteracao.mensagem);
   if(direta)return direta;
  }
- if(!alteracao){const simples=coletaSimplesExplicita(fontes)||coletaFragmentadaExplicita(fontes,opcoes?.nomeConhecido);if(simples)return simples;}
+ if(!alteracao){const simples=coletaSimplesExplicita(fontes)||coletaFragmentadaExplicita(fontes,opcoes?.nomeConhecido);if(simples)return aplicarMangaLongaExplicita(simples,fontes);}
  if(!process.env.OPENAI_API_KEY||!process.env.OPENAI_MODEL)throw Error("Interpretação de dados não configurada.");
  if(!fontes.length||fontes.join("\n").length>24000)throw Error("Contexto da coleta excedeu o limite seguro.");
  if(alteracao)fontes=[alteracao.mensagem];
@@ -26,5 +34,5 @@ export async function extrairDadosOrcamentoPublicado(fontes:string[],alteracao?:
  if(!response.ok)throw Error("Não foi possível interpretar os dados do orçamento.");
  const output=typeof data?.output_text==="string"?data.output_text:(data?.output||[]).flatMap((m:any)=>m.content||[]).filter((p:any)=>p.type==="output_text").map((p:any)=>p.text).join("");
  const coleta=validarColetaPublicada(JSON.parse(output),fontes,Boolean(alteracao));
- return alteracao?aplicarAlteracaoPublicada(alteracao.anteriores,coleta):coleta;
+ return alteracao?aplicarAlteracaoPublicada(alteracao.anteriores,coleta):aplicarMangaLongaExplicita(coleta,fontes);
 }
