@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
 
-const FLOW_TEMPLATE_VERSION=30;
+const FLOW_TEMPLATE_VERSION=31;
 
 type FlowNode={
   id:string;
@@ -435,6 +435,16 @@ function migrateToCurrent(draft:any){
     addEdge({id:"v30-pdf-etiqueta-"+pdfId,from:pdfId,to:tagId,sourceHandle:"__default"});
   }
 
+  // v31: criar a próxima etapa comercial sem simular recebimento ou confirmação.
+  const finalPdf=nodes.find((n:any)=>n.id==="enviar-orcamento-pronto");
+  if(finalPdf){
+    addNode({id:"condicoes-pagamento-pos-pdf",type:"ai",title:"Condições de pagamento",
+      text:"Para seguir com seu pedido, estas são nossas condições de pagamento:\\n\\nPIX: 60% de entrada e os 40% restantes antes da entrega ou retirada.\\nCartão de crédito: até 3x sem juros.\\nO material será liberado após a quitação integral do pedido.\\n\\nQual forma de pagamento deseja utilizar?",
+      choices:["PIX","Cartão de crédito"],
+      x:Number(finalPdf.x||0)+340,y:Number(finalPdf.y||0)});
+    addEdge({id:"v31-fechamento-condicoes",from:"enviar-orcamento-pronto",
+      to:"condicoes-pagamento-pos-pdf",label:"Quero fechar o pedido",sourceHandle:"Quero fechar o pedido"});
+  }
   return {...draft,version:FLOW_TEMPLATE_VERSION,nodes,edges};
 }
 
