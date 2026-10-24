@@ -146,6 +146,7 @@ function moedaInputParaNumero(valor:string){
 export default function WhatsappPage(){
   const [larguraLista,setLarguraLista]=useState(340);
   const [detalhesTablet,setDetalhesTablet]=useState(false);
+  const [detalhesMinimizados,setDetalhesMinimizados]=useState(false);
   const redimensionandoLista=useRef<{inicioX:number;largura:number}|null>(null);
   useEffect(()=>{
     const salvo=Number(window.localStorage.getItem("fdc-whatsapp-list-width"));
@@ -1147,7 +1148,7 @@ export default function WhatsappPage(){
         <span>Webhook: {diagnostico.webhook?.verify_token&&diagnostico.webhook?.app_secret?"protegido":"incompleto"}</span>
       </div>:null}
 
-      <div className="whatsapp-shell wa-resizable" style={{"--wa-list-width":larguraLista+"px"} as CSSProperties}>
+      <div className={"whatsapp-shell wa-resizable"+(detalhesMinimizados?" wa-context-collapsed":"")} style={{"--wa-list-width":larguraLista+"px"} as CSSProperties}>
         <section className="wa-list">
           <div className="wa-list-head">
             <strong>Atendimentos</strong>
@@ -1212,7 +1213,8 @@ export default function WhatsappPage(){
                 <span>{formatPhone(selecionada.wa_id)}{selecionada.processo_numero?" · "+(selecionada.processo_fase==="ORCAMENTO"?"Orçamento #":"Pedido #")+selecionada.processo_numero:""}</span>
               </div>
               <div className="wa-head-actions">
-                <button type="button" className="button-secondary wa-tablet-details" aria-controls="wa-client-details" aria-expanded={detalhesTablet} onClick={()=>setDetalhesTablet(true)}>Dados do cliente</button>
+                <button type="button" className="button-secondary wa-tablet-details" aria-controls="wa-client-details" aria-expanded={detalhesTablet} onClick={()=>{setDetalhesMinimizados(false);setDetalhesTablet(true);}}>Dados do cliente</button>
+                {detalhesMinimizados?<button type="button" className="button-secondary wa-desktop-details" aria-controls="wa-client-details" aria-expanded={false} onClick={()=>setDetalhesMinimizados(false)}>Dados do cliente</button>:null}
                 {selecionada.processo_id&&selecionada.processo_numero?<button
                   type="button"
                   className="wa-process-link"
@@ -1353,11 +1355,10 @@ export default function WhatsappPage(){
         </section>
 
         {detalhesTablet?<button type="button" className="wa-tablet-backdrop" aria-label="Fechar dados do cliente" onClick={()=>setDetalhesTablet(false)}/>:null}
-        <aside id="wa-client-details" className={"wa-context "+(detalhesTablet?"is-tablet-open":"")}>
-          <button type="button" className="wa-tablet-close button-secondary" onClick={()=>setDetalhesTablet(false)}>Fechar dados ×</button>
+        <aside id="wa-client-details" className={"wa-context "+(detalhesTablet?"is-tablet-open":"")+(detalhesMinimizados?" is-minimized":"")}>
+          <div className="wa-context-heading"><h3>Cliente</h3><button type="button" className="button-secondary wa-context-minimize" aria-label="Minimizar informações do cliente" aria-controls="wa-client-details" aria-expanded={true} onClick={()=>{setDetalhesMinimizados(true);setDetalhesTablet(false);}}>Minimizar <span aria-hidden="true">−</span></button></div>
           {selecionada?<>
             <div className="wa-context-block">
-              <h3>Cliente</h3>
               <div className="wa-client-card">
                 <AvatarWhatsapp c={selecionada} large profileReady={Boolean(perfilStatus?.ready||perfilStatus?.state==="SINCRONIZANDO")}/>
                 <strong>{nomeConversa(selecionada)}</strong>
