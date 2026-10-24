@@ -32,19 +32,10 @@ export async function run(){
   const p=plan(threads,processes,clients);
   if(threads.length>1000||processes.length>1000)throw Error('Volume fora do levantamento autorizado.');
   const tids=p.threads.map(t=>t.id),pids=p.processes.map(p=>p.id);
-  await c.query(`CREATE TABLE IF NOT EXISTS manutencao_homologacao_backup(chave text NOT NULL,tabela text NOT NULL,registro jsonb NOT NULL,criado_em timestamptz NOT NULL DEFAULT now())`);
-  const archive=async(table,where,ids)=>c.query(`INSERT INTO manutencao_homologacao_backup(chave,tabela,registro) SELECT $1,$2,to_jsonb(t) FROM "${table}" t WHERE ${where}`,[KEY,table,ids]);
-  await archive('processos','id=ANY($3::uuid[])',pids);
-  await archive('whatsapp_threads','id=ANY($3::uuid[])',tids);
-  await archive('pagamentos','processo_id=ANY($3::uuid[])',pids);
-  await archive('whatsapp_thread_etiquetas','thread_id=ANY($3::uuid[])',tids);
-  await archive('whatsapp_fluxo_estados_experimentais','thread_id=ANY($3::uuid[])',tids);
-  // Conteúdo e arquivos permanecem recuperáveis; só a visibilidade muda.
-  await c.query(`INSERT INTO manutencao_homologacao_backup(chave,tabela,registro) SELECT $1,'whatsapp_thread_mensagens',jsonb_build_object('id',id,'excluido_em',excluido_em) FROM whatsapp_thread_mensagens WHERE thread_id=ANY($2::uuid[])`,[KEY,tids]);
+  // Exclusão lógica das conversas e mensagens, como nos registros comerciais do ERP. Sem cópia de recuperação.
   const optional=async(table,action)=>{
    const col=await c.query(`SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name=$1 AND column_name='processo_id'`,[table]);
    if(!col.rowCount)return 0;
-   await archive(table,'processo_id=ANY($3::uuid[])',pids);
    return (await c.query(action,[pids])).rowCount;
   };
   const repasses=await optional('repasses_cartao','DELETE FROM repasses_cartao WHERE processo_id=ANY($1::uuid[])');
@@ -61,7 +52,7 @@ export async function run(){
   for(const t of kept)if(JSON.stringify(t)!==JSON.stringify(p.keepThreads.find(x=>x.id===t.id)))throw Error('Contato protegido foi modificado.');
   const active=(await c.query('SELECT count(*)::int n FROM whatsapp_threads WHERE ativo=true')).rows[0].n;
   if(active!==p.keepThreads.filter(t=>t.ativo).length)throw Error('Restaram conversas fora da lista.');
-  const result={conversas_removidas:p.threads.filter(t=>t.ativo).length,mensagens_ocultadas:msgs.rowCount,orcamentos_removidos:p.processes.filter(x=>x.ativo&&x.fase==='ORCAMENTO').length,vendas_removidas:p.processes.filter(x=>x.ativo&&x.fase==='VENDA'&&x.status!=='ENTREGUE').length,concluidos_removidos:p.processes.filter(x=>x.ativo&&x.fase==='VENDA'&&x.status==='ENTREGUE').length,pagamentos_removidos:payments.rowCount,valor_pagamentos:payments.rows.reduce((s,x)=>s+Number(x.valor),0),repasses_removidos:repasses,conversas_preservadas:p.keepThreads.length,orcamentos_preservados:p.keepProcesses.map(x=>Number(x.numero)),recuperacao:KEY};
+  const result={conversas_removidas:p.threads.filter(t=>t.ativo).length,mensagens_ocultadas:msgs.rowCount,orcamentos_removidos:p.processes.filter(x=>x.ativo&&x.fase==='ORCAMENTO').length,vendas_removidas:p.processes.filter(x=>x.ativo&&x.fase==='VENDA'&&x.status!=='ENTREGUE').length,concluidos_removidos:p.processes.filter(x=>x.ativo&&x.fase==='VENDA'&&x.status==='ENTREGUE').length,pagamentos_removidos:payments.rowCount,valor_pagamentos:payments.rows.reduce((s,x)=>s+Number(x.valor),0),repasses_removidos:repasses,conversas_preservadas:p.keepThreads.length,orcamentos_preservados:p.keepProcesses.map(x=>Number(x.numero))};
   await c.query('INSERT INTO manutencao_homologacao_execucoes(chave,resultado) VALUES($1,$2)',[KEY,result]);
   await c.query('COMMIT');console.log('LIMPEZA_CONCLUIDA',JSON.stringify(result));
  }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();await pool.end();}
