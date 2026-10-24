@@ -46,6 +46,14 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
   const produto=await db.query("SELECT id FROM produtos WHERE id=$1 AND ativo=true LIMIT 1",[id]);
   if(!produto.rowCount)return Response.json({ok:false,erro:"Produto não encontrado."},{status:404});
 
+  // Nome/número da estampa são opcionais: a negativa explícita do cliente
+  // deve encerrar essas perguntas, sem impedir a coleta de tamanho/quantidade.
+  const regraInformada=String(body?.regra_especial??"").trim();
+  const regraSemEstampa="Nome e número na estampa são opcionais. Se o cliente informar que não deseja nome ou número, não solicitar esses campos novamente e continuar com quantidade, tamanho e demais dados necessários.";
+  const coletaDeLista=["QUANTIDADE_LISTA","QUANTIDADE_NUMEROS_TAMANHOS"].includes(tipoColeta);
+  const regraFinal=coletaDeLista&&!/nome e n[uú]mero.*opcionais/i.test(regraInformada)
+    ?[regraInformada,regraSemEstampa].filter(Boolean).join("\\n")
+    :regraInformada;
   const usoInterno=tipoColeta==="INTERNO" || Boolean(body?.uso_interno);
   const r=await db.query(`
     INSERT INTO produto_automacoes
@@ -70,7 +78,7 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
     Boolean(body?.reaproveita_lista),
     Boolean(body?.adicional_xg_xgg),
     usoInterno,
-    String(body?.regra_especial??"").trim()||null,
+    regraFinal||null,
     body?.ativo!==false
   ]);
 
