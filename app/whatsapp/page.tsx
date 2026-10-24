@@ -1095,7 +1095,7 @@ export default function WhatsappPage(){
       return;
     }
     const resultado=await resposta.json().catch(()=>({}));
-    if(resultado.retomada&&!resultado.retomada.enviada)alert(resultado.retomada.motivo);
+    if(resultado.retomada&&!resultado.retomada.enviada&&!resultado.retomada.aguardandoNovaMensagem)alert(resultado.retomada.motivo);
     await abrir(selecionada.id);
   }
 
