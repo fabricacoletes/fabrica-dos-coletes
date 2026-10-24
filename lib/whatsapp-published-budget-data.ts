@@ -70,7 +70,7 @@ export function resumirDadosPublicados(dados:{nome_cliente:string;equipe_empresa
   if(/\d/.test(String(i.tamanhos||""))&&i.quantidade&&(!distribuicao.length||distribuicao.some(m=>Number(m[1])<=0)||distribuicao.reduce((n,m)=>n+Number(m[1]),0)!==Number(i.quantidade)))faltantes.push("tamanhos");
  }
  const resumo=[nome?"Responsável: "+nome:"",equipe?"Equipe: "+equipe:"",...itens.map(i=>[i.quantidade?String(i.quantidade):"",i.descricao,i.modelo==="DUPLA_FACE"?"dupla face":i.modelo==="FACE_UNICA"?"face única":"",i.variacao==="SEM_PERSONALIZACAO"?"sem personalização":i.variacao==="PERSONALIZACAO"?"colorido com personalização":(i.variacao==="SUBLIMACAO_TOTAL"||(!i.variacao&&["COLETE","CAMISA","SHORT"].includes(i.categoria)))?"sublimação total":"",i.tamanhos?"— tamanhos: "+i.tamanhos:""].filter(Boolean).join(" "))].filter(Boolean).join("\n");
- return {dados,faltantes:[...new Set(faltantes)],resumo,completo:faltantes.length===0};
+ return {dados:{...dados,itens_orcamento:itens},faltantes:[...new Set(faltantes)],resumo,completo:faltantes.length===0};
 }
 
 /** Alteração parcial validada só contra a mensagem atual. Não substituir campos omitidos. */
@@ -138,3 +138,4 @@ export function alterarDistribuicaoExplicita(anteriores:any,mensagem:string){
  if(!Number.isSafeInteger(quantidade)||quantidade<=0||quantidade>100000)throw Error("Quantidade inválida para alteração.");
  return aplicarAlteracaoPublicada(anteriores,{dados:{nome_cliente:'',equipe_empresa:'',itens_orcamento:[{categoria,descricao:'',modelo:m[3]==='dupla face'?'DUPLA_FACE':'FACE_UNICA',variacao:'',quantidade,tamanhos}]}} as any);
 }
+

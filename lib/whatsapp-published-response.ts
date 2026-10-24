@@ -1,4 +1,5 @@
 import {estruturaEtapaPublicada} from "@/lib/whatsapp-published-step-identity";
+import {resumirDadosPublicados} from "@/lib/whatsapp-published-budget-data";
 import {nomeExplicitoNaMensagem,apresentacaoNaBoasVindas} from "@/lib/whatsapp-customer-name";
 import {candidatoRetomadaColeta} from "@/lib/whatsapp-resume-budget";
 import {inferirEtapaRetomada} from "@/lib/whatsapp-resume-inference";
@@ -136,7 +137,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    const posPdf=plano.motivo==="Alteração pós-PDF necessária.";
    let alterando=posPdf||plano.motivo==="Alteração de orçamento necessária.";
    const [memoria,mensagens]=await Promise.all([
-    db.query("SELECT dados_coletados,nome FROM whatsapp_threads WHERE id=$1",[args.threadId]),
+    db.query("SELECT dados_coletados,nome,processo_id FROM whatsapp_threads WHERE id=$1",[args.threadId]),
     // O reinício é um limite explícito, mesmo sem boas-vindas neste atendimento.
     db.query(`SELECT texto FROM whatsapp_thread_mensagens
      WHERE thread_id=$1 AND direcao='ENTRADA' AND excluido_em IS NULL AND texto IS NOT NULL
@@ -164,7 +165,14 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
     (mesmaVersao&&Array.isArray(anteriores?.fontes)?anteriores.fontes:[]);
    if(!fontesColeta.includes(args.texto))fontesColeta.push(args.texto);
    if(alterando&&!mesmaVersao)throw Error("Dados da alteração pertencem a outra publicação.");
-   const coleta=coletaRetomada??await extrairDadosOrcamentoPublicado(fontesColeta,alterando?{anteriores:dadosAnteriores,mensagem:args.texto}:undefined,{nomeConhecido:nomeAnterior});
+   const reconciliada=dadosAnteriores?.__retomada_orcamento;
+   const consumirReconciliacao=!alterando&&reconciliada?.pendente===true
+     &&/^(?:oi|ola|bom dia|boa tarde|boa noite|sim|isso|ok|certo|pode seguir|continuar|vamos continuar|pode continuar)[.!?\s]*$/i.test(args.texto.normalize('NFD').replace(/[\u0300-\u036f]/g,''))
+     &&String(reconciliada.processo_id)===String(memoria.rows[0]?.processo_id)
+     &&new Date(reconciliada.versao).getTime()===new Date(fluxo.publicado_em!).getTime();
+   // Uma nova resposta completa a retomada; nunca reutiliza um "sim" antigo
+   // como autorização para PDF. A confirmação publicada é enviada primeiro.
+   const coleta=coletaRetomada??(consumirReconciliacao?resumirDadosPublicados(dadosAnteriores):await extrairDadosOrcamentoPublicado(fontesColeta,alterando?{anteriores:dadosAnteriores,mensagem:args.texto}:undefined,{nomeConhecido:nomeAnterior}));
    plano=planejarRespostaEstrita(fluxo,estado,textoRoteado,Boolean(historico.rows[0]?.existe),dentro,coleta,args.texto);
   }
   if(!plano.seguro)return await bloquear(plano.motivo);
@@ -237,6 +245,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
     enviada=true;
    }else if(passo.tipo==="DADOS_COLETADOS"){
     const dados={...(dadosAnteriores||{}),...passo.dados,__coleta_publicada:{versao:fluxo.publicado_em,fontes:fontesColeta},...(revisao?{__revisao_orcamento:revisao}:{})};
+    if(dados.__retomada_orcamento)dados.__retomada_orcamento={...dados.__retomada_orcamento,pendente:false};
     await salvarColetaPublicada(c,{threadId:args.threadId,dados,resumo:passo.resumo,anteriores:dadosAnteriores,nomeAnterior});
    }else if(passo.tipo==="ETIQUETA"){
     if(passo.nome==="EM NEGOCIAÇÃO"){
@@ -280,3 +289,4 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   c.release();
  }
 }
+
