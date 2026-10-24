@@ -21,7 +21,7 @@ export function validarPedidoLink(body:any,produtos:any[]){
  if(!Array.isArray(body.itens)||!body.itens.length||body.itens.length>20)throw Error('Adicione entre 1 e 20 produtos.');
  const itens:any[]=[],vistos=new Map<string,any>();
  for(const item of body.itens){
-  const p=produtos.find(p=>String(p.id)===item?.produto_id),categoria=p&&categoriaLink(p);
+  const p=produtos.find(p=>String(p.id)===item?.produto_id);const categoria:CategoriaLink|null=p?categoriaLink(p):null;
   if(!p||!categoria)throw Error('Selecione um produto disponível.');
   const q=item.quantidade;
   if(typeof q!=='number'||!Number.isSafeInteger(q)||q<MINIMOS_LINK[categoria]||q>10000)throw Error(p.nome+': quantidade mínima de '+MINIMOS_LINK[categoria]+' unidades.');
