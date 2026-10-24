@@ -75,6 +75,16 @@ export async function POST(
       [novoStatus, id]
     );
 
+    if(novoStatus==="ENTREGUE" && processo.status!=="ENTREGUE"){
+      await client.query(
+        `UPDATE eventos_calendario
+            SET concluido=true, atualizado_em=now()
+          WHERE processo_id=$1 AND ativo=true AND concluido=false
+            AND origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA')`,
+        [id]
+      );
+    }
+
     await client.query(
       `INSERT INTO processo_historico
         (processo_id, tipo_evento, descricao, usuario_id, dados_anteriores, dados_novos)
