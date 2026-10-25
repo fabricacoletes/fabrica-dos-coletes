@@ -1,5 +1,5 @@
 import {coletaSimplesExplicita,coletaFragmentadaExplicita,coletaCotacaoExplicita} from "@/lib/whatsapp-explicit-input";
-import {consultarOpenAiMedido} from "@/lib/whatsapp-ai-usage";
+import {consultarOpenAiMedido,erroLimiteIA} from "@/lib/whatsapp-ai-usage";
 import {validarColetaPublicada,resumirDadosPublicados,aplicarAlteracaoPublicada,alterarQuantidadeExplicita,alterarDistribuicaoExplicita} from "@/lib/whatsapp-published-budget-data";
 
 /** Manga longa só é selecionada quando o cliente a menciona expressamente. */
@@ -31,9 +31,11 @@ export async function extrairDadosOrcamentoPublicado(fontes:string[],alteracao?:
     confianca:{type:"string",enum:["ALTA","BAIXA"]},nome:campo,equipe:campo,itens:{type:"array",items:{type:"object",additionalProperties:false,properties:{produto:campo,modelo:campo,variacao:campo,tamanhos:campo,quantidade:{type:"object",additionalProperties:false,properties:{valor:{type:["integer","null"]},evidencia:{type:"string"}},required:["valor","evidencia"]}},required:["produto","modelo","variacao","quantidade","tamanhos"]}}
    },required:["confianca","nome","equipe","itens"]}}}})
  });
+ const limite=erroLimiteIA(response.status,data);if(limite)throw limite;
  if(!response.ok)throw Error("Não foi possível interpretar os dados do orçamento.");
  const output=typeof data?.output_text==="string"?data.output_text:(data?.output||[]).flatMap((m:any)=>m.content||[]).filter((p:any)=>p.type==="output_text").map((p:any)=>p.text).join("");
  const coleta=validarColetaPublicada(JSON.parse(output),fontes,Boolean(alteracao));
  return alteracao?aplicarAlteracaoPublicada(alteracao.anteriores,coleta):aplicarMangaLongaExplicita(coleta,fontes);
 }
+
 

@@ -1,5 +1,14 @@
 type OperacaoIA = "ATENDIMENTO" | "RETOMADA" | "TRANSCRICAO" | "MIDIA" | "COMPROVANTE";
 
+/** Mensagens fixas, sem expor o corpo de erro, chave ou conteúdo do cliente. */
+export function erroLimiteIA(status:number,data:any):Error|null{
+ if(status!==429)return null;
+ const codigo=data?.error?.code;
+ if(codigo==='insufficient_quota')return Error('API de IA: cota indisponível. Verifique saldo e limite do projeto da chave configurada. Histórico preservado.');
+ if(codigo==='rate_limit_exceeded')return Error('API de IA: limite temporário de requisições atingido. Aguarde a liberação do provedor antes de retomar. Histórico preservado.');
+ return Error('API de IA: serviço limitou a solicitação (HTTP 429). Verifique a cota e os limites de requisições do projeto. Histórico preservado.');
+}
+
 function quantidade(valor:unknown):number|null{
   return typeof valor==="number" && Number.isSafeInteger(valor) && valor>=0 ? valor : null;
 }
@@ -61,3 +70,4 @@ export async function consultarOpenAiMedido(
   registrarConsumoIA({operacao,modelo,data,status:response.status,duracaoMs:Date.now()-inicio,jsonValido});
   return {response,data};
 }
+
