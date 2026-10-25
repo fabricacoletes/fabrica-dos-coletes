@@ -13,7 +13,7 @@ import {assinaturaRevisaoPublicada,prepararOrcamentoPdfPublicado} from "@/lib/wh
 import {enviarPdfOrcamentoConfirmado} from "@/lib/whatsapp-orcamento-pdf-send";
 import {db} from "@/lib/db";
 import {obterFluxoPublicadoParaIA} from "@/lib/whatsapp-flow-runtime";
-import {planejarRespostaEstrita} from "@/lib/whatsapp-published-response-plan";
+import {planejarRespostaEstrita,cotacaoPendentePublicada} from "@/lib/whatsapp-published-response-plan";
 import {lerEstadoFluxo,estadoCompativelComPublicado,salvarEstadoFluxoExperimental,reservarExecucaoFluxoExperimental,concluirExecucaoFluxoExperimental,falharExecucaoFluxoExperimental} from "@/lib/whatsapp-flow-experimental-state";
 import {enviarTextoWhatsapp} from "@/lib/meta-whatsapp";
 import {enviarCatalogos} from "@/lib/whatsapp-catalog-flow";
@@ -123,6 +123,19 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   const apresentacao=pedeNome?apresentacaoNaBoasVindas(args.texto):null;
   textoRoteado=apresentacao?.intencao||textoRoteado;
   let plano=planejarRespostaEstrita(fluxo,estado,textoRoteado,Boolean(historico.rows[0]?.existe),dentro,null,contextoRoteado);
+  if(!plano.seguro&&plano.motivo.startsWith('Resposta sem conexão única na etapa atual')&&!args.retomadaVinculada){
+   const recentes=await c.query(`SELECT direcao,tipo,texto,raw_json,enviado_por FROM (
+    SELECT id,direcao,tipo,texto,raw_json,enviado_por,criado_em FROM whatsapp_thread_mensagens
+    WHERE thread_id=$1 AND excluido_em IS NULL
+     AND criado_em>COALESCE((SELECT reiniciado_em FROM whatsapp_fluxo_estados_experimentais WHERE thread_id=$1),'-infinity'::timestamptz)
+    ORDER BY criado_em DESC,id DESC LIMIT 101
+   ) historico ORDER BY criado_em,id`,[args.threadId]);
+   const pendente=cotacaoPendentePublicada(fluxo,estado,recentes.rows);
+   if(pendente){
+    textoRoteado=String(pendente);contextoRoteado=textoRoteado;
+    plano=planejarRespostaEstrita(fluxo,estado,textoRoteado,true,dentro,null,contextoRoteado);
+   }
+  }
   if(memoriaRetomada){
    coletaRetomada=resumirDadosPublicados(memoriaRetomada.dados_coletados);
    plano=planejarRespostaEstrita(fluxo,estado,'',true,dentro,coletaRetomada,'');
@@ -196,7 +209,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    // Uma nova resposta completa a retomada; nunca reutiliza um "sim" antigo
    // como autorização para PDF. A confirmação publicada é enviada primeiro.
    const coleta=coletaRetomada??(consumirReconciliacao?resumirDadosPublicados(dadosAnteriores):await extrairDadosOrcamentoPublicado(fontesColeta,alterando?{anteriores:dadosAnteriores,mensagem:args.texto}:undefined,{nomeConhecido:nomeAnterior}));
-   plano=planejarRespostaEstrita(fluxo,estado,textoRoteado,Boolean(historico.rows[0]?.existe),dentro,coleta,args.texto);
+   plano=planejarRespostaEstrita(fluxo,estado,textoRoteado,Boolean(historico.rows[0]?.existe),dentro,coleta,contextoRoteado);
   }
   if(!plano.seguro)return await bloquear(plano.motivo);
   reservado=await reservarExecucaoFluxoExperimental(args.threadId,chaveExecucao);
@@ -322,6 +335,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   c.release();
  }
 }
+
 
 
 

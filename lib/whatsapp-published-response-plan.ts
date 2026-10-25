@@ -5,6 +5,22 @@ import {perguntasPublicadas} from "@/lib/whatsapp-published-budget-data";
 export type StrictState={bloco_atual?:string;aguardando_cliente?:boolean};
 const norm=(v:any)=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const opcaoConfirmacao=(v:any)=>norm(v).replace(/^[1-9]\d*\s+/,"");
+/** Recupera uma cotação ainda sem resposta após o próprio bloco de catálogo. */
+export function cotacaoPendentePublicada(fluxo:any,estado:StrictState,mensagens:any[]){
+ const id=String(estado.bloco_atual||'');
+ if(!estado.aguardando_cliente||!(id==='pos-catalogo'||id.startsWith('pos-catalogo-'))||mensagens.length>100)return null;
+ const ancora=mensagens.findLastIndex((m:any)=>m.direcao==='SAIDA'&&m.raw_json?.origem==='FLUXO_PUBLICADO_ESTRITO'&&m.raw_json?.bloco===id
+  &&new Date(m.raw_json.publicado_em).getTime()===new Date(fluxo.publicado_em).getTime());
+ if(ancora<0)return null;
+ const pendentes=mensagens.slice(ancora+1);
+ // Uma nova saída automática representa avanço: nunca recuperar uma cotação
+ // atravessando outra resposta do fluxo ou um PDF já enviado.
+ if(pendentes.some((m:any)=>m.direcao==='SAIDA'&&(!m.enviado_por||m.tipo==='DOCUMENT')))return null;
+ const entradas=pendentes.filter((m:any)=>m.direcao==='ENTRADA'&&m.tipo==='TEXT'&&String(m.texto||'').trim());
+ if(entradas.some((m:any)=>/\b(?:cancelar|cancela|desistir|desisto|nao quero (?:mais )?(?:o |um )?orcamento|nao precisa (?:mais )?(?:do |de )?orcamento|ja paguei|comprovante|reposicao)\b/.test(norm(m.texto))))return null;
+ const cotacoes=entradas.filter((m:any)=>planejarRespostaEstrita(fluxo,estado,String(m.texto),true).motivo==='Coleta de orçamento necessária.');
+ return cotacoes.at(-1)?.texto||null;
+}
 export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictState,texto:string,temHistorico:boolean,dentroHorario:boolean|null=null,coleta:any=null,textoContexto:string=texto){
  const fail=(motivo:string)=>({seguro:false as const,motivo,passos:[] as any[],estado});
  if(!fluxo.disponivel||fluxo.problemas.length)return fail("Fluxo publicado ausente ou com problemas.");
@@ -232,7 +248,7 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
    if(coleta&&atual.id==="perguntar-dados-faltantes"&&!coleta.completo){
     const origem=nos.get("solicitar-dados-orcamento-pos-catalogo");
     if(origem?.type!=="ai")return fail("Perguntas publicadas indisponíveis.");
-    try{mensagem=mensagem.replace("{perguntas_dados_faltantes}",()=>perguntasPublicadas(String(origem.text||""),coleta.faltantes));}
+    try{mensagem=mensagem.replace("{perguntas_dados_faltantes}",()=>perguntasPublicadas(String(origem.text||""),coleta.faltantes,coleta.dados));}
     catch{return fail("Perguntas obrigatórias ausentes no bloco publicado.");}
    }
    // Variáveis dinâmicas precisam de executor tipado; nunca preenchidas pelo modelo.
@@ -273,4 +289,5 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
  }
  return fail("Limite de transições sem espera excedido.");
 }
+
 
