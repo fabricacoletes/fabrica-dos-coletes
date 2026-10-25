@@ -11,6 +11,8 @@ export function reconciliarDadosOrcamento({fluxo,thread,processo,itens,mensagens
  if(pdf||processo.fase!=='ORCAMENTO'||processo.status!=='EM_ABERTO')return {preservado:true,motivo:'Etapa comercial existente preservada; nenhum PDF será recriado pela ativação.'};
  const coletaIds=['primeira-mensagem','boas-vindas','solicitar-dados-orcamento-pos-catalogo','perguntar-dados-faltantes','confirmar-dados-orcamento','ler-contexto-orcamento'];
  const ultimaSaida=mensagens.filter((m:any)=>m.direcao==='SAIDA'&&m.texto&&!/mensagem foi apagada/i.test(m.texto)).at(-1);
+ if(ultimaSaida?.raw_json?.retomada_ia===true&&ultimaSaida.raw_json.origem==='FLUXO_PUBLICADO_ESTRITO'
+  &&!mensagens.slice(mensagens.indexOf(ultimaSaida)+1).some((m:any)=>m.direcao==='ENTRADA'))return {preservado:true,motivo:'Retomada já enviada; aguardar resposta sem repetir a mensagem.'};
  if(estado.bloco_atual==='confirmar-dados-orcamento'&&ultimaSaida?.raw_json?.origem==='FLUXO_PUBLICADO_ESTRITO'
   &&ultimaSaida.raw_json.bloco===estado.bloco_atual&&new Date(ultimaSaida.raw_json.publicado_em).getTime()===new Date(fluxo.publicado_em).getTime())return {preservado:true,motivo:'Confirmação publicada já enviada; aguardar resposta sem repetir perguntas.'};
  if(estado.bloco_atual&&!coletaIds.includes(estado.bloco_atual))return {preservado:true,motivo:'Etapa operacional existente preservada.'};
@@ -71,3 +73,4 @@ export function reconciliarDadosOrcamento({fluxo,thread,processo,itens,mensagens
  if(!plano.seguro||plano.passos.some((p:any)=>!['DADOS_COLETADOS','TEXTO'].includes(p.tipo)))throw Error('Reconciliação sem caminho publicado único para coleta ou confirmação.');
  return {preservado:false,coleta,estado:proximo,dados:{...coleta.dados,__coleta_publicada:{versao:fluxo.publicado_em,fontes:textos},__retomada_orcamento:{processo_id:String(processo.id),versao:fluxo.publicado_em,pendente:true,evidencias}},motivo:'Histórico e orçamento reconciliados; próxima mensagem seguirá para os dados pendentes ou confirmação publicada.'};
 }
+

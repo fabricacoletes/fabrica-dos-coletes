@@ -2,7 +2,7 @@ import {db} from '@/lib/db';
 import {obterFluxoPublicadoParaIA} from '@/lib/whatsapp-flow-runtime';
 import {garantirEstadoFluxo} from '@/lib/whatsapp-flow-experimental-state';
 import {reconciliarDadosOrcamento} from '@/lib/whatsapp-budget-reconciliation';
-/** IA ON reconcilia sem enviar mensagens. A próxima entrada passa pelo executor. */
+/** Reconcilia sob bloqueio; devolve a âncora para continuar no executor publicado. */
 export async function reconciliarOrcamentoVinculado(threadId:string){
  await garantirEstadoFluxo();
  const fluxo=await obterFluxoPublicadoParaIA(),c=await db.connect();
@@ -27,6 +27,9 @@ export async function reconciliarOrcamentoVinculado(threadId:string){
    await c.query(`INSERT INTO whatsapp_fluxo_estados_experimentais(thread_id,bloco_atual,aguardando_cliente,versao_publicada_em) VALUES($1,$2,true,$3) ON CONFLICT(thread_id) DO UPDATE SET bloco_atual=EXCLUDED.bloco_atual,aguardando_cliente=true,versao_publicada_em=EXCLUDED.versao_publicada_em,atualizado_em=now()`,[threadId,resultado.estado!.bloco_atual,fluxo.publicado_em]);
   }
   await c.query('COMMIT');
-  return {enviada:false,aguardandoNovaMensagem:true,orcamentoVinculado:true,motivo:resultado.motivo,reconciliado:!resultado.preservado};
+  const entrada=mensagens.filter((m:any)=>m.direcao==='ENTRADA').at(-1);
+  return {enviada:false,aguardandoNovaMensagem:true,orcamentoVinculado:true,motivo:resultado.motivo,reconciliado:!resultado.preservado,
+   retomada:!resultado.preservado&&entrada?{mensagemId:String(entrada.id),criadoEm:entrada.criado_em,historicoId:String(ultima.id)}:null};
  }catch(error){await c.query('ROLLBACK');throw error;}finally{c.release();}
 }
+
