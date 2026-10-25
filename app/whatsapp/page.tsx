@@ -1095,7 +1095,7 @@ export default function WhatsappPage(){
       return;
     }
     const resultado=await resposta.json().catch(()=>({}));
-    if(resultado.retomada&&!resultado.retomada.enviada&&!resultado.retomada.aguardandoNovaMensagem)alert(resultado.retomada.motivo);
+    if(resultado.retomada)setAvisoContexto(resultado.retomada.enviada?"IA retomada: próximo bloco publicado enviado.":resultado.retomada.motivo);
     await abrir(selecionada.id);
   }
 
