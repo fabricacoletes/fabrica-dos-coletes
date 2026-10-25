@@ -34,13 +34,18 @@ export async function retomarConversaIA(threadId:string){
  if(!t)return {enviada:false,motivo:"Conversa não encontrada."};
  if(process.env.WHATSAPP_IA_TEST_ONLY==="true"&&!contatoAutorizadoTesteIA(t.wa_id))
   return {enviada:false,motivo:"Conversa fora do contato autorizado para teste."};
- // Orçamento já vinculado: analisar o histórico é permitido, mas a ativação
- // não deve tratar as mensagens antigas como autorização para gerar outro PDF.
+ // Continuar a coleta/confirmacão publicada sem fabricar uma resposta do cliente.
+ // Orçamentos já enviados e contextos reiniciados continuam preservados.
  if(t.processo_id){
   const processo=await db.query("SELECT id,fase,status FROM processos WHERE id=$1 LIMIT 1",[t.processo_id]);
   const atual=processo.rows[0];
   if(atual){
-   return reconciliarOrcamentoVinculado(threadId);
+   const resultado=await reconciliarOrcamentoVinculado(threadId);
+   if(!resultado.retomada)return resultado;
+   if(Date.now()-new Date(resultado.retomada.criadoEm).getTime()>=24*60*60*1000)
+    return {...resultado,retomada:null,motivo:"Histórico recuperado; janela de 24 horas encerrada. Nenhuma mensagem enviada."};
+   return executarRespostaPublicada({threadId,mensagemId:resultado.retomada.mensagemId,texto:"",waId:t.wa_id,phoneNumberId:t.phone_number_id,
+    retomadaVinculada:{historicoId:resultado.retomada.historicoId}});
   }
  }
  const base=(await db.query("SELECT id,direcao,texto,criado_em FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND excluido_em IS NULL AND direcao=\'ENTRADA\' ORDER BY criado_em DESC,id DESC LIMIT 1",[threadId])).rows[0];
@@ -72,4 +77,5 @@ export async function retomarConversaIA(threadId:string){
  if(Date.now()-new Date(base.criado_em).getTime()>24*60*60*1000)return {enviada:false,motivo:"Aguarde nova mensagem: janela de 24 horas encerrada."};
  return executarRespostaPublicada({threadId,mensagemId:String(base.id),texto:base.texto,waId:t.wa_id,phoneNumberId:t.phone_number_id,retomarHistorico:true});
 }
+
 
