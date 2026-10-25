@@ -20,6 +20,16 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
   const exatas=saidas.filter(e=>[e.label,e.sourceHandle].some(v=>comparar(v)&&comparar(v)===comparar(escolha||texto)));
   if(exatas.length===1)return exatas[0];
   if(exatas.length>1)return null;
+  // Perguntar preço após ver modelos é um pedido de orçamento, mesmo sem
+  // copiar o texto do menu. Percorrer apenas a opção realmente publicada.
+  const cotacao=/\b(?:quanto|valor|preco|orcamento|cotacao)\b/.test(norm(textoContexto))
+   &&!/\b(?:nao|cancelar|desistir|reposicao|pix|pagamento|comprovante)\b/.test(norm(textoContexto));
+  if((id==='pos-catalogo'||id.startsWith('pos-catalogo-'))&&cotacao){
+   const orcamento=saidas.filter(e=>[e.label,e.sourceHandle].some(v=>/^(?:solicitar|quero|pedir)(?: um| o)? orcamento$/.test(norm(v)))
+    &&opcoes.some((v:any)=>norm(v)===norm(e.label||e.sourceHandle)));
+   if(orcamento.length===1)return orcamento[0];
+   return null;
+  }
   if(opcoes.length)return null;
   // Em blocos de entrada livre, exemplos convergentes não são escolhas obrigatórias.
   // Exigir um único padrão e que todos os exemplos apontem para o mesmo destino.
@@ -263,3 +273,4 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
  }
  return fail("Limite de transições sem espera excedido.");
 }
+
