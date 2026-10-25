@@ -48,6 +48,11 @@ f=fixture();f.mensagens.push({direcao:'SAIDA',tipo:'DOCUMENT',meta_message_id:'r
 f=fixture();f.mensagens[6].enviado_por=null;ok(!/manga longa/.test(run(f).dados.itens_orcamento[0].descricao),'untrusted question cannot define sleeve');
 f=fixture();f.estado.bloco_atual='enviar-chave-pix-cadastrada';ok(run(f).preservado,'advanced flow not rewound');
 f=fixture();f.estado.bloco_atual='confirmar-dados-orcamento';f.mensagens.push({direcao:'SAIDA',tipo:'TEXT',texto:'Confirmação',raw_json:{origem:'FLUXO_PUBLICADO_ESTRITO',bloco:'confirmar-dados-orcamento',publicado_em:fluxo.publicado_em}});ok(run(f).preservado,'existing confirmation not repeated');
+f=fixture();f.estado.reiniciado_em='2026-10-24T15:30:00Z';f.mensagens=f.mensagens.map((m,i)=>({...m,criado_em:new Date(Date.parse('2026-10-24T18:57:00Z')+i*1000).toISOString()}));
+ok(run(f).coleta.completo,'new customer history after restart resumes normally');
+f.mensagens.unshift({id:'old',direcao:'ENTRADA',tipo:'TEXT',texto:'Dupla face',criado_em:'2026-10-24T14:00:00Z'});
+ok(run(f).dados.itens_orcamento[0].modelo==='FACE_UNICA','old history before restart never reused');
+f.itens=[{descricao:'Camisa dupla face',quantidade:99}];f.processo.criado_em='2026-10-24T14:00:00Z';ok(run(f).preservado,'old operational quote items stay protected after restart');
 let sqls=[],released=false,off=false,change=false;
 const dbFixture=fixture();
 dbFixture.thread.modo_atendimento='IA';
