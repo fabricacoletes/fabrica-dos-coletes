@@ -107,7 +107,8 @@ export async function GET(request:Request,context:{params:Promise<{id:string}>})
     thread.rows[0].nao_lidas=0;
   }
 
-  return Response.json({conversa:thread.rows[0],mensagens:msgs.rows});
+  const estadoIa=await db.query("SELECT bloco_atual,aguardando_cliente,reiniciado_em,versao_publicada_em,atualizado_em FROM whatsapp_fluxo_estados_experimentais WHERE thread_id=$1",[id]).catch(()=>({rows:[]}));
+  return Response.json({conversa:thread.rows[0],mensagens:msgs.rows,estado_ia:estadoIa.rows[0]||null});
 }
 
 export async function PUT(request:Request,context:{params:Promise<{id:string}>}){
