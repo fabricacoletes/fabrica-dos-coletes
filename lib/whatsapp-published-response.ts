@@ -6,7 +6,7 @@ import {nomeExplicitoNaMensagem,apresentacaoNaBoasVindas} from "@/lib/whatsapp-c
 import {candidatoRetomadaColeta} from "@/lib/whatsapp-resume-budget";
 import {inferirEtapaRetomada} from "@/lib/whatsapp-resume-inference";
 import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
-import {consultarOpenAiMedido} from "@/lib/whatsapp-ai-usage";
+import {consultarOpenAiMedido,erroLimiteIA} from "@/lib/whatsapp-ai-usage";
 import {extrairDadosOrcamentoPublicado} from "@/lib/whatsapp-published-budget-extract";
 import {salvarColetaPublicada} from "@/lib/whatsapp-published-budget-save";
 import {assinaturaRevisaoPublicada,prepararOrcamentoPdfPublicado} from "@/lib/whatsapp-published-budget-pdf";
@@ -23,7 +23,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
  const c=await db.connect();let reservado=false;
  const chaveExecucao=args.retomadaVinculada?'retomada-orcamento:'+args.threadId+':'+args.retomadaVinculada.historicoId:args.mensagemId;
  const bloquear=async(motivo:string)=>{
-  await db.query("UPDATE whatsapp_threads SET erro_ia=$2 WHERE id=$1",[args.threadId,"Fluxo publicado: "+motivo]);
+  await db.query("UPDATE whatsapp_threads SET erro_ia=$2 WHERE id=$1",[args.threadId,motivo.startsWith('API de IA:')?motivo:"Fluxo publicado: "+motivo]);
   return {enviada:false,motivo};
  };
  try{
@@ -158,6 +158,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
        input:JSON.stringify({bloco:no.title,texto:no.text,saidas:saidas.map(e=>({id:e.id,opcao:e.label||e.sourceHandle})),mensagem:args.texto}),
        text:{format:{type:"json_schema",name:"saida_publicada",strict:true,schema:{type:"object",additionalProperties:false,properties:{edge_id:{type:"string",enum:["",...saidas.map(e=>e.id)]},confianca:{type:"string",enum:["ALTA","BAIXA"]}},required:["edge_id","confianca"]}}}})
      });
+     const limite=erroLimiteIA(response.status,data);if(limite)throw limite;
      const output=typeof data?.output_text==="string"?data.output_text:(data?.output||[]).flatMap((m:any)=>m.content||[]).filter((p:any)=>p.type==="output_text").map((p:any)=>p.text).join("");
      const selecao=response.ok?JSON.parse(output):null;
      const escolhidas=saidas.filter(e=>e.id===selecao?.edge_id);
@@ -165,7 +166,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
       textoRoteado=String(escolhidas[0].label||escolhidas[0].sourceHandle);
       plano=planejarRespostaEstrita(fluxo,estado,textoRoteado,true,dentro,null,args.texto);
      }
-    }catch{/* A indisponibilidade da interpretação não libera resposta livre. */}
+    }catch(error:any){if(String(error?.message||'').startsWith('API de IA:'))throw error;/* A indisponibilidade da interpretação não libera resposta livre. */}
    }
   }
   let fontesColeta:string[]=memoriaRetomada?.dados_coletados?.__coleta_publicada?.fontes||[],dadosAnteriores:any=memoriaRetomada?.dados_coletados||null,nomeAnterior:string|null=memoriaRetomada?.nome||null,revisao:any=null;
@@ -335,6 +336,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   c.release();
  }
 }
+
 
 
 
