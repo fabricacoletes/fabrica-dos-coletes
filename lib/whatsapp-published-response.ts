@@ -36,6 +36,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   ]);
   let estado=estadoInicial;
   let textoRoteado=args.texto;
+  let contextoRoteado=args.texto;
   let coletaRetomada:Awaited<ReturnType<typeof extrairDadosOrcamentoPublicado>>|null=null;
   let memoriaRetomada:any=null;
   if(args.retomadaVinculada){
@@ -100,6 +101,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    }
    if(retomada.erro)return await bloquear(retomada.erro);
    if(retomada.textoInicial)textoRoteado=String(retomada.textoInicial);
+   if('textoContexto' in retomada&&retomada.textoContexto)contextoRoteado=String(retomada.textoContexto);
    if(retomada.estado!==estado){
     const salvo=await salvarEstadoFluxoExperimental({threadId:args.threadId,estado:retomada.estado,publicadoEm:fluxo.publicado_em,esperadoEm:estado.atualizado_em||null});
     if(!salvo)return await bloquear("Etapa mudou durante a análise do histórico.");
@@ -120,7 +122,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   const pedeNome=estado.bloco_atual==="boas-vindas"&&estado.aguardando_cliente&&blocoNome?.type==="ai"&&/nome/i.test(String(blocoNome.text))&&/sobrenome/i.test(String(blocoNome.text));
   const apresentacao=pedeNome?apresentacaoNaBoasVindas(args.texto):null;
   textoRoteado=apresentacao?.intencao||textoRoteado;
-  let plano=planejarRespostaEstrita(fluxo,estado,textoRoteado,Boolean(historico.rows[0]?.existe),dentro);
+  let plano=planejarRespostaEstrita(fluxo,estado,textoRoteado,Boolean(historico.rows[0]?.existe),dentro,null,contextoRoteado);
   if(memoriaRetomada){
    coletaRetomada=resumirDadosPublicados(memoriaRetomada.dados_coletados);
    plano=planejarRespostaEstrita(fluxo,estado,'',true,dentro,coletaRetomada,'');
@@ -320,5 +322,6 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   c.release();
  }
 }
+
 
 
