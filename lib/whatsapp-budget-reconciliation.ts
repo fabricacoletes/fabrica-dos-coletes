@@ -5,7 +5,15 @@ const norm=(v:any)=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,''
 export function reconciliarDadosOrcamento({fluxo,thread,processo,itens,mensagens,estado}:any){
  if(!fluxo.disponivel||fluxo.problemas?.length)throw Error('Fluxo publicado indisponível para reconciliar.');
  if(!processo?.ativo||String(processo.id)!==String(thread.processo_id)||String(processo.cliente_id)!==String(thread.cliente_id))throw Error('Orçamento e conversa não pertencem ao mesmo cliente.');
- if(estado.reiniciado_em)return {preservado:true,motivo:'Contexto reiniciado: não importar dados operacionais do atendimento anterior.'};
+ if(estado.reiniciado_em){
+  const limite=new Date(estado.reiniciado_em).getTime();
+  mensagens=mensagens.filter((m:any)=>new Date(m.criado_em).getTime()>limite);
+  if(!Number.isFinite(limite)||!mensagens.some((m:any)=>m.direcao==='ENTRADA'))
+   return {preservado:true,motivo:'Contexto reiniciado: aguardando dados posteriores ao reinício.'};
+  // Um orçamento preenchido antes do reinício não é fonte para o novo atendimento.
+  if(itens.length&&(!processo.criado_em||new Date(processo.criado_em).getTime()<=limite))
+   return {preservado:true,motivo:'Orçamento anterior ao reinício preservado; não reutilizar seus itens no novo contexto.'};
+ }
  const pdf=mensagens.some((m:any)=>m.direcao==='SAIDA'&&m.tipo==='DOCUMENT'&&m.meta_message_id&&['ENVIADA','ENTREGUE','LIDA'].includes(m.status)
   &&(String(m.raw_json?.processo_id||'')===String(processo.id)||String(m.nome_arquivo||'').startsWith('#'+processo.numero+' - ')));
  if(pdf||processo.fase!=='ORCAMENTO'||processo.status!=='EM_ABERTO')return {preservado:true,motivo:'Etapa comercial existente preservada; nenhum PDF será recriado pela ativação.'};
