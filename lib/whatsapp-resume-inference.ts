@@ -1,4 +1,5 @@
 import {estruturaEtapaPublicada} from "@/lib/whatsapp-published-step-identity";
+import {planejarRespostaEstrita} from "@/lib/whatsapp-published-response-plan";
 const norm=(v:any)=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const saudacao=(v:any)=>/^(?:(?:oi|ola)(?: (?:bom dia|boa tarde|boa noite))?|bom dia|boa tarde|boa noite)(?: (?:tudo bem|tudo bom|como vai|como voce esta))?$/.test(norm(v));
 function saudacaoBusiness(m:any){
@@ -60,12 +61,38 @@ export function inferirEtapaRetomada(fluxo:any,estado:any,mensagens:any[],dados:
  const primeiraSaudacao=entradas.findIndex(m=>m.tipo==="TEXT"&&saudacao(m.texto));
  // Complementos não iniciam atendimento. Só acompanham uma saudação anterior
  // quando ainda não houve saída operacional nem dados comerciais.
- if(primeiraSaudacao!==0||entradas.some((m,i)=>m.tipo!=="TEXT"||(!saudacao(m.texto)&&!(i>0&&complemento(m.texto)))))return {erro:"Histórico sem etapa identificável: dados do cliente precisam de revisão antes de retomar."};
  if(dados&&Object.keys(dados).some(k=>!k.startsWith("__")&&dados[k]))return {erro:"Dados anteriores sem etapa publicada: revisar retomada."};
  const inicios=fluxo.nodes.filter((n:any)=>n.type==="start");
  if(inicios.length!==1)return {erro:"Início publicado não é único."};
  const edges=fluxo.edges.filter((e:any)=>e.from===inicios[0].id);
  const inicio=edges.length===1&&fluxo.nodes.find((n:any)=>n.id===edges[0].to&&n.type==="customer");
  if(!inicio)return {erro:"Início publicado sem entrada de cliente única."};
+ const soSaudacoes=primeiraSaudacao===0&&!entradas.some((m,i)=>m.tipo!=="TEXT"||(!saudacao(m.texto)&&!(i>0&&complemento(m.texto))));
+ if(!soSaudacoes){
+  // Entrada ainda não atendida: interpretar o pedido atual junto com a categoria
+  // informada nas mensagens anteriores, sem exigir orçamento ou quantidade.
+  if(!entradas.length||entradas.length>60||entradas.some(m=>m.tipo!=="TEXT"||!String(m.texto||"").trim()))
+   return {erro:"Histórico sem entrada textual segura para retomar."};
+  const atual=norm(base?.texto);
+  const pedeCatalogo=/\b(modelos?|catalogo|fotos?|produtos)\b/.test(atual)
+   &&/\b(quero|queria|gostaria|sabe|saber|ver|conhecer|manda|envia|tem|ter)\b/.test(atual)
+   &&!/\b(nao|cancelar|desistir|pix|pagamento|comprovante|reposicao)\b/.test(atual);
+  if(pedeCatalogo){
+   const texto=norm(entradas.map(m=>m.texto).join(' '));
+   const categorias=[['camisas',/\bcami(?:sa|seta)s?\b/],['coletes',/\bcoletes?\b/],['shorts',/\bshorts?\b/],['abadás',/\babadas?\b/]] as const;
+   const encontradas=categorias.filter(([,re])=>re.test(texto));
+   const contexto='Ver modelos'+(encontradas.length===1?' de '+encontradas[0][0]:'');
+   const estadoEntrada={bloco_atual:inicio.id,aguardando_cliente:true};
+   const candidatos=fluxo.edges.filter((e:any)=>e.from===inicio.id&&/\b(modelos?|catalogo|fotos?|produtos)\b/.test(norm(e.label||e.sourceHandle)))
+    .map((e:any)=>({e,plano:planejarRespostaEstrita(fluxo,estadoEntrada,String(e.label||e.sourceHandle),false,null,null,contexto)}))
+    .filter(({plano}:any)=>plano.seguro&&plano.passos.length&&plano.passos.every((p:any)=>['CATALOGO','TEXTO'].includes(p.tipo)));
+   const planos=new Set(candidatos.map(({plano}:any)=>JSON.stringify({passos:plano.passos,estado:plano.estado})));
+   if(planos.size===1)return {estado:estadoEntrada,pendente:Boolean(pendente||pendenteSemBusiness),base,
+    textoInicial:String(candidatos[0].e.label||candidatos[0].e.sourceHandle),textoContexto:contexto};
+   return {erro:'Pedido de catálogo sem caminho publicado único; revisar conexões do fluxograma.'};
+  }
+  return {erro:"Histórico sem etapa identificável: dados do cliente precisam de revisão antes de retomar."};
+ }
  return {estado:{bloco_atual:inicio.id,aguardando_cliente:true},pendente:Boolean(base),base,textoInicial:base&&!saudacao(base.texto)?entradas[0].texto:undefined};
 }
+
