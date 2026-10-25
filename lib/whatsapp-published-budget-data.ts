@@ -113,11 +113,17 @@ export function alterarQuantidadeExplicita(anteriores:any,mensagem:string){
 }
 
 /** Perguntas são selecionadas do texto publicado, nunca redigidas pelo modelo. */
-export function perguntasPublicadas(texto:string,faltantes:string[]){
+export function perguntasPublicadas(texto:string,faltantes:string[],dados?:any){
  const linhas=texto.replace(/\\n/g,"\n").split("\n").filter(l=>/^\s*[1-5](?:️⃣|[.)-])/u.test(l));
  const campo=(l:string)=>{const t=normal(l);return /tamanhos/.test(t)?"tamanhos":/nome|responsavel/.test(t)?"nome":/quantidade/.test(t)?"quantidade":/modelo|face/.test(t)?"modelo":/produto/.test(t)?"produto":"";};
  if(faltantes.some(f=>!linhas.some(l=>campo(l)===f)))throw Error("Perguntas obrigatórias ausentes no bloco publicado.");
- return linhas.filter(l=>faltantes.includes(campo(l))).slice(0,5).map(l=>l.trim()).join("\n");
+ return linhas.filter(l=>faltantes.includes(campo(l))).slice(0,5).map(l=>{
+  const f=campo(l),itens=dados?.itens_orcamento;
+  if(!Array.isArray(itens)||itens.length<2||!['modelo','quantidade','tamanhos'].includes(f))return l.trim();
+  const pendentes=itens.filter((i:any)=>resumirDadosPublicados({...dados,itens_orcamento:[i]}).faltantes.includes(f));
+  const nomes=[...new Set(pendentes.map((i:any)=>String(i.descricao||i.categoria||'').trim()).filter(Boolean))];
+  return l.trim()+(nomes.length?' — '+nomes.join(', '):'');
+ }).join("\n");
 }
 
 /** Complete, literal grammar for a single item's counted size revision. */
