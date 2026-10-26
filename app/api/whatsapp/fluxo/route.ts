@@ -319,7 +319,10 @@ function migrateToCurrent(draft:any){
     edgePosCatalogoOrcamento.to="solicitar-dados-orcamento-pos-catalogo";
   }
   addEdge({id:"v25-solicitar-dados-para-cliente",from:"solicitar-dados-orcamento-pos-catalogo",to:"cliente-responde-dados-orcamento-inicial",sourceHandle:"__default"});
-  addEdge({id:"v25-cliente-dados-para-tag",from:"cliente-responde-dados-orcamento-inicial",to:"tag-gerar-orcamento",sourceHandle:"__default"});
+  // Preserve an existing customer route; adding another default can create a cycle.
+  if(!edges.some(e=>e.from==="cliente-responde-dados-orcamento-inicial")){
+    addEdge({id:"v25-cliente-dados-para-tag",from:"cliente-responde-dados-orcamento-inicial",to:"tag-gerar-orcamento",sourceHandle:"__default"});
+  }
 
   addEdge({id:"v24-falar-atendente",from:"boas-vindas",to:"verificar-horario-atendimento-humano",label:"Falar com atendente",sourceHandle:"Falar com atendente"});
   addEdge({id:"v24-dentro-horario",from:"verificar-horario-atendimento-humano",to:"mensagem-atendente-horario",label:"Dentro do horário",sourceHandle:"Dentro do horário"});
@@ -516,11 +519,25 @@ export async function POST(request:Request){
     return Response.json({ok:false,erro:"Ação inválida."},{status:400});
   }
 
+  const atual=await db.query("SELECT rascunho FROM whatsapp_fluxos WHERE id=1");
+  const draft=atual.rows[0]?.rascunho;
+  if(!Array.isArray(draft?.nodes)||!Array.isArray(draft?.edges)){
+    return Response.json({ok:false,erro:"Fluxo inválido."},{status:400});
+  }
+  for(const node of draft.nodes){
+    const destinos=new Set(draft.edges.filter((e:any)=>e.from===node.id&&
+      (!e.sourceHandle||e.sourceHandle==="__default")&&!String(e.label||"").trim()).map((e:any)=>e.to));
+    if(destinos.size>1){
+      return Response.json({ok:false,erro:`O bloco "${node.title||node.id}" tem saídas padrão para destinos diferentes. Defina uma única saída padrão antes de publicar.`},{status:400});
+    }
+  }
+
   const r=await db.query(`
     UPDATE whatsapp_fluxos
        SET publicado=rascunho,publicado_em=now(),atualizado_em=now()
-     WHERE id=1
+     WHERE id=1 AND rascunho=$1::jsonb
      RETURNING publicado_em
-  `);
+  `,[JSON.stringify(draft)]);
+  if(!r.rows.length)return Response.json({ok:false,erro:"O rascunho mudou durante a publicação. Revise e publique novamente."},{status:409});
   return Response.json({ok:true,publicado_em:r.rows[0]?.publicado_em??null});
 }
