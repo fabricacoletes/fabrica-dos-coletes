@@ -1,6 +1,6 @@
 import {somenteListaJogadores} from "@/lib/whatsapp-player-list-data";
 import {capturarListaJogadores} from "@/lib/whatsapp-player-list";
-import {estruturaEtapaPublicada} from "@/lib/whatsapp-published-step-identity";
+import {estruturaEtapaPublicada,textoPertenceAoBlocoPublicado} from "@/lib/whatsapp-published-step-identity";
 import {resumirDadosPublicados} from "@/lib/whatsapp-published-budget-data";
 import {nomeExplicitoNaMensagem,apresentacaoNaBoasVindas} from "@/lib/whatsapp-customer-name";
 import {candidatoRetomadaColeta,mensagensRetomadaComEdicoes} from "@/lib/whatsapp-resume-budget";
@@ -280,6 +280,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   for(const passo of plano.passos){
    await validarAtualidade();
    if(passo.tipo==="TEXTO"){
+    if(!textoPertenceAoBlocoPublicado(fluxo,passo.blocoId,passo.texto))throw Error("Mensagem bloqueada: texto não corresponde ao bloco publicado.");
     const result=await enviarTextoWhatsapp(args.waId,passo.texto,args.phoneNumberId,{automatico:true,origem:"FLUXO_PUBLICADO_ESTRITO"});
     if(!result?.messages?.[0]?.id)throw Error("WhatsApp não confirmou a mensagem publicada.");
     await db.query(`INSERT INTO whatsapp_thread_mensagens(thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
