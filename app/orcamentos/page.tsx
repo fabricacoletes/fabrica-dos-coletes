@@ -195,6 +195,22 @@ export default function OrcamentosPage(){
     await carregar();
   }
 
+  async function enviarPdfDaLista(o:Orcamento){
+    if(o.fase&&o.fase!=="ORCAMENTO"){
+      alert("Este registro não está mais na fase de orçamento.");return;
+    }
+    if(!window.confirm("Enviar o PDF do orçamento #"+o.numero+" pelo WhatsApp integrado do cliente?"))return;
+    try{
+      const r=await fetch("/api/orcamentos/"+o.id+"/compartilhar-whatsapp",{method:"POST"});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok){alert(d.erro||"Não foi possível enviar o PDF pelo WhatsApp.");return;}
+      alert("PDF do orçamento #"+o.numero+" enviado na conversa do cliente no sistema.");
+      await carregar();
+    }catch{
+      alert("Falha de conexão ao enviar o PDF. Confira a conversa antes de tentar novamente.");
+    }
+  }
+
   async function abrirEditar(o:Orcamento){
     setSelecionado(o);setErro("");
     const r=await fetch("/api/orcamentos/"+o.id,{cache:"no-store"});
@@ -392,6 +408,7 @@ export default function OrcamentosPage(){
             <a className="button-secondary" href={"/api/orcamentos/"+o.id+"/pdf?download=1"} style={{marginBottom:6}}>Baixar PDF</a>
             <ActionsMenu items={[
               {label:"Ver PDF",icon:"view" as const,tone:"success" as const,onClick:()=>window.open("/api/orcamentos/"+o.id+"/pdf","_blank")},
+              {label:"Enviar PDF",icon:"view" as const,tone:"primary" as const,onClick:()=>enviarPdfDaLista(o)},
               {label:"Editar",icon:"edit",tone:"primary",onClick:()=>abrirEditar(o)},
               {label:"Aprovar",icon:"approve",tone:"warning",onClick:()=>abrirAprovar(o)},
               {label:"Excluir",icon:"delete",tone:"danger",confirmTitle:"Confirmar Exclusão",confirmMessage:'Tem certeza que deseja excluir a solicitação de orçamento #'+o.numero+' de '+(o.cliente_nome||"cliente")+'? Esta ação removerá a solicitação da listagem e não pode ser desfeita.',onClick:()=>excluir(o)}
