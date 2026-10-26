@@ -6,7 +6,7 @@ export type StrictState={bloco_atual?:string;aguardando_cliente?:boolean};
 const norm=(v:any)=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const opcaoConfirmacao=(v:any)=>{
  const t=norm(v).replace(/^[1-9]\d*\s+/,"");
- // Frases afirmativas completas no bloco de confirmação equivalem à opção
+ // Confirmações afirmativas completas no bloco de confirmação equivalem à opção
  // publicada de gerar, sem aceitar pedidos mistos, negativos ou alterações.
  if(/^(?:sim|sim (?:eu )?(?:quero|desejo)(?: (?:o|um|meu))? orcamento|sim (?:pode|podemos) (?:gerar|seguir)(?: com (?:o|meu) orcamento)?)$/.test(t))return "sim pode gerar";
  return t;
