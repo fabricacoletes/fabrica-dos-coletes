@@ -11,6 +11,10 @@ function aplicarMangaLongaExplicita(coleta:ReturnType<typeof validarColetaPublic
  return resumirDadosPublicados({...coleta.dados,itens_orcamento:coleta.dados.itens_orcamento.map((i:any)=>({...i,descricao:"Camiseta manga longa"}))});
 }
 export async function extrairDadosOrcamentoPublicado(fontes:string[],alteracao?:{anteriores:any;mensagem:string},opcoes?:{nomeConhecido?:string|null}){
+ // Documentos pessoais e telefones não são campos da coleta de orçamento.
+ // Preservar o histórico no ERP, mas não encaminhá-los à interpretação.
+ fontes=fontes.map(t=>t.replace(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g,'[documento omitido]')
+  .replace(/^(\s*(?:CPF|CNPJ|Celular|Telefone)\s*:?)[^\n]*/gim,'$1 [omitido]'));
  if(alteracao){
   const distribuida=alterarDistribuicaoExplicita(alteracao.anteriores,alteracao.mensagem);
   if(distribuida)return distribuida;
