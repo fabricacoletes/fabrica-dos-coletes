@@ -2,6 +2,24 @@ import {planejarRespostaEstrita} from "@/lib/whatsapp-published-response-plan";
 import {somenteListaJogadores} from "@/lib/whatsapp-player-list-data";
 import {apresentacaoNaBoasVindas} from "@/lib/whatsapp-customer-name";
 const norm=(v:any)=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+/** Eventos de interface não são respostas; a edição substitui sua origem. */
+export function mensagensRetomadaComEdicoes(mensagens:any[]){
+ const contexto:any[]=[];
+ for(const original of mensagens){
+  const m={...original};
+  if(m.tipo==='REACTION'||m.raw_json?.type==='reaction')continue;
+  if(m.tipo!=='EDIT'){contexto.push(m);continue;}
+  const raw=m.raw_json||{},edit=raw.edit||raw.edited_message||{};
+  const texto=String(edit.text?.body??edit.body??raw.text?.body??raw.body??'').trim();
+  const id=String(edit.message_id??edit.id??raw.context?.id??raw.message_id??'');
+  const indice=id?contexto.findIndex(x=>x.direcao===m.direcao&&String(x.meta_message_id||'')===id):-1;
+  if(indice>=0){
+   if(texto)contexto[indice]={...contexto[indice],tipo:'TEXT',texto};
+   else contexto.splice(indice,1); // Sem nova leitura, não reutilizar a versão anterior.
+  }else if(texto)contexto.push({...m,tipo:'TEXT',texto});
+ }
+ return contexto;
+}
 export function nomeRespondidoAoAtendente(mensagens:any[]){
  let aguardando=false;let nome:string|null=null;
  for(const m of mensagens){
