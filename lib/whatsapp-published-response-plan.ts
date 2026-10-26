@@ -223,6 +223,21 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
     if(opcoes.length===1&&nos.get(opcoes[0].to)?.type==="catalog"){atual=nos.get(opcoes[0].to);continue;}
    }
    if(atual.id==="solicitar-dados-orcamento-pos-catalogo"){
+    // A primeira resposta à escolha de orçamento é a mensagem literalmente
+    // publicada neste bloco, incluindo o link de orçamento online.
+    // Só adaptar perguntas numa interação posterior com dados já coletados.
+    const coletaVazia=coleta&&!coleta.dados?.nome_cliente
+      &&(!Array.isArray(coleta.dados?.itens_orcamento)||coleta.dados.itens_orcamento.length===0);
+    if(coletaVazia){
+     const mensagem=String(atual.text||"").replace(/\\n/g,"\n").trim();
+     if(!mensagem||/\\{[a-z_][a-z0-9_]*\\}/i.test(mensagem))return fail("Mensagem publicada de orçamento indisponível.");
+     const escolhas=Array.isArray(atual.choices)?atual.choices.filter((v:any)=>String(v).trim()):[];
+     const incluir=escolhas.length&&!escolhas.every((v:any)=>mensagem.split("\n").some(l=>norm(l)===norm(v)));
+     passos.push({tipo:"TEXTO",blocoId:atual.id,texto:mensagem+(incluir?"\n\n"+escolhas.join("\n"):"")});
+     return {seguro:true as const,motivo:"Mensagem inicial do orçamento publicada.",passos,
+      estado:{bloco_atual:atual.id,aguardando_cliente:true}};
+    }
+
     // Ler dados ANTES de perguntar. Só antecipar a coleta se a própria
     // publicação liga esta pergunta a ela por entradas livres sem bifurcação.
     let cursor=atual;
