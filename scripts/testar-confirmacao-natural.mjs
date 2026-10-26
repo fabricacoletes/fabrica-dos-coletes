@@ -16,7 +16,7 @@ const flow={disponivel:true,problemas:[],nodes:[
  {from:"gerar-orcamento-pdf",to:"enviar-orcamento-pronto",sourceHandle:"__default"}
 ]};
 const state={bloco_atual:"confirmar-dados-orcamento",aguardando_cliente:true};
-for(const frase of ["Sim quero o orçamento","Sim","Sim, pode gerar","1"]){
+for(const frase of ["Sim quero o orçamento","Sim","Sim, pode gerar","Sim, pode seguir com o orçamento","1"]){
  const p=ctx.plan(flow,state,frase,true);assert.equal(p.seguro,true,frase);assert.equal(p.passos[0].tipo,"ORCAMENTO_PDF");
 }
 for(const frase of ["Não quero o orçamento","Sim, quero alterar o orçamento","Sim quero o orçamento mas altere a quantidade","Quero o orçamento","2"]){
