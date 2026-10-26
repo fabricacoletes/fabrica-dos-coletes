@@ -95,6 +95,12 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
     const candidato=candidatoRetomadaColeta(fluxo,estado,mensagens.rows,memoria.rows[0]);
     if(candidato){
      const coleta=await extrairDadosOrcamentoPublicado(candidato.fontes,undefined,{nomeConhecido:memoria.rows[0]?.nome,retomadaInicial:true});
+     if(candidato.nomeConfirmado&&!coleta.dados.nome_cliente){
+      coleta.dados.nome_cliente=candidato.nomeConfirmado;
+      coleta.faltantes=coleta.faltantes.filter(c=>c!=='nome');
+      coleta.resumo=resumirDadosPublicados(coleta.dados).resumo;
+      coleta.completo=coleta.faltantes.length===0;
+     }
      // Campos ausentes são perguntados pelo bloco publicado. Não exigir uma
      // coleta completa para conseguir justamente entrar na etapa de coleta.
      if(coleta.dados.itens_orcamento.every((i:any)=>i.categoria&&(i.quantidade===null||(Number.isSafeInteger(i.quantidade)&&i.quantidade>0)))){
@@ -344,6 +350,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   c.release();
  }
 }
+
 
 
 

@@ -24,7 +24,15 @@ export function coletaInicialParaEsclarecer(fontes:string[]){
  const nomes=fontes.flatMap(t=>[...t.matchAll(/^\s*Nome\s+(?:Completo|do Respons[aá]vel)\s*:\s*([^\n]+)\s*$/gim)].map(m=>({valor:m[1].trim(),evidencia:m[0].trim()})));
  const unicos=[...new Set(nomes.map(n=>n.valor))];
  const nome=unicos.length===1&&/^[\p{L}][\p{L} .’'\-]{1,99}$/u.test(unicos[0])?nomes[0]:{valor:'',evidencia:''};
- const coleta=validarColetaPublicada({confianca:'ALTA',nome,equipe:{valor:'',evidencia:''},itens:[]},fontes);
+ const textos=fontes.filter(t=>!t.includes('[MÍDIA ANALISADA]'));
+ const categorias=[['COLETE',/\bcoletes?\b/i],['CAMISA',/\bcamisas?\b/i],['SHORT',/\bshorts?\b/i],['ABADA',/\babadas?\b/i]] as const;
+ const encontrados=categorias.flatMap(([categoria,re])=>{
+  const original=textos.find(t=>re.test(t.normalize('NFD').replace(/[\u0300-\u036f]/g,'')));
+  return original?[{categoria,evidencia:original}]:[];
+ });
+ const vazio={valor:'',evidencia:''};
+ const itens=encontrados.length===1?[{produto:{valor:encontrados[0].categoria,evidencia:encontrados[0].evidencia},modelo:vazio,variacao:vazio,quantidade:{valor:null,evidencia:''},tamanhos:vazio}]:[];
+ const coleta=validarColetaPublicada({confianca:'ALTA',nome,equipe:vazio,itens},fontes);
  const quantidades=fontes.filter(t=>!t.includes('[MÍDIA ANALISADA]')).flatMap(t=>[...t.matchAll(/^\s*(?:a turma vai fazer|vamos fazer|vou querer|quantidade|total(?: de)?)\s*:?\s*(\d{1,5})\s*(?:unidades?|pe[çc]as?)?\s*[.!]?\s*$/gim)].map(m=>Number(m[1])));
  const totais=[...new Set(quantidades)];
  if(totais.length===1&&totais[0]>0){
@@ -68,6 +76,7 @@ export async function extrairDadosOrcamentoPublicado(fontes:string[],alteracao?:
  const coleta=validarColetaPublicada(bruto,fontes,Boolean(alteracao));
  return alteracao?aplicarAlteracaoPublicada(alteracao.anteriores,coleta):aplicarMangaLongaExplicita(coleta,fontes);
 }
+
 
 
 
