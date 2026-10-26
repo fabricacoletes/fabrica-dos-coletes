@@ -1,4 +1,5 @@
 import {coletaSimplesExplicita,coletaFragmentadaExplicita,coletaCotacaoExplicita} from "@/lib/whatsapp-explicit-input";
+import {coletaFormularioMultiplos} from "@/lib/whatsapp-budget-form";
 import {consultarOpenAiMedido,erroLimiteIA} from "@/lib/whatsapp-ai-usage";
 import {validarColetaPublicada,resumirDadosPublicados,aplicarAlteracaoPublicada,alterarQuantidadeExplicita,alterarDistribuicaoExplicita} from "@/lib/whatsapp-published-budget-data";
 
@@ -54,7 +55,7 @@ export async function extrairDadosOrcamentoPublicado(fontes:string[],alteracao?:
   const direta=alterarQuantidadeExplicita(alteracao.anteriores,alteracao.mensagem);
   if(direta)return direta;
  }
- if(!alteracao){const simples=coletaSimplesExplicita(fontes)||coletaFragmentadaExplicita(fontes,opcoes?.nomeConhecido)||coletaCotacaoExplicita(fontes);if(simples)return aplicarMangaLongaExplicita(simples,fontes);}
+ if(!alteracao){const simples=coletaFormularioMultiplos(fontes)||coletaSimplesExplicita(fontes)||coletaFragmentadaExplicita(fontes,opcoes?.nomeConhecido)||coletaCotacaoExplicita(fontes);if(simples)return aplicarMangaLongaExplicita(simples,fontes);}
  if(!process.env.OPENAI_API_KEY||!process.env.OPENAI_MODEL)throw Error("Interpretação de dados não configurada.");
  if(!fontes.length||fontes.join("\n").length>24000)throw Error("Contexto da coleta excedeu o limite seguro.");
  if(alteracao)fontes=[alteracao.mensagem];
@@ -76,6 +77,7 @@ export async function extrairDadosOrcamentoPublicado(fontes:string[],alteracao?:
  const coleta=validarColetaPublicada(bruto,fontes,Boolean(alteracao));
  return alteracao?aplicarAlteracaoPublicada(alteracao.anteriores,coleta):aplicarMangaLongaExplicita(coleta,fontes);
 }
+
 
 
 
