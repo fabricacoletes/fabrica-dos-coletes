@@ -22,7 +22,7 @@ export function candidatoRetomadaColeta(fluxo:any,estado:any,mensagens:any[],mem
  const tamanhos=/\b(?:tamanho\s*)?(?:p|m|g|gg|xg|xgg)\b/.test(texto);
  // Aceita pedidos descritos em mensagens fragmentadas, sem exigir a palavra "orçamento".
  if(!(produto&&(intencao||(quantidade&&tamanhos)))&&!/\b(orcamento|cotacao)\b/.test(texto))return null;
- if(/\b(reposicao|repor|pedido|aprovado|pagamento|pix|comprovante|atendente|vendedor|cancelar|desistir)\b/.test(texto))return null;
+ if(/\b(reposicao|repor|aprovado|pagamento|pix|comprovante|atendente|vendedor|cancelar|desistir)\b/.test(texto)||/\b(?:meu|nosso|numero do)\s+pedido\b/.test(texto))return null;
  const starts=fluxo.nodes.filter((n:any)=>n.type==="start");
  if(starts.length!==1)return null;
  const links=fluxo.edges.filter((e:any)=>e.from===starts[0].id);
