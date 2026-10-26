@@ -196,9 +196,6 @@ export default function OrcamentosPage(){
   }
 
   async function enviarPdfDaLista(o:Orcamento){
-    if(o.fase&&o.fase!=="ORCAMENTO"){
-      alert("Este registro não está mais na fase de orçamento.");return;
-    }
     if(!window.confirm("Enviar o PDF do orçamento #"+o.numero+" pelo WhatsApp integrado do cliente?"))return;
     try{
       const r=await fetch("/api/orcamentos/"+o.id+"/compartilhar-whatsapp",{method:"POST"});
