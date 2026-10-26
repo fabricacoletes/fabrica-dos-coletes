@@ -79,8 +79,10 @@ export async function retomarConversaIA(threadId:string){
    await db.query(`UPDATE whatsapp_thread_mensagens SET texto=$3,media_path=$4,mime_type=COALESCE(mime_type,$5),status=$6
      WHERE id=$1 AND thread_id=$2 AND excluido_em IS NULL AND texto IS NOT DISTINCT FROM $7`,
     [m.id,threadId,texto,midia.path,midia.mimeType,m.tipo==='AUDIO'?'TRANSCRITA':'ANALISADA',m.texto]);
-  }catch{
-   const motivo="Retomada interrompida: não foi possível ler uma mídia do histórico. Verifique o arquivo e a disponibilidade da API. Nenhuma mensagem enviada.";
+  }catch(error:any){
+   const precisaConferir=error?.message==="Anexo sem leitura segura; precisa de conferência humana.";
+   const motivo=precisaConferir?"A imagem foi analisada, mas não pôde ser identificada com segurança. Conferência humana necessária antes de retomar. Nenhuma mensagem enviada."
+    :"Retomada interrompida: não foi possível ler uma mídia do histórico. Verifique o arquivo e a disponibilidade da API. Nenhuma mensagem enviada.";
    await db.query('UPDATE whatsapp_threads SET erro_ia=$2 WHERE id=$1',[threadId,motivo]);
    return {enviada:false,motivo};
   }
