@@ -3533,3 +3533,44 @@ body{
 .flow-area-expanded .flow-canvas-wrap{min-height:0!important;height:100%!important}
 .flow-area-expanded .flow-canvas-toolbar{height:auto!important;min-height:48px!important;flex-wrap:wrap!important;padding:8px 12px!important}
 .flow-area-expanded .flow-zoom-controls{flex-wrap:wrap!important}
+
+/* WhatsApp: composer com quatro controles na mesma linha */
+.whatsapp-page .wa-compose{
+ display:grid!important;
+ grid-template-columns:38px minmax(0,1fr) 42px auto!important;
+ align-items:center!important;
+ gap:8px!important;
+ width:100%;
+}
+.whatsapp-page .wa-compose>input:not([type="file"]){
+ grid-column:2!important;
+ width:100%!important;
+ min-width:0!important;
+ height:38px!important;
+}
+.whatsapp-page .wa-compose>button[type="button"]{
+ width:38px!important;
+ min-width:38px!important;
+ max-width:42px!important;
+ height:38px!important;
+ padding:0!important;
+ margin:0!important;
+ display:inline-flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ border-radius:8px!important;
+ line-height:1!important;
+ font-size:19px!important;
+}
+.whatsapp-page .wa-compose>.primary{
+ width:auto!important;
+ min-width:64px!important;
+ height:38px!important;
+ padding:0 12px!important;
+ margin:0!important;
+}
+@media(max-width:560px){
+ .whatsapp-page .wa-compose{grid-template-columns:34px minmax(0,1fr) 36px auto!important;gap:5px!important;padding:8px!important}
+ .whatsapp-page .wa-compose>button[type="button"]{width:34px!important;min-width:34px!important;height:36px!important}
+ .whatsapp-page .wa-compose>.primary{min-width:55px!important;padding:0 8px!important}
+}
