@@ -201,7 +201,7 @@ export async function enviarMidiaWhatsapp(args:{
   bytes:Uint8Array|Buffer;
   filename:string;
   mimeType:string;
-  tipo:"image"|"video";
+  tipo:"image"|"video"|"audio";
   caption?:string|null;
   phoneNumberIdOverride?:string|null;
   options?:{automatico?:boolean;origem?:string};
@@ -260,7 +260,7 @@ export async function enviarMidiaWhatsapp(args:{
     type:args.tipo,
     [args.tipo]:{id:uploaded.id}
   };
-  if(args.caption)payload[args.tipo].caption=args.caption;
+  if(args.caption&&args.tipo!=="audio")payload[args.tipo].caption=args.caption;
 
   const envio=await fetch(
     "https://graph.facebook.com/"+version+"/"+phoneNumberId+"/messages",
