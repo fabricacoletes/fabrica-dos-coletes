@@ -18,6 +18,7 @@ export function telefoneLink(v:any){
 const campo=(v:any,max:number)=>{if(v==null)return '';if(typeof v!=='string'||v.length>max||/[\x00-\x1f<>]/.test(v))throw Error('Confira os campos de identificação.');return v.trim().replace(/\s+/g,' ');};
 export function validarPedidoLink(body:any,produtos:any[]){
  const telefone=telefoneLink(body.telefone),nome=campo(body.nome,60),sobrenome=campo(body.sobrenome,100),equipe=campo(body.equipe,120);
+ if(!/^[\\p{L}][\\p{L} '-]{1,59}$/u.test(nome)||!/^[\\p{L}][\\p{L} '-]{1,99}$/u.test(sobrenome))throw Error('Informe nome e sobrenome para seu cadastro.');
  if(!Array.isArray(body.itens)||!body.itens.length||body.itens.length>20)throw Error('Adicione entre 1 e 20 produtos.');
  const itens:any[]=[],vistos=new Map<string,any>();
  for(const item of body.itens){
@@ -32,5 +33,5 @@ export function validarPedidoLink(body:any,produtos:any[]){
   else{const i={produto_id:String(p.id),descricao:String(p.nome),quantidade:q,valor_unitario:centavos/100,desconto:0,subtotal:q*centavos/100};itens.push(i);vistos.set(String(p.id),i);}
  }
  itens.sort((a,b)=>a.produto_id.localeCompare(b.produto_id));
- return {telefone,nome:[nome,sobrenome].filter(Boolean).join(' '),equipe,itens,total:itens.reduce((s,i)=>s+Math.round(i.subtotal*100),0)/100};
+ return {telefone,nome:nome+' '+sobrenome,primeiro_nome:nome,sobrenome,equipe,itens,total:itens.reduce((s,i)=>s+Math.round(i.subtotal*100),0)/100};
 }
