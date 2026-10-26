@@ -28,3 +28,34 @@ export function respostaInformativaPublicada(no:any,pergunta:string):string|null
  if(trechos.length!==1||/\{[a-z_][a-z0-9_]*\}/i.test(trechos[0]))return null;
  return trechos[0];
 }
+
+/** Guard global: impede TEXTO sem proveniência do bloco publicado.
+ * Variáveis tipadas podem substituir somente placeholders explícitos. */
+export function textoPertenceAoBlocoPublicado(fluxo:any,id:string,texto:string){
+ const nos=fluxo.nodes.filter((n:any)=>n.id===id&&n.type==="ai");
+ if(nos.length!==1||typeof texto!=="string"||!texto.trim())return false;
+ const no=nos[0];
+ const original=String(no.text||"").replace(/\\n/g,"\n").trim();
+ if(!original)return false;
+ const choices=Array.isArray(no.choices)?no.choices.filter((x:any)=>String(x).trim()):[];
+ const opcoes=choices.join("\n");
+ const candidatos=[original,opcoes?original+"\n\n"+opcoes:original];
+ if(candidatos.includes(texto))return true;
+ // Resposta informativa = seção literal do bloco autorizado, sem reformular.
+ if(id==="explicar-face-unica-dupla-face"&&original.split(/\n\s*\n/).map(s=>s.trim()).includes(texto))return true;
+ // Campos substituíveis ficam delimitados por chaves no texto publicado.
+ for(const modelo of candidatos){
+  if(!/\{(?:resumo_do_orcamento|perguntas_dados_faltantes)\}/.test(modelo))continue;
+  const partes=modelo.split(/\{(?:resumo_do_orcamento|perguntas_dados_faltantes)\}/);
+  if(partes.length<2)continue;
+  let cursor=0,ok=true;
+  for(const parte of partes){
+   if(!parte)continue;
+   const at=texto.indexOf(parte,cursor);
+   if(at<cursor){ok=false;break;}
+   cursor=at+parte.length;
+  }
+  if(ok&&texto.endsWith(partes[partes.length-1]))return true;
+ }
+ return false;
+}
