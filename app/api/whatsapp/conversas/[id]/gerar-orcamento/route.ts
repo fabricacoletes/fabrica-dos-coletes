@@ -3,6 +3,26 @@ import { getSession } from "@/lib/auth";
 import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
 import { garantirClienteWhatsapp, criarOuAtualizarOrcamentoWhatsapp } from "@/lib/whatsapp-customer-flow";
 import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
+import {vendedorComercialSql} from "@/lib/vendedor-comercial";
+
+// Abrir o formulário não cria um orçamento nem depende da coleta da IA.
+export async function GET(_request:Request,context:{params:Promise<{id:string}>}){
+ const session=await getSession();
+ if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
+ await ensureWhatsappInboxSchema();
+ const {id}=await context.params;
+ const thread=(await db.query(`SELECT t.id,t.wa_id,t.nome,t.cliente_id,p.id AS processo_id,p.numero,p.fase,
+   v.id AS vendedor_id FROM whatsapp_threads t
+   LEFT JOIN processos p ON p.id=t.processo_id AND p.ativo=true
+   LEFT JOIN vendedores v ON v.id=t.responsavel_id AND v.ativo=true AND ${vendedorComercialSql('v')}
+   WHERE t.id=$1 AND t.ativo=true`,[id])).rows[0];
+ if(!thread)return Response.json({ok:false,erro:"Conversa não encontrada."},{status:404});
+ if(thread.processo_id)return Response.json({ok:true,existente:true,id:thread.processo_id,numero:thread.numero,fase:thread.fase});
+ const cliente=thread.cliente_id?{id:thread.cliente_id}:await garantirClienteWhatsapp({waId:thread.wa_id,nome:thread.nome,threadId:thread.id});
+ const cadastro=cliente?.id?(await db.query('SELECT id,nome,equipe_empresa FROM clientes WHERE id=$1 AND ativo=true',[cliente.id])).rows[0]:null;
+ if(!cadastro)return Response.json({ok:false,erro:"Cliente da conversa indisponível. Confira o cadastro."},{status:400});
+ return Response.json({ok:true,cliente:cadastro,vendedor_id:thread.vendedor_id||'',whatsapp_thread_id:thread.id});
+}
 
 export async function POST(
   _request:Request,
@@ -112,3 +132,4 @@ export async function POST(
     },{status:400});
   }
 }
+

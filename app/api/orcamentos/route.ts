@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { nomeOuNull } from "@/lib/commercial-name";
 import { ensureCommercialNamesNormalized } from "@/lib/ensure-commercial-names";
+import {definirEtiquetaEtapaWhatsapp} from "@/lib/whatsapp-label-flow";
 
 export async function GET() {
   await ensureCommercialNamesNormalized();
@@ -58,6 +59,17 @@ export async function POST(request: Request) {
 
   try {
     await client.query("BEGIN");
+    if(body.whatsapp_thread_id){
+      const thread=(await client.query(`SELECT t.id,t.cliente_id,p.id AS processo_id,p.numero,p.fase
+        FROM whatsapp_threads t LEFT JOIN processos p ON p.id=t.processo_id AND p.ativo=true
+        WHERE t.id=$1 AND t.ativo=true FOR UPDATE OF t`,[body.whatsapp_thread_id])).rows[0];
+      if(!thread||String(thread.cliente_id)!==String(body.cliente_id))throw Error("O cliente não corresponde à conversa do WhatsApp.");
+      if(thread.processo_id){
+        if(thread.fase!=="ORCAMENTO")throw Error("Esta conversa já tem uma venda ou pedido vinculado.");
+        await client.query("COMMIT");
+        return Response.json({ok:true,existente:true,id:thread.processo_id,numero:thread.numero});
+      }
+    }
 
     let total = 0;
     const normalizados = itens.map((item:any) => {
@@ -100,7 +112,7 @@ export async function POST(request: Request) {
         body.cliente_id,
         body.vendedor_id,
         nomeOuNull(body.equipe_empresa),
-        body.origem || "SISTEMA",
+        body.whatsapp_thread_id?"WHATSAPP":body.origem || "SISTEMA",
         Number(body.prazo_dias_uteis || 0) || null,
         body.observacoes || null,
         total,
@@ -109,6 +121,7 @@ export async function POST(request: Request) {
     );
 
     const processoId = processo.rows[0].id;
+    if(body.whatsapp_thread_id)await client.query("UPDATE whatsapp_threads SET processo_id=$2,atualizado_em=now() WHERE id=$1",[body.whatsapp_thread_id,processoId]);
 
     for (const item of normalizados) {
       await client.query(
@@ -135,6 +148,7 @@ export async function POST(request: Request) {
     );
 
     await client.query("COMMIT");
+    if(body.whatsapp_thread_id)await definirEtiquetaEtapaWhatsapp(body.whatsapp_thread_id,"GERAR ORÇAMENTO").catch(()=>{});
 
     return Response.json(
       { ok:true, id:processoId, numero:processo.rows[0].numero },
@@ -150,3 +164,4 @@ export async function POST(request: Request) {
     client.release();
   }
 }
+
