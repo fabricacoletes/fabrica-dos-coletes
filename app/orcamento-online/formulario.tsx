@@ -25,8 +25,8 @@ export default function Formulario(){
  if(sucesso)return <section className={styles.card} role="status"><h2>Orçamento gerado!</h2><p>Confira o WhatsApp informado.</p></section>;
  return <form onSubmit={gerar} className={styles.form}>
   <section className={styles.card}><h2>Seus dados</h2><div className={styles.duas}>
-   <label>Nome <span>(opcional)</span><input name="nome" autoComplete="given-name" maxLength={60}/></label>
-   <label>Sobrenome <span>(opcional)</span><input name="sobrenome" autoComplete="family-name" maxLength={100}/></label></div>
+   <label>Nome *<input name="nome" autoComplete="given-name" required minLength={2} maxLength={60}/></label>
+   <label>Sobrenome *<input name="sobrenome" autoComplete="family-name" required minLength={2} maxLength={100}/></label></div>
    <label>Nome do baba / equipe <span>(opcional)</span><input name="equipe" autoComplete="organization" maxLength={120}/></label>
    <label>WhatsApp com DDD<input name="telefone" type="tel" inputMode="tel" autoComplete="tel" placeholder="(71) 99999-9999" required maxLength={22}/></label>
   </section>
