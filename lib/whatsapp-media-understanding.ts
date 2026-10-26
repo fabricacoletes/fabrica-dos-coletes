@@ -1,6 +1,12 @@
 import { consultarOpenAiMedido } from "@/lib/whatsapp-ai-usage";
 import { readFile } from "node:fs/promises";
 
+export function normalizarConfiancaMidia(valor:unknown){
+ const n=Number(valor);
+ if(!Number.isFinite(n)||n<0)return 0;
+ return Math.min(100,n<=1?n*100:n);
+}
+
 function outputText(data:any){
   if(typeof data?.output_text==="string")return data.output_text;
   for(const item of data?.output??[])for(const c of item?.content??[]){
@@ -34,6 +40,7 @@ export async function entenderMidiaWhatsapp(args:{
       "O objetivo é entender o que o cliente está mostrando e extrair informações úteis para continuar o atendimento no WhatsApp.",
       "Pode ser uniforme, camisa, colete, short, layout, logo, escudo, lista de nomes/números/tamanhos, orçamento, comprovante, referência visual ou outro documento.",
       "Não invente texto ou dados ilegíveis. Diga claramente quando algo não puder ser identificado.",
+      "Informe confianca em porcentagem de 0 a 100. Não deduza face dupla, preços ou confirmação de pagamento pela aparência da imagem.",
       args.legenda?"Legenda do cliente: "+args.legenda:""
     ].filter(Boolean).join("\n")
   }];
@@ -90,6 +97,7 @@ export async function entenderMidiaWhatsapp(args:{
     resumo:String(parsed.resumo||"").trim(),
     texto_identificado:String(parsed.texto_identificado||"").trim(),
     dados:parsed.dados&&typeof parsed.dados==="object"?parsed.dados:{},
-    confianca:Math.max(0,Math.min(100,Number(parsed.confianca||0)))
+    confianca:normalizarConfiancaMidia(parsed.confianca)
   };
 }
+
