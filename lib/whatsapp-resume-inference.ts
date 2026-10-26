@@ -53,7 +53,18 @@ export function inferirEtapaRetomada(fluxo:any,estado:any,mensagens:any[],dados:
    (meta?.origem==="FLUXO_PUBLICADO_ESTRITO"&&mesmaVersao(meta.publicado_em)&&n.id===meta.bloco)||
    (render(n)&&norm(render(n))===norm(ultimaRelevante.texto))
   ));
-  if(candidatos.length!==1)return {erro:"Retomada sem correspondência única no fluxo publicado; encaminhar para revisão."};
+  if(candidatos.length!==1){
+   // Respostas humanas / WhatsApp Business não são blocos publicados.
+   // Nunca usar uma saída manual para inventar a etapa da IA.
+   if(ultimaRelevante.enviado_por||meta?.origem==="WHATSAPP_BUSINESS_APP"){
+    const inicios=fluxo.nodes.filter((n:any)=>n.type==="start");
+    const ligacoes=inicios.length===1?fluxo.edges.filter((e:any)=>e.from===inicios[0].id):[];
+    const entrada=ligacoes.length===1?fluxo.nodes.find((n:any)=>n.id===ligacoes[0].to&&n.type==="customer"):null;
+    if(entrada)return {estado:{bloco_atual:entrada.id,aguardando_cliente:true},pendente:false,base,
+     motivo:"Histórico humano preservado. Aguardando próxima mensagem para seguir o fluxograma."};
+   }
+   return {erro:"Retomada sem correspondência única no fluxo publicado; encaminhar para revisão."};
+  }
   return {estado:{bloco_atual:candidatos[0].id,aguardando_cliente:true},pendente:Boolean(pendente),base};
  }
  // Saudação automática não equivale a uma etapa concluída do fluxograma.
