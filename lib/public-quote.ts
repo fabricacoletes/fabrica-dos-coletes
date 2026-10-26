@@ -77,7 +77,7 @@ export async function continuarPedidoLink(id:string,confirmacao?:{threadId:strin
   const pedido=req.pedido;
   // Preços são conferidos novamente no momento da emissão; não aceitar valores
   // enviados pelo navegador nem reutilizar o orçamento anterior da conversa.
-  const atual=validarPedidoLink({telefone:pedido.telefone,nome:'',sobrenome:'',equipe:pedido.equipe,itens:pedido.itens.map((i:any)=>({produto_id:i.produto_id,quantidade:i.quantidade}))},await catalogoLink());
+  const atual=validarPedidoLink({telefone:pedido.telefone,nome:pedido.primeiro_nome,sobrenome:pedido.sobrenome,equipe:pedido.equipe,itens:pedido.itens.map((i:any)=>({produto_id:i.produto_id,quantidade:i.quantidade}))},await catalogoLink());
   if(!clienteId){
    clienteId=(await c.query(`INSERT INTO clientes(tipo_pessoa,nome,whatsapp,ativo,recebe_campanhas) VALUES('PF',$1,$2,true,false) RETURNING id`,[pedido.nome||'Cliente '+telefone.slice(-4),'+'+telefone])).rows[0].id;
    await c.query('UPDATE whatsapp_threads SET cliente_id=$2 WHERE id=$1',[t.id,clienteId]);
