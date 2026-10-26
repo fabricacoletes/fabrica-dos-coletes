@@ -39,6 +39,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   let contextoRoteado=args.texto;
   let coletaRetomada:Awaited<ReturnType<typeof extrairDadosOrcamentoPublicado>>|null=null;
   let memoriaRetomada:any=null;
+  let ancoraHistorico:string|null=null;
   if(args.retomadaVinculada){
    const memoria=(await c.query('SELECT dados_coletados,nome,processo_id FROM whatsapp_threads WHERE id=$1',[args.threadId])).rows[0];
    const marca=memoria?.dados_coletados?.__retomada_orcamento;
@@ -88,12 +89,15 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
       ORDER BY criado_em,id`,[args.threadId]),
     c.query("SELECT dados_coletados,processo_id,nome FROM whatsapp_threads WHERE id=$1",[args.threadId])
    ]);
+   ancoraHistorico=mensagens.rows.at(-1)?.id||null;
    let retomada=inferirEtapaRetomada(fluxo,estado,mensagens.rows,memoria.rows[0]?.dados_coletados);
    if(retomada.erro){
     const candidato=candidatoRetomadaColeta(fluxo,estado,mensagens.rows,memoria.rows[0]);
     if(candidato){
      const coleta=await extrairDadosOrcamentoPublicado(candidato.fontes,undefined,{nomeConhecido:memoria.rows[0]?.nome});
-     if(coleta.dados.itens_orcamento.length&&coleta.dados.itens_orcamento.every((i:any)=>i.categoria&&Number.isSafeInteger(i.quantidade)&&i.quantidade>0)){
+     // Campos ausentes são perguntados pelo bloco publicado. Não exigir uma
+     // coleta completa para conseguir justamente entrar na etapa de coleta.
+     if(coleta.dados.itens_orcamento.every((i:any)=>i.categoria&&(i.quantidade===null||(Number.isSafeInteger(i.quantidade)&&i.quantidade>0)))){
       coletaRetomada=coleta;
       retomada={estado:candidato.estado,pendente:true,base:candidato.base,textoInicial:candidato.textoInicial};
      }
@@ -217,6 +221,10 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   if(!reservado)return {enviada:false,motivo:"Mensagem já reservada; nenhuma repetição automática."};
   let enviada=false;
   const validarAtualidade=async()=>{
+   if(args.retomarHistorico&&ancoraHistorico&&!enviada){
+    const ultima=(await db.query('SELECT id FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND excluido_em IS NULL ORDER BY criado_em DESC,id DESC LIMIT 1',[args.threadId])).rows[0];
+    if(String(ultima?.id)!==String(ancoraHistorico))throw Error("Conversa, configuração ou publicação mudou; execução interrompida.");
+   }
    const [t,v,atual,ultima,estadoAtual]=await Promise.all([
     db.query("SELECT modo_atendimento,aguardando_humano,status_atendimento FROM whatsapp_threads WHERE id=$1",[args.threadId]),
     db.query("SELECT publicado_em FROM whatsapp_fluxos WHERE id=1"),
@@ -336,6 +344,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   c.release();
  }
 }
+
 
 
 
