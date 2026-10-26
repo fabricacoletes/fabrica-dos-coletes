@@ -2,6 +2,14 @@ import {coletaSimplesExplicita,coletaFragmentadaExplicita,coletaCotacaoExplicita
 import {consultarOpenAiMedido,erroLimiteIA} from "@/lib/whatsapp-ai-usage";
 import {validarColetaPublicada,resumirDadosPublicados,aplicarAlteracaoPublicada,alterarQuantidadeExplicita,alterarDistribuicaoExplicita} from "@/lib/whatsapp-published-budget-data";
 
+/** Intenção explícita sem campos comerciais não exige inferir dados ausentes. */
+export function pedidoOrcamentoSemDados(fontes:string[]){
+ const textos=fontes.map(t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[.!?,;:]/g,' ').replace(/\s+/g,' ').trim());
+ const pedido=/^(?:(?:eu )?(?:quero|queria|gostaria de|preciso de)|(?:pode|poderia|podem|poderiam)(?: me)? (?:mandar|enviar|fazer|gerar)) (?:(?:fazer|pedir|solicitar|receber) )?(?:um |uma |o |a )?(?:orcamento|cotacao)(?: por favor)?$/;
+ const saudacao=/^(?:(?:oi|ola)(?: (?:bom dia|boa tarde|boa noite))?|bom dia|boa tarde|boa noite|tudo sim|tudo bem|tudo bom|sim|bem|obrigad[oa])$/;
+ return textos.some(t=>pedido.test(t))&&textos.every(t=>pedido.test(t)||saudacao.test(t));
+}
+
 /** Manga longa só é selecionada quando o cliente a menciona expressamente. */
 function aplicarMangaLongaExplicita(coleta:ReturnType<typeof validarColetaPublicada>,fontes:string[]){
  const mensagens=fontes.filter(s=>!String(s).startsWith("[MÍDIA ANALISADA]"));
@@ -11,6 +19,7 @@ function aplicarMangaLongaExplicita(coleta:ReturnType<typeof validarColetaPublic
  return resumirDadosPublicados({...coleta.dados,itens_orcamento:coleta.dados.itens_orcamento.map((i:any)=>({...i,descricao:"Camiseta manga longa"}))});
 }
 export async function extrairDadosOrcamentoPublicado(fontes:string[],alteracao?:{anteriores:any;mensagem:string},opcoes?:{nomeConhecido?:string|null}){
+ if(!alteracao&&pedidoOrcamentoSemDados(fontes))return resumirDadosPublicados({nome_cliente:'',equipe_empresa:'',itens_orcamento:[]});
  // Documentos pessoais e telefones não são campos da coleta de orçamento.
  // Preservar o histórico no ERP, mas não encaminhá-los à interpretação.
  fontes=fontes.map(t=>t.replace(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g,'[documento omitido]')
