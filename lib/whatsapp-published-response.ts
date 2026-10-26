@@ -94,7 +94,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    if(retomada.erro){
     const candidato=candidatoRetomadaColeta(fluxo,estado,mensagens.rows,memoria.rows[0]);
     if(candidato){
-     const coleta=await extrairDadosOrcamentoPublicado(candidato.fontes,undefined,{nomeConhecido:memoria.rows[0]?.nome});
+     const coleta=await extrairDadosOrcamentoPublicado(candidato.fontes,undefined,{nomeConhecido:memoria.rows[0]?.nome,retomadaInicial:true});
      // Campos ausentes são perguntados pelo bloco publicado. Não exigir uma
      // coleta completa para conseguir justamente entrar na etapa de coleta.
      if(coleta.dados.itens_orcamento.every((i:any)=>i.categoria&&(i.quantidade===null||(Number.isSafeInteger(i.quantidade)&&i.quantidade>0)))){

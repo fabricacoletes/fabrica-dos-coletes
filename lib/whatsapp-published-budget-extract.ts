@@ -18,7 +18,23 @@ function aplicarMangaLongaExplicita(coleta:ReturnType<typeof validarColetaPublic
  if(!longa||curta||coleta.dados.itens_orcamento.length!==1||coleta.dados.itens_orcamento[0].categoria!=="CAMISA")return coleta;
  return resumirDadosPublicados({...coleta.dados,itens_orcamento:coleta.dados.itens_orcamento.map((i:any)=>({...i,descricao:"Camiseta manga longa"}))});
 }
-export async function extrairDadosOrcamentoPublicado(fontes:string[],alteracao?:{anteriores:any;mensagem:string},opcoes?:{nomeConhecido?:string|null}){
+export function coletaInicialParaEsclarecer(fontes:string[]){
+ // Na primeira retomada, incerteza de produto/modelo pede esclarecimento no
+ // publicado. Recuperar somente campos com uma identificação textual direta.
+ const nomes=fontes.flatMap(t=>[...t.matchAll(/^\s*Nome\s+(?:Completo|do Respons[aá]vel)\s*:\s*([^\n]+)\s*$/gim)].map(m=>({valor:m[1].trim(),evidencia:m[0].trim()})));
+ const unicos=[...new Set(nomes.map(n=>n.valor))];
+ const nome=unicos.length===1&&/^[\p{L}][\p{L} .’'\-]{1,99}$/u.test(unicos[0])?nomes[0]:{valor:'',evidencia:''};
+ const coleta=validarColetaPublicada({confianca:'ALTA',nome,equipe:{valor:'',evidencia:''},itens:[]},fontes);
+ const quantidades=fontes.filter(t=>!t.includes('[MÍDIA ANALISADA]')).flatMap(t=>[...t.matchAll(/^\s*(?:a turma vai fazer|vamos fazer|vou querer|quantidade|total(?: de)?)\s*:?\s*(\d{1,5})\s*(?:unidades?|pe[çc]as?)?\s*[.!]?\s*$/gim)].map(m=>Number(m[1])));
+ const totais=[...new Set(quantidades)];
+ if(totais.length===1&&totais[0]>0){
+  Object.assign(coleta.dados,{__quantidade_sem_produto:totais[0]});
+  coleta.faltantes=coleta.faltantes.filter(c=>c!=='quantidade');
+ }
+ return coleta;
+}
+
+export async function extrairDadosOrcamentoPublicado(fontes:string[],alteracao?:{anteriores:any;mensagem:string},opcoes?:{nomeConhecido?:string|null;retomadaInicial?:boolean}){
  if(!alteracao&&pedidoOrcamentoSemDados(fontes))return resumirDadosPublicados({nome_cliente:'',equipe_empresa:'',itens_orcamento:[]});
  // Documentos pessoais e telefones não são campos da coleta de orçamento.
  // Preservar o histórico no ERP, mas não encaminhá-los à interpretação.
@@ -47,7 +63,9 @@ export async function extrairDadosOrcamentoPublicado(fontes:string[],alteracao?:
  const limite=erroLimiteIA(response.status,data);if(limite)throw limite;
  if(!response.ok)throw Error("Não foi possível interpretar os dados do orçamento.");
  const output=typeof data?.output_text==="string"?data.output_text:(data?.output||[]).flatMap((m:any)=>m.content||[]).filter((p:any)=>p.type==="output_text").map((p:any)=>p.text).join("");
- const coleta=validarColetaPublicada(JSON.parse(output),fontes,Boolean(alteracao));
+ const bruto=JSON.parse(output);
+ if(!alteracao&&opcoes?.retomadaInicial&&bruto?.confianca==='BAIXA')return coletaInicialParaEsclarecer(fontes);
+ const coleta=validarColetaPublicada(bruto,fontes,Boolean(alteracao));
  return alteracao?aplicarAlteracaoPublicada(alteracao.anteriores,coleta):aplicarMangaLongaExplicita(coleta,fontes);
 }
 
