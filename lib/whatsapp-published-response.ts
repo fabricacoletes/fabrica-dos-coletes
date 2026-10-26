@@ -220,7 +220,19 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
      &&new Date(reconciliada.versao).getTime()===new Date(fluxo.publicado_em!).getTime();
    // Uma nova resposta completa a retomada; nunca reutiliza um "sim" antigo
    // como autorização para PDF. A confirmação publicada é enviada primeiro.
-   const coleta=coletaRetomada??(consumirReconciliacao?resumirDadosPublicados(dadosAnteriores):await extrairDadosOrcamentoPublicado(fontesColeta,alterando?{anteriores:dadosAnteriores,mensagem:args.texto}:undefined,{nomeConhecido:nomeAnterior}));
+   // Selecionar "Quero um orçamento" no menu não é fornecer dados de produto.
+   // O primeiro retorno deve solicitar dados faltantes usando o bloco publicado,
+   // sem chamar a extração de IA para interpretar o número "2".
+   const etapaMenu=estado.bloco_atual==="boas-vindas";
+   const menu=fluxo.nodes.find((n:any)=>n.id==="boas-vindas");
+   const escolha=String(args.texto||"").trim();
+   const opcao= /^[1-9]$/.test(escolha)?String(menu?.choices?.[Number(escolha)-1]||""):escolha;
+   const orcamentoEscolhido=/^(?:quero (?:um )?orcamento|solicitar (?:um )?orcamento)$/i.test(opcao.normalize("NFD").replace(/[\\u0300-\\u036f]/g,""));
+   const semDadosComerciais=!fontesColeta.some(t=>/\\b(camisas?|camisetas?|coletes?|shorts?|abadas?|\\d+\\s*(?:pecas?|unidades?))\\b/i.test(String(t).normalize("NFD").replace(/[\\u0300-\\u036f]/g,"")));
+   const iniciarColetaVazia=!alterando&&etapaMenu&&orcamentoEscolhido&&semDadosComerciais;
+   const coleta=coletaRetomada??(consumirReconciliacao?resumirDadosPublicados(dadosAnteriores):iniciarColetaVazia
+      ?resumirDadosPublicados({nome_cliente:"",equipe_empresa:"",itens_orcamento:[]})
+      :await extrairDadosOrcamentoPublicado(fontesColeta,alterando?{anteriores:dadosAnteriores,mensagem:args.texto}:undefined,{nomeConhecido:nomeAnterior}));
    plano=planejarRespostaEstrita(fluxo,estado,textoRoteado,Boolean(historico.rows[0]?.existe),dentro,coleta,contextoRoteado);
   }
   if(!plano.seguro)return await bloquear(plano.motivo);
