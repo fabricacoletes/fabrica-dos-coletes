@@ -52,6 +52,7 @@ export default function OrcamentosPage(){
   });
   const [aprovacao,setAprovacao]=useState<any>({forma_pagamento:"PIX",parcelas_cartao:"1",reposicao:false});
   const [linkProcessoAberto,setLinkProcessoAberto]=useState(false);
+  const [carregado,setCarregado]=useState(false);
 
   async function carregar(){
     const r=await fetch("/api/orcamentos",{cache:"no-store"});
@@ -60,6 +61,7 @@ export default function OrcamentosPage(){
     setClientes(d.clientes??[]);
     setVendedores(d.vendedores??[]);
     setProdutos(d.produtos??[]);
+    setCarregado(true);
   }
   useEffect(()=>{carregar()},[]);
 
@@ -150,6 +152,7 @@ export default function OrcamentosPage(){
     });
     const d=await r.json().catch(()=>({}));
     if(!r.ok){setErro(d.erro??(editando?"Não foi possível editar o orçamento.":"Não foi possível criar o orçamento."));setSalvando(false);return}
+    if(d.existente&&d.id){window.location.href="/orcamentos?processo="+encodeURIComponent(d.id);return;}
     setModal(null);setSalvando(false);await carregar();
   }
 
@@ -221,8 +224,33 @@ export default function OrcamentosPage(){
   }
 
   useEffect(()=>{
-    if(linkProcessoAberto||!orcamentos.length||!produtos.length)return;
-    const processoId=new URLSearchParams(window.location.search).get("processo");
+    if(linkProcessoAberto||!carregado)return;
+    const params=new URLSearchParams(window.location.search);
+    const conversaId=params.get("conversa");
+    if(conversaId){
+      setLinkProcessoAberto(true);
+      (async()=>{
+        try{
+          const r=await fetch("/api/whatsapp/conversas/"+encodeURIComponent(conversaId)+"/gerar-orcamento",{cache:"no-store"});
+          const d=await r.json();
+          if(!r.ok||!d.ok)throw Error(d.erro||"Não foi possível abrir o formulário desta conversa.");
+          if(d.existente){
+            if(d.fase!=="ORCAMENTO"){window.location.href="/vendas?processo="+encodeURIComponent(d.id);return;}
+            const alvo=orcamentos.find(o=>o.id===d.id);
+            if(!alvo)throw Error("Orçamento vinculado não encontrado na lista.");
+            await abrirEditar(alvo);
+          }else{
+            setErro("");
+            setClientes(lista=>lista.some(c=>c.id===d.cliente.id)?lista:[...lista,d.cliente]);
+            setForm({cliente_id:d.cliente.id,cliente_nome:d.cliente.nome,vendedor_id:d.vendedor_id||"",equipe_empresa:d.cliente.equipe_empresa||"",prazo_dias_uteis:"8",observacoes:"",itens:[],whatsapp_thread_id:d.whatsapp_thread_id});
+            setModal("novo");
+          }
+          window.history.replaceState({},"","/orcamentos");
+        }catch(error:any){setErro(error?.message||"Não foi possível abrir o orçamento.");}
+      })();
+      return;
+    }
+    const processoId=params.get("processo");
     if(!processoId){setLinkProcessoAberto(true);return}
     const alvo=orcamentos.find(o=>o.id===processoId);
     setLinkProcessoAberto(true);
@@ -230,7 +258,7 @@ export default function OrcamentosPage(){
       abrirEditar(alvo);
       window.history.replaceState({}, "", "/orcamentos");
     }
-  },[orcamentos,produtos,linkProcessoAberto]);
+  },[orcamentos,produtos,linkProcessoAberto,carregado]);
 
   async function atualizarStatus(o:Orcamento,status:string){
     const anterior=o.status||"EM_ABERTO";
@@ -302,6 +330,8 @@ export default function OrcamentosPage(){
       <div><h1>Orçamentos</h1><p className="muted">Propostas ainda não convertidas em venda.</p></div>
       <button className="primary" onClick={novo}>+ Novo Orçamento</button>
     </div>
+
+    {erro&&!modal?<div className="login-error" role="alert">{erro}</div>:null}
 
     <div className="summary-strip">
       <div><span>Total de Orçamentos</span><strong>{orcamentos.length}</strong></div>
@@ -383,7 +413,7 @@ export default function OrcamentosPage(){
                 {statusOrcamento.map(s=><option key={s.value} value={s.value}>{s.label}</option>)}
               </select>
             </label>:null}
-            {modal==="novo"?<label className="span2">Nome do cliente *<select required value={form.cliente_id} onChange={e=>escolherCliente(e.target.value)}><option value="">Selecione</option>{clientes.map(c=><option key={c.id} value={c.id}>{c.nome}{c.cpf_cnpj?" — "+c.cpf_cnpj:""}</option>)}</select></label>:null}
+            {modal==="novo"?<label className="span2">Nome do cliente *<select required disabled={Boolean(form.whatsapp_thread_id)} value={form.cliente_id} onChange={e=>escolherCliente(e.target.value)}><option value="">Selecione</option>{clientes.map(c=><option key={c.id} value={c.id}>{c.nome}{c.cpf_cnpj?" — "+c.cpf_cnpj:""}</option>)}</select></label>:null}
             {modal==="editar"?<label className="span2">Nome do cliente
               <input required value={form.cliente_nome||""} onChange={e=>setForm({...form,cliente_nome:e.target.value})}/>
             </label>:null}
@@ -456,3 +486,4 @@ export default function OrcamentosPage(){
     </div>}
   </main></AppShell>
 }
+
