@@ -320,7 +320,7 @@ function migrateToCurrent(draft:any){
   }
   addEdge({id:"v25-solicitar-dados-para-cliente",from:"solicitar-dados-orcamento-pos-catalogo",to:"cliente-responde-dados-orcamento-inicial",sourceHandle:"__default"});
   // Preserve an existing customer route; adding another default can create a cycle.
-  if(!edges.some(e=>e.from==="cliente-responde-dados-orcamento-inicial")){
+  if(!edges.some((e:FlowEdge)=>e.from==="cliente-responde-dados-orcamento-inicial")){
     addEdge({id:"v25-cliente-dados-para-tag",from:"cliente-responde-dados-orcamento-inicial",to:"tag-gerar-orcamento",sourceHandle:"__default"});
   }
 
