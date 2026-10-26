@@ -229,7 +229,6 @@ export default function WhatsappPage(){
   const mensagensRef=useRef<HTMLDivElement|null>(null);
   const ultimaConversaScrollRef=useRef<string|null>(null);
   const ultimaQtdMensagensRef=useRef(0);
-  const [gerandoOrcamento,setGerandoOrcamento]=useState(false);
   const [modalCatalogo,setModalCatalogo]=useState(false);
   const [catalogoMidias,setCatalogoMidias]=useState<any[]>([]);
   const [catalogoFiltro,setCatalogoFiltro]=useState("INICIO");
@@ -964,9 +963,8 @@ export default function WhatsappPage(){
     await abrir(selecionada.id);
   }
 
-  async function gerarOrcamentoDaConversa(){
-    if(!selecionada||gerandoOrcamento)return;
-    setGerandoOrcamento(true);
+  function gerarOrcamentoDaConversa(){
+    if(!selecionada)return;
     window.location.href="/orcamentos?conversa="+encodeURIComponent(selecionada.id);
   }
 
@@ -1219,11 +1217,10 @@ export default function WhatsappPage(){
                 </button>:<button
                   type="button"
                   className="wa-process-link"
-                  disabled={gerandoOrcamento}
                   onClick={gerarOrcamentoDaConversa}
                   title="Abrir formulário para adicionar os produtos deste cliente"
                 >
-                  {gerandoOrcamento?"Abrindo...":"Gerar Orçamento"}
+                  Gerar Orçamento
                 </button>}
                 <button
                   type="button"
