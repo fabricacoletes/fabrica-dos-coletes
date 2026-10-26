@@ -87,10 +87,10 @@ export async function retomarConversaIA(threadId:string){
    return {enviada:false,motivo};
   }
  }
- const base=(await db.query("SELECT id,direcao,texto,criado_em FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND excluido_em IS NULL AND direcao=\'ENTRADA\' ORDER BY criado_em DESC,id DESC LIMIT 1",[threadId])).rows[0];
+ const base=(await db.query("SELECT id,direcao,tipo,texto,criado_em FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND excluido_em IS NULL AND direcao=\'ENTRADA\' ORDER BY criado_em DESC,id DESC LIMIT 1",[threadId])).rows[0];
  // Ativar a IA não deve provocar erro nem reprocessar uma entrada de áudio,
  // imagem ou documento sem transcrição textual utilizável.
- if(!base||base.direcao!=="ENTRADA"||!String(base.texto||"").trim()){
+ if(!base||base.direcao!=="ENTRADA"||(!String(base.texto||"").trim()&&base.tipo!=='EDIT')){
   await db.query("UPDATE whatsapp_threads SET erro_ia=NULL WHERE id=$1",[threadId]);
   return {enviada:false,aguardandoNovaMensagem:true,motivo:"IA ativada; aguardando nova mensagem do cliente. Histórico preservado."};
  }
@@ -115,8 +115,9 @@ export async function retomarConversaIA(threadId:string){
    return {enviada:false,motivo:"IA ativada. Aguardando nova mensagem após reiniciar o contexto."};
  }
  if(Date.now()-new Date(base.criado_em).getTime()>24*60*60*1000)return {enviada:false,motivo:"Aguarde nova mensagem: janela de 24 horas encerrada."};
- return executarRespostaPublicada({threadId,mensagemId:String(base.id),texto:base.texto,waId:t.wa_id,phoneNumberId:t.phone_number_id,retomarHistorico:true});
+ return executarRespostaPublicada({threadId,mensagemId:String(base.id),texto:base.texto||'',waId:t.wa_id,phoneNumberId:t.phone_number_id,retomarHistorico:true});
 }
+
 
 
 

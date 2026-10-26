@@ -3,7 +3,7 @@ import {capturarListaJogadores} from "@/lib/whatsapp-player-list";
 import {estruturaEtapaPublicada} from "@/lib/whatsapp-published-step-identity";
 import {resumirDadosPublicados} from "@/lib/whatsapp-published-budget-data";
 import {nomeExplicitoNaMensagem,apresentacaoNaBoasVindas} from "@/lib/whatsapp-customer-name";
-import {candidatoRetomadaColeta} from "@/lib/whatsapp-resume-budget";
+import {candidatoRetomadaColeta,mensagensRetomadaComEdicoes} from "@/lib/whatsapp-resume-budget";
 import {inferirEtapaRetomada} from "@/lib/whatsapp-resume-inference";
 import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
 import {consultarOpenAiMedido,erroLimiteIA} from "@/lib/whatsapp-ai-usage";
@@ -84,15 +84,16 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   }
   if(!args.retomadaVinculada&&(args.retomarHistorico||(!estado.bloco_atual&&historico.rows[0]?.existe)||!estadoCompativelComPublicado(estado,fluxo.publicado_em))){
    const [mensagens,memoria]=await Promise.all([
-    c.query(`SELECT id,direcao,tipo,texto,raw_json,enviado_por,criado_em FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND excluido_em IS NULL
+    c.query(`SELECT id,meta_message_id,direcao,tipo,texto,raw_json,enviado_por,criado_em FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND excluido_em IS NULL
       AND criado_em>COALESCE((SELECT reiniciado_em FROM whatsapp_fluxo_estados_experimentais WHERE thread_id=$1),'-infinity'::timestamptz)
       ORDER BY criado_em,id`,[args.threadId]),
     c.query("SELECT dados_coletados,processo_id,nome FROM whatsapp_threads WHERE id=$1",[args.threadId])
    ]);
    ancoraHistorico=mensagens.rows.at(-1)?.id||null;
-   let retomada=inferirEtapaRetomada(fluxo,estado,mensagens.rows,memoria.rows[0]?.dados_coletados);
+   const contexto=mensagensRetomadaComEdicoes(mensagens.rows);
+   let retomada=inferirEtapaRetomada(fluxo,estado,contexto,memoria.rows[0]?.dados_coletados);
    if(retomada.erro){
-    const candidato=candidatoRetomadaColeta(fluxo,estado,mensagens.rows,memoria.rows[0]);
+    const candidato=candidatoRetomadaColeta(fluxo,estado,contexto,memoria.rows[0]);
     if(candidato){
      const coleta=await extrairDadosOrcamentoPublicado(candidato.fontes,undefined,{nomeConhecido:memoria.rows[0]?.nome,retomadaInicial:true});
      if(candidato.nomeConfirmado&&!coleta.dados.nome_cliente){
@@ -186,8 +187,8 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    const [memoria,mensagens]=await Promise.all([
     db.query("SELECT dados_coletados,nome,processo_id FROM whatsapp_threads WHERE id=$1",[args.threadId]),
     // O reinício é um limite explícito, mesmo sem boas-vindas neste atendimento.
-    db.query(`SELECT texto FROM whatsapp_thread_mensagens
-     WHERE thread_id=$1 AND direcao='ENTRADA' AND excluido_em IS NULL AND texto IS NOT NULL
+    db.query(`SELECT id,meta_message_id,direcao,tipo,texto,raw_json FROM whatsapp_thread_mensagens
+     WHERE thread_id=$1 AND direcao='ENTRADA' AND excluido_em IS NULL
       AND criado_em>COALESCE((SELECT reiniciado_em FROM whatsapp_fluxo_estados_experimentais WHERE thread_id=$1),'-infinity'::timestamptz)
      ORDER BY criado_em DESC,id DESC LIMIT 61`,[args.threadId])
    ]);
@@ -208,7 +209,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    if(mensagens.rows.length>60)throw Error("Histórico da coleta exige revisão antes de continuar.");
    const anteriores=dadosAnteriores?.__coleta_publicada;
    const mesmaVersao=anteriores&&Number.isFinite(new Date(anteriores.versao).getTime())&&new Date(anteriores.versao).getTime()===new Date(fluxo.publicado_em!).getTime();
-   fontesColeta=mensagens.rows.length?mensagens.rows.slice().reverse().map((m:any)=>String(m.texto)).filter((t:string)=>!somenteListaJogadores(t)):
+   fontesColeta=mensagens.rows.length?mensagensRetomadaComEdicoes(mensagens.rows.slice().reverse()).map((m:any)=>String(m.texto||'')).filter((t:string)=>Boolean(t.trim())&&!somenteListaJogadores(t)):
     (mesmaVersao&&Array.isArray(anteriores?.fontes)?anteriores.fontes:[]);
    if(!fontesColeta.includes(args.texto))fontesColeta.push(args.texto);
    if(alterando&&!mesmaVersao)throw Error("Dados da alteração pertencem a outra publicação.");
