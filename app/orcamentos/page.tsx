@@ -402,9 +402,9 @@ export default function OrcamentosPage(){
         <td>{Number(o.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td className="actions">
           <div className="bp-actions-cell">
-            <a className="button-secondary" href={"/api/orcamentos/"+o.id+"/pdf?download=1"} style={{marginBottom:6}}>Baixar PDF</a>
             <ActionsMenu items={[
               {label:"Ver PDF",icon:"view" as const,tone:"success" as const,onClick:()=>window.open("/api/orcamentos/"+o.id+"/pdf","_blank")},
+              {label:"Baixar PDF",icon:"view" as const,tone:"primary" as const,onClick:()=>window.open("/api/orcamentos/"+o.id+"/pdf?download=1","_blank")},
               {label:"Enviar PDF",icon:"view" as const,tone:"primary" as const,onClick:()=>enviarPdfDaLista(o)},
               {label:"Editar",icon:"edit",tone:"primary",onClick:()=>abrirEditar(o)},
               {label:"Aprovar",icon:"approve",tone:"warning",onClick:()=>abrirAprovar(o)},
@@ -474,7 +474,7 @@ export default function OrcamentosPage(){
               disabled={salvando||compartilhando}
               onClick={compartilharWhatsapp}
             >
-              {compartilhando?"Enviando...":"Compartilhar no WhatsApp"}
+              {compartilhando?"Enviando...":"Compartilhar no Chat"}
             </button>:null}
             <button className="primary" type="submit" disabled={salvando||compartilhando}>{salvando?"Salvando...":modal==="editar"?"Salvar alterações":"Criar orçamento"}</button>
           </div>
