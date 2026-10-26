@@ -226,9 +226,9 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    const etapaMenu=estado.bloco_atual==="boas-vindas";
    const menu=fluxo.nodes.find((n:any)=>n.id==="boas-vindas");
    const escolha=String(args.texto||"").trim();
-   const opcao= /^[1-9]$/.test(escolha)?String(menu?.choices?.[Number(escolha)-1]||""):escolha;
-   const orcamentoEscolhido=/^(?:quero (?:um )?orcamento|solicitar (?:um )?orcamento)$/i.test(opcao.normalize("NFD").replace(/[\\u0300-\\u036f]/g,""));
-   const semDadosComerciais=!fontesColeta.some(t=>/\\b(camisas?|camisetas?|coletes?|shorts?|abadas?|\\d+\\s*(?:pecas?|unidades?))\\b/i.test(String(t).normalize("NFD").replace(/[\\u0300-\\u036f]/g,"")));
+   const opcao= /^[1-9]$/.test(escolha)?String(menu?.choices?.[Number(escolha)-1]||"").replace(/^[1-9]\s+/,""):escolha;
+   const orcamentoEscolhido=/^(?:quero (?:um )?orcamento|solicitar (?:um )?orcamento)$/i.test(opcao.normalize("NFD").replace(/[\u0300-\u036f]/g,""));
+   const semDadosComerciais=!fontesColeta.some(t=>/\b(camisas?|camisetas?|coletes?|shorts?|abadas?|\d+\s*(?:pecas?|unidades?))\b/i.test(String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"")));
    const iniciarColetaVazia=!alterando&&etapaMenu&&orcamentoEscolhido&&semDadosComerciais;
    const coleta=coletaRetomada??(consumirReconciliacao?resumirDadosPublicados(dadosAnteriores):iniciarColetaVazia
       ?resumirDadosPublicados({nome_cliente:"",equipe_empresa:"",itens_orcamento:[]})
