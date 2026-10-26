@@ -967,16 +967,7 @@ export default function WhatsappPage(){
   async function gerarOrcamentoDaConversa(){
     if(!selecionada||gerandoOrcamento)return;
     setGerandoOrcamento(true);
-    const r=await fetch("/api/whatsapp/conversas/"+selecionada.id+"/gerar-orcamento",{method:"POST"});
-    const d=await r.json().catch(()=>({}));
-    setGerandoOrcamento(false);
-    if(!r.ok){
-      alert(d.erro??"Não foi possível gerar o orçamento.");
-      return;
-    }
-    if(d.id){
-      window.location.href="/orcamentos?processo="+encodeURIComponent(d.id);
-    }
+    window.location.href="/orcamentos?conversa="+encodeURIComponent(selecionada.id);
   }
 
   async function editarNomeCliente(){
@@ -1230,9 +1221,9 @@ export default function WhatsappPage(){
                   className="wa-process-link"
                   disabled={gerandoOrcamento}
                   onClick={gerarOrcamentoDaConversa}
-                  title="Gerar orçamento com os dados já coletados nesta conversa"
+                  title="Abrir formulário para adicionar os produtos deste cliente"
                 >
-                  {gerandoOrcamento?"Gerando...":"Gerar Orçamento"}
+                  {gerandoOrcamento?"Abrindo...":"Gerar Orçamento"}
                 </button>}
                 <button
                   type="button"
@@ -2221,3 +2212,4 @@ export default function WhatsappPage(){
     </main>
   </AppShell>
 }
+
