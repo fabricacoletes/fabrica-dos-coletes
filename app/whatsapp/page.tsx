@@ -189,6 +189,11 @@ export default function WhatsappPage(){
   const [busca,setBusca]=useState("");
   const [texto,setTexto]=useState("");
   const [enviando,setEnviando]=useState(false);
+  const [anexando,setAnexando]=useState(false);
+  const [gravando,setGravando]=useState(false);
+  const arquivoChatRef=useRef<HTMLInputElement|null>(null);
+  const gravadorRef=useRef<MediaRecorder|null>(null);
+  const capturaRef=useRef<MediaStream|null>(null);
   const [diagnostico,setDiagnostico]=useState<any>(null);
   const [testando,setTestando]=useState(false);
   const [alterandoAutomacao,setAlterandoAutomacao]=useState(false);
@@ -646,6 +651,47 @@ export default function WhatsappPage(){
     const d=await r.json().catch(()=>({}));
     if(!r.ok){alert(d.erro??"Não foi possível enviar.");setEnviando(false);return}
     setTexto("");setEnviando(false);await abrir(selecionada.id);
+  }
+
+  async function enviarArquivoChat(arquivo:File){
+    if(!selecionada||anexando)return;
+    setAnexando(true);
+    try{
+      const fd=new FormData();fd.append("arquivo",arquivo);
+      const r=await fetch("/api/whatsapp/conversas/"+selecionada.id+"/anexos",{method:"POST",body:fd});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok)throw Error(d.erro||"Não foi possível enviar o arquivo.");
+      await abrir(selecionada.id);
+    }catch(e:any){alert(e?.message||"Falha ao enviar anexo.");}
+    finally{setAnexando(false);if(arquivoChatRef.current)arquivoChatRef.current.value="";}
+  }
+  async function alternarGravacao(){
+    if(gravando){
+      gravadorRef.current?.stop();setGravando(false);return;
+    }
+    if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==="undefined"){
+      alert("Este navegador não oferece gravação de áudio.");return;
+    }
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      capturaRef.current=stream;
+      const tipos=["audio/ogg;codecs=opus","audio/mp4","audio/webm;codecs=opus"];
+      const mime=tipos.find(t=>MediaRecorder.isTypeSupported(t))||"";
+      if(!mime||mime.startsWith("audio/webm")){
+        stream.getTracks().forEach(t=>t.stop());
+        alert("Este navegador grava em um formato ainda não aceito pelo WhatsApp. Use um navegador compatível.");return;
+      }
+      const recorder=new MediaRecorder(stream,{mimeType:mime});
+      const partes:BlobPart[]=[];
+      recorder.ondataavailable=e=>{if(e.data.size)partes.push(e.data);};
+      recorder.onstop=()=>{
+        stream.getTracks().forEach(t=>t.stop());capturaRef.current=null;gravadorRef.current=null;
+        const tipo=mime.split(";")[0],ext=tipo==="audio/ogg"?"ogg":"m4a";
+        const arquivo=new File(partes,"audio-"+Date.now()+"."+ext,{type:tipo});
+        if(arquivo.size)void enviarArquivoChat(arquivo);
+      };
+      gravadorRef.current=recorder;recorder.start();setGravando(true);
+    }catch{alert("Não foi possível acessar o microfone. Verifique a permissão do navegador.");}
   }
 
   async function salvarEdicaoMensagem(){
@@ -1336,7 +1382,10 @@ export default function WhatsappPage(){
             </div>
 
             <form className="wa-compose" onSubmit={enviar}>
+              <input ref={arquivoChatRef} type="file" accept="image/jpeg,image/png,image/webp,video/mp4,application/pdf,.doc,.docx,.xlsx" style={{display:"none"}} onChange={e=>{const arquivo=e.target.files?.[0];if(arquivo)void enviarArquivoChat(arquivo);}}/>
+              <button type="button" className="button-secondary" title="Adicionar foto, vídeo ou documento" aria-label="Adicionar arquivo" disabled={anexando||gravando} onClick={()=>arquivoChatRef.current?.click()} style={{fontSize:22,padding:"5px 13px"}}>+</button>
               <input value={texto} onChange={e=>setTexto(e.target.value)} placeholder="Digite uma mensagem..." />
+              <button type="button" className="button-secondary" title={gravando?"Parar e enviar áudio":"Gravar áudio"} aria-label={gravando?"Parar gravação":"Gravar áudio"} disabled={anexando} onClick={()=>void alternarGravacao()}>{gravando?"■ Parar":"🎙"}</button>
               <button className="primary" disabled={enviando||!texto.trim()}>{enviando?"Enviando...":"Enviar"}</button>
             </form>
           </>:<div className="wa-empty-chat"><strong>Selecione uma conversa</strong><span>As mensagens aparecerão aqui.</span></div>}
