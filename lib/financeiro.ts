@@ -36,6 +36,21 @@ export function podeEntrarProducao(args: {
   return false;
 }
 
+// A sale already in production must keep satisfying the payment gate after an edit.
+export function validarEntradaAposEdicaoEmProducao(args: {
+  statusAtual: string | null;
+  formaPagamento: FormaPagamento | null;
+  valorTotal: number;
+  valorPago: number;
+  reposicao: boolean;
+  valorEntradaAcordado?: number | null;
+}): void {
+  if(!["PRENSA","COSTURA","MATERIAL_EM_LOJA"].includes(args.statusAtual??""))return;
+  if(!podeEntrarProducao(args)){
+    throw new Error("Pagamento insuficiente para manter o pedido em produção após alterar o valor total ou a entrada acordada.");
+  }
+}
+
 export function podeEntregar(valorTotal: number, valorPago: number) {
   return valorTotal > 0 && valorPago + 0.005 >= valorTotal;
 }
