@@ -116,3 +116,39 @@
 
 /* Confirmação de envio permanece acima da janela de comandos em todas as telas. */
 .whatsapp-page .modal-backdrop.wa-command-confirm-backdrop{z-index:11000!important}
+
+
+/* Em celulares deitados, permita rolar a página além das áreas internas. */
+@media (orientation:landscape) and (max-height:500px) and (pointer:coarse){
+  .whatsapp-page{
+    height:auto!important;
+    min-height:calc(100dvh - 55px)!important;
+    overflow:visible!important;
+    display:flex!important;
+    flex-direction:column!important;
+  }
+  .whatsapp-page .whatsapp-shell.wa-resizable{
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow:visible!important;
+    flex:none!important;
+  }
+  .whatsapp-page .wa-list,
+  .whatsapp-page .wa-mobile-chat-open .wa-chat,
+  .whatsapp-page .wa-chat{
+    height:auto!important;
+    min-height:0!important;
+    overflow:visible!important;
+  }
+  .whatsapp-page .wa-chat-head{position:static!important;max-height:none!important;overflow:visible!important}
+  .whatsapp-page .wa-thread-list,
+  .whatsapp-page .wa-messages{
+    min-height:180px!important;
+    max-height:65dvh!important;
+    overflow-y:auto!important;
+    overscroll-behavior-y:auto!important;
+    -webkit-overflow-scrolling:touch;
+  }
+  .whatsapp-page .wa-compose{position:static!important}
+}
