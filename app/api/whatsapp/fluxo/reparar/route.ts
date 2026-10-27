@@ -3,9 +3,8 @@ import { db } from "@/lib/db";
 import { corrigirQuatroConectores } from "@/lib/whatsapp-flow-repair";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
-// Suporta rascunhos nos quais o Início já foi consolidado (3 pendências)
-// e rascunhos ainda com as 4 pendências originais.
-const reparoSeguro=(d:any,antes:number,depois:number)=>d.aplicavel&&(antes===3||antes===4)&&depois===0&&d.removidas.length>=antes&&d.pendentes.length===0;
+// Aceita de uma a quatro pendências, desde que todas sejam resolvidas com segurança.
+const reparoSeguro=(d:any,antes:number,depois:number)=>d.aplicavel&&Number.isInteger(antes)&&antes>=1&&antes<=4&&depois===0&&d.removidas.length>=antes&&d.pendentes.length===0;
 const contarSaidas=(edges:any[])=>{
  const grouped=new Map<string,number>();
  for(const e of edges){const key=String(e.from)+"|"+String(e.sourceHandle||"__default");grouped.set(key,(grouped.get(key)||0)+1);}
