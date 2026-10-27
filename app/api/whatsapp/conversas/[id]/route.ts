@@ -1,3 +1,4 @@
+import {notificarMaterialEmLoja} from "@/lib/material-em-loja-notification";
 import {calcularDataPrevistaEntrega} from "@/lib/prazo";
 import {ETAPAS} from "@/lib/whatsapp-label-flow";
 import {reiniciarContextoIa} from "@/lib/whatsapp-flow-experimental-state";
@@ -126,6 +127,7 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
   }
 
   const client=await db.connect();
+  let notificarProcesso:string|null=null;
   try{
     await client.query("BEGIN");
 
@@ -238,6 +240,11 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
           VALUES($1,'ENTREGA',$2,$3,$4,$5,'ENTREGA_LAYOUT_ETIQUETA',false,true)`,
           [titulo,prazo,"Prazo de dois dias úteis para entrega do layout.",pedido.cliente_id,pedido.id]);
       }
+      if(nomes.includes("NA LOJA PARA RETIRADA")&&!nomesAnteriores.has("NA LOJA PARA RETIRADA")) {
+        const pedido=await client.query("SELECT processo_id FROM whatsapp_threads WHERE id=$1",[id]);
+        if(!pedido.rows[0]?.processo_id)throw new Error("Vincule uma venda antes de avisar que o material está pronto.");
+        notificarProcesso=String(pedido.rows[0].processo_id);
+      }
       if(nomes.includes("MATERIAL ENTREGUE")&&!nomesAnteriores.has("MATERIAL ENTREGUE")) {
         const p=await client.query(`SELECT p.id,p.status,p.valor_total,p.valor_pago,
           (SELECT COALESCE(SUM(valor),0) FROM pagamentos WHERE processo_id=p.id) AS recebido
@@ -268,7 +275,8 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
     await client.query("COMMIT");
     const retomada=body.modo_atendimento==="IA"&&body.retomar_historico===true
       ?await retomarConversaIA(id):null;
-    return Response.json({ok:true,retomada});
+    const aviso_material=notificarProcesso?await notificarMaterialEmLoja(notificarProcesso,session.userId,session.nome,id).catch((e:any)=>({ok:false,error:e?.message||"Falha ao enviar aviso."})):null;
+    return Response.json({ok:true,retomada,aviso_material});
   }catch(error:any){
     await client.query("ROLLBACK");
     return Response.json({
