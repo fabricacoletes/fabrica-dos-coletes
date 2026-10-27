@@ -44,6 +44,12 @@ function formatarErroIa(erro:string){
   return texto;
 }
 
+function textoVisivelMensagem(texto: unknown, tipo?: string) {
+  const original = String(texto || "");
+  if (!["IMAGE", "VIDEO", "AUDIO", "DOCUMENT", "STICKER"].includes(String(tipo || "").toUpperCase())) return original;
+  return original.split(/\[M[IÍ]DIA ANALISADA\]/i)[0].trim();
+}
+
 function renderizarTextoMensagem(texto:string){
   const partes=String(texto||"").split(/(https?:\/\/[^\s]+)/g);
   return partes.map((parte,i)=>{
@@ -1316,6 +1322,7 @@ export default function WhatsappPage(){
             <div className="wa-messages" ref={mensagensRef}>
               {temMensagensAnteriores?<button type="button" className="button-secondary" disabled={carregandoAnteriores} onClick={carregarMensagensAnteriores} style={{display:"block",margin:"10px auto"}}>{carregandoAnteriores?"Carregando...":"Carregar mensagens antigas"}</button>:null}
               {mensagens.filter(m=>m.tipo!=="EDIT").map(m=>{
+                const textoVisivel=textoVisivelMensagem(m.texto,m.tipo);
                 const autor=m.tipo==="SYSTEM"
                   ?"Sistema"
                   :m.origem==="CLIENTE"
@@ -1338,7 +1345,7 @@ export default function WhatsappPage(){
                     <img
                       className="wa-media-image"
                       src={"/api/whatsapp/midia/"+encodeURIComponent(m.id)}
-                      alt={m.texto||m.nome_arquivo||"Imagem recebida"}
+                      alt={textoVisivel||m.nome_arquivo||"Imagem recebida"}
                       loading="lazy"
                       onError={e=>{e.currentTarget.style.display="none";const fallback=e.currentTarget.nextElementSibling as HTMLElement|null;if(fallback)fallback.style.display="block"}}
                     />
@@ -1361,7 +1368,7 @@ export default function WhatsappPage(){
                     onClick={()=>setVisualizandoMidia(m)}
                     style={{cursor:"pointer"}}
                   >📄 Abrir arquivo</button>:null}
-                  {m.tipo==="REVOKE"?<div className="wa-message-text" style={{fontStyle:"italic",opacity:.75}}>Esta mensagem foi apagada.</div>:m.texto?<div className="wa-message-text">{renderizarTextoMensagem(m.texto)}</div>:null}
+                  {m.tipo==="REVOKE"?<div className="wa-message-text" style={{fontStyle:"italic",opacity:.75}}>Esta mensagem foi apagada.</div>:textoVisivel?<div className="wa-message-text">{renderizarTextoMensagem(textoVisivel)}</div>:null}
                   {m.tipo==="SYSTEM"&&!m.texto?<div>Atualização do atendimento</div>:null}
                   {m.tipo==="UNSUPPORTED"&&!m.texto?<div>Mensagem não suportada pelo WhatsApp/Meta.</div>:null}
                   {!m.texto&&!["TEXT","IMAGE","STICKER","VIDEO","AUDIO","DOCUMENT","SYSTEM","UNSUPPORTED","REVOKE"].includes(m.tipo)?<div>Tipo de mensagem: {m.tipo}</div>:null}
