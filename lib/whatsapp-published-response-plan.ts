@@ -4,6 +4,7 @@ import type {FlowRuntimeSnapshot} from "@/lib/whatsapp-flow-runtime";
 import {perguntasPublicadas} from "@/lib/whatsapp-published-budget-data";
 export type StrictState={bloco_atual?:string;aguardando_cliente?:boolean};
 const norm=(v:any)=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const opcaoSemNumero=(v:any)=>norm(v).replace(/^[1-9]\d*\s+/,"");
 const opcaoConfirmacao=(v:any)=>{
  const t=norm(v).replace(/^[1-9]\d*\s+/,"");
  // Confirmações afirmativas completas no bloco de confirmação equivalem à opção
@@ -38,17 +39,17 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
   const opcoes=Array.isArray(no?.choices)?no.choices.filter((v:any)=>String(v).trim()):[];
   const numero=/^[1-9]\d*$/.test(entrada)?Number(entrada)-1:-1;
   const escolha=numero>=0?opcoes[numero]:null;
-  const comparar=id==="confirmar-dados-orcamento"?opcaoConfirmacao:norm;
+  const comparar=id==="confirmar-dados-orcamento"?opcaoConfirmacao:opcoes.length?opcaoSemNumero:norm;
   const exatas=saidas.filter(e=>[e.label,e.sourceHandle].some(v=>comparar(v)&&comparar(v)===comparar(escolha||texto)));
   if(exatas.length===1)return exatas[0];
   if(exatas.length>1)return null;
   // Perguntar preço após ver modelos é um pedido de orçamento, mesmo sem
   // copiar o texto do menu. Percorrer apenas a opção realmente publicada.
-  const cotacao=/\b(?:quanto|valor|preco|orcamento|cotacao)\b/.test(norm(textoContexto))
+  const cotacao=/\b(?:quanto|valores?|precos?|orcamentos?|cotacoes|cotacao)\b/.test(norm(textoContexto))
    &&!/\b(?:nao|cancelar|desistir|reposicao|pix|pagamento|comprovante)\b/.test(norm(textoContexto));
   if((id==='pos-catalogo'||id.startsWith('pos-catalogo-'))&&cotacao){
-   const orcamento=saidas.filter(e=>[e.label,e.sourceHandle].some(v=>/^(?:solicitar|quero|pedir)(?: um| o)? orcamento$/.test(norm(v)))
-    &&opcoes.some((v:any)=>norm(v)===norm(e.label||e.sourceHandle)));
+   const orcamento=saidas.filter(e=>[e.label,e.sourceHandle].some(v=>/^(?:solicitar|quero|pedir)(?: um| o)? orcamento$/.test(opcaoSemNumero(v)))
+    &&opcoes.some((v:any)=>opcaoSemNumero(v)===opcaoSemNumero(e.label||e.sourceHandle)));
    if(orcamento.length===1)return orcamento[0];
    return null;
   }
