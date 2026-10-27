@@ -84,7 +84,7 @@ export function inferirEtapaRetomada(fluxo:any,estado:any,mensagens:any[],dados:
   // informada nas mensagens anteriores, sem exigir orçamento ou quantidade.
   if(!entradas.length||entradas.length>60||entradas.some(m=>m.tipo!=="TEXT"||!String(m.texto||"").trim()))
    return {erro:"Histórico sem entrada textual segura para retomar."};
-  const atual=norm(base?.texto);
+  const atual=norm(entradas.map(m=>m.texto).join(" "));
   const pedeCatalogo=/\b(modelos?|catalogo|fotos?|produtos)\b/.test(atual)
    &&/\b(quero|queria|gostaria|sabe|saber|ver|conhecer|manda|envia|tem|ter)\b/.test(atual)
    &&!/\b(nao|cancelar|desistir|pix|pagamento|comprovante|reposicao)\b/.test(atual);
@@ -92,7 +92,7 @@ export function inferirEtapaRetomada(fluxo:any,estado:any,mensagens:any[],dados:
    const texto=norm(entradas.map(m=>m.texto).join(' '));
    const categorias=[['camisas',/\bcami(?:sa|seta)s?\b/],['coletes',/\bcoletes?\b/],['shorts',/\bshorts?\b/],['abadás',/\babadas?\b/]] as const;
    const encontradas=categorias.filter(([,re])=>re.test(texto));
-   const contexto='Ver modelos'+(encontradas.length===1?' de '+encontradas[0][0]:'');
+   const contexto='Ver modelos'+(encontradas.length?' de '+encontradas.map(([nome])=>nome).join(' e '):'');
    const estadoEntrada={bloco_atual:inicio.id,aguardando_cliente:true};
    const candidatos=fluxo.edges.filter((e:any)=>e.from===inicio.id&&/\b(modelos?|catalogo|fotos?|produtos)\b/.test(norm(e.label||e.sourceHandle)))
     .map((e:any)=>({e,plano:planejarRespostaEstrita(fluxo,estadoEntrada,String(e.label||e.sourceHandle),false,null,null,contexto)}))
