@@ -8,19 +8,6 @@ import { registrarPagamentoWhatsappAutomatico } from "@/lib/whatsapp-payment-reg
 let running=false;
 let lastRun=0;
 
-async function promoverParaVenda(processoId:string){
-  const r=await db.query(`
-    UPDATE processos
-       SET fase='VENDA',
-           status='LAYOUT_APROVACAO',
-           data_fechamento=COALESCE(data_fechamento,now()),
-           atualizado_em=now()
-     WHERE id=$1 AND ativo=true AND fase='ORCAMENTO'
-     RETURNING id,numero
-  `,[processoId]);
-  return r.rows[0]??null;
-}
-
 async function etiqueta(threadId:string,p:any|null){
   const aplicar=(nome:string)=>definirEtiquetaEtapaWhatsapp(threadId,nome,{reconciliacao:true});
   // Conversa sem orçamento/pedido começa sem etapa comercial.
@@ -106,20 +93,6 @@ export async function reconciliarWhatsappOperacao(opts?:{force?:boolean;maxMidia
     resumo.threads=threads.rowCount||0;
     for(const t of threads.rows){
       try{await etiqueta(t.id,t.processo_id?t:null)}catch{resumo.erros++}
-    }
-
-    const comprovados=await db.query(`
-      SELECT DISTINCT t.id thread_id,p.id processo_id
-      FROM whatsapp_threads t
-      JOIN processos p ON p.id=t.processo_id AND p.ativo=true AND p.fase='ORCAMENTO'
-      WHERE EXISTS (SELECT 1 FROM whatsapp_arquivos_classificados a WHERE a.processo_id=p.id AND a.tipo='PAGAMENTO')
-         OR EXISTS (SELECT 1 FROM pagamentos pg WHERE pg.processo_id=p.id AND pg.comprovante_path IS NOT NULL)
-    `).catch(()=>({rows:[]} as any));
-    for(const x of comprovados.rows){
-      try{
-        if(await promoverParaVenda(x.processo_id))resumo.convertidos++;
-        await definirEtiquetaEtapaWhatsapp(x.thread_id,"LAYOUT EM DESENVOLVIMENTO");
-      }catch{resumo.erros++}
     }
 
     await db.query(`
@@ -215,8 +188,7 @@ export async function reconciliarWhatsappOperacao(opts?:{force?:boolean;maxMidia
             }
           }
 
-          if(await promoverParaVenda(m.processo_id))resumo.convertidos++;
-          await definirEtiquetaEtapaWhatsapp(m.thread_id,"LAYOUT EM DESENVOLVIMENTO");
+          // Comprovante classificado precisa de conferência humana; não altera venda nem etiqueta.
         }
       }catch(error:any){
         resumo.erros++;
