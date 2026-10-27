@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { corrigirQuatroConectores } from "@/lib/whatsapp-flow-repair";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
-// Aceita de uma a quatro pendências, desde que todas sejam resolvidas com segurança.
+// Aceita de uma a quatro pendências quando todas forem resolvidas com segurança.
 const reparoSeguro=(d:any,antes:number,depois:number)=>d.aplicavel&&Number.isInteger(antes)&&antes>=1&&antes<=4&&depois===0&&d.removidas.length>=antes&&d.pendentes.length===0;
 const contarSaidas=(edges:any[])=>{
  const grouped=new Map<string,number>();
