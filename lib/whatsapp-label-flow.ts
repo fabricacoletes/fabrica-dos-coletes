@@ -44,6 +44,7 @@ export async function garantirEtiquetasComerciaisWhatsapp(){
     INSERT INTO whatsapp_etiquetas(nome,cor,ativo)
     VALUES
       ('GERAR ORÇAMENTO','#F59E0B',true),
+      ('GERAR LISTA DE PROD.','#0EA5E9',true),
       ('EM NEGOCIAÇÃO','#2563EB',true),
       ('EM PRODUÇÃO','#16A34A',true),
       ('LAYOUT EM DESENVOLVIMENTO','#8B5CF6',true),
@@ -105,6 +106,8 @@ export async function definirEtiquetaEtapaWhatsapp(threadId:string,nomeEtiqueta:
   await garantirEtiquetasComerciaisWhatsapp();
   if(nomeEtiqueta==="PEDIDO CONCLUIDO")nomeEtiqueta="MATERIAL ENTREGUE";
   if(!ETAPAS.includes(nomeEtiqueta))return;
+  // Etapas reservadas à escolha manual no atendimento.
+  if(["LAYOUT EM DESENVOLVIMENTO","EM PRODUÇÃO","AGUARDANDO PAGAMENTO"].includes(nomeEtiqueta))return;
 
   const etiqueta=await db.query(
     "SELECT id FROM whatsapp_etiquetas WHERE nome=$1 AND ativo=true LIMIT 1",
