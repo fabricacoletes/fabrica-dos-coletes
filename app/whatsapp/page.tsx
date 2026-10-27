@@ -642,7 +642,7 @@ export default function WhatsappPage(){
 
   async function enviar(e:FormEvent){
     e.preventDefault();
-    if(!selecionada||!texto.trim())return;
+    if(!selecionada||enviando||!texto.trim())return;
     setEnviando(true);
     const r=await fetch("/api/whatsapp/conversas/"+selecionada.id+"/mensagens",{
       method:"POST",
@@ -1375,8 +1375,8 @@ export default function WhatsappPage(){
                       {m.direcao==="SAIDA" && ["ENVIADA","ENTREGUE","LIDA","FALHA"].includes(String(m.status||"").toUpperCase())?<span title={"Status da mensagem: "+String(m.status).toUpperCase()} style={{fontSize:11,opacity:1,color:String(m.status||"").toUpperCase()==="LIDA"?"#53bdeb":String(m.status||"").toUpperCase()==="FALHA"?"#dc2626":"#667781"}}>{({ENVIADA:"✓ Enviada",ENTREGUE:"✓✓ Entregue",LIDA:"✓✓ Lida",FALHA:"⚠ Falha"} as Record<string,string>)[String(m.status).toUpperCase()]}</span>:null}
                     </span>
                     {m.direcao==="SAIDA"&&m.tipo!=="SYSTEM"?<span className="wa-msg-actions">
-                      {m.tipo==="TEXT"?<button type="button" className="wa-msg-edit" onClick={()=>setEditandoMensagem({id:m.id,texto:m.texto||""})}>✎ Editar</button>:null}
-                      <button type="button" className="wa-msg-delete" onClick={()=>setExcluindoMensagem({id:m.id,texto:m.texto||m.nome_arquivo||"esta mensagem"})}>⌫ Excluir</button>
+                      {m.tipo==="TEXT"?<button type="button" className="wa-msg-edit" onClick={()=>setEditandoMensagem({id:m.id,texto:m.texto||""})}>✎ Corrigir</button>:null}
+                      <button type="button" className="wa-msg-delete" onClick={()=>setExcluindoMensagem({id:m.id,texto:m.texto||m.nome_arquivo||"esta mensagem"})}>⌫ Ocultar</button>
                     </span>:null}
                   </div>
                 </div>
@@ -1387,7 +1387,7 @@ export default function WhatsappPage(){
             <form className="wa-compose" onSubmit={enviar}>
               <input ref={arquivoChatRef} type="file" accept="image/jpeg,image/png,image/webp,video/mp4,application/pdf,.doc,.docx,.xlsx" style={{display:"none"}} onChange={e=>{const arquivo=e.target.files?.[0];if(arquivo)void enviarArquivoChat(arquivo);}}/>
               <button type="button" className="button-secondary" title="Adicionar foto, vídeo ou documento" aria-label="Adicionar arquivo" disabled={anexando||gravando} onClick={()=>arquivoChatRef.current?.click()} style={{fontSize:22,padding:"5px 13px"}}>+</button>
-              <input value={texto} onChange={e=>setTexto(e.target.value)} placeholder="Digite uma mensagem..." />
+              <textarea rows={1} aria-label="Digite uma mensagem" value={texto} onChange={e=>setTexto(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();if(!enviando&&texto.trim())e.currentTarget.form?.requestSubmit();}}} placeholder="Digite uma mensagem..." />
               <button type="button" className="button-secondary" title={gravando?"Parar e enviar áudio":"Gravar áudio"} aria-label={gravando?"Parar gravação":"Gravar áudio"} disabled={anexando} onClick={()=>void alternarGravacao()}>{gravando?"■ Parar":"🎙"}</button>
               <button className="primary" disabled={enviando||!texto.trim()}>{enviando?"Enviando...":"Enviar"}</button>
             </form>
@@ -1595,7 +1595,7 @@ export default function WhatsappPage(){
       {editandoMensagem?<div className="modal-backdrop" onMouseDown={()=>setEditandoMensagem(null)}>
         <div className="modal wa-message-action-modal" onMouseDown={e=>e.stopPropagation()}>
           <div className="modal-head">
-            <div><h2>Editar mensagem</h2><p className="muted">A alteração será apenas no histórico interno do sistema.</p></div>
+            <div><h2>Preparar correção</h2><p className="muted">A mensagem original permanece no WhatsApp. Prepare uma nova mensagem de correção e revise antes de enviar.</p></div>
             <button onClick={()=>setEditandoMensagem(null)}>✕</button>
           </div>
           <label className="wa-command-field">Mensagem
@@ -1603,7 +1603,7 @@ export default function WhatsappPage(){
           </label>
           <div className="modal-footer">
             <button type="button" className="button-secondary" onClick={()=>setEditandoMensagem(null)}>Cancelar</button>
-            <button type="button" className="primary" disabled={salvandoMensagem||!String(editandoMensagem.texto||"").trim()} onClick={salvarEdicaoMensagem}>{salvandoMensagem?"Salvando...":"Salvar edição"}</button>
+            <button type="button" className="primary" disabled={!String(editandoMensagem.texto||"").trim()} onClick={()=>{const correcao="Correção: "+String(editandoMensagem.texto).trim();setTexto(atual=>atual.trim()?atual+"\n\n"+correcao:correcao);setEditandoMensagem(null);}}>Preparar mensagem</button>
           </div>
         </div>
       </div>:null}
@@ -1611,13 +1611,13 @@ export default function WhatsappPage(){
       {excluindoMensagem?<div className="modal-backdrop" onMouseDown={()=>setExcluindoMensagem(null)}>
         <div className="modal wa-message-action-modal" onMouseDown={e=>e.stopPropagation()}>
           <div className="modal-head">
-            <div><h2>Excluir mensagem?</h2><p className="muted">Ela será removida do histórico exibido no sistema. Isso não apaga a mensagem já entregue no WhatsApp do cliente.</p></div>
+            <div><h2>Ocultar mensagem no sistema?</h2><p className="muted">A mensagem continuará visível para o cliente no WhatsApp. Esta ação apenas a oculta no histórico do sistema.</p></div>
             <button onClick={()=>setExcluindoMensagem(null)}>✕</button>
           </div>
           <div className="wa-message-delete-preview">{String(excluindoMensagem.texto||"").slice(0,260)}</div>
           <div className="modal-footer">
             <button type="button" className="button-secondary" onClick={()=>setExcluindoMensagem(null)}>Não, cancelar</button>
-            <button type="button" className="wa-danger-button" disabled={salvandoMensagem} onClick={confirmarExclusaoMensagem}>{salvandoMensagem?"Excluindo...":"Sim, excluir"}</button>
+            <button type="button" className="wa-danger-button" disabled={salvandoMensagem} onClick={confirmarExclusaoMensagem}>{salvandoMensagem?"Ocultando...":"Sim, ocultar no sistema"}</button>
           </div>
         </div>
       </div>:null}
