@@ -56,6 +56,7 @@ export async function notificarMaterialEmLoja(processoId:string,usuarioId?:strin
   const threadEncontrada=thread.rows[0]??null;
   // Enviar sempre ao WhatsApp cadastrado; só vincular ao atendimento do mesmo número.
   const t=threadEncontrada && String(threadEncontrada.wa_id||"").replace(/\D/g,"")===numero ? threadEncontrada : null;
+  if(threadId&&!t)return {ok:false,skipped:true,reason:"NUMERO_DA_CONVERSA_DIVERGENTE"};
   // A Chave Geral desligada impede qualquer reserva ou tentativa de envio.
   if(w.automacao_ativa!==true || w.ia_24h!==true){
     return {ok:false,skipped:true,reason:"AUTOMACAO_DESATIVADA"};
