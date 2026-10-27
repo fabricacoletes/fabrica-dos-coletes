@@ -232,7 +232,11 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
           LEFT JOIN clientes c ON c.id=p.cliente_id WHERE t.id=$1 FOR UPDATE OF p`,[id]);
         if(!p.rowCount)throw new Error("Vincule uma venda aprovada antes de iniciar o layout.");
         const pedido=p.rows[0];
-        const prazo=calcularDataPrevistaEntrega(new Date(Date.now()+24*60*60*1000),2);
+        const agora=new Date();
+        const diaPrazo=calcularDataPrevistaEntrega(new Date(agora.getTime()+24*60*60*1000),2);
+        if(!diaPrazo)throw new Error("Não foi possível calcular o prazo do layout.");
+        const horaBahia=new Intl.DateTimeFormat("en-GB",{timeZone:"America/Bahia",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(agora);
+        const prazo=new Date(diaPrazo+"T"+horaBahia+"-03:00").toISOString();
         const titulo="ENTREGA DE LAYOUT - "+(String(pedido.equipe_empresa||"").trim()||pedido.nome||"Cliente")+" #"+pedido.numero;
         const existente=await client.query("SELECT id FROM eventos_calendario WHERE processo_id=$1 AND origem='ENTREGA_LAYOUT_ETIQUETA' AND ativo=true LIMIT 1",[pedido.id]);
         if(!existente.rowCount)await client.query(`INSERT INTO eventos_calendario
