@@ -1334,7 +1334,6 @@ export default function WhatsappPage(){
                         :"IA / Automação";
                 return <div key={m.id} className={"wa-msg "+(m.direcao==="SAIDA"?"out":"in")}>
                   <small style={{display:"block",fontWeight:700,marginBottom:4,opacity:.72}}>{autor}</small>
-                  {m.nome_arquivo?<small>📎 {m.nome_arquivo}</small>:null}
                   {m.tipo==="IMAGE"?<button
                     type="button"
                     className="wa-media-image-link"
@@ -1732,7 +1731,7 @@ export default function WhatsappPage(){
           <div className="modal-head">
             <div>
               <h2>{visualizandoMidia.tipo==="IMAGE"?"Visualizar imagem":"Visualizar documento"}</h2>
-              <p className="muted">{visualizandoMidia.nome_arquivo||"Anexo recebido no WhatsApp"}</p>
+              <p className="muted">Anexo recebido no WhatsApp</p>
             </div>
             <button type="button" onClick={()=>setVisualizandoMidia(null)}>✕</button>
           </div>
@@ -1746,7 +1745,7 @@ export default function WhatsappPage(){
               />
             </div>:<div style={{padding:20,border:"1px solid #e5e7eb",borderRadius:12,background:"#f8fafc",textAlign:"center"}}>
               <div style={{fontSize:42,marginBottom:10}}>📄</div>
-              <strong style={{display:"block",marginBottom:12}}>{visualizandoMidia.nome_arquivo||"Documento recebido"}</strong>
+              <strong style={{display:"block",marginBottom:12}}>Documento recebido</strong>
               <a
                 className="button-secondary"
                 href={"/api/whatsapp/midia/"+encodeURIComponent(visualizandoMidia.id)}
