@@ -4,6 +4,10 @@ import { FormEvent, useEffect, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
 
 export default function ConfiguracoesPage(){
+  const [prazo,setPrazo]=useState("");
+  const [prazoSalvando,setPrazoSalvando]=useState(false);
+  const [prazoMensagem,setPrazoMensagem]=useState("");
+  const [prazoErro,setPrazoErro]=useState("");
   const [saldo,setSaldo]=useState("0");
   const [saldoEdicao,setSaldoEdicao]=useState("0");
   const [modalEditar,setModalEditar]=useState(false);
@@ -23,7 +27,30 @@ export default function ConfiguracoesPage(){
     }
   }
 
-  useEffect(()=>{carregar()},[]);
+  async function carregarPrazo(){
+    try{
+      const r=await fetch("/api/configuracoes/prazo-entrega",{cache:"no-store"});
+      const d=await r.json();
+      if(!r.ok)throw new Error(d.erro||"Não foi possível carregar o prazo.");
+      setPrazo(String(d.prazo_entrega_dias_uteis));
+    }catch(error:any){setPrazoErro(error?.message||"Não foi possível carregar o prazo.");}
+  }
+  async function salvarPrazo(e:FormEvent){
+    e.preventDefault();setPrazoMensagem("");setPrazoErro("");
+    const n=Number(prazo);
+    if(!prazo.trim()||!Number.isInteger(n)||n<1||n>365){setPrazoErro("Informe um número inteiro entre 1 e 365 dias úteis.");return;}
+    setPrazoSalvando(true);
+    try{
+      const r=await fetch("/api/configuracoes/prazo-entrega",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({prazo_entrega_dias_uteis:n})});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(d.erro||"Não foi possível salvar o prazo.");
+      setPrazo(String(d.prazo_entrega_dias_uteis));
+      setPrazoMensagem("Prazo atualizado para os PDFs gerados a partir de agora.");
+    }catch(error:any){setPrazoErro(error?.message||"Não foi possível salvar o prazo.");}
+    finally{setPrazoSalvando(false);}
+  }
+
+  useEffect(()=>{carregar();carregarPrazo()},[]);
 
   function abrirEdicao(){
     setSaldoEdicao(saldo);
@@ -79,6 +106,18 @@ export default function ConfiguracoesPage(){
       </p>
       {mensagem&&<div className="badge ok">{mensagem}</div>}
       {erro&&!modalEditar&&<div className="login-error">{erro}</div>}
+    </div>
+
+    <div className="bp-panel config-info-panel">
+      <h2>Prazo de entrega</h2>
+      <p className="muted">Prazo informado no PDF do orçamento, contado a partir da aprovação do layout.</p>
+      <form onSubmit={salvarPrazo}>
+        <label htmlFor="prazo-entrega">Prazo de entrega (em dias úteis):</label>
+        <input id="prazo-entrega" type="number" min="1" max="365" step="1" required value={prazo} onChange={e=>setPrazo(e.target.value)} style={{display:"block",maxWidth:180,margin:"8px 0 12px"}} />
+        <button type="submit" className="primary" disabled={prazoSalvando}>{prazoSalvando?"Salvando...":"Salvar prazo"}</button>
+      </form>
+      {prazoMensagem&&<div className="badge ok" role="status">{prazoMensagem}</div>}
+      {prazoErro&&<div className="login-error" role="alert">{prazoErro}</div>}
     </div>
 
     <div className="bp-panel config-info-panel">
