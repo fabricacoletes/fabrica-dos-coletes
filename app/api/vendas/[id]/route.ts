@@ -62,7 +62,7 @@ export async function GET(
       ORDER BY pi.id
     `,[id]),
     db.query(`
-      SELECT pg.id,pg.forma,pg.valor,pg.parcelas,pg.comprovante_nome,
+      SELECT pg.id,pg.xmin::text AS versao,pg.forma,pg.valor,pg.parcelas,pg.comprovante_nome,
              pg.observacao,pg.criado_em,v.nome AS registrado_por_nome
       FROM pagamentos pg
       LEFT JOIN vendedores v ON v.id=pg.registrado_por
@@ -347,4 +347,5 @@ export async function PATCH(
     client.release();
   }
 }
+
 
