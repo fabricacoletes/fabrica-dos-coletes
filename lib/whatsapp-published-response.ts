@@ -175,6 +175,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   }
   // Nome sem intenção: confirmar o cadastro e continuar aguardando a escolha no mesmo bloco.
   if(apresentacao&&!apresentacao.intencao)plano={seguro:true,motivo:"Nome confirmado; aguardando a escolha na etapa publicada.",passos:[],estado:{bloco_atual:"boas-vindas",aguardando_cliente:true}};
+  let falhaInterpretacao=false;
   // A IA interpreta somente qual saída existente foi escolhida; nunca redige a mensagem.
   if(!plano.seguro&&plano.motivo.startsWith("Resposta sem conexão única na etapa atual")&&estado.bloco_atual&&process.env.OPENAI_API_KEY&&process.env.OPENAI_MODEL){
    const no=fluxo.nodes.find(n=>n.id===estado.bloco_atual);
@@ -191,15 +192,17 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
      });
      const limite=erroLimiteIA(response.status,data);if(limite)throw limite;
      const output=typeof data?.output_text==="string"?data.output_text:(data?.output||[]).flatMap((m:any)=>m.content||[]).filter((p:any)=>p.type==="output_text").map((p:any)=>p.text).join("");
+     if(!response.ok)falhaInterpretacao=true;
      const selecao=response.ok?JSON.parse(output):null;
      const escolhidas=saidas.filter(e=>e.id===selecao?.edge_id);
      if(selecao?.confianca==="ALTA"&&escolhidas.length===1){
       textoRoteado=String(escolhidas[0].label||escolhidas[0].sourceHandle);
       plano=planejarRespostaEstrita(fluxo,estado,textoRoteado,true,dentro,null,args.texto);
      }
-    }catch(error:any){if(String(error?.message||'').startsWith('API de IA:'))throw error;/* A indisponibilidade da interpretação não libera resposta livre. */}
+    }catch(error:any){if(String(error?.message||'').startsWith('API de IA:'))throw error;falhaInterpretacao=true;/* Erros técnicos não são confundidos com uma mensagem incompreendida. */}
    }
   }
+  let naoEntendeu=false;
   let fontesColeta:string[]=memoriaRetomada?.dados_coletados?.__coleta_publicada?.fontes||[],dadosAnteriores:any=memoriaRetomada?.dados_coletados||null,nomeAnterior:string|null=memoriaRetomada?.nome||null,revisao:any=null;
   if(!plano.seguro&&["Coleta de orçamento necessária.","Alteração de orçamento necessária.","Alteração pós-PDF necessária."].includes(plano.motivo)){
    const posPdf=plano.motivo==="Alteração pós-PDF necessária.";
@@ -250,12 +253,19 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    const orcamentoEscolhido=/^(?:quero (?:um )?orcamento|solicitar (?:um )?orcamento)$/i.test(opcao.normalize("NFD").replace(/[\u0300-\u036f]/g,""));
    const semDadosComerciais=!fontesColeta.some(t=>/\b(camisas?|camisetas?|coletes?|shorts?|abadas?|\d+\s*(?:pecas?|unidades?))\b/i.test(String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"")));
    const iniciarColetaVazia=!alterando&&etapaMenu&&orcamentoEscolhido&&semDadosComerciais;
-   const coleta=coletaRetomada??(consumirReconciliacao?resumirDadosPublicados(dadosAnteriores):iniciarColetaVazia
-      ?resumirDadosPublicados({nome_cliente:"",equipe_empresa:"",itens_orcamento:[]})
-      :await extrairDadosOrcamentoPublicado(fontesColeta,alterando?{anteriores:dadosAnteriores,mensagem:args.texto}:undefined,{nomeConhecido:nomeAnterior}));
-   plano=planejarRespostaEstrita(fluxo,estado,textoRoteado,Boolean(historico.rows[0]?.existe),dentro,coleta,contextoRoteado);
+   try{
+    const coleta=coletaRetomada??(consumirReconciliacao?resumirDadosPublicados(dadosAnteriores):iniciarColetaVazia
+       ?resumirDadosPublicados({nome_cliente:"",equipe_empresa:"",itens_orcamento:[]})
+       :await extrairDadosOrcamentoPublicado(fontesColeta,alterando?{anteriores:dadosAnteriores,mensagem:args.texto}:undefined,{nomeConhecido:nomeAnterior}));
+    plano=planejarRespostaEstrita(fluxo,estado,textoRoteado,Boolean(historico.rows[0]?.existe),dentro,coleta,contextoRoteado);
+   }catch(error:any){
+    if(String(error?.message||"")!=="Dados do orçamento sem interpretação segura."||!estado.bloco_atual||!estado.aguardando_cliente||args.retomarHistorico||args.retomadaVinculada)throw error;
+    naoEntendeu=true;
+   }
   }
-  if(!plano.seguro)return await bloquear(plano.motivo);
+  if(!naoEntendeu&&!plano.seguro&&!falhaInterpretacao&&plano.motivo.startsWith("Resposta sem conexão única na etapa atual")&&estado.bloco_atual&&estado.aguardando_cliente&&!args.retomarHistorico&&!args.retomadaVinculada&&process.env.OPENAI_API_KEY&&process.env.OPENAI_MODEL)naoEntendeu=true;
+  if(!naoEntendeu&&!plano.seguro)return await bloquear(plano.motivo);
+  if(naoEntendeu)plano={seguro:true,motivo:"Mensagem não compreendida; aguardando esclarecimento.",passos:[],estado:{bloco_atual:estado.bloco_atual,aguardando_cliente:true}};
   reservado=await reservarExecucaoFluxoExperimental(args.threadId,chaveExecucao);
   if(!reservado)return {enviada:false,motivo:"Mensagem já reservada; nenhuma repetição automática."};
   let enviada=false;
@@ -288,7 +298,17 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
     String(estadoAtual.atualizado_em||"")!==String(estado.atualizado_em||""))
      throw Error("Conversa, configuração ou publicação mudou; execução interrompida.");
   };
-  const nomeInformado=apresentacao?.nome||nomeExplicitoNaMensagem(args.texto);
+  if(naoEntendeu){
+   await validarAtualidade();
+   const texto="Desculpa, não entendi sua mensagem!";
+   const result=await enviarTextoWhatsapp(args.waId,texto,args.phoneNumberId,{automatico:true,origem:"ESCLARECIMENTO_IA"});
+   if(!result?.messages?.[0]?.id)throw Error("WhatsApp não confirmou o envio do pedido de esclarecimento.");
+   await db.query(`INSERT INTO whatsapp_thread_mensagens(thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
+    VALUES($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)`,[args.threadId,result.messages[0].id,texto,{...result,origem:"ESCLARECIMENTO_IA",bloco:estado.bloco_atual,publicado_em:fluxo.publicado_em}]);
+   await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$2,ultima_mensagem_em=now() WHERE id=$1",[args.threadId,texto]);
+   enviada=true;
+  }
+  const nomeInformado=naoEntendeu?null:(apresentacao?.nome||nomeExplicitoNaMensagem(args.texto));
   if(nomeInformado&&!plano.passos.some(p=>p.tipo==="DADOS_COLETADOS")){
    await validarAtualidade();
    const memoria=await db.query("SELECT dados_coletados,nome,resumo_ia FROM whatsapp_threads WHERE id=$1",[args.threadId]);
