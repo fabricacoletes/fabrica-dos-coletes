@@ -156,6 +156,7 @@ function moedaInputParaNumero(valor:string){
 export default function WhatsappPage(){
   const [larguraLista,setLarguraLista]=useState(340);
   const [detalhesTablet,setDetalhesTablet]=useState(false);
+  const [conversaMobileAberta,setConversaMobileAberta]=useState(false);
   const [detalhesMinimizados,setDetalhesMinimizados]=useState(false);
   const redimensionandoLista=useRef<{inicioX:number;largura:number}|null>(null);
   useEffect(()=>{
@@ -1169,7 +1170,7 @@ export default function WhatsappPage(){
   }
 
   return <AppShell title="Painel de Controle">
-    <main className="content standalone bs-page whatsapp-page">
+    <main className={"content standalone bs-page whatsapp-page"+(conversaMobileAberta?" wa-mobile-in-chat":"")}>
       <div className="page-head bs-page-head">
         <div>
           <h1>What's App</h1>
@@ -1196,7 +1197,7 @@ export default function WhatsappPage(){
         <span>Webhook: {diagnostico.webhook?.verify_token&&diagnostico.webhook?.app_secret?"protegido":"incompleto"}</span>
       </div>:null}
 
-      <div className={"whatsapp-shell wa-resizable"+(detalhesMinimizados?" wa-context-collapsed":"")} style={{"--wa-list-width":larguraLista+"px"} as CSSProperties}>
+      <div className={"whatsapp-shell wa-resizable"+(detalhesMinimizados?" wa-context-collapsed":"")+(conversaMobileAberta?" wa-mobile-chat-open":"")} style={{"--wa-list-width":larguraLista+"px"} as CSSProperties}>
         <section className="wa-list">
           <div className="wa-list-head">
             <strong>Atendimentos</strong>
@@ -1222,7 +1223,7 @@ export default function WhatsappPage(){
             </div>
           </div>
           <div className="wa-thread-list">
-            {filtradas.map(c=><button key={c.id} className={"wa-thread "+(selecionada?.id===c.id?"active":"")} onClick={()=>abrir(c.id)}>
+            {filtradas.map(c=><button key={c.id} className={"wa-thread "+(selecionada?.id===c.id?"active":"")} onClick={()=>{setConversaMobileAberta(true);abrir(c.id)}}>
               <AvatarWhatsapp c={c} profileReady={Boolean(perfilStatus?.ready||perfilStatus?.state==="SINCRONIZANDO")}/>
               <div className="wa-thread-main">
                 <div><strong>{nomeConversa(c)}</strong><small>{c.ultima_mensagem_em?new Date(c.ultima_mensagem_em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):""}</small></div>
@@ -1256,6 +1257,7 @@ export default function WhatsappPage(){
         <section className="wa-chat">
           {selecionada?<>
             <header className="wa-chat-head">
+              <button type="button" className="wa-mobile-back button-secondary" onClick={()=>{setConversaMobileAberta(false);setDetalhesTablet(false);}} aria-label="Voltar para atendimentos">← Atendimentos</button>
               <div>
                 <strong>{nomeConversa(selecionada)}</strong>
                 <span>{formatPhone(selecionada.wa_id)}{selecionada.processo_numero?" · "+(selecionada.processo_fase==="ORCAMENTO"?"Orçamento #":"Pedido #")+selecionada.processo_numero:""}</span>
