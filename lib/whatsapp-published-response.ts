@@ -29,6 +29,26 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
  try{
   const lock=await c.query("SELECT pg_try_advisory_lock(hashtextextended($1,0)) AS ok",["fluxo-publicado:"+args.threadId]);
   if(!lock.rows[0]?.ok)return {enviada:false,motivo:"Atendimento já está sendo processado."};
+  // Pedido de desconto deve ir diretamente à equipe, sem resposta livre da IA.
+  if(/\bdescontos?\b/i.test(String(args.texto||"").normalize("NFD").replace(/[\u0300-\u036f]/g,""))){
+   await c.query("BEGIN");
+   try{
+    const mudanca=await c.query(`
+      UPDATE whatsapp_threads SET modo_atendimento='AGUARDANDO',
+       aguardando_humano=true,status_atendimento='AGUARDANDO_HUMANO',
+       motivo_humano='Cliente mencionou desconto',erro_ia=NULL,atualizado_em=now()
+      WHERE id=$1 AND modo_atendimento='IA'
+       AND $2=(SELECT m.id FROM whatsapp_thread_mensagens m WHERE m.thread_id=$1
+        AND m.direcao='ENTRADA' AND m.excluido_em IS NULL ORDER BY m.criado_em DESC,m.id DESC LIMIT 1)
+      RETURNING id`,[args.threadId,args.mensagemId]);
+    if(mudanca.rowCount){
+     const etiqueta=await c.query("INSERT INTO whatsapp_etiquetas(nome,cor,ativo) VALUES('ATENDIMENTO HUMANIZADO','#64748B',true) ON CONFLICT(nome) DO UPDATE SET ativo=true RETURNING id");
+     await c.query("INSERT INTO whatsapp_thread_etiquetas(thread_id,etiqueta_id) VALUES($1,$2) ON CONFLICT DO NOTHING",[args.threadId,etiqueta.rows[0].id]);
+    }
+    await c.query("COMMIT");
+    return {enviada:false,motivo:mudanca.rowCount?"Desconto encaminhado para atendimento humanizado.":"Conversa atualizada; encaminhamento anterior cancelado."};
+   }catch(error){await c.query("ROLLBACK");throw error;}
+  }
   const [fluxo,estadoInicial,historico,cfg]=await Promise.all([
    obterFluxoPublicadoParaIA(),lerEstadoFluxo(args.threadId),
    db.query("SELECT EXISTS(SELECT 1 FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND direcao='SAIDA' AND excluido_em IS NULL) AS existe",[args.threadId]),
