@@ -215,6 +215,11 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
         .trim()
         .toUpperCase();
       const nomes=selecionadas.rows.map((x:any)=>String(x.nome));
+      if(nomes.some((nome:string)=>normalizarEtiqueta(nome)==="ATENDIMENTO HUMANIZADO")) {
+        await client.query(`UPDATE whatsapp_threads SET modo_atendimento='AGUARDANDO',
+          aguardando_humano=true,status_atendimento='AGUARDANDO_HUMANO',
+          motivo_humano='Atendimento humanizado selecionado',atualizado_em=now() WHERE id=$1`,[id]);
+      }
       if(nomes.some((nome:string)=>normalizarEtiqueta(nome)==="EM PRODUCAO")){
         const t=await client.query("SELECT processo_id FROM whatsapp_threads WHERE id=$1 FOR UPDATE",[id]);
         const processoId=t.rows[0]?.processo_id;
