@@ -1170,7 +1170,7 @@ export default function WhatsappPage(){
   }
 
   return <AppShell title="Painel de Controle">
-    <main className="content standalone bs-page whatsapp-page">
+    <main className={"content standalone bs-page whatsapp-page"+(conversaMobileAberta?" wa-mobile-in-chat":"")}>
       <div className="page-head bs-page-head">
         <div>
           <h1>What's App</h1>
