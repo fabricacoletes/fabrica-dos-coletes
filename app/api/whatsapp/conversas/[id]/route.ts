@@ -248,6 +248,7 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
         const pedido=await client.query("SELECT processo_id FROM whatsapp_threads WHERE id=$1",[id]);
         if(!pedido.rows[0]?.processo_id)throw new Error("Vincule uma venda antes de avisar que o material está pronto.");
         notificarProcesso=String(pedido.rows[0].processo_id);
+        await client.query("UPDATE eventos_calendario SET ativo=false,atualizado_em=now() WHERE processo_id=$1 AND origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA') AND ativo=true",[notificarProcesso]);
       }
       if(nomes.includes("MATERIAL ENTREGUE")&&!nomesAnteriores.has("MATERIAL ENTREGUE")) {
         const p=await client.query(`SELECT p.id,p.status,p.valor_total,p.valor_pago,
@@ -273,6 +274,7 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
         const processoId=t.rows[0]?.processo_id;
         if(!processoId)throw new Error("Vincule uma venda a esta conversa antes de colocá-la em produção.");
         await aprovarLayoutEIniciarProducao(client,processoId,session.userId);
+        if(!nomesAnteriores.has("EM PRODUÇÃO"))await client.query("UPDATE eventos_calendario SET ativo=false,atualizado_em=now() WHERE processo_id=$1 AND origem='ENTREGA_LAYOUT_ETIQUETA' AND ativo=true",[processoId]);
         const p=await client.query(`SELECT p.numero,p.cliente_id,p.equipe_empresa,p.data_prevista_entrega,c.nome
           FROM processos p LEFT JOIN clientes c ON c.id=p.cliente_id WHERE p.id=$1`,[processoId]);
         const pedido=p.rows[0];
