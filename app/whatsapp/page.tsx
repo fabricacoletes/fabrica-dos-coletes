@@ -32,17 +32,7 @@ function formatarDadoColetado(valor:any){
   return String(valor);
 }
 
-function formatarErroIa(erro:string){
-  const texto=String(erro||"");
-  if(/rate limit reached|requests per day|\bRPD\b/i.test(texto)){
-    const retry=texto.match(/try again in\s+([^\.]+)/i)?.[1]?.trim();
-    return "Limite de uso da IA atingido. O atendimento pelo WhatsApp continua funcionando, mas as respostas automáticas da IA estão temporariamente indisponíveis"+(retry?" por aproximadamente "+retry:"")+".";
-  }
-  if(/insufficient_quota|quota|you have no credits remaining|add credits to continue/i.test(texto)){
-    return "Houve falta de créditos na última tentativa da IA. Se você já recarregou a API, envie uma nova mensagem de teste; o aviso será removido após uma resposta bem-sucedida.";
-  }
-  return texto;
-}
+
 
 function ocultarAssinaturaVendedor(texto: unknown) {
   return String(texto || "").replace(/^\s*\*[^*\r\n]+\s+-\s+vendedor\*\s*/i, "");
@@ -1325,10 +1315,6 @@ export default function WhatsappPage(){
               </div>
               {selecionada.responsavel_id&&selecionada.responsavel_id!==usuarioAtendimento?<span className="wa-assignment-hint">Para enviar mensagens, receba ou faça a transferência para você.</span>:null}
             </div>
-            {selecionada.erro_ia&&selecionada.erro_ia!=="Unexpected end of JSON input"?<div className="wa-ai-error">
-              <strong>IA precisa de atenção</strong>
-              <span>{formatarErroIa(selecionada.erro_ia)}</span>
-            </div>:null}
             <div className="wa-messages" ref={mensagensRef}>
               {temMensagensAnteriores?<button type="button" className="button-secondary" disabled={carregandoAnteriores} onClick={carregarMensagensAnteriores} style={{display:"block",margin:"10px auto"}}>{carregandoAnteriores?"Carregando...":"Carregar mensagens antigas"}</button>:null}
               {mensagens.filter(m=>m.tipo!=="EDIT").map(m=>{
