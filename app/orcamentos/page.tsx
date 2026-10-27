@@ -274,6 +274,7 @@ export default function OrcamentosPage(){
   },[orcamentos,produtos,linkProcessoAberto,carregado]);
 
   async function atualizarStatus(o:Orcamento,status:string){
+    if(status==="APROVADO"){abrirAprovar(o);return;}
     const anterior=o.status||"EM_ABERTO";
     setOrcamentos(lista=>lista.map(item=>item.id===o.id?{...item,status}:item));
 
@@ -397,11 +398,13 @@ export default function OrcamentosPage(){
             aria-label={"Status do orçamento #"+o.numero}
           >
             {statusOrcamento.map(s=><option key={s.value} value={s.value}>{s.label}</option>)}
+            <option value="APROVADO">Aprovado</option>
           </select>
         </td>
         <td>{Number(o.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td className="actions">
           <div className="bp-actions-cell">
+            <button type="button" className="button-secondary" onClick={()=>abrirAprovar(o)}>Aprovar</button>
             <ActionsMenu items={[
               {label:"Ver PDF",icon:"view" as const,tone:"success" as const,onClick:()=>window.open("/api/orcamentos/"+o.id+"/pdf","_blank")},
               {label:"Baixar PDF",icon:"view" as const,tone:"primary" as const,onClick:()=>window.open("/api/orcamentos/"+o.id+"/pdf?download=1","_blank")},
