@@ -269,6 +269,14 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
         const processoId=t.rows[0]?.processo_id;
         if(!processoId)throw new Error("Vincule uma venda a esta conversa antes de colocá-la em produção.");
         await aprovarLayoutEIniciarProducao(client,processoId,session.userId);
+        const p=await client.query(`SELECT p.numero,p.cliente_id,p.equipe_empresa,p.data_prevista_entrega,c.nome
+          FROM processos p LEFT JOIN clientes c ON c.id=p.cliente_id WHERE p.id=$1`,[processoId]);
+        const pedido=p.rows[0];
+        const evento=await client.query("SELECT id FROM eventos_calendario WHERE processo_id=$1 AND origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA') AND ativo=true LIMIT 1",[processoId]);
+        if(!evento.rowCount && pedido?.data_prevista_entrega)await client.query(`INSERT INTO eventos_calendario
+          (titulo,tipo,data_inicio,cliente_id,processo_id,origem,concluido,ativo)
+          VALUES($1,'ENTREGA',$2,$3,$4,'ENTREGA_AUTOMATICA',false,true)`,
+          ["ENTREGA DE MATERIAL - "+(String(pedido.equipe_empresa||"").trim()||pedido.nome||"Cliente")+" #"+pedido.numero,pedido.data_prevista_entrega,pedido.cliente_id,processoId]);
       }
     }
 
