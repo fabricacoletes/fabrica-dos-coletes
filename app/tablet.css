@@ -113,3 +113,6 @@
   .whatsapp-page .wa-context.is-tablet-open{display:block!important}
   .whatsapp-page .wa-tablet-backdrop{display:block!important;position:fixed;inset:0;z-index:200;border:0;background:rgba(15,23,42,.4)}
 }
+
+/* Confirmação de comando deve ficar acima da janela de comandos. */
+.whatsapp-page .modal-backdrop.wa-command-confirm-backdrop{z-index:11000!important}

@@ -1180,6 +1180,7 @@ export default function WhatsappPage(){
 
 
 
+          <button className="button-secondary" onClick={()=>setModalComandos(true)}>Comandos</button>
           <button className="button-secondary" onClick={abrirEtiquetas}>Etiqueta</button>
           <button className="button-secondary" onClick={abrirCatalogo}>Catálogo</button>
 
@@ -2101,7 +2102,7 @@ export default function WhatsappPage(){
         </div>
       </div>:null}
 
-      {confirmarEnvioComando?<div className="modal-backdrop" style={{zIndex:1300}} onMouseDown={()=>!enviandoComando&&setConfirmarEnvioComando(false)}>
+      {confirmarEnvioComando?<div className="modal-backdrop wa-command-confirm-backdrop" onMouseDown={()=>!enviandoComando&&setConfirmarEnvioComando(false)}>
         <div className="modal" onMouseDown={e=>e.stopPropagation()} style={{maxWidth:520}}>
           <div className="modal-head">
             <div>
@@ -2162,10 +2163,6 @@ export default function WhatsappPage(){
               <strong>Início de novas conversas</strong>
               <p style={{margin:"8px 0 4px"}}>● Supervisionado — IA desligada por padrão</p>
               <p className="muted" style={{fontSize:12}}>Você liga a IA individualmente em cada cliente. O modo autônomo ficará disponível somente após a homologação integral do fluxograma.</p>
-            </div>
-            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
-              <div><strong>Comandos</strong><p className="muted" style={{fontSize:12}}>Gerencie os comandos manuais já cadastrados.</p></div>
-              <button type="button" className="button-secondary" style={{boxSizing:"border-box",width:104,height:36,padding:"0 12px",display:"inline-flex",justifyContent:"center",alignItems:"center",textDecoration:"none",borderRadius:999,border:"1px solid #d9dfe7",background:"#fff",color:"#263238",fontSize:13,fontWeight:500,flexShrink:0}} onClick={()=>{setModalAutomacao(false);setModalComandos(true);}}>Editar</button>
             </div>
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
               <div><strong>Fluxo da IA</strong><p className="muted" style={{fontSize:12}}>Abra o editor do fluxograma publicado.</p></div>
