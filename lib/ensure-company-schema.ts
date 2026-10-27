@@ -24,6 +24,8 @@ export async function ensureCompanySchema() {
       atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
     );
 
+    ALTER TABLE empresa_configuracao ADD COLUMN IF NOT EXISTS prazo_entrega_dias_uteis INTEGER NOT NULL DEFAULT 8;
+
     INSERT INTO empresa_configuracao (
       id, razao_social, nome_fantasia, cnpj, cep, logradouro, numero,
       complemento, bairro, cidade, uf, whatsapp, email
