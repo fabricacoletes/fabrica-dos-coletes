@@ -221,6 +221,24 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
       ![null,undefined,"","__default"].includes(saidas[0].label))return fail("Alteração sem coletor publicado único.");
     atual=nos.get(saidas[0].to);continue;
    }
+   // Para interesse em várias categorias, executar somente catálogos ligados
+   // ao mesmo menu publicado e continuar pelo destino publicado do último.
+   const contextoCatalogo=norm(textoContexto);
+   const categoriasCatalogo=[["CAMISA","catalogo-camisas",/\bcami(?:sa|seta)s?\b/],["COLETE","catalogo-coletes",/\bcoletes?\b/],["SHORT","catalogo-shorts",/\bshorts?\b/],["ABADA","catalogo-abadas",/\babadas?\b/]] as const;
+   const selecionadas=/\bver modelos\b/.test(contextoCatalogo)?categoriasCatalogo.filter(([, ,re])=>re.test(contextoCatalogo)):[];
+   if(selecionadas.length>1&&fluxo.edges.some(e=>e.from===atual.id&&selecionadas.some(([,id])=>e.to===id))){
+    const destinos=selecionadas.map(([categoria,id])=>{
+     const conexoes=fluxo.edges.filter(e=>e.from===atual.id&&e.to===id&&(atual.choices||[]).some((v:any)=>norm(v)===norm(e.label||e.sourceHandle)));
+     const seguintes=fluxo.edges.filter(e=>e.from===id);
+     if(conexoes.length!==1||nos.get(id)?.type!=="catalog"||seguintes.length!==1||
+      ![null,undefined,"","__default"].includes(seguintes[0].sourceHandle)||
+      ![null,undefined,"","__default"].includes(seguintes[0].label)||nos.get(seguintes[0].to)?.type!=="ai")return null;
+     return {categoria,id,proximo:seguintes[0].to};
+    });
+    if(destinos.some(d=>!d))return fail("Catálogos solicitados sem caminhos publicados únicos.");
+    for(const destino of destinos)passos.push({tipo:"CATALOGO",blocoId:destino!.id,categoria:destino!.categoria});
+    atual=nos.get(destinos[destinos.length-1]!.proximo);continue;
+   }
    const categoria=categoriaCatalogoExplicita(textoContexto);
    if(categoria){
     const ids:Record<string,string>={CAMISA:"catalogo-camisas",COLETE:"catalogo-coletes",SHORT:"catalogo-shorts",ABADA:"catalogo-abadas"};
