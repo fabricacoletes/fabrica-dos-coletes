@@ -438,7 +438,7 @@ export default function WhatsappFlowPage(){
       const d=await r.json().catch(()=>({}));
       if(!r.ok)throw new Error(d.erro||"Falha ao analisar conexões.");
       setRepairPreview(d);
-      setStatus(d.aplicavel?"Prévia das quatro correções pronta. O fluxo ainda não foi alterado.":"Há situações que exigem revisão manual; nada foi alterado.");
+      setStatus(d.aplicavel?"Prévia das correções pronta. O fluxo ainda não foi alterado.":d.conectoresAntes===0&&(d.removidas||[]).length===0&&(d.pendentes||[]).length===0?"Nenhuma conexão precisa de correção no rascunho salvo.":"Há situações que exigem revisão manual; nada foi alterado.");
     }catch(error:any){setStatus(String(error?.message||error));}
     finally{setRepairBusy(false);}
   }
