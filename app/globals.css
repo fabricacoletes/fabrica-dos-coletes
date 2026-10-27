@@ -3580,3 +3580,22 @@ body{
  .whatsapp-page .wa-compose>button[type="button"]{width:34px!important;min-width:34px!important;height:36px!important}
  .whatsapp-page .wa-compose>.primary{min-width:55px!important;padding:0 8px!important}
 }
+
+
+/* Pedido e pagamentos: campos e cartões adaptáveis ao tamanho do modal. */
+.venda-itens-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;align-items:end}
+.venda-itens-grid>label:nth-child(1){grid-column:span 6}
+.venda-itens-grid>label:nth-child(2){grid-column:span 6}
+.venda-itens-grid>label:nth-child(3),.venda-itens-grid>label:nth-child(4),.venda-itens-grid>label:nth-child(5){grid-column:span 3}
+.venda-itens-grid>button{grid-column:span 3}
+.venda-itens-grid input,.venda-itens-grid select{width:100%;min-width:0}
+.venda-pagamentos-resumo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.venda-pagamentos-resumo>div{border-radius:12px;padding:14px}
+.venda-pagamento-form{margin-top:20px;padding:18px;border:1px solid #e5e7eb;border-radius:14px;background:#fafbfc}
+.venda-pagamento-form h3{margin:0 0 14px}
+.venda-pagamento-form>label:not(.venda-pagamento-observacao){display:flex;align-items:center;gap:8px;margin:14px 0;font-size:13px;color:#475569}
+.venda-pagamento-form>label:not(.venda-pagamento-observacao) input{width:auto}
+.venda-pagamento-observacao{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#64748b}
+.venda-pagamento-observacao textarea{width:100%;resize:vertical}
+.venda-pagamentos-historico{border:1px solid #e5e7eb;border-radius:12px}
+@media(max-width:760px){.venda-pagamentos-resumo{grid-template-columns:repeat(2,minmax(0,1fr))}.venda-itens-grid>label:nth-child(1),.venda-itens-grid>label:nth-child(2){grid-column:span 12}.venda-itens-grid>label:nth-child(3),.venda-itens-grid>label:nth-child(4),.venda-itens-grid>label:nth-child(5),.venda-itens-grid>button{grid-column:span 6}}
