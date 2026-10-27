@@ -188,7 +188,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
           telefone:d.venda.cliente_telefone||"",
           email:d.venda.cliente_email||"",
           cpf_cnpj:d.venda.cliente_cpf_cnpj||"",
-          equipe_empresa:d.venda.cliente_equipe||""
+          equipe_empresa:d.venda.cliente_equipe||d.venda.equipe_empresa||""
         },
         itens:(d.itens??[]).map((i:any)=>({
           id:i.id,
@@ -297,7 +297,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
             telefone:atualizado.venda.cliente_telefone||"",
             email:atualizado.venda.cliente_email||"",
             cpf_cnpj:atualizado.venda.cliente_cpf_cnpj||"",
-            equipe_empresa:atualizado.venda.cliente_equipe||""
+            equipe_empresa:atualizado.venda.cliente_equipe||atualizado.venda.equipe_empresa||""
           },
           itens:(atualizado.itens??[]).map((i:any)=>({
             id:i.id,
@@ -470,9 +470,9 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
         <td data-label="Pago">{Number(v.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td data-label="Total">{Number(v.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td className="actions" data-label="Ações">
-          <a className="button-secondary" href={"/api/orcamentos/"+v.id+"/pdf?download=1"} style={{marginBottom:6}}>Baixar PDF</a>
           <ActionsMenu items={[
-            {label:"Abrir pedido",icon:"edit",onClick:()=>abrirEdicao(v)}
+            {label:"Abrir pedido",icon:"edit",onClick:()=>abrirEdicao(v)},
+            {label:"Baixar PDF",icon:"open",href:"/api/orcamentos/"+v.id+"/pdf?download=1"}
           ]}/>
         </td>
       </tr>)}
@@ -567,7 +567,6 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
             </label>
             <label>Entrada negociada (R$)
               <input type="number" min="0.01" step="0.01" placeholder="Padrão: 60%" value={entradaNegociada} disabled={editForm.status!=="LAYOUT_APROVACAO"} onChange={e=>{setEntradaNegociada(e.target.value);setEntradaEditada(true)}}/>
-              <small>Opcional. Se não alterar, permanece a regra atual. O banco precisa oferecer suporte a entradas negociadas.</small>
             </label>
             <label>Previsão de entrega
               <input type="date" value={editForm.data_prevista_entrega||""} onChange={e=>setEditForm({...editForm,data_prevista_entrega:e.target.value})}/>
@@ -587,7 +586,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
 
           <div style={{display:"flex",flexDirection:"column",gap:10}}>
             {(editForm.itens??[]).map((i:any,index:number)=><div key={i.id||index} style={{border:"1px solid #e5e7eb",borderRadius:10,padding:10}}>
-              <div style={{display:"grid",gridTemplateColumns:"1.5fr 1.5fr .6fr .8fr .7fr auto",gap:8,alignItems:"end"}}>
+              <div className="venda-itens-grid">
                 <label>Produto
                   <select value={i.produto_id||""} onChange={e=>alterarItemVenda(index,"produto_id",e.target.value)}>
                     <option value="">Sem produto vinculado</option>
@@ -671,8 +670,8 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
           </tbody></table></div>
         </div>:null}
 
-        {abaVenda==="pagamentos"?<div>
-          <div className="detail-grid">
+        {abaVenda==="pagamentos"?<div className="venda-pagamentos">
+          <div className="detail-grid venda-pagamentos-resumo">
             <div style={{background:"#FFFBEB",border:"1px solid #F59E0B"}}>
               <span style={{color:"#92400E"}}>Valor Pago</span>
               <strong style={{color:"#B45309"}}>{Number(selecionada.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong>
@@ -688,22 +687,21 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
             <div><span>Status Financeiro</span><strong>{selecionada.status_financeiro||"PENDENTE"}</strong></div>
           </div>
 
-          <form onSubmit={registrarPagamento}>
-            <h3>Registrar Pagamento</h3>
+          <form className="venda-pagamento-form" onSubmit={registrarPagamento}>
+            <h3>Registrar pagamento</h3>
             <div className="form-grid">
               <label>Forma<select value={form.forma} onChange={e=>setForm({...form,forma:e.target.value})}><option value="PIX">PIX</option><option value="CARTAO">Cartão</option></select></label>
               <label>Valor recebido e conferido<input required type="number" step="0.01" min="0.01" value={form.valor} onChange={e=>setForm({...form,valor:e.target.value})}/></label>{form.forma==="CARTAO"&&<label>Parcelas<select value={form.parcelas} onChange={e=>setForm({...form,parcelas:e.target.value})}><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option></select></label>}
               <label>Comprovante (opcional)<input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e=>setForm({...form,comprovante:e.target.files?.[0]??null})}/></label>
             </div>
             <label><input type="checkbox" checked={recebimentoConferido} onChange={e=>setRecebimentoConferido(e.target.checked)}/> Confirmo que conferi pessoalmente o recebimento fora do sistema.</label>
-            <h3>Observação</h3>
-            <textarea rows={2} value={form.observacao} onChange={e=>setForm({...form,observacao:e.target.value})}/>
+            <label className="venda-pagamento-observacao">Observação<textarea rows={2} value={form.observacao} onChange={e=>setForm({...form,observacao:e.target.value})}/></label>
             {erro&&<div className="login-error">{erro}</div>}
             <div className="modal-footer"><button className="primary" type="submit" disabled={salvando||pagamentoIncerto||!recebimentoConferido}>{pagamentoIncerto?"Conferir histórico antes de novo lançamento":salvando?"Salvando...":"Registrar Pagamento"}</button></div>
           </form>
 
           <h3>Histórico de pagamentos</h3>
-          <div className="table-wrap" style={{maxHeight:220,overflow:"auto"}}><table className="data-table"><thead><tr>
+          <div className="table-wrap venda-pagamentos-historico" style={{maxHeight:260,overflow:"auto"}}><table className="data-table"><thead><tr>
             <th>Data</th><th>Forma</th><th>Valor</th><th>Parcelas</th><th>Comprovante</th><th>Registrado por</th>
           </tr></thead><tbody>
             {pagamentos.map(p=><tr key={p.id}>
