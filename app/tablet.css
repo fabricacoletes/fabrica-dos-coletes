@@ -114,5 +114,5 @@
   .whatsapp-page .wa-tablet-backdrop{display:block!important;position:fixed;inset:0;z-index:200;border:0;background:rgba(15,23,42,.4)}
 }
 
-/* Confirmação de comando deve ficar acima da janela de comandos. */
+/* Confirmação de envio permanece acima da janela de comandos em todas as telas. */
 .whatsapp-page .modal-backdrop.wa-command-confirm-backdrop{z-index:11000!important}
