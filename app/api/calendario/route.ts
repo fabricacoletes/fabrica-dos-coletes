@@ -25,7 +25,7 @@ export async function GET(request: Request) {
     SELECT
       e.id,
       CASE
-        WHEN e.origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA') THEN
+        WHEN e.origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA') AND e.titulo NOT LIKE 'ENTREGA DE MATERIAL - %' THEN
           COALESCE(
             NULLIF(BTRIM(p.equipe_empresa),''),
             'Pedido #' || p.numero::text || ' - ' || COALESCE(NULLIF(BTRIM(c.nome),''),'Cliente')
