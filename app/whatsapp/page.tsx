@@ -44,8 +44,12 @@ function formatarErroIa(erro:string){
   return texto;
 }
 
-function textoVisivelMensagem(texto: unknown, tipo?: string) {
-  const original = String(texto || "");
+function ocultarAssinaturaVendedor(texto: unknown) {
+  return String(texto || "").replace(/^\s*\*[^*\r\n]+\s+-\s+vendedor\*\s*/i, "");
+}
+
+function textoVisivelMensagem(texto: unknown, tipo?: string, saida = false) {
+  const original = saida ? ocultarAssinaturaVendedor(texto) : String(texto || "");
   if (!["IMAGE", "VIDEO", "AUDIO", "DOCUMENT", "STICKER"].includes(String(tipo || "").toUpperCase())) return original;
   return original.split(/\[M[IÍ]DIA ANALISADA\]/i)[0].trim();
 }
@@ -1223,7 +1227,7 @@ export default function WhatsappPage(){
   ?"Atualização do atendimento"
   :c.ultima_mensagem==="[UNSUPPORTED]"
     ?"Mensagem não suportada"
-    :c.ultima_mensagem||"Sem mensagens"}</span>
+    :ocultarAssinaturaVendedor(c.ultima_mensagem)||"Sem mensagens"}</span>
                 <small style={{display:"block",color:"#475569"}}>{c.responsavel_nome?"Responsável: "+c.responsavel_nome:"Aguardando responsável"}</small>
                 {(c.etiquetas??[]).length?<div className="wa-tag-row">{c.etiquetas.map((e:any)=><b key={e.id} className="wa-tag" style={{"--tag-color":e.cor||"#64748B"} as any}><i/>{e.nome}</b>)}</div>:null}
               </div>
@@ -1322,7 +1326,7 @@ export default function WhatsappPage(){
             <div className="wa-messages" ref={mensagensRef}>
               {temMensagensAnteriores?<button type="button" className="button-secondary" disabled={carregandoAnteriores} onClick={carregarMensagensAnteriores} style={{display:"block",margin:"10px auto"}}>{carregandoAnteriores?"Carregando...":"Carregar mensagens antigas"}</button>:null}
               {mensagens.filter(m=>m.tipo!=="EDIT").map(m=>{
-                const textoVisivel=textoVisivelMensagem(m.texto,m.tipo);
+                const textoVisivel=textoVisivelMensagem(m.texto,m.tipo,m.direcao==="SAIDA");
                 const autor=m.tipo==="SYSTEM"
                   ?"Sistema"
                   :m.origem==="CLIENTE"
