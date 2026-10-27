@@ -992,8 +992,8 @@ export default function WhatsappPage(){
     const atuais=(selecionada.etiquetas??[]).map((e:any)=>e.id);
     const clicada=etiquetas.find((e:any)=>e.id===etiquetaId);
     const etapas=new Set([
-      "GERAR ORÇAMENTO","EM NEGOCIAÇÃO","CRIAR LAYOUT","LAYOUT EM DESENVOLVIMENTO",
-      "EM PRODUÇÃO","NA LOJA PARA RETIRADA","PEDIDO CONCLUIDO","CANCELADO"
+      "GERAR ORÇAMENTO","EM NEGOCIAÇÃO","LAYOUT EM DESENVOLVIMENTO",
+      "EM PRODUÇÃO","NA LOJA PARA RETIRADA","MATERIAL ENTREGUE","REPOSIÇÃO","AGUARDANDO PAGAMENTO","PEDIDO CONCLUIDO","CANCELADO"
     ]);
     const jaAtiva=atuais.includes(etiquetaId);
     let ids:string[];
@@ -1015,6 +1015,9 @@ export default function WhatsappPage(){
     if(!r.ok){
       alert(d.erro??"Não foi possível alterar a etiqueta.");
       return;
+    }
+    if(d.aviso_material && !d.aviso_material.ok){
+      alert("Etiqueta aplicada, mas o aviso não foi confirmado: "+(d.aviso_material.error||d.aviso_material.reason||"verifique o atendimento."));
     }
     await abrir(selecionada.id);
   }
