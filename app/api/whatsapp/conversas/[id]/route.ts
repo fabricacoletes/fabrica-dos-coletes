@@ -145,6 +145,7 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
              processo_id=COALESCE($3,processo_id),
              aguardando_humano=CASE WHEN $4::boolean IS NULL THEN aguardando_humano ELSE $4 END,
              motivo_humano=CASE WHEN $5::boolean THEN NULL ELSE COALESCE($6,motivo_humano) END,
+             erro_ia=CASE WHEN $1='AGUARDANDO' AND $4::boolean=true AND erro_ia LIKE 'Fluxo publicado: Resposta sem conexão única na etapa atual:%' THEN NULL ELSE erro_ia END,
              atualizado_em=now()
        WHERE id=$7
     `,[
