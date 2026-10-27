@@ -1315,6 +1315,7 @@ export default function WhatsappPage(){
               </div>
               {selecionada.responsavel_id&&selecionada.responsavel_id!==usuarioAtendimento?<span className="wa-assignment-hint">Para enviar mensagens, receba ou faça a transferência para você.</span>:null}
             </div>
+            {/* Os diagnósticos de IA permanecem registrados internamente. */}
             <div className="wa-messages" ref={mensagensRef}>
               {temMensagensAnteriores?<button type="button" className="button-secondary" disabled={carregandoAnteriores} onClick={carregarMensagensAnteriores} style={{display:"block",margin:"10px auto"}}>{carregandoAnteriores?"Carregando...":"Carregar mensagens antigas"}</button>:null}
               {mensagens.filter(m=>m.tipo!=="EDIT").map(m=>{
