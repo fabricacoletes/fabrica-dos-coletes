@@ -24,14 +24,7 @@ export async function GET(request: Request) {
     `
     SELECT
       e.id,
-      CASE
-        WHEN e.origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA') THEN
-          COALESCE(
-            NULLIF(BTRIM(p.equipe_empresa),''),
-            'Pedido #' || p.numero::text || ' - ' || COALESCE(NULLIF(BTRIM(c.nome),''),'Cliente')
-          )
-        ELSE e.titulo
-      END AS titulo,
+      e.titulo,
       e.tipo, e.data_inicio, e.data_fim, e.descricao,
       e.origem, e.concluido, e.cliente_id, e.processo_id,
       c.nome AS cliente_nome,

@@ -20,7 +20,7 @@ function enderecoEmpresa(e:any){
   ].filter(Boolean).join(" - ");
 }
 
-export async function notificarMaterialEmLoja(processoId:string,usuarioId?:string|null,usuarioNome?:string|null){
+export async function notificarMaterialEmLoja(processoId:string,usuarioId?:string|null,usuarioNome?:string|null,threadId?:string|null){
   await Promise.all([ensureCompanySchema(),ensureWhatsappSchema(),ensureWhatsappInboxSchema()]);
 
   const [proc,empresa,config,thread]=await Promise.all([
@@ -37,10 +37,10 @@ export async function notificarMaterialEmLoja(processoId:string,usuarioId?:strin
     db.query(`
       SELECT id,wa_id,phone_number_id
       FROM whatsapp_threads
-      WHERE ativo=true AND (processo_id=$1 OR cliente_id=(SELECT cliente_id FROM processos WHERE id=$1))
+      WHERE ativo=true AND ($2::uuid IS NULL OR id=$2::uuid) AND (processo_id=$1 OR cliente_id=(SELECT cliente_id FROM processos WHERE id=$1))
       ORDER BY CASE WHEN processo_id=$1 THEN 0 ELSE 1 END, atualizado_em DESC
       LIMIT 1
-    `,[processoId])
+    `,[processoId,threadId||null])
   ]);
 
   const p=proc.rows[0];
@@ -50,22 +50,13 @@ export async function notificarMaterialEmLoja(processoId:string,usuarioId?:strin
   const numero=String(p.whatsapp||p.telefone||"").replace(/\D/g,"");
   if(!numero)return {ok:false,skipped:true,reason:"cliente-sem-whatsapp"};
 
-  const e=empresa.rows[0]??{};
   const w=config.rows[0]??{};
-  const endereco=enderecoEmpresa(e)||"consulte nossa equipe";
-  const segSex=hora(w.humano_seg_sex_inicio)&&hora(w.humano_seg_sex_fim)
-    ? `segunda a sexta, das ${hora(w.humano_seg_sex_inicio)} às ${hora(w.humano_seg_sex_fim)}`
-    : "segunda a sexta";
-  const sabado=hora(w.humano_sab_inicio)&&hora(w.humano_sab_fim)
-    ? `; sábado, das ${hora(w.humano_sab_inicio)} às ${hora(w.humano_sab_fim)}`
-    : "";
-  const equipe=p.equipe_empresa?` da equipe ${p.equipe_empresa}`:"";
-
-  const texto=`Olá, ${p.cliente_nome||"cliente"}! Seu pedido #${p.numero}${equipe} está pronto e disponível para retirada.\n\n📍 Endereço: ${endereco}\n🕒 Horário para retirada: ${segSex}${sabado}.\n\nQuando vier retirar, informe o número do pedido #${p.numero}. Fábrica dos Coletes.`;
+  const texto="Olá! 😊 Seu material está pronto. Entre em contato conosco para combinarmos a entrega ou retirada.";
 
   const threadEncontrada=thread.rows[0]??null;
   // Enviar sempre ao WhatsApp cadastrado; só vincular ao atendimento do mesmo número.
   const t=threadEncontrada && String(threadEncontrada.wa_id||"").replace(/\D/g,"")===numero ? threadEncontrada : null;
+  if(threadId&&!t)return {ok:false,skipped:true,reason:"NUMERO_DA_CONVERSA_DIVERGENTE"};
   // A Chave Geral desligada impede qualquer reserva ou tentativa de envio.
   if(w.automacao_ativa!==true || w.ia_24h!==true){
     return {ok:false,skipped:true,reason:"AUTOMACAO_DESATIVADA"};
@@ -78,8 +69,8 @@ export async function notificarMaterialEmLoja(processoId:string,usuarioId?:strin
   try{
     await reserva.query("BEGIN");
     const pedido=await reserva.query(
-      "SELECT id FROM processos WHERE id=$1 AND ativo=true AND status='MATERIAL_EM_LOJA' FOR UPDATE",
-      [processoId]
+      "SELECT id FROM processos WHERE id=$1 AND ativo=true AND (status='MATERIAL_EM_LOJA' OR ($2::uuid IS NOT NULL AND EXISTS (SELECT 1 FROM whatsapp_thread_etiquetas w JOIN whatsapp_etiquetas e ON e.id=w.etiqueta_id WHERE w.thread_id=$2 AND e.nome='NA LOJA PARA RETIRADA'))) FOR UPDATE",
+      [processoId,threadId||null]
     );
     if(!pedido.rowCount){
       await reserva.query("ROLLBACK");

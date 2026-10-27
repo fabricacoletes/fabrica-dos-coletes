@@ -3,12 +3,10 @@ import { db } from "@/lib/db";
 export const ETAPAS=[
   "GERAR ORÇAMENTO",
   "EM NEGOCIAÇÃO",
-  "CRIAR LAYOUT",
   "LAYOUT EM DESENVOLVIMENTO",
   "EM PRODUÇÃO",
   "NA LOJA PARA RETIRADA",
   "MATERIAL ENTREGUE",
-  "PEDIDO CONCLUIDO",
   "CANCELADO",
   "REPOSIÇÃO",
   "AGUARDANDO PAGAMENTO",
@@ -22,24 +20,6 @@ export const ETAPAS=[
 ];
 
 export async function garantirEtiquetasComerciaisWhatsapp(){
-  // Renomeia preservando o ID e os vínculos das conversas existentes.
-  await db.query(`
-    DO $rename$
-    BEGIN
-      LOCK TABLE whatsapp_etiquetas IN SHARE ROW EXCLUSIVE MODE;
-      UPDATE whatsapp_etiquetas SET nome='MATERIAL ENTREGUE'
-      WHERE nome='PEDIDO CONCLUIDO'
-        AND NOT EXISTS(SELECT 1 FROM whatsapp_etiquetas WHERE nome='MATERIAL ENTREGUE');
-      -- Se ambos já existem, conserva os registros e reúne os vínculos.
-      INSERT INTO whatsapp_thread_etiquetas(thread_id,etiqueta_id)
-      SELECT wte.thread_id,nova.id
-      FROM whatsapp_thread_etiquetas wte
-      JOIN whatsapp_etiquetas antiga ON antiga.id=wte.etiqueta_id AND antiga.nome='PEDIDO CONCLUIDO'
-      JOIN whatsapp_etiquetas nova ON nova.nome='MATERIAL ENTREGUE'
-      ON CONFLICT DO NOTHING;
-      UPDATE whatsapp_etiquetas SET ativo=false WHERE nome='PEDIDO CONCLUIDO';
-    END; $rename$;
-  `);
   await db.query(`
     INSERT INTO whatsapp_etiquetas(nome,cor,ativo)
     VALUES
@@ -104,7 +84,6 @@ export function permitirEtiquetaAutomatica(args:{manual:boolean;atuais:string[];
 
 export async function definirEtiquetaEtapaWhatsapp(threadId:string,nomeEtiqueta:string,opts:{reconciliacao?:boolean;pdfConfirmado?:boolean}={}){
   await garantirEtiquetasComerciaisWhatsapp();
-  if(nomeEtiqueta==="PEDIDO CONCLUIDO")nomeEtiqueta="MATERIAL ENTREGUE";
   if(!ETAPAS.includes(nomeEtiqueta))return;
   // Etapas reservadas à escolha manual no atendimento.
   if(["LAYOUT EM DESENVOLVIMENTO","EM PRODUÇÃO","AGUARDANDO PAGAMENTO"].includes(nomeEtiqueta))return;
