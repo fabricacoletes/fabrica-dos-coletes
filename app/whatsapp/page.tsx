@@ -1375,7 +1375,7 @@ export default function WhatsappPage(){
                       {m.direcao==="SAIDA" && ["ENVIADA","ENTREGUE","LIDA","FALHA"].includes(String(m.status||"").toUpperCase())?<span title={"Status da mensagem: "+String(m.status).toUpperCase()} style={{fontSize:11,opacity:1,color:String(m.status||"").toUpperCase()==="LIDA"?"#53bdeb":String(m.status||"").toUpperCase()==="FALHA"?"#dc2626":"#667781"}}>{({ENVIADA:"✓ Enviada",ENTREGUE:"✓✓ Entregue",LIDA:"✓✓ Lida",FALHA:"⚠ Falha"} as Record<string,string>)[String(m.status).toUpperCase()]}</span>:null}
                     </span>
                     {m.direcao==="SAIDA"&&m.tipo!=="SYSTEM"?<span className="wa-msg-actions">
-                      {m.tipo==="TEXT"?<button type="button" className="wa-msg-edit" onClick={()=>setEditandoMensagem({id:m.id,texto:m.texto||""})}>✎ Corrigir</button>:null}
+                      {m.tipo==="TEXT"?<button type="button" className="wa-msg-edit" onClick={()=>setEditandoMensagem({id:m.id,texto:textoVisivel||""})}>✎ Corrigir</button>:null}
                       <button type="button" className="wa-msg-delete" onClick={()=>setExcluindoMensagem({id:m.id,texto:m.texto||m.nome_arquivo||"esta mensagem"})}>⌫ Ocultar</button>
                     </span>:null}
                   </div>
