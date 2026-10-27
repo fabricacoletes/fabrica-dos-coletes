@@ -17,7 +17,7 @@ type Vendedor = { id:string; nome:string; ativo:boolean };
 type Produto = { id:string; codigo:string; nome:string; preco:string|number|null; tamanho:string|null };
 
 type Pagamento = {
-  id:string; forma:string; valor:string|number; parcelas:number|null; comprovante_nome:string|null;
+  id:string; versao:string; forma:string; valor:string|number; parcelas:number|null; comprovante_nome:string|null;
   observacao:string|null; criado_em:string; registrado_por_nome:string|null;
 };
 
@@ -56,6 +56,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
   const [pagamentoIncerto,setPagamentoIncerto]=useState(false);
   const [recebimentoConferido,setRecebimentoConferido]=useState(false);
   const [solicitacaoPagamento,setSolicitacaoPagamento]=useState("");
+  const [pagamentoAcao,setPagamentoAcao]=useState<any>(null);
   const [linkProcessoAberto,setLinkProcessoAberto]=useState(false);
 
   async function carregar(){
@@ -142,6 +143,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
   }
 
   async function abrirEdicao(v:Venda){
+    setPagamentoAcao(null);
     setPagamentoIncerto(false);
     setRecebimentoConferido(false);
     setSolicitacaoPagamento(crypto.randomUUID());
@@ -313,6 +315,47 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
     await carregar();
   }
 
+  function abrirAcaoPagamento(p:Pagamento,acao:"EDITAR"|"EXCLUIR"){
+    setErro("");
+    setPagamentoAcao({...p,acao,valor:String(p.valor),parcelas:String(p.parcelas||1),observacao:p.observacao||"",motivo:"",conferido:false,incerto:false,solicitacao_id:crypto.randomUUID()});
+  }
+
+  async function atualizarPagamentos(processoId:string){
+    const r=await fetch("/api/processos/"+processoId+"/pagamentos",{cache:"no-store"});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok||!d.processo||!Array.isArray(d.pagamentos))throw new Error(d.erro||"Não foi possível atualizar o histórico.");
+    setPagamentos(d.pagamentos);
+    setSelecionada(atual=>atual?.id===processoId?{...atual,valor_pago:d.processo.valor_pago,status_financeiro:d.processo.status_financeiro,forma_pagamento:d.processo.forma_pagamento,parcelas_cartao:d.processo.parcelas_cartao}:atual);
+    setDetalheVenda((atual:any)=>atual?.venda?.id===processoId?{...atual,venda:{...atual.venda,...d.processo},pagamentos:d.pagamentos}:atual);
+    setForm((atual:any)=>({...atual,valor:String(d.processo.saldo||""),comprovante:null}));
+    setRecebimentoConferido(false);
+    setSolicitacaoPagamento(crypto.randomUUID());
+    await carregar();
+  }
+
+  async function alterarPagamento(e:FormEvent){
+    e.preventDefault();
+    if(!selecionada||!pagamentoAcao||salvando||!pagamentoAcao.conferido)return;
+    const acao=pagamentoAcao,processoId=selecionada.id;
+    const payload={solicitacao_id:acao.solicitacao_id,versao:acao.versao,conferido:acao.conferido,motivo:acao.motivo,forma:acao.forma,valor:acao.valor,parcelas:acao.parcelas,observacao:acao.observacao};
+    setSalvando(true);setErro("");
+    try{
+      const r=await fetch("/api/processos/"+processoId+"/pagamentos/"+acao.id,{method:acao.acao==="EDITAR"?"PATCH":"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok){
+        setErro(d.erro||"Não foi possível alterar o pagamento.");
+        if(d.resultado_incerto)setPagamentoAcao((atual:any)=>atual?{...atual,incerto:true}:atual);
+        return;
+      }
+      if(!d.ok)throw new Error("Resposta sem confirmação.");
+      await atualizarPagamentos(processoId);
+      setPagamentoAcao(null);
+    }catch{
+      setPagamentoAcao((atual:any)=>atual?{...atual,incerto:true}:atual);
+      setErro("Não foi possível confirmar o resultado. Clique em Consultar resultado para conferir a mesma solicitação, ou cancele e reabra o histórico.");
+    }finally{setSalvando(false);}
+  }
+
   async function registrarPagamento(e:FormEvent){
     e.preventDefault();
     if(!selecionada||salvando||pagamentoIncerto||!recebimentoConferido)return;
@@ -479,14 +522,14 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
       {!filtradas.length&&<tr><td colSpan={concluidos?12:11} className="empty">Nenhuma venda encontrada.</td></tr>}
     </tbody></table></div>
 
-    {modal==="editar"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
+    {modal==="editar"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>{if(!salvando)setModal(null)}}>
       <div className="modal large" onMouseDown={e=>e.stopPropagation()} style={{maxWidth:1180,maxHeight:"94vh",overflow:"auto"}}>
         <div className="modal-head">
           <div>
             <h2>Pedido #{selecionada.numero}</h2>
             <p className="muted" style={{margin:0}}>{selecionada.cliente_nome||"Cliente"} · {selecionada.equipe_empresa||"Sem equipe"}</p>
           </div>
-          <button onClick={()=>setModal(null)}>✕</button>
+          <button disabled={salvando} onClick={()=>setModal(null)}>✕</button>
         </div>
 
         <div style={{display:"flex",gap:24,borderBottom:"1px solid #e5e7eb",marginBottom:18,padding:"0 4px"}}>
@@ -498,6 +541,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
           ].map(([id,label])=><button
             key={id}
             type="button"
+            disabled={salvando}
             onClick={()=>setAbaVenda(id as any)}
             style={{
               border:0,borderBottom:abaVenda===id?"3px solid #55d632":"3px solid transparent",
@@ -687,7 +731,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
             <div><span>Status Financeiro</span><strong>{selecionada.status_financeiro||"PENDENTE"}</strong></div>
           </div>
 
-          <form className="venda-pagamento-form" onSubmit={registrarPagamento}>
+          {!pagamentoAcao?<form className="venda-pagamento-form" onSubmit={registrarPagamento}>
             <h3>Registrar pagamento</h3>
             <div className="form-grid">
               <label>Forma<select value={form.forma} onChange={e=>setForm({...form,forma:e.target.value})}><option value="PIX">PIX</option><option value="CARTAO">Cartão</option></select></label>
@@ -698,26 +742,41 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
             <label className="venda-pagamento-observacao">Observação<textarea rows={2} value={form.observacao} onChange={e=>setForm({...form,observacao:e.target.value})}/></label>
             {erro&&<div className="login-error">{erro}</div>}
             <div className="modal-footer"><button className="primary" type="submit" disabled={salvando||pagamentoIncerto||!recebimentoConferido}>{pagamentoIncerto?"Conferir histórico antes de novo lançamento":salvando?"Salvando...":"Registrar Pagamento"}</button></div>
-          </form>
+          </form>:<form className="venda-pagamento-form" onSubmit={alterarPagamento}>
+            <h3>{pagamentoAcao.acao==="EDITAR"?"Editar pagamento":"Excluir pagamento"}</h3>
+            <p className="muted">{pagamentoAcao.acao==="EDITAR"?"O comprovante e a data original serão preservados. O saldo do pedido será atualizado.":"O lançamento será removido e o saldo do pedido será recalculado. Isso não estorna dinheiro no banco."}</p>
+            {pagamentoAcao.acao==="EDITAR"?<div className="form-grid">
+              <label>Forma<select disabled={salvando||pagamentoAcao.incerto} value={pagamentoAcao.forma} onChange={e=>setPagamentoAcao({...pagamentoAcao,forma:e.target.value})}><option value="PIX">PIX</option><option value="CARTAO">Cartão</option></select></label>
+              <label>Valor recebido<input required disabled={salvando||pagamentoAcao.incerto} type="number" min="0.01" step="0.01" value={pagamentoAcao.valor} onChange={e=>setPagamentoAcao({...pagamentoAcao,valor:e.target.value})}/></label>
+              {pagamentoAcao.forma==="CARTAO"?<label>Parcelas<select disabled={salvando||pagamentoAcao.incerto} value={pagamentoAcao.parcelas} onChange={e=>setPagamentoAcao({...pagamentoAcao,parcelas:e.target.value})}><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option></select></label>:null}
+            </div>:<p><strong>{Number(pagamentoAcao.valor).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong> · {pagamentoAcao.forma==="CARTAO"?"Cartão":pagamentoAcao.forma} · {new Date(pagamentoAcao.criado_em).toLocaleString("pt-BR")}</p>}
+            {pagamentoAcao.acao==="EDITAR"?<label className="venda-pagamento-observacao">Observação<textarea disabled={salvando||pagamentoAcao.incerto} rows={2} maxLength={5000} value={pagamentoAcao.observacao} onChange={e=>setPagamentoAcao({...pagamentoAcao,observacao:e.target.value})}/></label>:null}
+            <label className="venda-pagamento-observacao">Motivo da alteração<input required disabled={salvando||pagamentoAcao.incerto} minLength={3} maxLength={1000} value={pagamentoAcao.motivo} onChange={e=>setPagamentoAcao({...pagamentoAcao,motivo:e.target.value})}/></label>
+            <label><input type="checkbox" disabled={salvando||pagamentoAcao.incerto} checked={pagamentoAcao.conferido} onChange={e=>setPagamentoAcao({...pagamentoAcao,conferido:e.target.checked})}/> Conferi os dados e confirmo esta {pagamentoAcao.acao==="EDITAR"?"alteração":"exclusão"}.</label>
+            {erro?<div className="login-error" role="alert">{erro}</div>:null}
+            <div className="modal-footer">
+              <button type="button" className="button-secondary" disabled={salvando} onClick={()=>{setPagamentoAcao(null);setErro("");void atualizarPagamentos(selecionada.id).catch(()=>setErro("Não foi possível atualizar o histórico. Reabra o pedido."));}}>Cancelar</button>
+              <button type="submit" className={pagamentoAcao.acao==="EXCLUIR"?"button-secondary danger-link":"primary"} disabled={salvando||!pagamentoAcao.conferido||pagamentoAcao.motivo.trim().length<3}>{salvando?"Salvando...":pagamentoAcao.incerto?"Consultar resultado":pagamentoAcao.acao==="EDITAR"?"Salvar pagamento":"Confirmar exclusão"}</button>
+            </div>
+          </form>}
 
           <h3>Histórico de pagamentos</h3>
-          <div className="table-wrap venda-pagamentos-historico" style={{maxHeight:260,overflow:"auto"}}><table className="data-table"><thead><tr>
-            <th>Data</th><th>Forma</th><th>Valor</th><th>Parcelas</th><th>Comprovante</th><th>Registrado por</th>
-          </tr></thead><tbody>
-            {pagamentos.map(p=><tr key={p.id}>
-              <td>{new Date(p.criado_em).toLocaleString("pt-BR")}</td>
-              <td>{p.forma}</td>
-              <td>{Number(p.valor).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
-              <td>{p.parcelas?String(p.parcelas)+"x":"-"}</td>
-              <td>{p.comprovante_nome?<a href={"/api/processos/"+selecionada.id+"/pagamentos/"+p.id+"/comprovante"} target="_blank">{p.comprovante_nome}</a>:"-"}</td>
-              <td>{p.registrado_por_nome||"-"}</td>
-            </tr>)}
-            {!pagamentos.length?<tr><td colSpan={6} className="empty">Nenhum pagamento registrado.</td></tr>:null}
-          </tbody></table></div>
+          <div className="venda-pagamentos-lista">
+            {pagamentos.map(p=><article className="venda-pagamento-card" key={p.id}>
+              <div className="venda-pagamento-card-topo"><div><strong>{Number(p.valor).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong><span>{p.forma==="CARTAO"?"Cartão":p.forma}{p.parcelas?" · "+p.parcelas+"x":""}</span></div>
+                <div className="venda-pagamento-acoes"><button type="button" className="button-secondary" disabled={salvando||Boolean(pagamentoAcao)} onClick={()=>abrirAcaoPagamento(p,"EDITAR")}>Editar</button><button type="button" className="button-secondary danger-link" disabled={salvando||Boolean(pagamentoAcao)} onClick={()=>abrirAcaoPagamento(p,"EXCLUIR")}>Excluir</button></div>
+              </div>
+              <div className="venda-pagamento-dados"><span>{new Date(p.criado_em).toLocaleString("pt-BR")}</span><span>Registrado por {p.registrado_por_nome||"-"}</span></div>
+              {p.observacao?<p>{p.observacao}</p>:null}
+              {p.comprovante_nome?<a className="venda-pagamento-comprovante" href={"/api/processos/"+selecionada.id+"/pagamentos/"+p.id+"/comprovante"} target="_blank" rel="noopener noreferrer" title={p.comprovante_nome}>Ver comprovante · {p.comprovante_nome}</a>:null}
+            </article>)}
+            {!pagamentos.length?<div className="dashboard-empty">Nenhum pagamento registrado.</div>:null}
+          </div>
         </div>:null}
       </div>
     </div>}
 
   </main></AppShell>
 }
+
 
