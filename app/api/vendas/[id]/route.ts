@@ -7,7 +7,7 @@ import { getSession } from "@/lib/auth";
 import { nomeOuNull } from "@/lib/commercial-name";
 import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
 import { iniciarProducaoProcesso } from "@/lib/production-start";
-import { calcularStatusFinanceiro, validarQuitacaoAposEdicaoDeTotal } from "@/lib/financeiro";
+import { calcularStatusFinanceiro, validarQuitacaoAposEdicaoDeTotal, validarEntradaAposEdicaoEmProducao } from "@/lib/financeiro";
 import { calcularDataPrevistaEntrega } from "@/lib/prazo";
 import { validarAvancoStatus, entrouEmProducao } from "@/lib/processo";
 
@@ -185,16 +185,22 @@ export async function PATCH(
     const novaEquipe=temEquipe?equipe:atual.rows[0].equipe_empresa;
     const novoStatus=temStatus?status:atual.rows[0].status;
     const novoValorTotal=temValorTotal?Number(valorTotal):Number(atual.rows[0].valor_total??0);
-    if(temValorTotal){
+    let totalRegistrado:number|null=null;
+    if(temValorTotal||temEntrada){
       const pagamentosRegistrados=await client.query(
         "SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",
         [id]
       );
-      const totalRegistrado=Number(pagamentosRegistrados.rows[0]?.total??0);
-      if(!Number.isFinite(totalRegistrado)||novoValorTotal+0.005<totalRegistrado){
-        throw new Error("O valor total da venda não pode ser inferior aos pagamentos registrados.");
+      totalRegistrado=Number(pagamentosRegistrados.rows[0]?.total??0);
+      if(!Number.isFinite(totalRegistrado)){
+        throw new Error("Pagamentos registrados inválidos.");
       }
-      validarQuitacaoAposEdicaoDeTotal(atual.rows[0].status,novoValorTotal,totalRegistrado);
+      if(temValorTotal){
+        if(novoValorTotal+0.005<totalRegistrado){
+          throw new Error("O valor total da venda não pode ser inferior aos pagamentos registrados.");
+        }
+        validarQuitacaoAposEdicaoDeTotal(atual.rows[0].status,novoValorTotal,totalRegistrado);
+      }
     }
     const novasObservacoes=temObservacoes?(String(body.observacoes||"").trim()||null):atual.rows[0].observacoes;
     // Limpar uma data manual durante a produção restaura a previsão automática,
@@ -212,6 +218,16 @@ export async function PATCH(
      // Revalidate the persisted entry when the total changes, even if the entry field is omitted.
      if((temEntrada||temValorTotal)&&entradaEfetiva!==null&&(!Number.isFinite(entradaEfetiva)||entradaEfetiva<=0||entradaEfetiva>novoValorTotal)){
        throw new Error("Entrada acordada não pode superar o valor total ou ser inválida.");
+     }
+     if((temEntrada||temValorTotal)&&totalRegistrado!==null){
+       validarEntradaAposEdicaoEmProducao({
+         statusAtual:atual.rows[0].status,
+         formaPagamento:atual.rows[0].forma_pagamento,
+         valorTotal:novoValorTotal,
+         valorPago:totalRegistrado,
+         reposicao:Boolean(atual.rows[0].reposicao),
+         valorEntradaAcordado:entradaEfetiva
+       });
      }
      if(mudandoStatus){
        if(["PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"].includes(String(novoStatus)))await validarSaldoRegistrado(client,atual.rows[0]);
