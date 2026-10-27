@@ -91,7 +91,7 @@ export async function iniciarProducaoProcesso(
   `,[agora,entrega,processoId]);
 
   const equipeEmpresa=String(p.equipe_empresa||"").trim();
-  const titulo=equipeEmpresa||`Pedido #${p.numero} - ${p.cliente_nome||"Cliente"}`;
+  const titulo=`ENTREGA DE MATERIAL - ${equipeEmpresa||p.cliente_nome||"Cliente"} #${p.numero}`;
   const descricao=options?.origem==="APROVACAO_LAYOUT"
     ?`Entrega prevista do pedido #${p.numero}, calculada em ${prazo} dias úteis a partir da aprovação do layout.`
     :`Entrega prevista do pedido #${p.numero}, calculada em ${prazo} dias úteis a partir da entrada em produção.`;
@@ -154,7 +154,6 @@ export async function aprovarLayoutEIniciarProducao(
   `,[usuarioId??null,processoId]);
 
   return iniciarProducaoProcesso(client,processoId,usuarioId,{
-    prazoDiasOverride:8,
     origem:"APROVACAO_LAYOUT"
   });
 }
