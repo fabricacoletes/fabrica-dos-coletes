@@ -3,7 +3,6 @@ import { db } from "@/lib/db";
 export const ETAPAS=[
   "GERAR ORÇAMENTO",
   "EM NEGOCIAÇÃO",
-  "CRIAR LAYOUT",
   "LAYOUT EM DESENVOLVIMENTO",
   "EM PRODUÇÃO",
   "NA LOJA PARA RETIRADA",
