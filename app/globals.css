@@ -3499,7 +3499,7 @@ body{
 }
 
 /* Conversation ownership controls */
-.whatsapp-page .wa-assignment-bar{padding:12px 14px;border-bottom:1px solid #e2e8f0;background:#f8fafc;display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px}
+.whatsapp-page .wa-assignment-bar{padding:8px 12px;border-bottom:1px solid #e2e8f0;background:#f8fafc;display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
 .whatsapp-page .wa-assignment-owner{display:grid;gap:3px;flex:1 1 180px;min-width:0}
 .whatsapp-page .wa-assignment-label{font-size:11px;color:#64748b}
 .whatsapp-page .wa-assignment-owner strong{font-size:13px;font-weight:600;color:#1e293b;overflow-wrap:anywhere}
@@ -3511,7 +3511,8 @@ body{
 .whatsapp-page .wa-assignment-transfer{display:flex;align-items:center;gap:6px;padding-left:12px;border-left:1px solid #e2e8f0}
 .whatsapp-page .wa-assignment-transfer select{width:180px;max-width:100%;font-weight:400;padding-right:24px}
 .whatsapp-page .wa-assignment-transfer button{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8}
-.whatsapp-page .wa-assignment-summary{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;min-width:0}
+.whatsapp-page .wa-assignment-summary{display:block;min-width:0;line-height:1.4}
+.whatsapp-page .wa-assignment-summary strong{margin-right:8px}
 .whatsapp-page .wa-assignment-hint{font-size:12px;color:#64748b}
 .whatsapp-page .wa-assignment-actions :is(button,select):focus-visible{outline:2px solid #2563eb;outline-offset:2px}
 .whatsapp-page .wa-chat-head{flex-wrap:wrap}
