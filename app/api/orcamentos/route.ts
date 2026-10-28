@@ -1,3 +1,5 @@
+import {calcularDescontoOrcamento} from "@/lib/quote-discount";
+import {ensureQuoteDiscountSchema} from "@/lib/ensure-quote-discount-schema";
 import { vendedorComercialSql } from "@/lib/vendedor-comercial";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
@@ -55,6 +57,7 @@ export async function POST(request: Request) {
   const vendedor=await db.query(`SELECT id FROM vendedores WHERE id=$1 AND ativo=true AND ${vendedorComercialSql()} LIMIT 1`,[body.vendedor_id]);
   if(!vendedor.rowCount)return Response.json({ok:false,erro:"Selecione um vendedor ativo."},{status:400});
 
+  await ensureQuoteDiscountSchema();
   const client = await db.connect();
 
   try {
@@ -71,41 +74,15 @@ export async function POST(request: Request) {
       }
     }
 
-    let total = 0;
-    const normalizados = itens.map((item:any) => {
-      const quantidade = Number(item.quantidade);
-      const valorUnitario = Number(item.valor_unitario);
-      const desconto = Number(item.desconto || 0);
-
-      if (!Number.isFinite(quantidade) || quantidade <= 0) {
-        throw new Error("Quantidade inválida.");
-      }
-      if (!Number.isFinite(valorUnitario) || valorUnitario < 0) {
-        throw new Error("Valor unitário inválido.");
-      }
-      if (!Number.isFinite(desconto) || desconto < 0) {
-        throw new Error("Desconto inválido.");
-      }
-
-      const subtotal = Math.max(0, quantidade * valorUnitario - desconto);
-      total += subtotal;
-
-      return {
-        produto_id: item.produto_id || null,
-        descricao: item.descricao || null,
-        quantidade,
-        valor_unitario: valorUnitario,
-        desconto,
-        subtotal,
-      };
-    });
+    const calculo=calcularDescontoOrcamento(itens,body.desconto_tipo||"VALOR",body.desconto_valor??body.desconto_total??0);
+    const total=calculo.total,normalizados=calculo.itens;
 
     const processo = await client.query(
       `INSERT INTO processos (
         numero, fase, cliente_id, vendedor_id, equipe_empresa, origem,
-        prazo_dias_uteis, status, observacoes, valor_total, desconto_total, ativo
+        prazo_dias_uteis, status, observacoes, valor_total, desconto_total, desconto_tipo, desconto_valor, ativo
       ) VALUES (
-        NULL, 'ORCAMENTO', $1, $2, $3, $4, $5, 'EM_ABERTO', $6, $7, $8, true
+        NULL, 'ORCAMENTO', $1, $2, $3, $4, $5, 'EM_ABERTO', $6, $7, $8, $9, $10, true
       )
       RETURNING id, numero`,
       [
@@ -116,7 +93,7 @@ export async function POST(request: Request) {
         Number(body.prazo_dias_uteis || 0) || null,
         body.observacoes || null,
         total,
-        Number(body.desconto_total || 0) || 0,
+        calculo.desconto,calculo.tipo,calculo.valor,
       ]
     );
 
@@ -164,4 +141,5 @@ export async function POST(request: Request) {
     client.release();
   }
 }
+
 
