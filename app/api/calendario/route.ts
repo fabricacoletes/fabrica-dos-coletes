@@ -8,7 +8,7 @@ export async function GET(request: Request) {
   const fim = url.searchParams.get("fim");
 
   const params:any[] = [];
-  const filtros = ["e.ativo=true", "(e.origem NOT IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA') OR (p.ativo=true AND p.status <> 'CANCELADA'))"];
+  const filtros = ["e.ativo=true", "(e.processo_id IS NULL OR p.status IS DISTINCT FROM 'ENTREGUE')", "(e.origem NOT IN ('ENTREGA_LAYOUT_ETIQUETA','ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA') OR (p.ativo=true AND p.status <> 'CANCELADA'))"];
 
   if (inicio) {
     params.push(inicio);
@@ -80,3 +80,4 @@ export async function POST(request: Request) {
 
   return Response.json({ ok:true, id:result.rows[0].id }, { status:201 });
 }
+
