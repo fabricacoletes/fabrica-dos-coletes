@@ -1,4 +1,22 @@
 const norm=(v:any)=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+/** Menus de catálogo aceitam só renomes equivalentes, com as mesmas rotas. */
+export function estruturasEtapaEquivalentes(antes:unknown,depois:unknown){
+ if(typeof antes!=="string"||typeof depois!=="string")return false;
+ if(antes===depois)return true;
+ try{
+  const a=JSON.parse(antes),b=JSON.parse(depois);
+  if(a.id!==b.id||!/^pos-catalogo(?:-(?:camisas|coletes|shorts|abadas))?$/.test(a.id)||a.tipo!=="ai"||b.tipo!=="ai")return false;
+  const opcao=(v:string)=>{
+   const t=norm(v).replace(/^[1-9]\d*\s+/,"");
+   if(["solicitar um orcamento","quero um orcamento"].includes(t))return "orcamento";
+   if(["conhecer outros produtos","ver outra categoria"].includes(t))return "categoria";
+   if(["tirar uma duvida","tenho uma duvida"].includes(t))return "duvida";
+   return t;
+  };
+  const canon=(s:any)=>({id:s.id,tipo:s.tipo,escolhas:s.escolhas.map(opcao),saidas:s.saidas.map((e:any)=>({...e,opcao:opcao(e.opcao)})).sort((x:any,y:any)=>JSON.stringify(x).localeCompare(JSON.stringify(y)))});
+  return JSON.stringify(canon(a))===JSON.stringify(canon(b));
+ }catch{return false;}
+}
 /** Identidade e conexões, sem texto/posição: uma edição editorial não troca a etapa. */
 export function estruturaEtapaPublicada(fluxo:any,id:string){
  const nos=fluxo.nodes.filter((n:any)=>n.id===id);
@@ -59,3 +77,4 @@ export function textoPertenceAoBlocoPublicado(fluxo:any,id:string,texto:string){
  }
  return false;
 }
+
