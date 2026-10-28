@@ -7,13 +7,13 @@ import {candidatoRetomadaColeta,mensagensRetomadaComEdicoes} from "@/lib/whatsap
 import {inferirEtapaRetomada} from "@/lib/whatsapp-resume-inference";
 import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
 import {consultarOpenAiMedido,erroLimiteIA} from "@/lib/whatsapp-ai-usage";
-import {extrairDadosOrcamentoPublicado} from "@/lib/whatsapp-published-budget-extract";
+import {extrairDadosOrcamentoPublicado,coletaInicialParaEsclarecer} from "@/lib/whatsapp-published-budget-extract";
 import {salvarColetaPublicada} from "@/lib/whatsapp-published-budget-save";
 import {assinaturaRevisaoPublicada,prepararOrcamentoPdfPublicado} from "@/lib/whatsapp-published-budget-pdf";
 import {enviarPdfOrcamentoConfirmado} from "@/lib/whatsapp-orcamento-pdf-send";
 import {db} from "@/lib/db";
 import {obterFluxoPublicadoParaIA} from "@/lib/whatsapp-flow-runtime";
-import {planejarRespostaEstrita,cotacaoPendentePublicada} from "@/lib/whatsapp-published-response-plan";
+import {planejarRespostaEstrita,cotacaoPendentePublicada,entradaMenuOrcamentoPublicada,fontesSomenteNavegacaoPublicada} from "@/lib/whatsapp-published-response-plan";
 import {lerEstadoFluxo,estadoCompativelComPublicado,salvarEstadoFluxoExperimental,reservarExecucaoFluxoExperimental,concluirExecucaoFluxoExperimental,falharExecucaoFluxoExperimental} from "@/lib/whatsapp-flow-experimental-state";
 import {enviarTextoWhatsapp} from "@/lib/meta-whatsapp";
 import {enviarCatalogos} from "@/lib/whatsapp-catalog-flow";
@@ -246,21 +246,26 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    // Selecionar "Quero um orçamento" no menu não é fornecer dados de produto.
    // O primeiro retorno deve solicitar dados faltantes usando o bloco publicado,
    // sem chamar a extração de IA para interpretar o número "2".
-   const etapaMenu=estado.bloco_atual==="boas-vindas";
-   const menu=fluxo.nodes.find((n:any)=>n.id==="boas-vindas");
-   const escolha=String(args.texto||"").trim();
-   const opcao= /^[1-9]$/.test(escolha)?String(menu?.choices?.[Number(escolha)-1]||"").replace(/^[1-9]\s+/,""):escolha;
-   const orcamentoEscolhido=/^(?:quero (?:um )?orcamento|solicitar (?:um )?orcamento)$/i.test(opcao.normalize("NFD").replace(/[\u0300-\u036f]/g,""));
-   const semDadosComerciais=!fontesColeta.some(t=>/\b(camisas?|camisetas?|coletes?|shorts?|abadas?|\d+\s*(?:pecas?|unidades?))\b/i.test(String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"")));
-   const iniciarColetaVazia=!alterando&&etapaMenu&&orcamentoEscolhido&&semDadosComerciais;
+   const entradaOrcamento=!alterando&&entradaMenuOrcamentoPublicada(fluxo,estado,textoRoteado);
+   const iniciarColetaVazia=entradaOrcamento&&!mesmaVersao&&fontesSomenteNavegacaoPublicada(fluxo,fontesColeta);
    try{
     const coleta=coletaRetomada??(consumirReconciliacao?resumirDadosPublicados(dadosAnteriores):iniciarColetaVazia
-       ?resumirDadosPublicados({nome_cliente:"",equipe_empresa:"",itens_orcamento:[]})
+       ?coletaInicialParaEsclarecer(fontesColeta)
        :await extrairDadosOrcamentoPublicado(fontesColeta,alterando?{anteriores:dadosAnteriores,mensagem:args.texto}:undefined,{nomeConhecido:nomeAnterior}));
     plano=planejarRespostaEstrita(fluxo,estado,textoRoteado,Boolean(historico.rows[0]?.existe),dentro,coleta,contextoRoteado);
    }catch(error:any){
     if(String(error?.message||"")!=="Dados do orçamento sem interpretação segura."||!estado.bloco_atual||!estado.aguardando_cliente||args.retomarHistorico||args.retomadaVinculada)throw error;
-    naoEntendeu=true;
+    if(entradaOrcamento){
+     // A intenção do menu já foi validada. Campos ainda incertos são
+     // perguntados pelo fluxo, sem culpar o cliente pela falta de dados.
+     const parcial=coletaInicialParaEsclarecer(fontesColeta);
+     const anterior=mesmaVersao?dadosAnteriores:null;
+     const coleta=resumirDadosPublicados({...parcial.dados,
+      nome_cliente:parcial.dados.nome_cliente||anterior?.nome_cliente||"",
+      equipe_empresa:parcial.dados.equipe_empresa||anterior?.equipe_empresa||"",
+      itens_orcamento:anterior?.itens_orcamento?.length?anterior.itens_orcamento:parcial.dados.itens_orcamento});
+     plano=planejarRespostaEstrita(fluxo,estado,textoRoteado,true,dentro,coleta,contextoRoteado);
+    }else naoEntendeu=true;
    }
   }
   if(!naoEntendeu&&!plano.seguro&&!falhaInterpretacao&&plano.motivo.startsWith("Resposta sem conexão única na etapa atual")&&estado.bloco_atual&&estado.aguardando_cliente&&!args.retomarHistorico&&!args.retomadaVinculada&&process.env.OPENAI_API_KEY&&process.env.OPENAI_MODEL)naoEntendeu=true;
@@ -404,6 +409,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   c.release();
  }
 }
+
 
 
 

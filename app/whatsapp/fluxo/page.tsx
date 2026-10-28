@@ -244,6 +244,18 @@ export default function WhatsappFlowPage(){
 
   function patchNode(patch:Partial<FlowNode>){
     if(!selected)return;
+    // Renaming a menu option must preserve the connection of that option.
+    // Only equal-length, unique lists provide an unambiguous positional rename.
+    if(patch.choices&&selectedNode?.choices&&selectedNode.choices.length===patch.choices.length&&new Set(patch.choices).size===patch.choices.length){
+      const anteriores=selectedNode.choices;
+      setEdges(v=>v.map(e=>{
+        if(e.from!==selected)return e;
+        const indice=anteriores.indexOf(String(e.sourceHandle||e.label||""));
+        if(indice<0)return e;
+        const nova=patch.choices![indice];
+        return {...e,sourceHandle:nova,label:e.label===anteriores[indice]?nova:e.label};
+      }));
+    }
     setNodes(v=>v.map(n=>n.id===selected?{...n,...patch}:n));
   }
 
@@ -1180,3 +1192,4 @@ export default function WhatsappFlowPage(){
     </main>
   </AppShell>
 }
+

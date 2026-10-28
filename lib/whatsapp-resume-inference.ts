@@ -1,4 +1,4 @@
-import {estruturaEtapaPublicada} from "@/lib/whatsapp-published-step-identity";
+import {estruturaEtapaPublicada,estruturasEtapaEquivalentes} from "@/lib/whatsapp-published-step-identity";
 import {planejarRespostaEstrita} from "@/lib/whatsapp-published-response-plan";
 const norm=(v:any)=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const saudacao=(v:any)=>/^(?:(?:oi|ola)(?: (?:bom dia|boa tarde|boa noite))?|bom dia|boa tarde|boa noite)(?: (?:tudo bem|tudo bom|como vai|como voce esta))?$/.test(norm(v));
@@ -37,7 +37,7 @@ export function inferirEtapaRetomada(fluxo:any,estado:any,mensagens:any[],dados:
   if(idConfiavel){
    const no=porId[0];
    const estrutura=estruturaEtapaPublicada(fluxo,no.id);
-   const mesmaEstrutura=typeof meta.estrutura_bloco==="string"&&meta.estrutura_bloco===estrutura;
+   const mesmaEstrutura=estruturasEtapaEquivalentes(meta.estrutura_bloco,estrutura);
    // Ponte para mensagens informativas anteriores ao registro da estrutura.
    const legadoInformativo=!meta.estrutura_bloco&&no.id==="explicar-face-unica-dupla-face"&&
     !(no.choices||[]).length&&render(no)&&estado?.bloco_atual===no.id&&estado.aguardando_cliente===true&&
@@ -106,4 +106,5 @@ export function inferirEtapaRetomada(fluxo:any,estado:any,mensagens:any[],dados:
  }
  return {estado:{bloco_atual:inicio.id,aguardando_cliente:true},pendente:Boolean(base),base,textoInicial:base&&!saudacao(base.texto)?entradas[0].texto:undefined};
 }
+
 
