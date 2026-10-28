@@ -1,5 +1,4 @@
 import {notificarMaterialEmLoja} from "@/lib/material-em-loja-notification";
-import {calcularDataPrevistaEntrega} from "@/lib/prazo";
 import {ETAPAS} from "@/lib/whatsapp-label-flow";
 import {reiniciarContextoIa} from "@/lib/whatsapp-flow-experimental-state";
 import { vendedorComercialSql } from "@/lib/vendedor-comercial";
@@ -13,7 +12,8 @@ import { garantirClienteWhatsapp } from "@/lib/whatsapp-customer-flow";
 import { normalizarNomeCadastro } from "@/lib/commercial-name";
 import { ensureCommercialNamesNormalized } from "@/lib/ensure-commercial-names";
 import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
-import { aprovarLayoutEIniciarProducao } from "@/lib/production-start";
+import { alterarEtapaPedido, sincronizarEtapaPedido } from "@/lib/order-stage-sync";
+import { etapaAdicionada, etapaPorEtiqueta } from "@/lib/order-stage-names";
 
 export async function GET(request:Request,context:{params:Promise<{id:string}>}){
   const session=await getSession();
@@ -131,6 +131,14 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
   try{
     await client.query("BEGIN");
 
+    // Use the same lock order as Vendas: process first, then conversation.
+    const link=(await client.query("SELECT processo_id FROM whatsapp_threads WHERE id=$1",[id])).rows[0];
+    if(!link)throw new Error("Conversa não encontrada.");
+    const processos=[link.processo_id,body.processo_id].filter(Boolean);
+    if(processos.length)await client.query("SELECT id FROM processos WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE",[processos]);
+    const bloqueada=(await client.query("SELECT processo_id FROM whatsapp_threads WHERE id=$1 FOR UPDATE",[id])).rows[0];
+    if(bloqueada?.processo_id!==link.processo_id)throw new Error("A conversa foi atualizada em outra sessão. Reabra antes de alterar.");
+
     if(typeof body.cliente_nome==="string"&&body.cliente_nome.trim()){
       const nome=normalizarNomeCadastro(body.cliente_nome);
       const atual=await client.query("SELECT cliente_id FROM whatsapp_threads WHERE id=$1",[id]);
@@ -226,64 +234,19 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
           aguardando_humano=true,status_atendimento='AGUARDANDO_HUMANO',
           motivo_humano='Atendimento humanizado selecionado',atualizado_em=now() WHERE id=$1`,[id]);
       }
-      if(nomes.includes("LAYOUT EM DESENVOLVIMENTO")&&!nomesAnteriores.has("LAYOUT EM DESENVOLVIMENTO")) {
-        const p=await client.query(`SELECT p.id,p.numero,p.cliente_id,p.equipe_empresa,c.nome
-          FROM whatsapp_threads t JOIN processos p ON p.id=t.processo_id AND p.fase='VENDA' AND p.ativo=true
-          LEFT JOIN clientes c ON c.id=p.cliente_id WHERE t.id=$1 FOR UPDATE OF p`,[id]);
-        if(!p.rowCount)throw new Error("Vincule uma venda aprovada antes de iniciar o layout.");
-        const pedido=p.rows[0];
-        const agora=new Date();
-        const diaPrazo=calcularDataPrevistaEntrega(new Date(agora.getTime()+24*60*60*1000),2);
-        if(!diaPrazo)throw new Error("Não foi possível calcular o prazo do layout.");
-        const horaBahia=new Intl.DateTimeFormat("en-GB",{timeZone:"America/Bahia",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(agora);
-        const prazo=new Date(diaPrazo+"T"+horaBahia+"-03:00").toISOString();
-        const titulo="ENTREGA DE LAYOUT - "+(String(pedido.equipe_empresa||"").trim()||pedido.nome||"Cliente")+" #"+pedido.numero;
-        const existente=await client.query("SELECT id FROM eventos_calendario WHERE processo_id=$1 AND origem='ENTREGA_LAYOUT_ETIQUETA' AND ativo=true LIMIT 1",[pedido.id]);
-        if(!existente.rowCount)await client.query(`INSERT INTO eventos_calendario
-          (titulo,tipo,data_inicio,descricao,cliente_id,processo_id,origem,concluido,ativo)
-          VALUES($1,'ENTREGA',$2,$3,$4,$5,'ENTREGA_LAYOUT_ETIQUETA',false,true)`,
-          [titulo,prazo,"Prazo de dois dias úteis para entrega do layout.",pedido.cliente_id,pedido.id]);
+      const etapa=etapaAdicionada([...nomesAnteriores] as string[],nomes);
+      const mudouEtapa=nomes.some((n:string)=>etapaPorEtiqueta(n)&&!nomesAnteriores.has(n))||
+        [...nomesAnteriores].some((n:any)=>etapaPorEtiqueta(n)&&!nomes.includes(n));
+      const processo=(await client.query("SELECT processo_id FROM whatsapp_threads WHERE id=$1",[id])).rows[0]?.processo_id;
+      if(etapa){
+        if(!processo)throw new Error("Vincule uma venda aprovada antes de alterar a etapa do pedido.");
+        const resultado=await alterarEtapaPedido(client,processo,etapa.status,session.userId,{iniciarLayout:etapa.status==="LAYOUT_APROVACAO"});
+        if(resultado.avisoMaterial)notificarProcesso=String(processo);
+      }else if(mudouEtapa&&processo){
+        // A linked order always has one current stage; auxiliary labels remain free.
+        await sincronizarEtapaPedido(client,processo);
       }
-      if(nomes.includes("NA LOJA PARA RETIRADA")&&!nomesAnteriores.has("NA LOJA PARA RETIRADA")) {
-        const pedido=await client.query("SELECT processo_id FROM whatsapp_threads WHERE id=$1",[id]);
-        if(!pedido.rows[0]?.processo_id)throw new Error("Vincule uma venda antes de avisar que o material está pronto.");
-        notificarProcesso=String(pedido.rows[0].processo_id);
-        await client.query("UPDATE eventos_calendario SET ativo=false,atualizado_em=now() WHERE processo_id=$1 AND origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA') AND ativo=true",[notificarProcesso]);
-      }
-      if(nomes.includes("MATERIAL ENTREGUE")&&!nomesAnteriores.has("MATERIAL ENTREGUE")) {
-        const p=await client.query(`SELECT p.id,p.status,p.valor_total,p.valor_pago,
-          (SELECT COALESCE(SUM(valor),0) FROM pagamentos WHERE processo_id=p.id) AS recebido
-          FROM whatsapp_threads t JOIN processos p ON p.id=t.processo_id
-          WHERE t.id=$1 AND p.fase='VENDA' AND p.ativo=true FOR UPDATE OF p`,[id]);
-        if(!p.rowCount)throw new Error("Vincule uma venda antes de marcar material entregue.");
-        const pedido=p.rows[0];
-        if(pedido.status==="CANCELADA")throw new Error("Pedido cancelado não pode ser concluído.");
-        if(Math.abs(Number(pedido.recebido)-Number(pedido.valor_pago))>0.005 ||
-           Number(pedido.valor_total)<=0 || Number(pedido.recebido)+0.005<Number(pedido.valor_total))
-          throw new Error("Confira a quitação integral antes de concluir a entrega.");
-        if(pedido.status!=="ENTREGUE"){
-          await client.query("UPDATE processos SET status='ENTREGUE',atualizado_em=now() WHERE id=$1",[pedido.id]);
-          await client.query(`INSERT INTO processo_historico(processo_id,tipo_evento,descricao,usuario_id,dados_anteriores,dados_novos)
-            VALUES($1,'STATUS','Material entregue pela etiqueta do WhatsApp',$2,$3,$4)`,
-            [pedido.id,session.userId,{status:pedido.status},{status:"ENTREGUE"}]);
-          await client.query("UPDATE eventos_calendario SET concluido=true,atualizado_em=now() WHERE processo_id=$1 AND origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA') AND ativo=true",[pedido.id]);
-        }
-      }
-      if(nomes.some((nome:string)=>normalizarEtiqueta(nome)==="EM PRODUCAO")){
-        const t=await client.query("SELECT processo_id FROM whatsapp_threads WHERE id=$1 FOR UPDATE",[id]);
-        const processoId=t.rows[0]?.processo_id;
-        if(!processoId)throw new Error("Vincule uma venda a esta conversa antes de colocá-la em produção.");
-        await aprovarLayoutEIniciarProducao(client,processoId,session.userId);
-        if(!nomesAnteriores.has("EM PRODUÇÃO"))await client.query("UPDATE eventos_calendario SET ativo=false,atualizado_em=now() WHERE processo_id=$1 AND origem='ENTREGA_LAYOUT_ETIQUETA' AND ativo=true",[processoId]);
-        const p=await client.query(`SELECT p.numero,p.cliente_id,p.equipe_empresa,p.data_prevista_entrega,c.nome
-          FROM processos p LEFT JOIN clientes c ON c.id=p.cliente_id WHERE p.id=$1`,[processoId]);
-        const pedido=p.rows[0];
-        const evento=await client.query("SELECT id FROM eventos_calendario WHERE processo_id=$1 AND origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA') AND ativo=true LIMIT 1",[processoId]);
-        if(!evento.rowCount && pedido?.data_prevista_entrega)await client.query(`INSERT INTO eventos_calendario
-          (titulo,tipo,data_inicio,cliente_id,processo_id,origem,concluido,ativo)
-          VALUES($1,'ENTREGA',$2,$3,$4,'ENTREGA_AUTOMATICA',false,true)`,
-          ["ENTREGA DE MATERIAL - "+(String(pedido.equipe_empresa||"").trim()||pedido.nome||"Cliente")+" #"+pedido.numero,pedido.data_prevista_entrega,pedido.cliente_id,processoId]);
-      }
+
     }
 
     await client.query("COMMIT");
@@ -301,4 +264,5 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
     client.release();
   }
 }
+
 
