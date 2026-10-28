@@ -1,11 +1,11 @@
-import { podeEntrarProducao } from "@/lib/financeiro";
+import { podeEntrarProducao, podeEntregar } from "@/lib/financeiro";
 
 const ORDEM: Record<string, number> = {
   LAYOUT_APROVACAO: 0,
   PRENSA: 1,
-  COSTURA: 2,
-  MATERIAL_EM_LOJA: 3,
-  ENTREGUE: 4,
+  COSTURA: 1, // Legacy stored value, displayed and handled as EM PRODUÇÃO.
+  MATERIAL_EM_LOJA: 2,
+  ENTREGUE: 3,
 };
 
 // Concluir ou reabrir muda a lista do pedido, sem reiniciar a produção.
@@ -43,6 +43,9 @@ export function validarAvancoStatus(args: {
     valorEntradaAcordado,
   } = args;
 
+  if (novoStatus === "ENTREGUE" && statusAtual !== "ENTREGUE" && !podeEntregar(valorTotal,valorPago)) {
+    throw new Error("Quite integralmente o pedido antes de marcar material entregue.");
+  }
   if (transicaoConclusao(statusAtual, novoStatus)) {
     return;
   }
@@ -51,7 +54,7 @@ export function validarAvancoStatus(args: {
   const etapaAtual = ORDEM[statusAtual ?? ""];
   const etapaNova = ORDEM[novoStatus];
   if (statusAtual === "CANCELADA" && novoStatus !== "CANCELADA" && novoStatus !== "LAYOUT_APROVACAO") {
-    throw new Error("Pedido cancelado precisa ser reativado em Layout Aprovação antes de avançar.");
+    throw new Error("Pedido cancelado precisa ser reativado em Layout em desenvolvimento antes de avançar.");
   }
   if (etapaAtual !== undefined && etapaNova !== undefined && etapaNova > etapaAtual + 1) {
     throw new Error("Avance a produção uma etapa por vez.");
@@ -89,3 +92,4 @@ export function validarAvancoStatus(args: {
   }
 
 }
+
