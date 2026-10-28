@@ -31,7 +31,7 @@ export async function GET(
       [id]
     ),
     db.query(
-      `SELECT p.id, p.forma, p.valor, p.parcelas, p.comprovante_nome,
+      `SELECT p.id, p.xmin::text AS versao, p.forma, p.valor, p.parcelas, p.comprovante_nome,
               p.observacao, p.criado_em, v.nome AS registrado_por_nome
          FROM pagamentos p
          LEFT JOIN vendedores v ON v.id=p.registrado_por
@@ -142,6 +142,12 @@ export async function POST(
     }
 
     const processo = processoResult.rows[0];
+    // Deleted records are archived in the process audit. Keep their original
+    // request IDs consumed so a delayed POST cannot recreate a removed payment.
+    const removido=await client.query(`SELECT id FROM processo_historico
+      WHERE processo_id=$1 AND tipo_evento='PAGAMENTO_EXCLUIDO'
+        AND dados_anteriores->'pagamento'->>'solicitacao_id'=$2 LIMIT 1`,[id,solicitacaoId]);
+    if(removido.rowCount)throw new Error("Esta solicitação pertence a um pagamento excluído. Atualize a página para iniciar outro lançamento.");
     const total = Number(processo.valor_total ?? 0);
     const pagoAtual = Number(processo.valor_pago ?? 0);
     const ledger = await client.query("SELECT COALESCE(SUM(valor),0)::numeric AS total FROM pagamentos WHERE processo_id=$1",[id]);
@@ -242,3 +248,4 @@ export async function POST(
     client.release();
   }
 }
+

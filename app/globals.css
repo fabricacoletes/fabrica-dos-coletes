@@ -3599,3 +3599,16 @@ body{
 .venda-pagamento-observacao textarea{width:100%;resize:vertical}
 .venda-pagamentos-historico{border:1px solid #e5e7eb;border-radius:12px}
 @media(max-width:760px){.venda-pagamentos-resumo{grid-template-columns:repeat(2,minmax(0,1fr))}.venda-itens-grid>label:nth-child(1),.venda-itens-grid>label:nth-child(2){grid-column:span 12}.venda-itens-grid>label:nth-child(3),.venda-itens-grid>label:nth-child(4),.venda-itens-grid>label:nth-child(5),.venda-itens-grid>button{grid-column:span 6}}
+
+.venda-pagamentos-lista{display:grid;gap:12px}
+.venda-pagamento-card{min-width:0;border:1px solid #e2e8f0;border-radius:12px;background:#fff;padding:16px}
+.venda-pagamento-card-topo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.venda-pagamento-card-topo>div:first-child{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.venda-pagamento-card-topo strong{font-size:19px;color:#0f172a}
+.venda-pagamento-card-topo span{font-size:13px;color:#64748b}
+.venda-pagamento-acoes{display:flex;gap:8px;flex-shrink:0}
+.venda-pagamento-dados{display:flex;gap:8px 20px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:#64748b}
+.venda-pagamento-card p{margin:10px 0 0;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.venda-pagamento-comprovante{display:block;margin-top:10px;color:#2563eb;font-size:13px;overflow-wrap:anywhere}
+.venda-pagamento-form .venda-pagamento-observacao{margin-top:12px}
+@media(max-width:560px){.venda-pagamento-card{padding:12px}.venda-pagamento-acoes{width:100%}.venda-pagamento-acoes button{flex:1}}
