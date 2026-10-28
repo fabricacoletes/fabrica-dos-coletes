@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { WheelEvent } from "react";
 import AppShell from "@/components/ui/AppShell";
-import {resolverEscolhaPublicada} from "@/lib/whatsapp-menu-choice";
+import {resolverEscolhaPublicada,opcoesQueExigemConexao} from "@/lib/whatsapp-menu-choice";
 
 type NodeType="start"|"customer"|"ai"|"condition"|"catalog"|"collect"|"label"|"pdf"|"payment"|"human"|"finish";
 type FlowNode={
@@ -189,7 +189,7 @@ export default function WhatsappFlowPage(){
     for(const n of nodes){
       if(n.type!=="start"&&(incoming.get(n.id)||0)===0)addNodeProblem(n.id,"Bloco sem entrada.");
       if(n.type!=="finish"&&(outgoing.get(n.id)||0)===0)addNodeProblem(n.id,"Bloco sem saída.");
-      for(const choice of [...(n.choices||[]),...(n.type==="customer"?(n.examples||[]).filter(Boolean):[])]){
+      for(const choice of opcoesQueExigemConexao(n,edges)){
         const ok=edges.some(e=>e.from===n.id&&(e.sourceHandle===choice||e.label===choice));
         if(!ok)addNodeProblem(n.id,'Opção sem conexão: "'+choice+'".');
       }
