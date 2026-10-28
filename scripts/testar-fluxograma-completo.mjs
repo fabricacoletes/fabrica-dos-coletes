@@ -28,6 +28,10 @@ for(const no of f.nodes.filter(n=>n.type==='ai'&&n.choices?.length))for(let i=0;
  if(no.choices.length>1){assert.equal(menu.resolverEscolhaPublicada(no,f.edges,'1 '+menu.textoSemNumero(no.choices[1])).status,'NUMERO_TEXTO_DIVERGENTES');checks++;}
 }
 const get=id=>f.nodes.find(n=>n.id===id);
+for(const n of f.nodes.filter(n=>n.type==='customer'&&f.edges.some(e=>e.from===n.id&&e.sourceHandle==='__default'))){assert.equal(menu.opcoesQueExigemConexao(n,f.edges).length,0);checks++;}
+const customer={id:'livre',type:'customer',examples:['Exemplo um','Exemplo dois']};
+assert.equal(menu.opcoesQueExigemConexao(customer,[{from:'livre',to:'coleta',sourceHandle:'__default'}]).length,0);
+assert.equal(menu.opcoesQueExigemConexao(customer,[]).length,2);checks+=2;
 for(const id of ['pos-catalogo','pos-catalogo-camisas','pos-catalogo-coletes','pos-catalogo-shorts','pos-catalogo-abadas'])for(const text of ['Quero orçamento','1 Quero orçamento','1\nQuero orçamento','1Quero orçamento','Orçamento','Solicitar um orçamento']){
  assert.equal(menu.resolverEscolhaPublicada(get(id),f.edges,text).edge.to,'tag-gerar-orcamento');checks++;
 }
