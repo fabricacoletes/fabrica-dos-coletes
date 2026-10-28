@@ -3511,7 +3511,8 @@ body{
 .whatsapp-page .wa-assignment-transfer{display:flex;align-items:center;gap:6px;padding-left:12px;border-left:1px solid #e2e8f0}
 .whatsapp-page .wa-assignment-transfer select{width:180px;max-width:100%;font-weight:400;padding-right:24px}
 .whatsapp-page .wa-assignment-transfer button{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8}
-.whatsapp-page .wa-assignment-hint{flex-basis:100%;font-size:12px;color:#64748b}
+.whatsapp-page .wa-assignment-summary{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;min-width:0}
+.whatsapp-page .wa-assignment-hint{font-size:12px;color:#64748b}
 .whatsapp-page .wa-assignment-actions :is(button,select):focus-visible{outline:2px solid #2563eb;outline-offset:2px}
 .whatsapp-page .wa-chat-head{flex-wrap:wrap}
 .whatsapp-page .wa-head-actions{flex-wrap:wrap;gap:8px}
@@ -3612,3 +3613,4 @@ body{
 .venda-pagamento-comprovante{display:block;margin-top:10px;color:#2563eb;font-size:13px;overflow-wrap:anywhere}
 .venda-pagamento-form .venda-pagamento-observacao{margin-top:12px}
 @media(max-width:560px){.venda-pagamento-card{padding:12px}.venda-pagamento-acoes{width:100%}.venda-pagamento-acoes button{flex:1}}
+
