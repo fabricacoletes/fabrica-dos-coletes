@@ -105,6 +105,21 @@ function metaCredenciais(phoneNumberIdOverride?:string|null){
   return {phoneNumberId,isTestNumber,token,version};
 }
 
+/** Confirma leitura de uma entrada real; não envia texto nem depende da IA ON. */
+export async function marcarMensagemLidaWhatsapp(messageId:string,phoneNumberIdOverride?:string|null){
+  if(!messageId?.startsWith("wamid."))throw new Error("Mensagem sem identificador de recebimento da Meta.");
+  const {phoneNumberId,token,version}=metaCredenciais(phoneNumberIdOverride);
+  if(!token||!phoneNumberId||!version)throw new Error("Confirmação de leitura indisponível: Meta não configurada.");
+  const response=await fetch("https://graph.facebook.com/"+version+"/"+phoneNumberId+"/messages",{
+    method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+    body:JSON.stringify({messaging_product:"whatsapp",status:"read",message_id:messageId}),
+    signal:AbortSignal.timeout(5000)
+  });
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||result.success!==true)throw new Error("Meta não confirmou a leitura da mensagem.");
+  return {ok:true};
+}
+
 export async function enviarDocumentoWhatsapp(args:{
   waId:string;
   bytes:Uint8Array|Buffer;
@@ -280,4 +295,5 @@ export async function enviarMidiaWhatsapp(args:{
 
   return {...enviado,media_id:uploaded.id};
 }
+
 
