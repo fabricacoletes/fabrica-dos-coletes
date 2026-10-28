@@ -46,6 +46,7 @@ jobs:
           node scripts/testar-fluxograma-completo.mjs
           node scripts/testar-menu-orcamento-catalogo.mjs
           node scripts/testar-leitura-whatsapp.mjs
+          node scripts/testar-desconto-orcamento.mjs
       - name: Compilar aplicacao sem credenciais de producao
         run: npm run build
   migration:

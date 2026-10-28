@@ -1,3 +1,5 @@
+import {calcularDescontoOrcamento} from "@/lib/quote-discount";
+import {ensureQuoteDiscountSchema} from "@/lib/ensure-quote-discount-schema";
 import { vendedorComercialSql } from "@/lib/vendedor-comercial";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
@@ -10,11 +12,12 @@ export async function GET(
   const session=await getSession();
   if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
 
+  await ensureQuoteDiscountSchema();
   const {id}=await context.params;
   const [p,itens]=await Promise.all([
     db.query(`
       SELECT p.id,p.numero,p.fase,p.cliente_id,p.vendedor_id,p.equipe_empresa,
-             p.prazo_dias_uteis,p.status,p.observacoes,p.valor_total,p.desconto_total,
+             p.prazo_dias_uteis,p.status,p.observacoes,p.valor_total,p.desconto_total,p.desconto_tipo,p.desconto_valor,
              c.nome AS cliente_nome,c.whatsapp AS cliente_whatsapp,
              v.nome AS vendedor_nome
       FROM processos p
@@ -42,6 +45,7 @@ export async function PUT(
   const session=await getSession();
   if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
 
+  await ensureQuoteDiscountSchema();
   const {id}=await context.params;
   const body=await request.json().catch(()=>null);
   const itens=Array.isArray(body?.itens)?body.itens:[];
@@ -68,25 +72,8 @@ export async function PUT(
     );
     if(!atual.rows[0])throw new Error("Orçamento não encontrado.");
 
-    let total=0;
-    const normalizados=itens.map((item:any)=>{
-      const quantidade=Number(item.quantidade);
-      const valorUnitario=Number(item.valor_unitario);
-      const desconto=Number(item.desconto||0);
-      if(!Number.isFinite(quantidade)||quantidade<=0)throw new Error("Quantidade inválida.");
-      if(!Number.isFinite(valorUnitario)||valorUnitario<0)throw new Error("Valor unitário inválido.");
-      if(!Number.isFinite(desconto)||desconto<0)throw new Error("Desconto inválido.");
-      const subtotal=Math.max(0,quantidade*valorUnitario-desconto);
-      total+=subtotal;
-      return {
-        produto_id:item.produto_id||null,
-        descricao:item.descricao||null,
-        quantidade,
-        valor_unitario:valorUnitario,
-        desconto,
-        subtotal
-      };
-    });
+    const calculo=calcularDescontoOrcamento(itens,body.desconto_tipo||"VALOR",body.desconto_valor??body.desconto_total??0);
+    const total=calculo.total,normalizados=calculo.itens;
 
     const status=String(body?.status||(
       fase==="VENDA"?"LAYOUT_APROVACAO":"EM_ABERTO"
@@ -103,6 +90,8 @@ export async function PUT(
         observacoes=$7,
         valor_total=$8,
         desconto_total=$9,
+        desconto_tipo=$11,
+        desconto_valor=$12,
         data_fechamento=CASE WHEN $1='VENDA' THEN COALESCE(data_fechamento,now()) ELSE NULL END,
         atualizado_em=now()
       WHERE id=$10
@@ -115,8 +104,8 @@ export async function PUT(
       status,
       body.observacoes||null,
       total,
-      Number(body.desconto_total||0)||0,
-      id
+      calculo.desconto,
+      id,calculo.tipo,calculo.valor
     ]);
 
     if(clienteNome){
@@ -276,3 +265,4 @@ export async function DELETE(
     client.release();
   }
 }
+

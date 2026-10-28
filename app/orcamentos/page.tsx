@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
+import {calcularDescontoOrcamento,descontoParaEdicao} from "@/lib/quote-discount";
 
 type Orcamento = {
   id:string; numero:number; data_criacao:string; prazo_dias_uteis:number|null; status:string|null;
@@ -48,7 +49,7 @@ export default function OrcamentosPage(){
   const [salvando,setSalvando]=useState(false);
   const [compartilhando,setCompartilhando]=useState(false);
   const [form,setForm]=useState<any>({
-    cliente_id:"",cliente_nome:"",vendedor_id:"",equipe_empresa:"",prazo_dias_uteis:"7",observacoes:"",itens:[]
+    cliente_id:"",cliente_nome:"",vendedor_id:"",equipe_empresa:"",prazo_dias_uteis:"7",observacoes:"",desconto_tipo:"VALOR",desconto_valor:"0",itens:[]
   });
   const [aprovacao,setAprovacao]=useState<any>({forma_pagamento:"PIX",parcelas_cartao:"1",reposicao:false});
   const [linkProcessoAberto,setLinkProcessoAberto]=useState(false);
@@ -75,7 +76,7 @@ export default function OrcamentosPage(){
 
   function novo(){
     setErro("");
-    setForm({cliente_id:"",cliente_nome:"",vendedor_id:"",equipe_empresa:"",prazo_dias_uteis:"7",observacoes:"",itens:[]});
+    setForm({cliente_id:"",cliente_nome:"",vendedor_id:"",equipe_empresa:"",prazo_dias_uteis:"7",observacoes:"",desconto_tipo:"VALOR",desconto_valor:"0",itens:[]});
     setModal("novo");
   }
 
@@ -137,13 +138,14 @@ export default function OrcamentosPage(){
     setForm((f:any)=>({...f,itens:f.itens.filter((_:any,i:number)=>i!==index)}));
   }
 
-  const total=useMemo(()=>form.itens.reduce((s:number,i:ItemForm)=>{
-    const q=Number(i.quantidade||0),v=Number(i.valor_unitario||0),d=Number(i.desconto||0);
-    return s+Math.max(0,q*v-d);
-  },0),[form.itens]);
+  const calculo=useMemo(()=>{
+    try{return {...calcularDescontoOrcamento(form.itens,form.desconto_tipo||"VALOR",form.desconto_valor||0),erro:""};}
+    catch(error:any){return {subtotal:0,desconto:0,total:0,erro:error.message};}
+  },[form.itens,form.desconto_tipo,form.desconto_valor]);
+  const total=calculo.total;
 
   async function salvar(e:FormEvent){
-    e.preventDefault();setSalvando(true);setErro("");
+    e.preventDefault();if(calculo.erro){setErro(calculo.erro);return;}setSalvando(true);setErro("");
     const editando=modal==="editar"&&selecionado;
     const r=await fetch(editando?"/api/orcamentos/"+selecionado.id:"/api/orcamentos",{
       method:editando?"PUT":"POST",
@@ -158,6 +160,7 @@ export default function OrcamentosPage(){
 
   async function compartilharWhatsapp(){
     if(!selecionado||compartilhando)return;
+    if(calculo.erro){setErro(calculo.erro);return;}
     if((form.fase||"ORCAMENTO")!=="ORCAMENTO"){
       alert("Este registro já está como venda/pedido e não pode mais ser compartilhado como orçamento.");
       return;
@@ -223,14 +226,14 @@ export default function OrcamentosPage(){
       equipe_empresa:x.equipe_empresa||"",
       prazo_dias_uteis:String(x.prazo_dias_uteis||""),
       observacoes:x.observacoes||"",
-      desconto_total:String(x.desconto_total||0),
+      ...descontoParaEdicao(x),
       itens:(x.itens||[]).map((i:any)=>({
         produto_id:i.produto_id||"",
         produto_busca:produtos.find(p=>p.id===i.produto_id)?produtoLabel(produtos.find(p=>p.id===i.produto_id)!):"",
         descricao:i.descricao||"",
         quantidade:String(i.quantidade||1),
         valor_unitario:String(i.valor_unitario||0),
-        desconto:String(i.desconto||0)
+        desconto:"0"
       }))
     });
     setModal("editar");
@@ -255,7 +258,7 @@ export default function OrcamentosPage(){
           }else{
             setErro("");
             setClientes(lista=>lista.some(c=>c.id===d.cliente.id)?lista:[...lista,d.cliente]);
-            setForm({cliente_id:d.cliente.id,cliente_nome:d.cliente.nome,vendedor_id:d.vendedor_id||"",equipe_empresa:d.cliente.equipe_empresa||"",prazo_dias_uteis:"8",observacoes:"",itens:[],whatsapp_thread_id:d.whatsapp_thread_id});
+            setForm({cliente_id:d.cliente.id,cliente_nome:d.cliente.nome,vendedor_id:d.vendedor_id||"",equipe_empresa:d.cliente.equipe_empresa||"",prazo_dias_uteis:"8",observacoes:"",desconto_tipo:"VALOR",desconto_valor:"0",itens:[],whatsapp_thread_id:d.whatsapp_thread_id});
             setModal("novo");
           }
           window.history.replaceState({},"","/orcamentos");
@@ -404,13 +407,11 @@ export default function OrcamentosPage(){
         <td>{Number(o.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td className="actions">
           <div className="bp-actions-cell">
-            <button type="button" className="button-secondary" onClick={()=>abrirAprovar(o)}>Aprovar</button>
             <ActionsMenu items={[
               {label:"Ver PDF",icon:"view" as const,tone:"success" as const,onClick:()=>window.open("/api/orcamentos/"+o.id+"/pdf","_blank")},
               {label:"Baixar PDF",icon:"view" as const,tone:"primary" as const,onClick:()=>window.open("/api/orcamentos/"+o.id+"/pdf?download=1","_blank")},
               {label:"Enviar PDF",icon:"view" as const,tone:"primary" as const,onClick:()=>enviarPdfDaLista(o)},
               {label:"Editar",icon:"edit",tone:"primary",onClick:()=>abrirEditar(o)},
-              {label:"Aprovar",icon:"approve",tone:"warning",onClick:()=>abrirAprovar(o)},
               {label:"Excluir",icon:"delete",tone:"danger",confirmTitle:"Confirmar Exclusão",confirmMessage:'Tem certeza que deseja excluir a solicitação de orçamento #'+o.numero+' de '+(o.cliente_nome||"cliente")+'? Esta ação removerá a solicitação da listagem e não pode ser desfeita.',onClick:()=>excluir(o)}
             ]}/>
           </div>
@@ -460,12 +461,19 @@ export default function OrcamentosPage(){
             <label>Quantidade<input type="number" step="0.001" min="0.001" value={i.quantidade} onChange={e=>alterarItem(index,"quantidade",e.target.value)}/></label>
             <label className="span2">Descrição<input value={i.descricao} onChange={e=>alterarItem(index,"descricao",e.target.value)}/></label>
             <label>Valor unitário<input type="number" step="0.01" min="0" value={i.valor_unitario} onChange={e=>alterarItem(index,"valor_unitario",e.target.value)}/></label>
-            <label>Desconto<input type="number" step="0.01" min="0" value={i.desconto} onChange={e=>alterarItem(index,"desconto",e.target.value)}/></label>
             <div style={{display:"flex",alignItems:"end"}}><button type="button" className="danger-link" onClick={()=>removerItem(index)}>Remover</button></div>
           </div>)}
 
           {!form.itens.length&&<p className="muted">Adicione pelo menos um produto.</p>}
 
+          <div className="form-grid" style={{marginTop:16}}>
+            <label>Tipo de desconto<select value={form.desconto_tipo||"VALOR"} onChange={e=>setForm({...form,desconto_tipo:e.target.value})}><option value="VALOR">Valor em reais (R$)</option><option value="PERCENTUAL">Percentual (%)</option></select></label>
+            <label>{form.desconto_tipo==="PERCENTUAL"?"Desconto geral (%)":"Desconto geral (R$)"}<input type="number" min="0" max={form.desconto_tipo==="PERCENTUAL"?100:undefined} step="0.01" value={form.desconto_valor??"0"} onChange={e=>setForm({...form,desconto_valor:e.target.value})}/></label>
+          </div>
+          {calculo.erro?<p className="login-error" role="alert">{calculo.erro}</p>:<div style={{marginTop:16}}>
+            <p>Subtotal: {calculo.subtotal.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p>
+            <p>Desconto: {calculo.desconto.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p>
+          </div>}
           <h3>Total: {total.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</h3>
           <label>Observações<textarea rows={4} value={form.observacoes} onChange={e=>setForm({...form,observacoes:e.target.value})}/></label>
           {erro&&<div className="login-error">{erro}</div>}
@@ -503,4 +511,5 @@ export default function OrcamentosPage(){
     </div>}
   </main></AppShell>
 }
+
 
