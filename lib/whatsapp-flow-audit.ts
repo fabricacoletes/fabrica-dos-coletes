@@ -1,4 +1,4 @@
-import {resolverEscolhaPublicada,textoSemNumero} from '@/lib/whatsapp-menu-choice';
+import {resolverEscolhaPublicada,textoSemNumero,opcoesQueExigemConexao} from '@/lib/whatsapp-menu-choice';
 const automatico=(e:any)=>!e.sourceHandle||e.sourceHandle==='__default';
 export const assinaturaFluxoConversacional=(f:any)=>JSON.stringify({...f,nodes:f.nodes.slice().sort((a:any,b:any)=>a.id.localeCompare(b.id)),edges:f.edges.slice().sort((a:any,b:any)=>a.id.localeCompare(b.id))},(_key,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
 export function auditarFluxoConversacional(flow:any){
@@ -17,6 +17,7 @@ export function auditarFluxoConversacional(flow:any){
   if(n.type==='finish'&&saidas.length)erros.push('Final com saída automática.');
   if(n.type==='ai'&&!String(n.text||'').trim())erros.push('Mensagem vazia.');
   if(n.type==='payment')erros.push('Pagamento exige conferência manual; não pode confirmar por texto.');
+  for(const choice of opcoesQueExigemConexao(n,edges))if(!saidas.some((e:any)=>e.sourceHandle===choice||e.label===choice))erros.push('Opção sem conexão: '+choice);
   const menus=n.type==='ai'?(n.choices||[]).map((c:string,i:number)=>{
    const variantes=[String(i+1),textoSemNumero(c),c,String(i+1)+' '+textoSemNumero(c),String(i+1)+'\n'+textoSemNumero(c),String(i+1)+textoSemNumero(c)];
    const resultados=variantes.map(v=>resolverEscolhaPublicada(n,edges,v));
