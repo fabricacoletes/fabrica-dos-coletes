@@ -41,6 +41,10 @@ jobs:
         run: node scripts/testar-relatorios-seguranca.mjs
       - name: Verificar tipos
         run: npx tsc --noEmit
+      - name: Validar todos os menus e transicoes do fluxograma
+        run: |
+          node scripts/testar-fluxograma-completo.mjs
+          node scripts/testar-menu-orcamento-catalogo.mjs
       - name: Compilar aplicacao sem credenciais de producao
         run: npm run build
   migration:
@@ -86,6 +90,8 @@ jobs:
         run: node scripts/testar-edicao-pagamentos.mjs
       - name: Validar sincronizacao entre etiquetas, pedidos e calendario
         run: node scripts/testar-etapas-sincronizadas.mjs
+      - name: Validar publicacao e backup atomicos do fluxograma
+        run: node scripts/testar-revisao-fluxo-postgres.mjs
       - name: Validar baixas manuais, reenvio, concorrencia e resposta incerta
         run: node scripts/testar-contas-manuais-postgres.mjs
       - name: Verificar concorrencia real de mensagens no PostgreSQL de CI
@@ -122,4 +128,5 @@ jobs:
             END IF;
           END $$;
           SQL
+
 
