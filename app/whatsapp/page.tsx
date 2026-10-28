@@ -1300,7 +1300,7 @@ export default function WhatsappPage(){
             </header>
 
             <div className="wa-assignment-bar">
-              <div className="wa-assignment-owner"><span className="wa-assignment-label">Responsável pelo atendimento</span><div className="wa-assignment-summary"><strong>{selecionada.responsavel_nome?"Em atendimento por "+selecionada.responsavel_nome:"Aguardando responsável"}</strong>{selecionada.responsavel_id&&selecionada.responsavel_id!==usuarioAtendimento?<span className="wa-assignment-hint">Para enviar mensagens, receba ou faça a transferência para você.</span>:null}</div></div>
+              <div className="wa-assignment-owner"><div className="wa-assignment-summary"><strong>{selecionada.responsavel_nome?"Em atendimento por "+selecionada.responsavel_nome:"Aguardando responsável"}</strong>{selecionada.responsavel_id&&selecionada.responsavel_id!==usuarioAtendimento?<span className="wa-assignment-hint">Para enviar mensagens, receba ou faça a transferência para você.</span>:null}</div></div>
               <div className="wa-assignment-actions">
               {!selecionada.responsavel_id?<button type="button" className="button" disabled={salvandoResponsavel} onClick={()=>alterarResponsavel("assumir")}>Assumir atendimento</button>:null}
               {selecionada.responsavel_id===usuarioAtendimento?<>
