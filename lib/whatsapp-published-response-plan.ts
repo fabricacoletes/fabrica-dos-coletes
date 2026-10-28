@@ -5,6 +5,45 @@ import {perguntasPublicadas} from "@/lib/whatsapp-published-budget-data";
 export type StrictState={bloco_atual?:string;aguardando_cliente?:boolean};
 const norm=(v:any)=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const opcaoSemNumero=(v:any)=>norm(v).replace(/^[1-9]\d*\s+/,"");
+const opcaoDoBloco=(id:string,v:any)=>{
+ const t=opcaoSemNumero(v);
+ if(id!=="pos-catalogo"&&!/^pos-catalogo-(camisas|coletes|shorts|abadas)$/.test(id))return t;
+ if(/^(?:(?:quero|solicitar|pedir)(?: um| o)? )?orcamento$/.test(t))return "quero um orcamento";
+ if(["conhecer outros produtos","ver outra categoria"].includes(t))return "ver outra categoria";
+ if(["tirar uma duvida","tenho uma duvida"].includes(t))return "tenho uma duvida";
+ return t;
+};
+/** A escolha abre a coleta; o número do menu não é um dado do orçamento. */
+export function entradaMenuOrcamentoPublicada(fluxo:FlowRuntimeSnapshot,estado:StrictState,texto:string){
+ const no=fluxo.nodes.find(n=>n.id===estado.bloco_atual);
+ if(!estado.aguardando_cliente||no?.type!=="ai"||!no.choices?.length)return false;
+ const numero=norm(texto);
+ let opcao=/^[1-9]\d*$/.test(numero)?no.choices[Number(numero)-1]:texto;
+ if(numero==="orcamento"&&(no.id==="pos-catalogo"||no.id.startsWith("pos-catalogo-"))){
+  const orcamentos=no.choices.filter((v:any)=>/^(?:quero|solicitar|pedir)(?: um| o)? orcamento$/.test(opcaoSemNumero(v)));
+  if(orcamentos.length!==1)return false;
+  opcao=orcamentos[0];
+ }
+ if(!/^(?:(?:quero|solicitar|pedir)(?: um| o)? )?orcamento$/.test(opcaoSemNumero(opcao)))return false;
+ const saidas=fluxo.edges.filter(e=>e.from===no.id&&[e.label,e.sourceHandle].some(v=>opcaoDoBloco(no.id,v)===opcaoDoBloco(no.id,opcao)));
+ if(saidas.length!==1)return false;
+ let destino=saidas[0].to;
+ if(["tag-gerar-orcamento","label-muzrapzk-k3rc"].includes(destino)){
+  const seguintes=fluxo.edges.filter(e=>e.from===destino);
+  if(seguintes.length!==1||![null,undefined,"","__default"].includes(seguintes[0].sourceHandle)||![null,undefined,"","__default"].includes(seguintes[0].label))return false;
+  destino=seguintes[0].to;
+ }
+ return destino==="solicitar-dados-orcamento-pos-catalogo";
+}
+export function fontesSomenteNavegacaoPublicada(fluxo:FlowRuntimeSnapshot,fontes:string[]){
+ const escolhas=fluxo.nodes.filter(n=>n.type==="ai").flatMap(n=>n.choices||[]).map(opcaoSemNumero);
+ return fontes.every(t=>{
+  const s=norm(t);
+  return /^(?:[1-5]|oi|ola|bom dia|boa tarde|boa noite|tudo bem|tudo bom|sim|ok|orcamento)$/.test(s)
+   ||escolhas.includes(opcaoSemNumero(t))
+   ||/^(?:gostaria de conhecer o catalogo de produtos|quero conhecer os produtos|quero ver (?:os produtos|o catalogo))$/.test(s);
+ });
+}
 const opcaoConfirmacao=(v:any)=>{
  const t=norm(v).replace(/^[1-9]\d*\s+/,"");
  // Confirmações afirmativas completas no bloco de confirmação equivalem à opção
@@ -39,7 +78,7 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
   const opcoes=Array.isArray(no?.choices)?no.choices.filter((v:any)=>String(v).trim()):[];
   const numero=/^[1-9]\d*$/.test(entrada)?Number(entrada)-1:-1;
   const escolha=numero>=0?opcoes[numero]:null;
-  const comparar=id==="confirmar-dados-orcamento"?opcaoConfirmacao:opcoes.length?opcaoSemNumero:norm;
+  const comparar=id==="confirmar-dados-orcamento"?opcaoConfirmacao:opcoes.length?(v:any)=>opcaoDoBloco(id,v):norm;
   const exatas=saidas.filter(e=>[e.label,e.sourceHandle].some(v=>comparar(v)&&comparar(v)===comparar(escolha||texto)));
   if(exatas.length===1)return exatas[0];
   if(exatas.length>1)return null;
@@ -329,6 +368,7 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
  }
  return fail("Limite de transições sem espera excedido.");
 }
+
 
 
 
