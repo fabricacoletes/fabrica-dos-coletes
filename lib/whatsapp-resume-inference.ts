@@ -14,7 +14,7 @@ export function inferirEtapaRetomada(fluxo:any,estado:any,mensagens:any[],dados:
  const validado=estado?.bloco_atual&&mesmaVersao(estado.versao_publicada_em)&&fluxo.nodes.some((n:any)=>n.id===estado.bloco_atual);
  const entradas=mensagens.filter(m=>m.direcao==="ENTRADA");
  const base=entradas.at(-1);
- const saidas=mensagens.filter(m=>m.direcao==="SAIDA");
+ const saidas=mensagens.filter(m=>m.direcao==="SAIDA"&&m.raw_json?.origem!=="ESCLARECIMENTO_IA");
  const ultima=saidas.at(-1);
  const pendente=base&&(!ultima||mensagens.indexOf(base)>mensagens.indexOf(ultima));
  const pendenteSemBusiness=base&&saidas.filter(m=>mensagens.indexOf(m)>mensagens.indexOf(base)).every(saudacaoBusiness);
@@ -106,5 +106,6 @@ export function inferirEtapaRetomada(fluxo:any,estado:any,mensagens:any[],dados:
  }
  return {estado:{bloco_atual:inicio.id,aguardando_cliente:true},pendente:Boolean(base),base,textoInicial:base&&!saudacao(base.texto)?entradas[0].texto:undefined};
 }
+
 
 
