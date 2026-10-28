@@ -2,6 +2,7 @@ import { adicionarBlocosEditaveisCatalogo } from "@/lib/whatsapp-catalog-flow-bl
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappFlowSchema } from "@/lib/ensure-whatsapp-flow-schema";
+import {auditarFluxoConversacional} from "@/lib/whatsapp-flow-audit";
 
 const FLOW_TEMPLATE_VERSION=32;
 
@@ -532,6 +533,11 @@ export async function POST(request:Request){
     }
   }
 
+  if(draft.revisao_conversacional===1){
+    const revisao=auditarFluxoConversacional(draft);
+    if(revisao.problemas.length)return Response.json({ok:false,erro:"Corrija os blocos antes de publicar: "+revisao.problemas.join(" ")},{status:400});
+  }
+
   const r=await db.query(`
     UPDATE whatsapp_fluxos
        SET publicado=rascunho,publicado_em=now(),atualizado_em=now()
@@ -541,3 +547,4 @@ export async function POST(request:Request){
   if(!r.rows.length)return Response.json({ok:false,erro:"O rascunho mudou durante a publicação. Revise e publique novamente."},{status:409});
   return Response.json({ok:true,publicado_em:r.rows[0]?.publicado_em??null});
 }
+
