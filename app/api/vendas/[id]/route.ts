@@ -1,14 +1,14 @@
 import { vendedorComercialSql } from "@/lib/vendedor-comercial";
-import { transicaoConclusao } from "@/lib/processo";
+import { alterarEtapaPedido } from "@/lib/order-stage-sync";
+import { ETAPAS_PEDIDO, normalizarStatusPedido } from "@/lib/order-stage-names";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { nomeOuNull } from "@/lib/commercial-name";
 import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
-import { iniciarProducaoProcesso } from "@/lib/production-start";
 import { calcularStatusFinanceiro } from "@/lib/financeiro";
 import { notificarMaterialEmLoja } from "@/lib/material-em-loja-notification";
 
-const STATUS_VENDA=["LAYOUT_APROVACAO","PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE","CANCELADA"];
+const STATUS_VENDA:string[]=ETAPAS_PEDIDO.map(e=>e.status);
 
 async function ensureProcessoAnexos(){
   await db.query(`
@@ -83,7 +83,7 @@ export async function GET(
     return Response.json({ok:false,erro:"Venda não encontrada."},{status:404});
   }
 
-  const venda={...processo.rows[0]};
+  const venda={...processo.rows[0],status:normalizarStatusPedido(processo.rows[0].status)};
   const totalPago=pagamentos.rows.reduce((s:number,p:any)=>s+Number(p.valor||0),0);
   const valorTotal=Number(venda.valor_total??0);
   const statusFinanceiro=calcularStatusFinanceiro(valorTotal,totalPago);
@@ -133,7 +133,7 @@ export async function PATCH(
   }
   const vendedorId=temVendedor?(body.vendedor_id?String(body.vendedor_id):null):undefined;
   const equipe=temEquipe?nomeOuNull(body.equipe_empresa):undefined;
-  const status=temStatus?String(body.status||"").toUpperCase():undefined;
+  const status=temStatus?normalizarStatusPedido(body.status):undefined;
   const valorTotal=temValorTotal?Number(body.valor_total):undefined;
   const dataPrevista=temDataPrevista?(String(body.data_prevista_entrega||"").trim()||null):undefined;
   if(temDataPrevista&&dataPrevista&&!/^\d{4}-\d{2}-\d{2}$/.test(dataPrevista)){
@@ -166,7 +166,7 @@ export async function PATCH(
 
     // Itens afetam a produção; alterações após início exigem
     // ajuste operacional próprio, não uma edição comercial silenciosa.
-    const statusAtual=String(atual.rows[0].status||"");
+    const statusAtual=normalizarStatusPedido(atual.rows[0].status);
     if(temItens&&(atual.rows[0].data_inicio_producao || ["PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"].includes(statusAtual))){
       throw new Error("Itens de pedido com produção iniciada não podem ser alterados nesta tela; utilize procedimento específico de ajuste de produção.");
     }
@@ -240,38 +240,10 @@ export async function PATCH(
       }
     }
 
-    if(temStatus&&novoStatus!==atual.rows[0].status){
-      const etapas=["LAYOUT_APROVACAO","PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"];
-      const anterior=etapas.indexOf(String(atual.rows[0].status||""));
-      const proxima=etapas.indexOf(String(novoStatus||""));
-      const producaoIniciada=Boolean(atual.rows[0].data_inicio_producao) ||
-        ["PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"].includes(statusAtual);
-      if(producaoIniciada && (novoStatus==="CANCELADA" || (atual.rows[0].status==="CANCELADA" && novoStatus==="LAYOUT_APROVACAO"))){
-        throw new Error("Pedido com produção iniciada exige procedimento específico de cancelamento ou reativação.");
-      }
-      if(atual.rows[0].status==="CANCELADA"&&novoStatus!=="LAYOUT_APROVACAO"){
-        throw new Error("Reative o pedido em Layout Aprovação antes de avançar.");
-      }
-      if(!transicaoConclusao(statusAtual,String(novoStatus))&&anterior>=0&&proxima>=0&&(proxima>anterior+1||proxima<anterior)){
-        throw new Error("Altere a produção uma etapa por vez, sem retroceder.");
-      }
-    }
-
-
-    if(novoStatus==="PRENSA"&&atual.rows[0].status!=="PRENSA"&&statusAtual!=="ENTREGUE"){
-      await client.query(`
-        UPDATE processos
-           SET vendedor_id=$1,equipe_empresa=$2,valor_total=$3,observacoes=$4,data_prevista_entrega=$5,atualizado_em=now()
-         WHERE id=$6
-      `,[novoVendedor,novaEquipe,novoValorTotal,novasObservacoes,novaDataPrevista,id]);
-      await iniciarProducaoProcesso(client,id,session.userId);
-    }else{
-      await client.query(`
-        UPDATE processos
-           SET vendedor_id=$1,equipe_empresa=$2,status=$3,valor_total=$4,observacoes=$5,data_prevista_entrega=$6,atualizado_em=now()
-         WHERE id=$7
-      `,[novoVendedor,novaEquipe,novoStatus,novoValorTotal,novasObservacoes,novaDataPrevista,id]);
-    }
+    await client.query(`UPDATE processos
+      SET vendedor_id=$1,equipe_empresa=$2,valor_total=$3,observacoes=$4,data_prevista_entrega=$5,atualizado_em=now()
+      WHERE id=$6`,[novoVendedor,novaEquipe,novoValorTotal,novasObservacoes,novaDataPrevista,id]);
+    if(temStatus)await alterarEtapaPedido(client,id,novoStatus,session.userId,{iniciarLayout:statusAtual!==novoStatus});
 
     if(temDataPrevista){
       await client.query(`
@@ -322,17 +294,6 @@ export async function PATCH(
       ]
     );
 
-    if(novoStatus==="ENTREGUE"&&atual.rows[0].status!=="ENTREGUE"){
-      await client.query(`
-        UPDATE eventos_calendario SET concluido=true,atualizado_em=now()
-        WHERE processo_id=$1 AND origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA')
-          AND ativo=true AND concluido=false
-      `,[id]);
-    }
-    if(statusAtual==="ENTREGUE" && ["LAYOUT_APROVACAO","PRENSA","COSTURA","MATERIAL_EM_LOJA"].includes(String(novoStatus))){
-      await client.query(`UPDATE eventos_calendario SET concluido=false,atualizado_em=now()
-        WHERE processo_id=$1 AND origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA') AND ativo=true`,[id]);
-    }
     await client.query("COMMIT");
     let avisoRetirada:any=null;
     if(novoStatus==="MATERIAL_EM_LOJA"&&atual.rows[0].status!=="MATERIAL_EM_LOJA"&&statusAtual!=="ENTREGUE"){
@@ -347,5 +308,6 @@ export async function PATCH(
     client.release();
   }
 }
+
 
 

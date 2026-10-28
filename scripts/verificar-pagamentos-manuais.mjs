@@ -9,6 +9,7 @@ const idempotency=read("lib/payment-idempotency.ts");
 const productionStart=read("lib/production-start.ts");
 const statusRoute=read("app/api/processos/[id]/status/route.ts");
 const lifecycle=read("lib/processo.ts");
+const stageSync=read("lib/order-stage-sync.ts");
 const productionApi=read("app/api/producao/route.ts");
 const calendarApi=read("app/api/calendario/route.ts");
 const retirada=read("lib/material-em-loja-notification.ts");
@@ -28,7 +29,7 @@ assert.match(idempotency,/JSON\.stringify\(\{forma,valor,parcelas:/,"Hash deve i
 assert.match(productionStart,/p\.liberacao_financeira_manual === true/,"Produção reconhece exceção financeira registrada");
 assert.match(productionStart,/Number\(p\.valor_pago\?\?0\) > 0/,"Exceção exige entrada positiva");
 assert.match(statusRoute,/liberacao_financeira_motivo/,"Exceção deve possuir justificativa");
-assert.match(lifecycle,/novoStatus === "ENTREGUE" && !podeEntregar/,"Entrega exige quitação");
+assert.match(lifecycle,/novoStatus === "ENTREGUE" && statusAtual !== "ENTREGUE" && !podeEntregar/,"Entrega exige quitação");
 assert.match(productionApi,/if \(!await getSession\(\)\) return Response\.json\(\{ok:false,erro:"Não autorizado\."\},\{status:401\}\)/,"Consulta de produção exige autenticação");
 assert.equal((calendarApi.match(/if \(!await getSession\(\)\)/g)||[]).length,2,"Calendário GET e POST exigem autenticação");
 assert.doesNotMatch(calendarApi,/UPDATE eventos_calendario|UPDATE processos/,"GET calendário não regrava datas");
@@ -53,15 +54,15 @@ assert.match(retirada,/entrega_confirmada:false/,"Aceite da Meta nao equivale a 
 assert.match(retirada,/p\.cliente_ativo!==true/,"Aviso de retirada bloqueia cliente inativo");
 assert.match(retirada,/estado:"BLOQUEADO"/,"Bloqueio do aviso registrado no historico");
 assert.match(retirada,/estado:"INCERTO",reenvio_automatico:false/,"Falha incerta nao dispara reenvio");
-assert.match(statusRoute,/if\(novoStatus==="ENTREGUE" && processo\.status!=="ENTREGUE"\)/,"Entrega deve sincronizar calendário");
-assert.match(statusRoute,/SET concluido=true,atualizado_em=now\(\)/,"Entrega conclui evento");
-assert.match(statusRoute,/origem IN \('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA'\)/,"Somente eventos automáticos da entrega são concluídos");
+assert.match(statusRoute,/alterarEtapaPedido\(client/,"Entrega deve usar a transição compartilhada");
+assert.match(stageSync,/SET ativo=false,concluido=true/,"Entrega remove eventos da agenda ativa");
+assert.match(stageSync,/WHERE processo_id=\$1 AND ativo=true/,"Conclusão remove eventos somente do pedido vinculado");
 assert.match(vendaDetalhe,/export async function GET[\s\S]*?if \(!await getSession\(\)\)/,"Consulta individual de venda exige autenticacao");
 const vendaGet=vendaDetalhe.slice(vendaDetalhe.indexOf("export async function GET"),vendaDetalhe.indexOf("export async function PATCH"));
 assert.doesNotMatch(vendaGet,/UPDATE processos SET valor_pago/,"Consulta individual de venda nao altera valores no banco");
 assert.match(vendaDetalhe,/novoValorTotal\+0\.005<valorPago/,"Venda não admite total inferior a pagamentos");
 assert.match(vendaDetalhe,/avisoRetirada=await notificarMaterialEmLoja/,"Venda avisa retirada após mudança de status");
-assert.match(vendaDetalhe,/SET concluido=true,atualizado_em=now\(\)/,"Edição da venda conclui evento de entrega");
+assert.match(vendaDetalhe,/alterarEtapaPedido\(client/,"Edição da venda compartilha sincronização de eventos e etiquetas");
 assert.match(vendaDetalhe,/if\(temItens&&\(atual\.rows\[0\]\.data_inicio_producao/,"Itens não podem ser alterados com produção iniciada");
 assert.match(vendaDetalhe,/statusAtual==="ENTREGUE"/,"Venda entregue protege valor total");
 const pagamentoAnexoWhatsapp=read("app/api/whatsapp/mensagens/[id]/pagamento/route.ts");
@@ -88,3 +89,4 @@ assert.ok(conversaoCentral.includes("WHERE id=$1 AND ativo=true FOR UPDATE"),"Co
 assert.ok(conversaoCentral.includes('status === "CANCELADA"'),"Conversao bloqueia orçamento cancelado");
 assert.match(conversaoCentral,/Math\.abs\(pagoArmazenado-totalRecebido\)>0\.005/,"Conversão rejeita saldo armazenado divergente");
 console.log("CONTRATO_PAGAMENTO_MANUAL: SUCCESS - confirmacao humana e ausencia de credito automatico verificadas");
+

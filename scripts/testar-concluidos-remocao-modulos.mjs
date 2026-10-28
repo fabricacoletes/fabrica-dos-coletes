@@ -16,7 +16,7 @@ if(process.env.CLEANUP_TEST_DATABASE_URL){const u=new URL(process.env.CLEANUP_TE
  INSERT INTO processos(id,numero,status,fase,ativo) VALUES('a',1,'PRENSA','VENDA',true),('b',2,'ENTREGUE','VENDA',true),('c',3,NULL,'VENDA',true),('d',4,'CANCELADA','VENDA',true),('e',5,'ENTREGUE','ORCAMENTO',true),('f',6,'ENTREGUE','VENDA',false);
  `);}
 try{
- const api=load('app/api/vendas/route.ts',{'@/lib/db':{db},'@/lib/ensure-process-lifecycle-schema':{ensureProcessLifecycleSchema:async()=>{}},'@/lib/ensure-commercial-names':{ensureCommercialNamesNormalized:async()=>{}}},['GET']);
+ const api=load('app/api/vendas/route.ts',{'@/lib/order-stage-names':{normalizarStatusPedido:s=>s==='COSTURA'?'PRENSA':s},'@/lib/vendedor-comercial':{vendedorComercialSql:()=> 'true'},'@/lib/db':{db},'@/lib/ensure-process-lifecycle-schema':{ensureProcessLifecycleSchema:async()=>{}},'@/lib/ensure-commercial-names':{ensureCommercialNamesNormalized:async()=>{}}},['GET']);
  const read=async(q='')=>{const r=await api.GET(new Request('https://fixture.test/api/vendas'+q));return {status:r.status,...await r.json()};};
  let r=await read();ok(r.status===200&&r.vendas.length===3&&!r.vendas.some(p=>p.status==='ENTREGUE'),'Default sales excludes delivered');
  r=await read('?situacao=concluidos');ok(r.status===200&&r.vendas.length===1&&r.vendas[0].id==='b','Completed includes delivered only');
@@ -36,3 +36,4 @@ try{
  const ui=fs.readFileSync(root+'/components/VendasLista.tsx','utf8');ok(ui.includes('concluidos?"concluidos":"ativas"'),'Both pages use server filtering');
  console.log(JSON.stringify({passed:checks,database:pool?'isolated PostgreSQL':'mocks',productionWrites:0,messagesSent:0}));
 }finally{if(pool)await pool.end();}
+

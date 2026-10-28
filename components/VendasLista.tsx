@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { dataCalendario, formatarDataCalendario } from "@/lib/data-calendario";
 import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
+import { ETAPAS_PEDIDO } from "@/lib/order-stage-names";
 
 type Venda = {
   id:string; numero:number; data_entrega:string|null; data_fechamento:string|null; data_prevista_entrega:string|null; data_aprovacao_layout:string|null;
@@ -21,14 +22,8 @@ type Pagamento = {
   observacao:string|null; criado_em:string; registrado_por_nome:string|null;
 };
 
-const statusLabel:Record<string,string>={
-  LAYOUT_APROVACAO:"Layout Aprovação",
-  PRENSA:"Prensa",
-  COSTURA:"Costura",
-  MATERIAL_EM_LOJA:"Material em Loja",
-  ENTREGUE:"Material Entregue",
-  CANCELADA:"Cancelada",
-};
+const statusLabel:Record<string,string>=Object.fromEntries(ETAPAS_PEDIDO.map(e=>[e.status,e.etiqueta]));
+statusLabel.COSTURA="EM PRODUÇÃO";
 
 export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
   const [carregado,setCarregado]=useState(false);
@@ -445,7 +440,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
     <div className="summary-strip">
       <div><span>{concluidos?"Pedidos Concluídos":"Total de Vendas"}</span><strong>{vendas.length}</strong></div>
       <div><span>Em Produção</span><strong>{vendas.filter(v=>["PRENSA","COSTURA"].includes(v.status||"")).length}</strong></div>
-      <div><span>Material em Loja</span><strong>{vendas.filter(v=>v.status==="MATERIAL_EM_LOJA").length}</strong></div>
+      <div><span>NA LOJA PARA RETIRADA</span><strong>{vendas.filter(v=>v.status==="MATERIAL_EM_LOJA").length}</strong></div>
       <div><span>{concluidos?"Valor Concluído":"Valor em Vendas"}</span><strong>{vendas.reduce((s,v)=>s+Number(v.valor_total||0),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
     </div>
 
@@ -453,12 +448,11 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
       <input className="search" placeholder="Buscar por número, cliente, equipe ou vendedor..." value={busca} onChange={e=>setBusca(e.target.value)}/>
       <select value={filtroStatus} onChange={e=>setFiltroStatus(e.target.value)} aria-label="Filtrar vendas por status">
         <option value="">Todos os status</option>
-        {!concluidos&&<option value="LAYOUT_APROVACAO">Layout Aprovação</option>}
-        {!concluidos&&<option value="PRENSA">Prensa</option>}
-        {!concluidos&&<option value="COSTURA">Costura</option>}
-        {!concluidos&&<option value="MATERIAL_EM_LOJA">Material em Loja</option>}
-        {concluidos&&<option value="ENTREGUE">Material Entregue</option>}
-        {!concluidos&&<option value="CANCELADA">Cancelada</option>}
+        {!concluidos&&<option value="LAYOUT_APROVACAO">LAYOUT EM DESENVOLVIMENTO</option>}
+        {!concluidos&&<option value="PRENSA">EM PRODUÇÃO</option>}
+        {!concluidos&&<option value="MATERIAL_EM_LOJA">NA LOJA PARA RETIRADA</option>}
+        {concluidos&&<option value="ENTREGUE">MATERIAL ENTREGUE</option>}
+        {!concluidos&&<option value="CANCELADA">CANCELADO</option>}
         {!concluidos&&<option value="ATRASADOS">Atrasados</option>}
       </select>
       <button type="button" className="button-secondary filter-clear" onClick={()=>{setBusca("");setFiltroStatus("")}}>Limpar</button>
@@ -499,12 +493,11 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
         </td>
         <td data-label="Status">
           <select value={v.status||"LAYOUT_APROVACAO"} onChange={e=>alterarStatus(v,e.target.value)}>
-            <option value="LAYOUT_APROVACAO">Layout Aprovação</option>
-            <option value="PRENSA">Prensa</option>
-            <option value="COSTURA">Costura</option>
-            <option value="MATERIAL_EM_LOJA">Material em Loja</option>
-            <option value="ENTREGUE">Material Entregue</option>
-            <option value="CANCELADA">Cancelada</option>
+            <option value="LAYOUT_APROVACAO">LAYOUT EM DESENVOLVIMENTO</option>
+            <option value="PRENSA">EM PRODUÇÃO</option>
+            <option value="MATERIAL_EM_LOJA">NA LOJA PARA RETIRADA</option>
+            <option value="ENTREGUE">MATERIAL ENTREGUE</option>
+            <option value="CANCELADA">CANCELADO</option>
           </select>
           {v.liberacao_financeira_manual?<small className="muted" style={{display:"block",marginTop:4}}>Liberação financeira manual</small>:null}
         </td>
@@ -598,12 +591,11 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
             </label>
             <label>Status
               <select value={editForm.status} onChange={e=>setEditForm({...editForm,status:e.target.value})}>
-                <option value="LAYOUT_APROVACAO">Layout Aprovação</option>
-                <option value="PRENSA">Prensa</option>
-                <option value="COSTURA">Costura</option>
-                <option value="MATERIAL_EM_LOJA">Material em Loja</option>
-                <option value="ENTREGUE">Material Entregue</option>
-                <option value="CANCELADA">Cancelada</option>
+                <option value="LAYOUT_APROVACAO">LAYOUT EM DESENVOLVIMENTO</option>
+                <option value="PRENSA">EM PRODUÇÃO</option>
+                <option value="MATERIAL_EM_LOJA">NA LOJA PARA RETIRADA</option>
+                <option value="ENTREGUE">MATERIAL ENTREGUE</option>
+                <option value="CANCELADA">CANCELADO</option>
               </select>
             </label>
             <label>Valor total do pedido
@@ -778,5 +770,6 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
 
   </main></AppShell>
 }
+
 
 

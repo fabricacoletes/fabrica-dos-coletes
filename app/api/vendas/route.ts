@@ -1,6 +1,7 @@
 import { vendedorComercialSql } from "@/lib/vendedor-comercial";
 import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
 import { db } from "@/lib/db";
+import { normalizarStatusPedido } from "@/lib/order-stage-names";
 import { ensureCommercialNamesNormalized } from "@/lib/ensure-commercial-names";
 
 export async function GET(request:Request) {
@@ -35,6 +36,7 @@ export async function GET(request:Request) {
     ORDER BY p.numero DESC
   `,[situacao==="concluidos"]);
 
-  return Response.json({ vendas: result.rows });
+  return Response.json({ vendas: result.rows.map((v:any)=>({...v,status:normalizarStatusPedido(v.status)})) });
 }
+
 
