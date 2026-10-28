@@ -1,6 +1,11 @@
 /** Choices belong to the question actually sent, never to a global menu. */
 export const normalizarOpcao=(v:unknown)=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 export const textoSemNumero=(v:unknown)=>normalizarOpcao(v).replace(/^\d+\s*/,'').trim();
+export function opcoesQueExigemConexao(no:any,edges:any[]){
+ const padrao=edges.filter(e=>e.from===no.id&&(!e.sourceHandle||e.sourceHandle==='__default')&&(!e.label||e.label==='__default'));
+ const livre=no.type==='customer'&&padrao.length===1;
+ return [...(no.choices||[]),...(!livre&&no.type==='customer'?(no.examples||[]).filter(Boolean):[])];
+}
 export function significadoOpcao(v:unknown){
  const t=textoSemNumero(v);
  if(/^(?:(?:eu )?(?:quero|queria|solicitar|pedir|preciso de|gostaria de)(?: um| o)? )?orcamento$/.test(t))return 'ORCAMENTO';
