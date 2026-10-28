@@ -2,6 +2,7 @@ import {respostaInformativaPublicada} from "@/lib/whatsapp-published-step-identi
 import {categoriaCatalogoExplicita} from "@/lib/whatsapp-explicit-input";
 import type {FlowRuntimeSnapshot} from "@/lib/whatsapp-flow-runtime";
 import {perguntasPublicadas} from "@/lib/whatsapp-published-budget-data";
+import {resolverEscolhaPublicada,significadoOpcao,textoSemNumero} from "@/lib/whatsapp-menu-choice";
 export type StrictState={bloco_atual?:string;aguardando_cliente?:boolean};
 const norm=(v:any)=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const opcaoSemNumero=(v:any)=>norm(v).replace(/^[1-9]\d*\s+/,"");
@@ -17,17 +18,9 @@ const opcaoDoBloco=(id:string,v:any)=>{
 export function entradaMenuOrcamentoPublicada(fluxo:FlowRuntimeSnapshot,estado:StrictState,texto:string){
  const no=fluxo.nodes.find(n=>n.id===estado.bloco_atual);
  if(!estado.aguardando_cliente||no?.type!=="ai"||!no.choices?.length)return false;
- const numero=norm(texto);
- let opcao=/^[1-9]\d*$/.test(numero)?no.choices[Number(numero)-1]:texto;
- if(numero==="orcamento"&&(no.id==="pos-catalogo"||no.id.startsWith("pos-catalogo-"))){
-  const orcamentos=no.choices.filter((v:any)=>/^(?:quero|solicitar|pedir)(?: um| o)? orcamento$/.test(opcaoSemNumero(v)));
-  if(orcamentos.length!==1)return false;
-  opcao=orcamentos[0];
- }
- if(!/^(?:(?:quero|solicitar|pedir)(?: um| o)? )?orcamento$/.test(opcaoSemNumero(opcao)))return false;
- const saidas=fluxo.edges.filter(e=>e.from===no.id&&[e.label,e.sourceHandle].some(v=>opcaoDoBloco(no.id,v)===opcaoDoBloco(no.id,opcao)));
- if(saidas.length!==1)return false;
- let destino=saidas[0].to;
+ const escolha=resolverEscolhaPublicada(no,fluxo.edges,texto);
+ if(escolha.status!=="ESCOLHIDA"||significadoOpcao(escolha.choice)!=="ORCAMENTO")return false;
+ let destino=escolha.edge.to;
  if(["tag-gerar-orcamento","label-muzrapzk-k3rc"].includes(destino)){
   const seguintes=fluxo.edges.filter(e=>e.from===destino);
   if(seguintes.length!==1||![null,undefined,"","__default"].includes(seguintes[0].sourceHandle)||![null,undefined,"","__default"].includes(seguintes[0].label))return false;
@@ -39,13 +32,14 @@ export function fontesSomenteNavegacaoPublicada(fluxo:FlowRuntimeSnapshot,fontes
  const escolhas=fluxo.nodes.filter(n=>n.type==="ai").flatMap(n=>n.choices||[]).map(opcaoSemNumero);
  return fontes.every(t=>{
   const s=norm(t);
+  const menu=fluxo.nodes.some(n=>n.type==="ai"&&resolverEscolhaPublicada(n,fluxo.edges,t).status==="ESCOLHIDA");
   return /^(?:[1-5]|oi|ola|bom dia|boa tarde|boa noite|tudo bem|tudo bom|sim|ok|orcamento)$/.test(s)
-   ||escolhas.includes(opcaoSemNumero(t))
+   ||escolhas.includes(opcaoSemNumero(t))||menu
    ||/^(?:gostaria de conhecer o catalogo de produtos|quero conhecer os produtos|quero ver (?:os produtos|o catalogo))$/.test(s);
  });
 }
 const opcaoConfirmacao=(v:any)=>{
- const t=norm(v).replace(/^[1-9]\d*\s+/,"");
+ const t=textoSemNumero(v);
  // Confirmações afirmativas completas no bloco de confirmação equivalem à opção
  // publicada de gerar, sem aceitar pedidos mistos, negativos ou alterações.
  if(/^(?:sim|sim (?:eu )?(?:quero|desejo)(?: (?:o|um|meu))? orcamento|sim (?:pode|podemos) (?:gerar|seguir)(?: com (?:o|meu) orcamento)?)$/.test(t))return "sim pode gerar";
@@ -67,15 +61,23 @@ export function cotacaoPendentePublicada(fluxo:any,estado:StrictState,mensagens:
  const cotacoes=entradas.filter((m:any)=>planejarRespostaEstrita(fluxo,estado,String(m.texto),true).motivo==='Coleta de orçamento necessária.');
  return cotacoes.at(-1)?.texto||null;
 }
-export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictState,texto:string,temHistorico:boolean,dentroHorario:boolean|null=null,coleta:any=null,textoContexto:string=texto){
+export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictState,texto:string,temHistorico:boolean,dentroHorario:boolean|null=null,coleta:any=null,textoContexto:string=texto,reposicao:any=null){
  const fail=(motivo:string)=>({seguro:false as const,motivo,passos:[] as any[],estado});
  if(!fluxo.disponivel||fluxo.problemas.length)return fail("Fluxo publicado ausente ou com problemas.");
  const nos=new Map(fluxo.nodes.map(n=>[String(n.id),n]));
+ const menuAtual=resolverEscolhaPublicada(nos.get(estado.bloco_atual||""),fluxo.edges,texto);
+ if(["NUMERO_INVALIDO","NUMERO_TEXTO_DIVERGENTES","AMBIGUA","CONEXAO_INVALIDA"].includes(menuAtual.status))return fail("Resposta de menu inválida: "+menuAtual.status+".");
+ if(menuAtual.status==="ESCOLHIDA")textoContexto=textoSemNumero(menuAtual.choice);
  const entrada=norm(texto);
  const escolher=(id:string)=>{
   const saidas=fluxo.edges.filter(e=>e.from===id);
   const no=nos.get(id);
   const opcoes=Array.isArray(no?.choices)?no.choices.filter((v:any)=>String(v).trim()):[];
+  if(no?.type==="ai"&&opcoes.length){
+   const resolvida=resolverEscolhaPublicada(no,saidas,texto);
+   if(resolvida.status==="ESCOLHIDA")return resolvida.edge;
+   if(resolvida.status!=="NAO_CORRESPONDE")return null;
+  }
   const numero=/^[1-9]\d*$/.test(entrada)?Number(entrada)-1:-1;
   const escolha=numero>=0?opcoes[numero]:null;
   const comparar=id==="confirmar-dados-orcamento"?opcaoConfirmacao:opcoes.length?(v:any)=>opcaoDoBloco(id,v):norm;
@@ -121,7 +123,7 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
  const fecharPedido=estado.bloco_atual==="enviar-orcamento-pronto"&&intencaoFechamento(textoContexto);
  if(pedidoHumano&&estado.bloco_atual&&estado.aguardando_cliente&&nos.get(estado.bloco_atual)?.type==="ai"){
   // Reuse the explicitly published human-service entry, at any waiting AI step.
-  const saidas=fluxo.edges.filter(e=>e.from==="boas-vindas"&&e.to==="verificar-horario-atendimento-humano"&&[e.label,e.sourceHandle].some(v=>norm(v)==="falar com atendente"));
+  const saidas=fluxo.edges.filter(e=>e.from==="boas-vindas"&&e.to==="verificar-horario-atendimento-humano"&&[e.label,e.sourceHandle].some(v=>significadoOpcao(v)==="HUMANO"));
   if(saidas.length!==1||nos.get(saidas[0].to)?.type!=="condition")return fail("Atendimento humano sem entrada publicada única.");
   atual=nos.get(saidas[0].to);
  }else if(estado.bloco_atual){
@@ -131,7 +133,7 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
   if(fecharPedido){
    const ligacoes=fluxo.edges.filter(e=>e.from==="enviar-orcamento-pronto"
      &&e.to==="condicoes-pagamento-pos-pdf"
-     &&[e.label,e.sourceHandle].some(v=>norm(v)==="quero fechar o pedido"));
+     &&[e.label,e.sourceHandle].some(v=>textoSemNumero(v)==="quero fechar o pedido"));
    if(ligacoes.length!==1||nos.get("condicoes-pagamento-pos-pdf")?.type!=="ai")
     return fail("Fechamento sem etapa publicada de condições de pagamento.");
    atual=nos.get("condicoes-pagamento-pos-pdf");
@@ -179,7 +181,8 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
   if(atual.type==="pdf"&&atual.id==="gerar-orcamento-pdf"){
    const origem=nos.get(estado.bloco_atual||"");
    const opcoes=Array.isArray(origem?.choices)?origem.choices:[];
-   const autorizado=opcaoConfirmacao(texto)==="sim pode gerar"||(/^[1-9]\d*$/.test(entrada)&&opcaoConfirmacao(opcoes[Number(entrada)-1])==="sim pode gerar");
+   const confirmado=resolverEscolhaPublicada(origem,fluxo.edges,texto);
+   const autorizado=confirmado.status==="ESCOLHIDA"&&significadoOpcao(confirmado.choice)==="SIM_GERAR";
    if(estado.bloco_atual!=="confirmar-dados-orcamento"||!autorizado||passos.length)return fail("PDF exige confirmação explícita dos dados na etapa publicada.");
    const saidas=fluxo.edges.filter(e=>e.from===atual.id);
    if(saidas.length!==1||![null,undefined,"","__default"].includes(saidas[0].sourceHandle)||![null,undefined,"","__default"].includes(saidas[0].label)||!["ai","label"].includes(String(nos.get(saidas[0].to)?.type||"")))return fail("PDF sem próxima etapa publicada única.");
@@ -187,6 +190,23 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
    atual=nos.get(saidas[0].to);continue;
   }
   if(atual.type==="finish")return {seguro:true as const,motivo:"Final publicado.",passos,estado:{bloco_atual:atual.id,aguardando_cliente:false}};
+  if(atual.type==="collect"&&["localizar-pedido-reposicao","recuperar-dados-reposicao"].includes(atual.id)){
+   if(!reposicao)return fail("Consulta de reposição necessária.");
+   if(atual.id==="recuperar-dados-reposicao"){
+    if(reposicao.status!=="ENCONTRADO"||!reposicao.venda?.id)return fail("Referência de reposição não confirmada.");
+    passos.push({tipo:"REFERENCIA_REPOSICAO",blocoId:atual.id,pedido:reposicao.venda});
+   }
+   const saidas=fluxo.edges.filter(e=>e.from===atual.id);
+   if(saidas.length!==1||![null,undefined,"","__default"].includes(saidas[0].sourceHandle))return fail("Reposição sem saída única.");
+   atual=nos.get(saidas[0].to);continue;
+  }
+  if(atual.type==="condition"&&atual.id==="pedido-reposicao-encontrado"){
+   if(!reposicao)return fail("Consulta de reposição necessária.");
+   const opcao=reposicao.status==="ENCONTRADO"?"sim":"nao";
+   const saidas=fluxo.edges.filter(e=>e.from===atual.id&&[e.label,e.sourceHandle].some(v=>norm(v)===opcao));
+   if(saidas.length!==1)return fail("Resultado da reposição sem caminho único.");
+   atual=nos.get(saidas[0].to);continue;
+  }
   if(atual.type==="collect"&&["ler-contexto-orcamento","atualizar-dados-alteracao"].includes(atual.id)){
    if(atual.id==="atualizar-dados-alteracao"&&!coleta)return fail("Alteração de orçamento necessária.");
    if(!coleta)return fail("Coleta de orçamento necessária.");
@@ -212,6 +232,7 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
   }
   if(atual.type==="collect"&&atual.id==="atualizar-orcamento-pos-pdf"){
    if(!coleta)return fail("Alteração pós-PDF necessária.");
+   if(coleta.somenteIniciarRevisao)passos.push({tipo:"DADOS_COLETADOS",blocoId:atual.id,dados:coleta.dados,resumo:coleta.resumo});
    const saidas=fluxo.edges.filter(e=>e.from===atual.id);
    if(saidas.length!==1||saidas[0].to!=="perguntar-alteracao-orcamento"||
       ![null,undefined,"","__default"].includes(saidas[0].sourceHandle)||
@@ -254,7 +275,7 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
     if(!escolhida)return fail("Escolha do próximo bloco sem conexão única.");
     atual=nos.get(escolhida.to);continue;
    }
-   if(atual.id==="perguntar-alteracao-orcamento"&&coleta){
+   if(atual.id==="perguntar-alteracao-orcamento"&&coleta&&!coleta.somenteIniciarRevisao){
     const saidas=fluxo.edges.filter(e=>e.from===atual.id);
     if(saidas.length!==1||saidas[0].to!=="atualizar-dados-alteracao"||
       ![null,undefined,"","__default"].includes(saidas[0].sourceHandle)||
@@ -343,8 +364,13 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
    return {seguro:true as const,motivo:"Texto do próximo bloco publicado.",passos,estado:{bloco_atual:atual.id,aguardando_cliente:true}};
   }
   if(atual.type==="label"){
+   if(atual.id==="tag-reposicao"&&norm(atual.title)==="reposicao"){
+    const saidas=fluxo.edges.filter(e=>e.from===atual.id);
+    if(saidas.length!==1||saidas[0].to!=="pedir-identificacao-reposicao")return fail("Entrada de reposição sem pergunta única.");
+    passos.push({tipo:"ETIQUETA_REPOSICAO",blocoId:atual.id});atual=nos.get(saidas[0].to);continue;
+   }
    const ehOrcamento=["tag-gerar-orcamento","label-muzrapzk-k3rc"].includes(atual.id)&&norm(atual.title)==="gerar orcamento";
-   const ehRevisao=atual.id==="tag-em-negociacao"&&norm(atual.title)==="em negociacao"&&vistos.has("interpretar-pos-orcamento");
+   const ehRevisao=atual.id==="tag-em-negociacao"&&norm(atual.title)==="em negociacao"&&(vistos.has("interpretar-pos-orcamento")||(estado.bloco_atual==="enviar-orcamento-pronto"&&menuAtual.status==="ESCOLHIDA"&&significadoOpcao(menuAtual.choice)==="ALTERAR"));
    const ehNegociacao=(atual.id==="tag-em-negociacao-apos-pdf"||atual.id.startsWith("tag-negociacao-apos-"))
     &&norm(atual.title)==="em negociacao"
     &&passos.some(p=>p.tipo==="ORCAMENTO_PDF")
@@ -368,6 +394,7 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
  }
  return fail("Limite de transições sem espera excedido.");
 }
+
 
 
 

@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { WheelEvent } from "react";
 import AppShell from "@/components/ui/AppShell";
+import {resolverEscolhaPublicada} from "@/lib/whatsapp-menu-choice";
 
 type NodeType="start"|"customer"|"ai"|"condition"|"catalog"|"collect"|"label"|"pdf"|"payment"|"human"|"finish";
 type FlowNode={
@@ -84,6 +85,8 @@ export default function WhatsappFlowPage(){
   const [testReport,setTestReport]=useState<any>(null);
   const [repairPreview,setRepairPreview]=useState<any>(null);
   const [repairBusy,setRepairBusy]=useState(false);
+  const [conversationalReview,setConversationalReview]=useState<any>(null);
+  const [reviewingConversation,setReviewingConversation]=useState(false);
   const [catalogReport,setCatalogReport]=useState<any>(null);
   const [semanticReport,setSemanticReport]=useState<any>(null);
   const [semanticRunning,setSemanticRunning]=useState(false);
@@ -455,6 +458,16 @@ export default function WhatsappFlowPage(){
     finally{setRepairBusy(false);}
   }
 
+  async function revisarConversa(aplicar=false){
+    setReviewingConversation(true);
+    try{
+      const r=await fetch('/api/whatsapp/fluxo/revisao-conversacional',aplicar?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({acao:'aplicar_publicar',versao:conversationalReview?.versao})}:{cache:'no-store'});
+      const d=await r.json();if(!r.ok)throw Error(d.erro||'Não foi possível revisar o fluxo.');
+      if(aplicar){await carregar();setConversationalReview(null);setStatus(`Revisão publicada com backup #${d.backup}: ${d.depois} blocos, ${d.conexoes} conexões. ${d.arquivados} blocos antigos preservados no backup. ${d.encaminhadas} atendimentos antigos encaminhados à equipe, sem envio de mensagens.`);}
+      else setConversationalReview(d);
+    }catch(e:any){setStatus(String(e?.message||e));}finally{setReviewingConversation(false);}
+  }
+
   async function aplicarCorrecoes(){
     if(!repairPreview?.aplicavel)return;
     if(!window.confirm("Aplicar estas correções somente ao RASCUNHO SALVO? Uma cópia de segurança será registrada. Alterações locais ainda não salvas serão descartadas ao recarregar. O fluxo PUBLICADO e a Chave Geral NÃO serão alterados."))return;
@@ -715,44 +728,29 @@ export default function WhatsappFlowPage(){
     const norm=(s:string)=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
     const nt=norm(text);
 
-    let edge=outs[0];
+    let edge:FlowEdge|undefined;
 
     if(n.type==="customer"&&n.examples?.some(Boolean)){
       const matched=n.examples.find(ex=>ex&&norm(ex)===nt)||n.examples.find(ex=>ex&&nt.includes(norm(ex)));
-      if(matched)edge=edgeForChoice(n.id,matched)||outs[0];
-      else {addSimMessage("system","Mensagem sem correspondência com os exemplos deste bloco. Revise os caminhos no editor.");return;}
+      if(matched)edge=edgeForChoice(n.id,matched)||undefined;
+      if(!edge){const defaults=outs.filter(e=>!e.sourceHandle||e.sourceHandle==="__default");if(defaults.length===1)edge=defaults[0];}
+      if(!edge){addSimMessage("system","Entrada livre sem conexão padrão única. Os exemplos não são respostas obrigatórias.");return;}
     }else if(n.type==="ai"&&n.choices?.length){
-      const synonyms:Record<string,string[]>={
-        "ver produtos":["ver produtos","produtos","catalogo","catálogo","quero ver"],
-        "quero um orçamento":["orcamento","orçamento","cotacao","cotação","quanto fica","preco","preço"],
-        "preciso de reposição":["reposicao","reposição","repor"],
-        "falar com atendente":["atendente","humano","vendedor","pessoa"],
-        "face única":["face unica","face única","unica","única"],
-        "dupla face":["dupla face","dupla"],
-        "tenho dúvida":["duvida","dúvida","nao sei","não sei"],
-        "sim, pode gerar":["pode gerar","sim","gera","gerar"],
-        "quero alterar algo":["alterar","mudar","trocar","corrigir"]
-      };
-      const choice=n.choices.find(ch=>{
-        const nc=norm(ch);
-        if(nt.includes(nc)||nc.includes(nt))return true;
-        return (synonyms[ch.toLowerCase()]||[]).some(s=>nt.includes(norm(s)));
-      });
-      if(choice){
-        edge=edgeForChoice(n.id,choice)||outs[0];
-      }else{
-        addSimMessage("system","A resposta digitada não correspondeu com segurança a uma saída deste bloco. No atendimento real, a IA interpretará texto livre; no simulador escolha uma opção ou ajuste as conexões.");
-        return;
-      }
+      const result=resolverEscolhaPublicada(n,outs,text);
+      if(result.status!=="ESCOLHIDA"){addSimMessage("system","A resposta deve corresponder a uma única opção da última pergunta. Número e texto precisam indicar a mesma opção. Resultado: "+result.status);return;}
+      edge=result.edge;
     }else if(outs.length>1){
-      edge=outs.find(e=>{
+      const candidates=outs.filter(e=>{
         const k=norm(e.sourceHandle||e.label||"");
-        return k&&nt.includes(k);
-      })||outs[0];
-    }
-    const matching=outs.filter(e=>e.sourceHandle===edge.sourceHandle);
+        return k&&k===nt;
+      });
+      if(candidates.length===1)edge=candidates[0];
+    }else edge=outs[0];
+    if(!edge){addSimMessage("system","Nenhuma conexão única foi encontrada para essa resposta.");return;}
+    const chosenEdge=edge;
+    const matching=outs.filter(e=>e.sourceHandle===chosenEdge.sourceHandle);
     if(matching.length>1){addSimMessage("system","Este conector tem "+matching.length+" destinos. O simulador não escolherá o primeiro automaticamente. Defina se os destinos são alternativos, sequenciais ou paralelos antes de validar a conversa.");return;}
-    advanceSimulator(edge.to);
+    advanceSimulator(chosenEdge.to);
   }
 
   function chooseSim(choice:string){
@@ -801,6 +799,7 @@ export default function WhatsappFlowPage(){
         <summary style={{cursor:"pointer",fontSize:13,fontWeight:600}}>Testes e manutenção</summary>
         <p style={{fontSize:12,margin:"8px 0",color:"#64748b"}}>Validações técnicas sem envio de mensagens. Os testes com IA usam a OpenAI. As ferramentas de manutenção abaixo podem alterar o rascunho; revise antes de publicar.</p>
         <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
+          <button className="button-secondary" onClick={()=>revisarConversa()} disabled={reviewingConversation}>Revisão completa da conversa</button>
           <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={executar30Testes} disabled={testing30}>{testing30?"Verificando...":"30 cenários"}</button>
           <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={homologarRoteadorDinamico}>Roteamento da IA</button>
           <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={executarTesteCatalogo} disabled={testingCatalog}>{testingCatalog?"Validando...":"Catálogo"}</button>
@@ -817,6 +816,14 @@ export default function WhatsappFlowPage(){
       </details>
 
       {status?<div className="flow-status">{status}</div>:null}
+      {conversationalReview?<section className="flow-status">
+        <strong>Revisão de todos os blocos e conexões</strong>
+        <p>{conversationalReview.antes.blocos} blocos / {conversationalReview.antes.conexoes} conexões analisados. Proposta: {conversationalReview.depois.blocos} blocos / {conversationalReview.depois.conexoes} conexões, {conversationalReview.depois.opcoes} opções testadas.</p>
+        {conversationalReview.alteracoes.map((t:string)=><p key={t}>{t}</p>)}
+        {conversationalReview.depois.problemas.map((t:string)=><p key={t}>{t}</p>)}
+        <p>Blocos antigos ficam preservados em backup. Pedidos, pagamentos e mensagens permanecem no histórico. Etapas antigas sem continuação passam para conferência humana.</p>
+        <button className="primary" disabled={reviewingConversation||conversationalReview.depois.problemas.length>0} onClick={()=>revisarConversa(true)}>Aplicar revisão e publicar com backup</button>
+      </section>:null}
       {repairPreview?<section className="flow-status" style={{marginBottom:12,background:"#f8fafc",color:"#172554"}}>
         <strong>Prévia de correção dos 4 conectores — rascunho salvo</strong>
         <p>{repairPreview.conectoresAntes} saídas múltiplas antes · {repairPreview.conectoresDepois} após · {(repairPreview.removidas||[]).length} conexões a remover.</p>
@@ -983,7 +990,7 @@ export default function WhatsappFlowPage(){
                   <button ref={el=>{targetHandleRefs.current[n.id]=el}} className="flow-port input" title="Usar como destino" onClick={e=>{e.stopPropagation();completeConnection(n.id)}}/>
                   <div className="flow-node-head">
                     <span style={{background:cores[n.type]+"16",color:cores[n.type]}}>{tipos.find(t=>t.type===n.type)?.icon||"▶"}</span>
-                    <div><b>{n.title}</b><small>{tipos.find(t=>t.type===n.type)?.label||n.type}</small></div>
+                    <div><b>{n.title}</b><small>{n.type==="ai"?(n.choices?.length?"Pergunta com opções — aguarda o cliente":"Mensagem ao cliente — aguarda resposta"):n.type==="customer"?"Resposta livre — exemplos, não botões":n.type==="condition"?"Decisão interna — não enviada":tipos.find(t=>t.type===n.type)?.label||n.type}</small></div>
                     <button onClick={e=>{e.stopPropagation();removeNode(n.id)}} title="Excluir bloco">×</button>
                   </div>
                   {flowValidation.nodeProblems[n.id]?.length?<div className="flow-node-problem">⚠ {flowValidation.nodeProblems[n.id][0]}</div>:null}
@@ -1032,7 +1039,7 @@ export default function WhatsappFlowPage(){
           {selectedNode?<div className="flow-fields">
             <label>Tipo<input value={tipos.find(t=>t.type===selectedNode.type)?.label||selectedNode.type} readOnly/></label>
             <label>Título<input value={selectedNode.title} onChange={e=>patchNode({title:e.target.value})}/></label>
-            <label>Mensagem / conteúdo<textarea rows={7} value={selectedNode.text} onChange={e=>patchNode({text:e.target.value})}/></label>
+            <label>{selectedNode.type==="ai"?"Mensagem enviada ao cliente":"Descrição interna do bloco"}<textarea rows={7} value={selectedNode.text} onChange={e=>patchNode({text:e.target.value})}/></label>
 
             {selectedNode.type==="ai"?<label>Interpretação / Instrução da I.A. <small>Uso interno — o cliente não vê este conteúdo.</small><textarea rows={7} value={selectedNode.instruction||""} onChange={e=>patchNode({instruction:e.target.value})} placeholder="Explique o que a I.A. deve analisar, considerar e fazer antes de responder."/></label>:null}
 
@@ -1192,4 +1199,5 @@ export default function WhatsappFlowPage(){
     </main>
   </AppShell>
 }
+
 

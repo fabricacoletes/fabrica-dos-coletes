@@ -7,7 +7,9 @@ const code=p=>ts.transpileModule(fs.readFileSync(root+'/'+p,'utf8'),{compilerOpt
 function load(path,mocks={}){const exports={};vm.runInNewContext(code(path),{exports,require:id=>{if(!(id in mocks))throw Error('Unexpected dependency '+id);return mocks[id]},process:{env:{OPENAI_API_KEY:'fixture',OPENAI_MODEL:'fixture'}},console,Date,Set,Map});return exports;}
 const data=load('lib/whatsapp-published-budget-data.ts');
 const identity=load('lib/whatsapp-published-step-identity.ts');
-const plan=load('lib/whatsapp-published-response-plan.ts',{'@/lib/whatsapp-published-step-identity':identity,'@/lib/whatsapp-explicit-input':{categoriaCatalogoExplicita:()=>null},'@/lib/whatsapp-published-budget-data':data});
+const menu=load('lib/whatsapp-menu-choice.ts');
+const question=load('lib/whatsapp-question-context.ts',{'@/lib/whatsapp-published-step-identity':identity});
+const plan=load('lib/whatsapp-published-response-plan.ts',{'@/lib/whatsapp-menu-choice':menu,'@/lib/whatsapp-published-step-identity':identity,'@/lib/whatsapp-explicit-input':{categoriaCatalogoExplicita:()=>null},'@/lib/whatsapp-published-budget-data':data});
 const extract=load('lib/whatsapp-published-budget-extract.ts',{'@/lib/whatsapp-explicit-input':{},'@/lib/whatsapp-budget-form':{},'@/lib/whatsapp-ai-usage':{},'@/lib/whatsapp-published-budget-data':data});
 const version='2026-10-27T22:15:35.853Z';
 const ask='Para preparar seu orçamento, informe:\n\n1️⃣ Nome e sobrenome do responsável\n2️⃣ Produto(s) desejado(s)\n3️⃣ Modelo (face única ou dupla face)\n4️⃣ Quantidade de cada produto\n5️⃣ Tamanhos (se souber)\n\nhttps://example.test/orcamento-online';
@@ -36,6 +38,7 @@ async function run(id,text,options={}){
   if(sql.includes('advisory'))return {rows:[{ok:true}]};
   if(sql.includes('SELECT EXISTS'))return {rows:[{existe:true}]};
   if(sql.includes('SELECT * FROM whatsapp_configuracao'))return {rows:[{}]};
+  if(sql.includes('pergunta_revisada'))return {rows:[{pergunta_revisada:options.renew?{bloco:id,versao:version}:null}]};
   if(sql.includes('SELECT dados_coletados'))return {rows:[{dados_coletados:options.memory||{},nome:null}]};
   if(sql.includes("AND direcao='ENTRADA'")&&sql.includes('SELECT id,meta_message_id'))return {rows:fonts.slice().reverse().map(texto=>({direcao:'ENTRADA',tipo:'TEXT',texto}))};
   if(sql.includes('SELECT modo_atendimento'))return {rows:[{modo_atendimento:options.disabled?'AGUARDANDO':'IA',aguardando_humano:false}]};
@@ -48,7 +51,7 @@ async function run(id,text,options={}){
  const db={query,connect:async()=>({query,release(){}})};
  const imports=Object.fromEntries([...fs.readFileSync(root+'/lib/whatsapp-published-response.ts','utf8').matchAll(/from "([^"]+)"/g)].map(m=>[m[1],{}]));
  Object.assign(imports,{
-  '@/lib/db':{db},'@/lib/whatsapp-published-response-plan':plan,'@/lib/whatsapp-published-budget-data':data,
+  '@/lib/db':{db},'@/lib/whatsapp-menu-choice':menu,'@/lib/whatsapp-question-context':question,'@/lib/whatsapp-published-response-plan':plan,'@/lib/whatsapp-published-budget-data':data,
   '@/lib/whatsapp-published-step-identity':identity,
   '@/lib/whatsapp-published-budget-extract':{coletaInicialParaEsclarecer:extract.coletaInicialParaEsclarecer,extrairDadosOrcamentoPublicado:async()=>{extracted++;if(options.collection)return options.collection;throw Error(options.techError||'Dados do orçamento sem interpretação segura.')}},
   '@/lib/whatsapp-flow-runtime':{obterFluxoPublicadoParaIA:async()=>options.flow||flow},
@@ -95,4 +98,9 @@ const inference=load('lib/whatsapp-resume-inference.ts',{'@/lib/whatsapp-publish
 const before=identity.estruturaEtapaPublicada(old,'pos-catalogo');
 const resumed=inference.inferirEtapaRetomada(flow,{bloco_atual:'pos-catalogo',versao_publicada_em:'2026-10-26T00:00:00Z'},[{direcao:'SAIDA',tipo:'TEXT',texto:'Mensagem anterior',raw_json:{origem:'FLUXO_PUBLICADO_ESTRITO',bloco:'pos-catalogo',publicado_em:'2026-10-26T00:00:00Z',estrutura_bloco:before}},{direcao:'ENTRADA',tipo:'TEXT',texto:'1'}],{});
 assert.equal(resumed.estado?.bloco_atual,'pos-catalogo');assert.equal(resumed.pendente,true);checks++;
+for(const text of ['1 Quero orçamento','1\nQuero orçamento','1Quero orçamento']){r=await run('pos-catalogo',text);assert.equal(r.result.enviada,true,JSON.stringify(r));assert.equal(r.sent[0],ask);checks++;}
+r=await run('solicitar-dados-orcamento-pos-catalogo','Quero orçamento');assert.equal(r.sent.length,0);assert.ok(r.result.motivo.includes('já recebida'));checks++;
+r=await run('pos-catalogo','1',{renew:true});assert.equal(r.sent[0],'Como deseja continuar?\n\n1️⃣ Quero um orçamento\n2️⃣ Ver outra categoria\n3️⃣ Tenho uma dúvida');assert.equal(r.extracted,0);checks++;
+r=await run('pos-catalogo','1',{renew:true,disabled:true});assert.equal(r.sent.length,0);checks++;
 console.log(JSON.stringify({checks,realMessages:0,productionWrites:0,result:'SUCCESS'}));
+

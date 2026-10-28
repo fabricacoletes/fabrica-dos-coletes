@@ -19,6 +19,9 @@ import {enviarTextoWhatsapp} from "@/lib/meta-whatsapp";
 import {enviarCatalogos} from "@/lib/whatsapp-catalog-flow";
 import {marcarEtiquetaHumanizadaWhatsapp} from "@/lib/whatsapp-label-flow";
 import {atendimentoHumanoDisponivel} from "@/lib/whatsapp-hours";
+import {localizarPedidoReposicao} from "@/lib/whatsapp-reposicao-lookup";
+import {significadoOpcao,resolverEscolhaPublicada} from "@/lib/whatsapp-menu-choice";
+import {ultimaPerguntaConfirmada} from "@/lib/whatsapp-question-context";
 export async function executarRespostaPublicada(args:{threadId:string;mensagemId:string;texto:string;waId:string;phoneNumberId?:string|null;retomarHistorico?:boolean;retomadaVinculada?:{historicoId:string}}){
  const c=await db.connect();let reservado=false;
  const chaveExecucao=args.retomadaVinculada?'retomada-orcamento:'+args.threadId+':'+args.retomadaVinculada.historicoId:args.mensagemId;
@@ -60,6 +63,8 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   let coletaRetomada:Awaited<ReturnType<typeof extrairDadosOrcamentoPublicado>>|null=null;
   let memoriaRetomada:any=null;
   let ancoraHistorico:string|null=null;
+  const revisaoPergunta=(await c.query("SELECT dados_coletados->'__pergunta_revisada' AS pergunta_revisada FROM whatsapp_threads WHERE id=$1",[args.threadId])).rows[0]?.pergunta_revisada;
+  const renovarPergunta=Boolean(revisaoPergunta&&revisaoPergunta.bloco===estado.bloco_atual&&new Date(revisaoPergunta.versao).getTime()===new Date(fluxo.publicado_em!).getTime()&&fluxo.nodes.some(n=>n.id===estado.bloco_atual&&n.type==="ai"));
   if(args.retomadaVinculada){
    const memoria=(await c.query('SELECT dados_coletados,nome,processo_id FROM whatsapp_threads WHERE id=$1',[args.threadId])).rows[0];
    const marca=memoria?.dados_coletados?.__retomada_orcamento;
@@ -102,7 +107,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
       return {enviada:false,motivo:"Anexo recebido para conferência humana; pagamento não confirmado."};
     }
   }
-  if(!args.retomadaVinculada&&(args.retomarHistorico||(!estado.bloco_atual&&historico.rows[0]?.existe)||!estadoCompativelComPublicado(estado,fluxo.publicado_em))){
+  if(!renovarPergunta&&!args.retomadaVinculada&&(args.retomarHistorico||(!estado.bloco_atual&&historico.rows[0]?.existe)||!estadoCompativelComPublicado(estado,fluxo.publicado_em))){
    const [mensagens,memoria]=await Promise.all([
     c.query(`SELECT id,meta_message_id,direcao,tipo,texto,raw_json,enviado_por,criado_em FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND excluido_em IS NULL
       AND criado_em>COALESCE((SELECT reiniciado_em FROM whatsapp_fluxo_estados_experimentais WHERE thread_id=$1),'-infinity'::timestamptz)
@@ -143,7 +148,30 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
     return {enviada:false,motivo:"Histórico analisado. Aguardando nova mensagem na etapa publicada."};
    }
   }
+  if(renovarPergunta){
+   const salvo=await salvarEstadoFluxoExperimental({threadId:args.threadId,estado:{bloco_atual:estado.bloco_atual,aguardando_cliente:true},publicadoEm:fluxo.publicado_em,esperadoEm:estado.atualizado_em||null});
+   if(!salvo)return await bloquear("Pergunta mudou durante a revisão.");
+   estado=await lerEstadoFluxo(args.threadId);
+  }
   if(!estadoCompativelComPublicado(estado,fluxo.publicado_em))return await bloquear("Etapa salva pertence a outra publicação; revisar a retomada.");
+  if(estado.aguardando_cliente&&!args.retomadaVinculada){
+   const saidas=await c.query(`SELECT id,direcao,tipo,texto,raw_json,enviado_por FROM (
+    SELECT id,direcao,tipo,texto,raw_json,enviado_por,criado_em FROM whatsapp_thread_mensagens
+    WHERE thread_id=$1 AND direcao='SAIDA' AND excluido_em IS NULL
+    AND criado_em>COALESCE((SELECT reiniciado_em FROM whatsapp_fluxo_estados_experimentais WHERE thread_id=$1),'-infinity'::timestamptz)
+    ORDER BY criado_em DESC,id DESC LIMIT 20) perguntas ORDER BY criado_em,id`,[args.threadId]);
+   const pergunta=ultimaPerguntaConfirmada(fluxo,saidas.rows);
+   if(pergunta&&pergunta.bloco_atual!==estado.bloco_atual){
+    const salvo=await salvarEstadoFluxoExperimental({threadId:args.threadId,estado:{bloco_atual:pergunta.bloco_atual,aguardando_cliente:true},publicadoEm:fluxo.publicado_em,esperadoEm:estado.atualizado_em||null});
+    if(!salvo)return await bloquear("Pergunta mudou durante a leitura da resposta.");
+    estado=await lerEstadoFluxo(args.threadId);
+   }
+  }
+  // A second fragment of the same menu choice is not a budget field.
+  if(["solicitar-dados-orcamento-pos-catalogo","perguntar-dados-faltantes"].includes(String(estado.bloco_atual))&&estado.aguardando_cliente&&historico.rows[0]?.existe&&significadoOpcao(args.texto)==="ORCAMENTO"){
+   await db.query("UPDATE whatsapp_threads SET erro_ia=NULL WHERE id=$1",[args.threadId]);
+   return {enviada:false,motivo:"Escolha de orçamento já recebida; aguardando os dados solicitados."};
+  }
   const config=cfg.rows[0];
   const dentro=config?atendimentoHumanoDisponivel(new Date(),{
    segSexInicio:String(config.humano_seg_sex_inicio).slice(0,5),segSexFim:String(config.humano_seg_sex_fim).slice(0,5),
@@ -153,7 +181,15 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   const pedeNome=estado.bloco_atual==="boas-vindas"&&estado.aguardando_cliente&&blocoNome?.type==="ai"&&/nome/i.test(String(blocoNome.text))&&/sobrenome/i.test(String(blocoNome.text));
   const apresentacao=pedeNome?apresentacaoNaBoasVindas(args.texto):null;
   textoRoteado=apresentacao?.intencao||textoRoteado;
-  let plano=planejarRespostaEstrita(fluxo,estado,textoRoteado,Boolean(historico.rows[0]?.existe),dentro,null,contextoRoteado);
+  let consultaReposicao:any=null;
+  if(estado.bloco_atual==="pedir-identificacao-reposicao"&&estado.aguardando_cliente){
+   const dono=(await c.query("SELECT cliente_id FROM whatsapp_threads WHERE id=$1",[args.threadId])).rows[0];
+   const ref=String(args.texto||"").trim();
+   const numero=ref.match(/^(?:(?:pedido|numero(?: do pedido)?)\s*:?\s*)?#?\s*(\d{1,12})\s*$/i);
+   consultaReposicao=await localizarPedidoReposicao(dono?.cliente_id||null,numero?{numero_pedido_anterior:numero[1]}:{equipe_empresa:ref.replace(/^(?:nome da )?(?:equipe|baba|empresa)\s*:\s*/i,"")});
+  }
+  const perguntaAtual=renovarPergunta?fluxo.nodes.find(n=>n.id===estado.bloco_atual):null;
+  let plano=perguntaAtual?{seguro:true,motivo:"Opções revisadas apresentadas; aguardando a escolha do cliente.",passos:[{tipo:"TEXTO",blocoId:perguntaAtual.id,texto:String(perguntaAtual.text).replace(/\\n/g,"\n").trim()+"\n\n"+(perguntaAtual.choices||[]).join("\n")}],estado:{bloco_atual:perguntaAtual.id,aguardando_cliente:true}}:planejarRespostaEstrita(fluxo,estado,textoRoteado,Boolean(historico.rows[0]?.existe),dentro,null,contextoRoteado,consultaReposicao);
   if(!plano.seguro&&plano.motivo.startsWith('Resposta sem conexão única na etapa atual')&&!args.retomadaVinculada){
    const recentes=await c.query(`SELECT direcao,tipo,texto,raw_json,enviado_por FROM (
     SELECT id,direcao,tipo,texto,raw_json,enviado_por,criado_em FROM whatsapp_thread_mensagens
@@ -196,13 +232,14 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
      const selecao=response.ok?JSON.parse(output):null;
      const escolhidas=saidas.filter(e=>e.id===selecao?.edge_id);
      if(selecao?.confianca==="ALTA"&&escolhidas.length===1){
-      textoRoteado=String(escolhidas[0].label||escolhidas[0].sourceHandle);
+     textoRoteado=String(escolhidas[0].label||escolhidas[0].sourceHandle);
       plano=planejarRespostaEstrita(fluxo,estado,textoRoteado,true,dentro,null,args.texto);
      }
     }catch(error:any){if(String(error?.message||'').startsWith('API de IA:'))throw error;falhaInterpretacao=true;/* Erros técnicos não são confundidos com uma mensagem incompreendida. */}
    }
   }
   let naoEntendeu=false;
+  if(!plano.seguro&&plano.motivo.startsWith("Resposta de menu inválida:"))naoEntendeu=true;
   let fontesColeta:string[]=memoriaRetomada?.dados_coletados?.__coleta_publicada?.fontes||[],dadosAnteriores:any=memoriaRetomada?.dados_coletados||null,nomeAnterior:string|null=memoriaRetomada?.nome||null,revisao:any=null;
   if(!plano.seguro&&["Coleta de orçamento necessária.","Alteração de orçamento necessária.","Alteração pós-PDF necessária."].includes(plano.motivo)){
    const posPdf=plano.motivo==="Alteração pós-PDF necessária.";
@@ -235,7 +272,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    fontesColeta=mensagens.rows.length?mensagensRetomadaComEdicoes(mensagens.rows.slice().reverse()).map((m:any)=>String(m.texto||'')).filter((t:string)=>Boolean(t.trim())&&!somenteListaJogadores(t)):
     (mesmaVersao&&Array.isArray(anteriores?.fontes)?anteriores.fontes:[]);
    if(!fontesColeta.includes(args.texto))fontesColeta.push(args.texto);
-   if(alterando&&!mesmaVersao)throw Error("Dados da alteração pertencem a outra publicação.");
+   if(alterando&&!mesmaVersao&&!posPdf)throw Error("Dados da alteração pertencem a outra publicação.");
    const reconciliada=dadosAnteriores?.__retomada_orcamento;
    const consumirReconciliacao=!alterando&&reconciliada?.pendente===true
      &&/^(?:oi|ola|bom dia|boa tarde|boa noite|sim|isso|ok|certo|pode seguir|continuar|vamos continuar|pode continuar)[.!?\s]*$/i.test(args.texto.normalize('NFD').replace(/[\u0300-\u036f]/g,''))
@@ -249,7 +286,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    const entradaOrcamento=!alterando&&entradaMenuOrcamentoPublicada(fluxo,estado,textoRoteado);
    const iniciarColetaVazia=entradaOrcamento&&!mesmaVersao&&fontesSomenteNavegacaoPublicada(fluxo,fontesColeta);
    try{
-    const coleta=coletaRetomada??(consumirReconciliacao?resumirDadosPublicados(dadosAnteriores):iniciarColetaVazia
+    const coleta=coletaRetomada??(posPdf&&significadoOpcao(args.texto)==="ALTERAR"?{...resumirDadosPublicados(dadosAnteriores),somenteIniciarRevisao:true}:consumirReconciliacao?resumirDadosPublicados(dadosAnteriores):iniciarColetaVazia
        ?coletaInicialParaEsclarecer(fontesColeta)
        :await extrairDadosOrcamentoPublicado(fontesColeta,alterando?{anteriores:dadosAnteriores,mensagem:args.texto}:undefined,{nomeConhecido:nomeAnterior}));
     plano=planejarRespostaEstrita(fluxo,estado,textoRoteado,Boolean(historico.rows[0]?.existe),dentro,coleta,contextoRoteado);
@@ -329,7 +366,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
     const result=await enviarTextoWhatsapp(args.waId,passo.texto,args.phoneNumberId,{automatico:true,origem:"FLUXO_PUBLICADO_ESTRITO"});
     if(!result?.messages?.[0]?.id)throw Error("WhatsApp não confirmou a mensagem publicada.");
     await db.query(`INSERT INTO whatsapp_thread_mensagens(thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
-     VALUES($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)`,[args.threadId,result.messages[0].id,passo.texto,{...result,origem:"FLUXO_PUBLICADO_ESTRITO",bloco:passo.blocoId,publicado_em:fluxo.publicado_em,estrutura_bloco:estruturaEtapaPublicada(fluxo,passo.blocoId),...(args.retomadaVinculada?{retomada_ia:true}:{})}]);
+    VALUES($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)`,[args.threadId,result.messages[0].id,passo.texto,{...result,origem:"FLUXO_PUBLICADO_ESTRITO",bloco:passo.blocoId,publicado_em:fluxo.publicado_em,estrutura_bloco:estruturaEtapaPublicada(fluxo,passo.blocoId),pergunta_publicada:{bloco:passo.blocoId,opcoes:fluxo.nodes.find(n=>n.id===passo.blocoId)?.choices||[]},resposta_a:{bloco:estado.bloco_atual,mensagem_id:args.mensagemId,opcao:resolverEscolhaPublicada(fluxo.nodes.find(n=>n.id===estado.bloco_atual),fluxo.edges,args.texto).choice},...(args.retomadaVinculada?{retomada_ia:true}:{})}]);
     await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$2,ultima_mensagem_em=now() WHERE id=$1",[args.threadId,passo.texto]);
     enviada=true;
    }else if(passo.tipo==="PIX_CADASTRADO"){
@@ -367,6 +404,13 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
     const dados={...(dadosAnteriores||{}),...passo.dados,__coleta_publicada:{versao:fluxo.publicado_em,fontes:fontesColeta},...(revisao?{__revisao_orcamento:revisao}:{})};
     if(dados.__retomada_orcamento)dados.__retomada_orcamento={...dados.__retomada_orcamento,pendente:false};
     await salvarColetaPublicada(c,{threadId:args.threadId,dados,resumo:passo.resumo,anteriores:dadosAnteriores,nomeAnterior});
+   }else if(passo.tipo==="ETIQUETA_REPOSICAO"){
+    // Reposição is auxiliary: preserve the order stage and all manual labels.
+    await db.query(`WITH etiqueta AS (INSERT INTO whatsapp_etiquetas(nome,cor,ativo)
+      VALUES('REPOSIÇÃO','#0EA5E9',true) ON CONFLICT(nome) DO UPDATE SET ativo=true RETURNING id)
+      INSERT INTO whatsapp_thread_etiquetas(thread_id,etiqueta_id) SELECT $1,id FROM etiqueta ON CONFLICT DO NOTHING`,[args.threadId]);
+   }else if(passo.tipo==="REFERENCIA_REPOSICAO"){
+    await db.query(`UPDATE whatsapp_threads SET dados_coletados=COALESCE(dados_coletados,'{}'::jsonb)||jsonb_build_object('__reposicao_publicada',$2::jsonb),atualizado_em=now() WHERE id=$1`,[args.threadId,JSON.stringify({pedido_id:passo.pedido.id,numero:passo.pedido.numero,equipe_empresa:passo.pedido.equipe_empresa,versao:fluxo.publicado_em})]);
    }else if(passo.tipo==="ETIQUETA"){
     if(passo.nome==="EM NEGOCIAÇÃO"){
      // O plano estrito só gera esta ação depois do PDF confirmado.
@@ -383,6 +427,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   const salvo=await salvarEstadoFluxoExperimental({threadId:args.threadId,estado:plano.estado,publicadoEm:fluxo.publicado_em,esperadoEm:estado.atualizado_em||null});
   if(!salvo)throw Error("Etapa mudou durante a execução; revisar antes de continuar.");
   await concluirExecucaoFluxoExperimental(chaveExecucao,plano.estado.bloco_atual||"", "FLUXO_PUBLICADO_ESTRITO");
+  if(renovarPergunta)await db.query("UPDATE whatsapp_threads SET dados_coletados=dados_coletados-'__pergunta_revisada' WHERE id=$1 AND dados_coletados->'__pergunta_revisada'->>'versao'=$2",[args.threadId,new Date(fluxo.publicado_em!).toISOString()]);
   await db.query("UPDATE whatsapp_threads SET erro_ia=NULL WHERE id=$1",[args.threadId]);
   return {enviada,motivo:plano.motivo};
  }catch(error:any){
@@ -409,6 +454,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   c.release();
  }
 }
+
 
 
 
