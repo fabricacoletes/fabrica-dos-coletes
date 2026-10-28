@@ -1,4 +1,5 @@
 import {notificarMaterialEmLoja} from "@/lib/material-em-loja-notification";
+import {sincronizarLeituraWhatsapp} from "@/lib/whatsapp-read-receipt";
 import {ETAPAS} from "@/lib/whatsapp-label-flow";
 import {reiniciarContextoIa} from "@/lib/whatsapp-flow-experimental-state";
 import { vendedorComercialSql } from "@/lib/vendedor-comercial";
@@ -107,6 +108,8 @@ export async function GET(request:Request,context:{params:Promise<{id:string}>})
   if(markRead){
     await db.query("UPDATE whatsapp_threads SET nao_lidas=0 WHERE id=$1",[id]);
     thread.rows[0].nao_lidas=0;
+    const ultimaEntrada=msgs.rows.findLast((m:any)=>m.direcao==='ENTRADA');
+    if(ultimaEntrada)await sincronizarLeituraWhatsapp(id,ultimaEntrada.id,thread.rows[0].phone_number_id);
   }
 
   const estadoIa=await db.query("SELECT bloco_atual,aguardando_cliente,reiniciado_em,versao_publicada_em,atualizado_em FROM whatsapp_fluxo_estados_experimentais WHERE thread_id=$1",[id]).catch(()=>({rows:[]}));
@@ -264,5 +267,6 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
     client.release();
   }
 }
+
 
 

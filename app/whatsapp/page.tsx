@@ -490,7 +490,7 @@ export default function WhatsappPage(){
   }
 
   async function abrir(id:string){
-    const r=await fetch("/api/whatsapp/conversas/"+id+"?markRead=1",{cache:"no-store"});
+    const r=await fetch("/api/whatsapp/conversas/"+id+"?markRead="+(document.visibilityState==="visible"?"1":"0"),{cache:"no-store"});
     const d=await r.json();
     if(!r.ok)return;
     setSelecionada(d.conversa);
@@ -556,7 +556,9 @@ export default function WhatsappPage(){
       setComandos(cmds.respostas??[]);
 
       if(selecionada?.id){
-        const r=await fetch("/api/whatsapp/conversas/"+selecionada.id+"?markRead=0",{cache:"no-store"});
+        const painel=mensagensRef.current;
+        const visivel=document.visibilityState==="visible"&&painel&&painel.scrollHeight-painel.scrollTop-painel.clientHeight<100;
+        const r=await fetch("/api/whatsapp/conversas/"+selecionada.id+"?markRead="+(visivel?"1":"0"),{cache:"no-store"});
         const d=await r.json().catch(()=>null);
         if(ativo&&r.ok&&d){
           setSelecionada(d.conversa);
@@ -2256,5 +2258,6 @@ export default function WhatsappPage(){
     </main>
   </AppShell>
 }
+
 
 
