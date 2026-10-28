@@ -58,4 +58,23 @@ const bad=structuredClone(f);bad.edges.push({...bad.edges.find(e=>e.from==='pos-
 const question=load('lib/whatsapp-question-context.ts',{'@/lib/whatsapp-published-step-identity':identity});
 const history=[{id:'asked',direcao:'SAIDA',tipo:'TEXT',raw_json:{origem:'FLUXO_PUBLICADO_ESTRITO',bloco:'pos-catalogo',publicado_em:f.publicado_em}},{id:'clarify',direcao:'SAIDA',tipo:'TEXT',raw_json:{origem:'ESCLARECIMENTO_IA'}}];
 assert.equal(question.ultimaPerguntaConfirmada(f,history).bloco_atual,'pos-catalogo');assert.equal(question.ultimaPerguntaConfirmada(f,[...history,{direcao:'SAIDA',tipo:'TEXT',enviado_por:'seller',raw_json:{}}]),null);checks+=2;
+const resume=load('lib/whatsapp-resume-inference.ts',{'@/lib/whatsapp-published-step-identity':identity,'@/lib/whatsapp-published-response-plan':plan});
+const unsupported={id:'meta-event',direcao:'ENTRADA',tipo:'UNSUPPORTED',texto:null,raw_json:{type:'unsupported'}};
+const incoming=(texto,tipo='TEXT')=>({id:'client',direcao:'ENTRADA',tipo,texto});
+for(const greeting of ['Bom dia','Bom dia!','Olá','Boa tarde','Boa noite','Oi, tudo bem?']){
+ const messages=[unsupported,incoming(greeting)];
+ const result=resume.inferirEtapaRetomada(f,{},messages,{});
+ assert.equal(result.erro,undefined,JSON.stringify(result));assert.equal(result.pendente,true);assert.equal(result.base.id,'client');
+ const response=plan.planejarRespostaEstrita(f,result.estado,greeting,true,true);
+ assert.equal(response.seguro,true,JSON.stringify(response));assert.ok(response.passos.some(p=>p.tipo==='TEXTO'),JSON.stringify(response));
+ assert.equal(messages.length,2,'Preservar histórico original');checks++;
+}
+for(const pending of [incoming(null,'AUDIO'),incoming(null,'IMAGE'),incoming(null,'DOCUMENT'),incoming(null,'UNSUPPORTED')]){
+ const result=resume.inferirEtapaRetomada(f,{},[incoming('Bom dia'),pending],{});
+ assert.ok(result.erro,'Não ignorar a última entrada nem mídias pendentes');checks++;
+}
+assert.ok(resume.inferirEtapaRetomada(f,{},[unsupported],{}).erro);checks++;
+assert.ok(resume.inferirEtapaRetomada(f,{},[incoming(null,'IMAGE'),incoming('Bom dia')],{}).erro);checks++;
+assert.ok(resume.inferirEtapaRetomada(f,{},[unsupported,incoming('Bom dia')],{quantidade:10}).erro);checks++;
+assert.ok(resume.inferirEtapaRetomada(f,{},[{...unsupported,texto:'Informação desconhecida'},incoming('Bom dia')],{}).erro);checks++;
 console.log(JSON.stringify({result:'SUCCESS',checks,blocosOriginais:revised.antes.blocos,conexoesOriginais:revised.antes.conexoes,blocosAtivos:revised.depois.blocos,conexoesAtivas:revised.depois.conexoes,opcoes:revised.depois.opcoes,arquivados:revised.arquivados.length,realMessages:0,productionWrites:0}));

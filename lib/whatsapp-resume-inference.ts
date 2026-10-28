@@ -10,6 +10,11 @@ function saudacaoBusiness(m:any){
 /** Reconstitui apenas etapas sustentadas pelas mensagens reais e pelo publicado. Não executa ações comerciais. */
 export function inferirEtapaRetomada(fluxo:any,estado:any,mensagens:any[],dados:any){
  if(!fluxo.disponivel||fluxo.problemas?.length)return {erro:"Fluxo publicado indisponível para retomada."};
+ // A Meta registra eventos UNSUPPORTED sem conteúdo interpretável. Um evento
+ // anterior não invalida o texto real que o cliente enviou em seguida. Não
+ // descartar mídias, nem uma última entrada não suportada ainda sem resposta.
+ const ultimaEntradaTextual=mensagens.findLastIndex(m=>m.direcao==="ENTRADA"&&m.tipo==="TEXT"&&String(m.texto||"").trim());
+ mensagens=mensagens.filter((m,i)=>!(i<ultimaEntradaTextual&&m.direcao==="ENTRADA"&&m.tipo==="UNSUPPORTED"&&!String(m.texto||"").trim()));
  const mesmaVersao=(v:any)=>v&&new Date(v).getTime()===new Date(fluxo.publicado_em).getTime();
  const validado=estado?.bloco_atual&&mesmaVersao(estado.versao_publicada_em)&&fluxo.nodes.some((n:any)=>n.id===estado.bloco_atual);
  const entradas=mensagens.filter(m=>m.direcao==="ENTRADA");
