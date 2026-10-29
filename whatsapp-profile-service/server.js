@@ -1467,15 +1467,19 @@ async function recuperarMensagemWeb(phone,timestamp){
       p=await getInternalApiPage();
       if(!p)return {ok:false,reason:"SEM_SESSAO"};
       await p.goto("https://web.whatsapp.com/send/?phone="+encodeURIComponent(phone)+"&type=phone_number&app_absent=0",{waitUntil:"domcontentloaded",timeout:15000});
-      await p.waitForFunction(()=>{try{return !!window.require("WAWebCollections").Msg.getModelsArray().length}catch{return false}},{timeout:7000});
+      await p.waitForFunction(({phone,timestamp})=>{
+        try{return window.require("WAWebCollections").Msg.getModelsArray().some(m=>Number(m.t)===timestamp&&String(m.from?.user||m.id?.remote?.user||"")===phone);}catch{return false;}
+      },{timeout:8000},{phone,timestamp}).catch(()=>null);
       const candidates=await p.evaluate(({phone,timestamp})=>{
         const all=window.require("WAWebCollections").Msg.getModelsArray();
         return all.filter(m=>Number(m.t)===timestamp&&String(m.from?.user||m.id?.remote?.user||"")===phone).map(m=>({
           id:m.id?._serialized||m.id?.id,from:String(m.from?.user||m.id?.remote?.user||""),timestamp:Number(m.t),
           body:m.body,type:m.type,fromMe:Boolean(m.id?.fromMe),isStatus:Boolean(m.isStatusV3||m.isStatus)}));
       },{phone,timestamp});
-      return require("./recover-message.cjs").selecionarMensagemOriginal(candidates,phone,timestamp);
-    }catch{return {ok:false,reason:"INDISPONIVEL"};}
+      const result=require("./recover-message.cjs").selecionarMensagemOriginal(candidates,phone,timestamp);
+      console.info("[message-recovery]",JSON.stringify({ok:result.ok,reason:result.reason||null,candidates:candidates.length}));
+      return result;
+    }catch(error){console.warn("[message-recovery]",JSON.stringify({ok:false,stage:"leitura",error:String(error?.message||error).slice(0,240)}));return {ok:false,reason:"INDISPONIVEL"};}
     finally{rt.activePhotoLookups--;}
   });
   rt.photoQueue=job.catch(()=>null);
