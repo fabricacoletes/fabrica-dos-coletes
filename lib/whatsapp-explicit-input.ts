@@ -10,7 +10,7 @@ export function coletaFragmentadaExplicita(fontes:string[],nomeConhecido?:string
  const categorias=new Set(produto.map(s=>/\bcoletes?\b/i.test(s)?"COLETE":/\bcamisas?\b/i.test(s)?"CAMISA":/\bshorts?\b/i.test(s)?"SHORT":"ABADA"));
  if(categorias.size!==1)return null;
  const categoria=[...categorias][0];
- const quantidade=linhas.map(s=>s.match(/^(?:eu )?(?:vou querer|quero|preciso de|gostaria de)\s+(\d+)\s*(?:unidades?|pe[cç]as?)?[.!]?$/i)).filter(Boolean);
+ const quantidade=linhas.map(s=>s.match(/^(?:eu )?(?:vou querer|quero|preciso de|presiso de|gostaria de)\s+(\d+)\s*(?:unidades?|pe[cç]as?|camisas?|coletes?|shorts?|abad[aá]s?)?[.!]?$/i)).filter(Boolean);
  if(quantidade.length!==1)return null;
  const q=Number(quantidade[0]![1]);
  if(!Number.isSafeInteger(q)||q<1||q>100000)return null;
@@ -24,8 +24,8 @@ export function coletaFragmentadaExplicita(fontes:string[],nomeConhecido?:string
  // nome já cadastrado. Não extrair nomes arbitrários de frases comerciais.
  if(!nomeFonte.length&&nomeConhecido){
   const primeiro=normal(nomeConhecido).split(" ")[0];
-  const informados=linhas.filter(s=>normal(s).replace(/[.!?]$/,"")===primeiro);
-  if(informados.length===1&&/^[\\p{L}][\\p{L}'-]{1,49}$/u.test(informados[0]))
+  const informados=linhas.filter(s=>{const t=normal(s).replace(/[.!?]$/,"");return t===primeiro||t===normal(nomeConhecido!);});
+  if(informados.length===1&&/^[\p{L}][\p{L} .’'-]{1,99}$/u.test(informados[0]))
    nomeFonte.push({s:informados[0],n:informados[0].trim()});
  }
 
@@ -70,7 +70,8 @@ export function coletaSimplesExplicita(fontes:string[]){
 }
 export function categoriaCatalogoExplicita(texto:string){
  const t=normal(texto);
- if(!/\b(catalogo|conhecer|ver modelos|ver produtos)\b/.test(t)||/\b(orcamento|preco|comprar|reposicao)\b/.test(t))return null;
+ if(/\b(?:nao|nunca|sem|dispenso)\b/.test(t))return null;
+ if(!/\b(catalogo|conhecer|ver modelos|ver produtos|(?:manda|mandar|envia|enviar|quero|queria|gostaria de ver|pode mandar|pode enviar) (?:as |os |uma |umas |algumas )?(?:fotos?|modelos?|imagens?))\b/.test(t)||/\b(orcamento|preco|comprar|reposicao)\b/.test(t))return null;
  const categorias=[["CAMISA",/\bcamisas?\b/],["COLETE",/\bcoletes?\b/],["SHORT",/\bshorts?\b/],["ABADA",/\babadas?\b/]] as const;
  const encontradas=categorias.filter(([,re])=>re.test(t));
  return encontradas.length===1?encontradas[0][0]:null;
@@ -108,4 +109,5 @@ export function coletaCotacaoExplicita(fontes:string[]){
   variacao:vazio(),tamanhos:vazio()
  }]},fontes);
 }
+
 

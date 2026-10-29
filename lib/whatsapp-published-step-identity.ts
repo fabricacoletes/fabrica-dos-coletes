@@ -59,6 +59,7 @@ export function textoPertenceAoBlocoPublicado(fluxo:any,id:string,texto:string){
  const opcoes=choices.join("\n");
  const candidatos=[original,opcoes?original+"\n\n"+opcoes:original];
  if(candidatos.includes(texto))return true;
+ if(id==="solicitar-dados-orcamento-pos-catalogo"&&!choices.length&&texto===original.replace(/^[ \t]*[1-5](?:️⃣|[.)-])[ \t]*/gmu,"• "))return true;
  // Resposta informativa = seção literal do bloco autorizado, sem reformular.
  if(id==="explicar-face-unica-dupla-face"&&original.split(/\n\s*\n/).map(s=>s.trim()).includes(texto))return true;
  // Campos substituíveis ficam delimitados por chaves no texto publicado.
@@ -77,4 +78,5 @@ export function textoPertenceAoBlocoPublicado(fluxo:any,id:string,texto:string){
  }
  return false;
 }
+
 

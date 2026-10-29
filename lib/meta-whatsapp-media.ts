@@ -13,7 +13,7 @@ function extensionFor(mime:string){
   return "";
 }
 
-export async function baixarMidiaWhatsapp(mediaId:string){
+export async function obterConteudoMidiaWhatsapp(mediaId:string){
   const token=process.env.META_ACCESS_TOKEN;
   const version=process.env.META_GRAPH_VERSION;
   if(!token||!version)throw new Error("Credenciais Meta não configuradas.");
@@ -29,6 +29,11 @@ export async function baixarMidiaWhatsapp(mediaId:string){
 
   const mime=String(meta.mime_type||fileResp.headers.get("content-type")||"application/octet-stream");
   const bytes=Buffer.from(await fileResp.arrayBuffer());
+  return {bytes,mimeType:mime,filename:typeof meta.filename==="string"?meta.filename:null};
+}
+
+export async function baixarMidiaWhatsapp(mediaId:string){
+  const {bytes,mimeType:mime}=await obterConteudoMidiaWhatsapp(mediaId);
   const base=process.env.UPLOAD_DIR||process.env.UPLOADS_DIR||"/data/uploads";
   const dir=path.join(base,"whatsapp");
   await mkdir(dir,{recursive:true});
@@ -38,3 +43,4 @@ export async function baixarMidiaWhatsapp(mediaId:string){
 
   return {path:full,mimeType:mime,size:bytes.length,filename};
 }
+

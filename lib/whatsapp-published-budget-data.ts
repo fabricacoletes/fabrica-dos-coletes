@@ -119,10 +119,10 @@ export function perguntasPublicadas(texto:string,faltantes:string[],dados?:any){
  if(faltantes.some(f=>!linhas.some(l=>campo(l)===f)))throw Error("Perguntas obrigatórias ausentes no bloco publicado.");
  return linhas.filter(l=>faltantes.includes(campo(l))).slice(0,5).map(l=>{
   const f=campo(l),itens=dados?.itens_orcamento;
-  if(!Array.isArray(itens)||itens.length<2||!['modelo','quantidade','tamanhos'].includes(f))return l.trim();
+  if(!Array.isArray(itens)||itens.length<2||!['modelo','quantidade','tamanhos'].includes(f))return l.trim().replace(/^[1-5](?:️⃣|[.)-])\s*/u,"• ");
   const pendentes=itens.filter((i:any)=>resumirDadosPublicados({...dados,itens_orcamento:[i]}).faltantes.includes(f));
   const nomes=[...new Set(pendentes.map((i:any)=>String(i.descricao||i.categoria||'').trim()).filter(Boolean))];
-  return l.trim()+(nomes.length?' — '+nomes.join(', '):'');
+  return l.trim().replace(/^[1-5](?:️⃣|[.)-])\s*/u,"• ")+(nomes.length?' — '+nomes.join(', '):'');
  }).join("\n");
 }
 
@@ -144,4 +144,5 @@ export function alterarDistribuicaoExplicita(anteriores:any,mensagem:string){
  if(!Number.isSafeInteger(quantidade)||quantidade<=0||quantidade>100000)throw Error("Quantidade inválida para alteração.");
  return aplicarAlteracaoPublicada(anteriores,{dados:{nome_cliente:'',equipe_empresa:'',itens_orcamento:[{categoria,descricao:'',modelo:m[3]==='dupla face'?'DUPLA_FACE':'FACE_UNICA',variacao:'',quantidade,tamanhos}]}} as any);
 }
+
 
