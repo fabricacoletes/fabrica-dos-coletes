@@ -13,9 +13,9 @@ function responderMidia(body:Buffer,mimeType:string,nomeArquivo:string,request:R
   const inicio=m[1]?Number(m[1]):Math.max(0,body.length-Number(m[2]));
   const fim=m[1]&&m[2]?Math.min(Number(m[2]),body.length-1):body.length-1;
   if(!Number.isSafeInteger(inicio)||!Number.isSafeInteger(fim)||inicio<0||inicio>fim||inicio>=body.length)return new Response(null,{status:416,headers:{...headers,"Content-Range":`bytes */${body.length}`}});
-  return new Response(body.subarray(inicio,fim+1),{status:206,headers:{...headers,"Content-Range":`bytes ${inicio}-${fim}/${body.length}`,"Content-Length":String(fim-inicio+1)}});
+  return new Response(new Uint8Array(body.subarray(inicio,fim+1)),{status:206,headers:{...headers,"Content-Range":`bytes ${inicio}-${fim}/${body.length}`,"Content-Length":String(fim-inicio+1)}});
  }
- return new Response(body,{headers:{...headers,"Content-Length":String(body.length)}});
+ return new Response(new Uint8Array(body),{headers:{...headers,"Content-Length":String(body.length)}});
 }
 
 export async function GET(_request:Request,context:{params:Promise<{id:string}>}){
