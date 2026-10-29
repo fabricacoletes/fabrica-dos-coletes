@@ -1468,12 +1468,16 @@ async function recuperarMensagemWeb(phone,timestamp){
       if(!p)return {ok:false,reason:"SEM_SESSAO"};
       await p.goto("https://web.whatsapp.com/send/?phone="+encodeURIComponent(phone)+"&type=phone_number&app_absent=0",{waitUntil:"domcontentloaded",timeout:15000});
       await p.waitForFunction(({phone,timestamp})=>{
-        try{return window.require("WAWebCollections").Msg.getModelsArray().some(m=>Number(m.t)===timestamp&&String(m.from?.user||m.id?.remote?.user||"")===phone);}catch{return false;}
+        try{
+          const phoneOf=m=>{const wid=m.from||m.id?.remote;const pn=String(wid?.server||"")==="lid"?window.require("WAWebApiContact").getPhoneNumber(wid):wid;return String(pn?.user||"");};
+          return window.require("WAWebCollections").Msg.getModelsArray().some(m=>Number(m.t)===timestamp&&phoneOf(m)===phone);
+        }catch{return false;}
       },{timeout:8000},{phone,timestamp}).catch(()=>null);
       const candidates=await p.evaluate(({phone,timestamp})=>{
         const all=window.require("WAWebCollections").Msg.getModelsArray();
-        return all.filter(m=>Number(m.t)===timestamp&&String(m.from?.user||m.id?.remote?.user||"")===phone).map(m=>({
-          id:m.id?._serialized||m.id?.id,from:String(m.from?.user||m.id?.remote?.user||""),timestamp:Number(m.t),
+        const phoneOf=m=>{const wid=m.from||m.id?.remote;const pn=String(wid?.server||"")==="lid"?window.require("WAWebApiContact").getPhoneNumber(wid):wid;return String(pn?.user||"");};
+        return all.filter(m=>Number(m.t)===timestamp&&phoneOf(m)===phone).map(m=>({
+          id:m.id?._serialized||m.id?.id,from:phoneOf(m),timestamp:Number(m.t),
           body:m.body,type:m.type,fromMe:Boolean(m.id?.fromMe),isStatus:Boolean(m.isStatusV3||m.isStatus)}));
       },{phone,timestamp});
       const result=require("./recover-message.cjs").selecionarMensagemOriginal(candidates,phone,timestamp);
