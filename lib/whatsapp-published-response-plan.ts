@@ -128,7 +128,7 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
   const ids:Record<string,string>={CAMISA:"catalogo-camisas",COLETE:"catalogo-coletes",SHORT:"catalogo-shorts",ABADA:"catalogo-abadas"};
   const menu=nos.get("escolher-categoria-produtos");
   const ligacoes=fluxo.edges.filter(e=>e.from===menu?.id&&e.to===ids[categoriaSolicitada]
-   &&(menu?.choices||[]).some(v=>norm(v)===norm(e.label||e.sourceHandle)));
+   &&(menu?.choices||[]).some((v:string)=>norm(v)===norm(e.label||e.sourceHandle)));
   if(ligacoes.length!==1||nos.get(ligacoes[0].to)?.type!=="catalog")return fail("Catálogo solicitado sem conexão publicada única.");
   atual=nos.get(ligacoes[0].to);
  }else if(pedidoHumano&&estado.bloco_atual&&estado.aguardando_cliente&&nos.get(estado.bloco_atual)?.type==="ai"){
