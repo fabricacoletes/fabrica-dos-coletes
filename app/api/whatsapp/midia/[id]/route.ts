@@ -2,7 +2,21 @@ import { readFile } from "node:fs/promises";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
-import { baixarMidiaWhatsapp } from "@/lib/meta-whatsapp-media";
+import { baixarMidiaWhatsapp, obterConteudoMidiaWhatsapp } from "@/lib/meta-whatsapp-media";
+
+function responderMidia(body:Buffer,mimeType:string,nomeArquivo:string,request:Request){
+ const headers:Record<string,string>={"Content-Type":mimeType,"Content-Disposition":`inline; filename="${nomeArquivo.replace(/[\r\n"]/g,"_")}"`,"Cache-Control":"private, no-store","Accept-Ranges":"bytes"};
+ const range=request.headers.get("range");
+ if(range){
+  const m=/^bytes=(\d*)-(\d*)$/.exec(range);
+  if(!m||(!m[1]&&!m[2]))return new Response(null,{status:416,headers:{...headers,"Content-Range":`bytes */${body.length}`}});
+  const inicio=m[1]?Number(m[1]):Math.max(0,body.length-Number(m[2]));
+  const fim=m[1]&&m[2]?Math.min(Number(m[2]),body.length-1):body.length-1;
+  if(!Number.isSafeInteger(inicio)||!Number.isSafeInteger(fim)||inicio<0||inicio>fim||inicio>=body.length)return new Response(null,{status:416,headers:{...headers,"Content-Range":`bytes */${body.length}`}});
+  return new Response(body.subarray(inicio,fim+1),{status:206,headers:{...headers,"Content-Range":`bytes ${inicio}-${fim}/${body.length}`,"Content-Length":String(fim-inicio+1)}});
+ }
+ return new Response(body,{headers:{...headers,"Content-Length":String(body.length)}});
+}
 
 export async function GET(_request:Request,context:{params:Promise<{id:string}>}){
   const session=await getSession();
@@ -87,6 +101,13 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
          WHERE id=$4
       `,[mediaPath,media.mimeType,media.filename,id,mediaId]);
     }catch(error:any){
+      // A reprodução não depende de conseguir gravar um novo cache no volume.
+      if(error?.code==="ENOSPC"||error?.code==="EDQUOT"){
+        try{
+          const media=await obterConteudoMidiaWhatsapp(String(mediaId));
+          return responderMidia(media.bytes,media.mimeType,nomeArquivo||media.filename||"audio",_request);
+        }catch{ return new Response("Não foi possível recuperar a mídia original.",{status:502}); }
+      }
       console.error("[whatsapp-media-preview]",String(error?.message??error));
       return new Response("Não foi possível baixar a mídia.",{status:502});
     }
@@ -96,17 +117,14 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
 
   try{
     const body=await readFile(mediaPath);
-    const safeName=String(nomeArquivo||"arquivo").replace(/[\r\n"]/g,"_");
-    return new Response(body,{
-      status:200,
-      headers:{
-        "Content-Type":mimeType||"application/octet-stream",
-        "Content-Disposition":`inline; filename="${safeName}"`,
-        "Cache-Control":"private, max-age=3600"
-      }
-    });
+    return responderMidia(body,mimeType||"application/octet-stream",nomeArquivo||"arquivo",_request);
   }catch(error:any){
+    if(error?.code==="ENOENT"&&mediaId){
+      try{ const media=await obterConteudoMidiaWhatsapp(String(mediaId));return responderMidia(media.bytes,media.mimeType,nomeArquivo||media.filename||"arquivo",_request); }
+      catch{ return new Response("Não foi possível recuperar a mídia original.",{status:502}); }
+    }
     console.error("[whatsapp-media-file]",String(error?.message??error));
     return new Response("Arquivo indisponível.",{status:404});
   }
 }
+

@@ -33,23 +33,24 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   const lock=await c.query("SELECT pg_try_advisory_lock(hashtextextended($1,0)) AS ok",["fluxo-publicado:"+args.threadId]);
   if(!lock.rows[0]?.ok)return {enviada:false,motivo:"Atendimento já está sendo processado."};
   // Pedido de desconto deve ir diretamente à equipe, sem resposta livre da IA.
-  if(/\bdescontos?\b/i.test(String(args.texto||"").normalize("NFD").replace(/[\u0300-\u036f]/g,""))){
+  const desistiu=/^(?:(?:ta|esta|tudo) bom )?(?:deixa (?:qeto|queto|quieto|pra la|para la)|esquece|esqueca|desisto|nao quero mais|nao precisa mais)[.!?\s]*$/i.test(String(args.texto||"").normalize("NFD").replace(/[\u0300-\u036f]/g,""));
+  if(desistiu||/\bdescontos?\b/i.test(String(args.texto||"").normalize("NFD").replace(/[\u0300-\u036f]/g,""))){
    await c.query("BEGIN");
    try{
     const mudanca=await c.query(`
       UPDATE whatsapp_threads SET modo_atendimento='AGUARDANDO',
        aguardando_humano=true,status_atendimento='AGUARDANDO_HUMANO',
-       motivo_humano='Cliente mencionou desconto',erro_ia=NULL,atualizado_em=now()
+       motivo_humano=$3,erro_ia=NULL,atualizado_em=now()
       WHERE id=$1 AND modo_atendimento='IA'
        AND $2=(SELECT m.id FROM whatsapp_thread_mensagens m WHERE m.thread_id=$1
         AND m.direcao='ENTRADA' AND m.excluido_em IS NULL ORDER BY m.criado_em DESC,m.id DESC LIMIT 1)
-      RETURNING id`,[args.threadId,args.mensagemId]);
+      RETURNING id`,[args.threadId,args.mensagemId,desistiu?"Cliente manifestou desistência; revisar atendimento":"Cliente mencionou desconto"]);
     if(mudanca.rowCount){
      const etiqueta=await c.query("INSERT INTO whatsapp_etiquetas(nome,cor,ativo) VALUES('ATENDIMENTO HUMANIZADO','#64748B',true) ON CONFLICT(nome) DO UPDATE SET ativo=true RETURNING id");
      await c.query("INSERT INTO whatsapp_thread_etiquetas(thread_id,etiqueta_id) VALUES($1,$2) ON CONFLICT DO NOTHING",[args.threadId,etiqueta.rows[0].id]);
     }
     await c.query("COMMIT");
-    return {enviada:false,motivo:mudanca.rowCount?"Desconto encaminhado para atendimento humanizado.":"Conversa atualizada; encaminhamento anterior cancelado."};
+    return {enviada:false,motivo:mudanca.rowCount?(desistiu?"Desistência encaminhada para atendimento humanizado, sem nova mensagem automática.":"Desconto encaminhado para atendimento humanizado."):"Conversa atualizada; encaminhamento anterior cancelado."};
    }catch(error){await c.query("ROLLBACK");throw error;}
   }
   const [fluxo,estadoInicial,historico,cfg]=await Promise.all([
@@ -286,7 +287,11 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    const entradaOrcamento=!alterando&&entradaMenuOrcamentoPublicada(fluxo,estado,textoRoteado);
    const iniciarColetaVazia=entradaOrcamento&&!mesmaVersao&&fontesSomenteNavegacaoPublicada(fluxo,fontesColeta);
    try{
-    const coleta=coletaRetomada??(posPdf&&significadoOpcao(args.texto)==="ALTERAR"?{...resumirDadosPublicados(dadosAnteriores),somenteIniciarRevisao:true}:consumirReconciliacao?resumirDadosPublicados(dadosAnteriores):iniciarColetaVazia
+    const memoriaColeta=dadosAnteriores?.itens_orcamento?.length?resumirDadosPublicados(dadosAnteriores):null;
+    const numeroDoCampo=!alterando&&mesmaVersao&&/^[1-5]$/.test(args.texto.trim())
+      &&["solicitar-dados-orcamento-pos-catalogo","perguntar-dados-faltantes"].includes(String(estado.bloco_atual))
+      &&memoriaColeta?.faltantes.includes("modelo")&&Boolean(memoriaColeta.dados.itens_orcamento[0]?.quantidade);
+    const coleta=(numeroDoCampo?memoriaColeta:null)??coletaRetomada??(posPdf&&significadoOpcao(args.texto)==="ALTERAR"?{...resumirDadosPublicados(dadosAnteriores),somenteIniciarRevisao:true}:consumirReconciliacao?resumirDadosPublicados(dadosAnteriores):iniciarColetaVazia
        ?coletaInicialParaEsclarecer(fontesColeta)
        :await extrairDadosOrcamentoPublicado(fontesColeta,alterando?{anteriores:dadosAnteriores,mensagem:args.texto}:undefined,{nomeConhecido:nomeAnterior}));
     plano=planejarRespostaEstrita(fluxo,estado,textoRoteado,Boolean(historico.rows[0]?.existe),dentro,coleta,contextoRoteado);
@@ -342,6 +347,17 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   };
   if(naoEntendeu){
    await validarAtualidade();
+   const anterior=await db.query(`SELECT raw_json->>'origem' AS origem FROM whatsapp_thread_mensagens
+    WHERE thread_id=$1 AND direcao='SAIDA' AND excluido_em IS NULL ORDER BY criado_em DESC,id DESC LIMIT 1`,[args.threadId]);
+   if(anterior.rows[0]?.origem==='ESCLARECIMENTO_IA'){
+    const pausada=await db.query(`UPDATE whatsapp_threads SET aguardando_humano=true,modo_atendimento='AGUARDANDO',
+     status_atendimento='AGUARDANDO_HUMANO',motivo_humano='Esclarecimento sem resolução; revisar atendimento',erro_ia=NULL
+     WHERE id=$1 AND modo_atendimento='IA' AND $2=(SELECT id FROM whatsapp_thread_mensagens
+      WHERE thread_id=$1 AND direcao='ENTRADA' AND excluido_em IS NULL ORDER BY criado_em DESC,id DESC LIMIT 1) RETURNING id`,[args.threadId,args.mensagemId]);
+    if(pausada.rowCount)await marcarEtiquetaHumanizadaWhatsapp(args.threadId);
+    await concluirExecucaoFluxoExperimental(chaveExecucao,estado.bloco_atual||'','CONFERENCIA_HUMANA');
+    return {enviada:false,motivo:'Atendimento encaminhado à equipe sem repetir o pedido de esclarecimento.'};
+   }
    const texto="Desculpa, não entendi sua mensagem!";
    const result=await enviarTextoWhatsapp(args.waId,texto,args.phoneNumberId,{automatico:true,origem:"ESCLARECIMENTO_IA"});
    if(!result?.messages?.[0]?.id)throw Error("WhatsApp não confirmou o envio do pedido de esclarecimento.");
@@ -454,6 +470,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   c.release();
  }
 }
+
 
 
 

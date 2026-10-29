@@ -121,7 +121,17 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
    || /^(?:pode|podemos) (?:seguir|prosseguir|fechar)(?: com (?:o|esse|este))? (?:pedido|orcamento)$/.test(t);
  };
  const fecharPedido=estado.bloco_atual==="enviar-orcamento-pronto"&&intencaoFechamento(textoContexto);
- if(pedidoHumano&&estado.bloco_atual&&estado.aguardando_cliente&&nos.get(estado.bloco_atual)?.type==="ai"){
+ const categoriaSolicitada=categoriaCatalogoExplicita(textoContexto);
+ const emColeta=["solicitar-dados-orcamento-pos-catalogo","perguntar-dados-faltantes","cliente-responde-dados-orcamento-inicial"].includes(String(estado.bloco_atual));
+ if(emColeta&&estado.aguardando_cliente&&categoriaSolicitada){
+  // Interrupção explícita: usar o catálogo já publicado, preservando os dados coletados.
+  const ids:Record<string,string>={CAMISA:"catalogo-camisas",COLETE:"catalogo-coletes",SHORT:"catalogo-shorts",ABADA:"catalogo-abadas"};
+  const menu=nos.get("escolher-categoria-produtos");
+  const ligacoes=fluxo.edges.filter(e=>e.from===menu?.id&&e.to===ids[categoriaSolicitada]
+   &&(menu?.choices||[]).some(v=>norm(v)===norm(e.label||e.sourceHandle)));
+  if(ligacoes.length!==1||nos.get(ligacoes[0].to)?.type!=="catalog")return fail("Catálogo solicitado sem conexão publicada única.");
+  atual=nos.get(ligacoes[0].to);
+ }else if(pedidoHumano&&estado.bloco_atual&&estado.aguardando_cliente&&nos.get(estado.bloco_atual)?.type==="ai"){
   // Reuse the explicitly published human-service entry, at any waiting AI step.
   const saidas=fluxo.edges.filter(e=>e.from==="boas-vindas"&&e.to==="verificar-horario-atendimento-humano"&&[e.label,e.sourceHandle].some(v=>significadoOpcao(v)==="HUMANO"));
   if(saidas.length!==1||nos.get(saidas[0].to)?.type!=="condition")return fail("Atendimento humano sem entrada publicada única.");
@@ -314,7 +324,7 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
     const coletaVazia=coleta&&!coleta.dados?.nome_cliente
       &&(!Array.isArray(coleta.dados?.itens_orcamento)||coleta.dados.itens_orcamento.length===0);
     if(coletaVazia){
-     const mensagem=String(atual.text||"").replace(/\\n/g,"\n").trim();
+     const mensagem=String(atual.text||"").replace(/\\n/g,"\n").trim().replace(/^[ \t]*[1-5](?:️⃣|[.)-])[ \t]*/gmu,"• ");
      if(!mensagem||/\\{[a-z_][a-z0-9_]*\\}/i.test(mensagem))return fail("Mensagem publicada de orçamento indisponível.");
      const escolhas=Array.isArray(atual.choices)?atual.choices.filter((v:any)=>String(v).trim()):[];
      const incluir=escolhas.length&&!escolhas.every((v:any)=>mensagem.split("\n").some(l=>norm(l)===norm(v)));
@@ -394,6 +404,7 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
  }
  return fail("Limite de transições sem espera excedido.");
 }
+
 
 
 
