@@ -20,7 +20,7 @@ export async function recuperarConteudoMensagem(id:string,conferencia?:{texto:st
   if(!base||!token)return Response.json({ok:false,erro:'Recuperação pelo WhatsApp Web ainda não está configurada.'},{status:503});
   try{
    const response=await fetch(base+'/recover-message',{method:'POST',headers:{'Content-Type':'application/json','x-recovery-token':token},
-    body:JSON.stringify({phone,timestamp}),signal:AbortSignal.timeout(25000),cache:'no-store'});
+    body:JSON.stringify({phone,timestamp}),signal:AbortSignal.timeout(60000),cache:'no-store'});
    const result=await response.json();const m=result.message;
    if(!response.ok||!result.ok||!m?.id||m.from!==phone||m.timestamp!==timestamp||typeof m.text!=='string'||!m.text.trim()||m.text.length>20000)
     return Response.json({ok:false,erro:result.reason==='AMBIGUA'?'Há mais de uma mensagem neste horário. A recuperação automática não foi aplicada.':
