@@ -1454,10 +1454,50 @@ function send(res,statusCode,body,contentType="application/json"){
   res.end(contentType==="application/json"?JSON.stringify(body):body);
 }
 
+// Recuperação pontual: somente leitura, sem enviar mensagens ou iniciar atendimento.
+async function recuperarMensagemWeb(phone,timestamp){
+  if(!hasLinked())return {ok:false,reason:"SEM_SESSAO"};
+  await ensureBrowser();await updateState();
+  if(rt.state!=="CONECTADO"||!rt.browser)return {ok:false,reason:"SEM_SESSAO"};
+  if(rt.messageRecoveryRunning)return {ok:false,reason:"OCUPADO"};
+  rt.messageRecoveryRunning=true;
+  const job=rt.photoQueue.catch(()=>null).then(async()=>{
+    let p=null;rt.activePhotoLookups++;
+    try{
+      p=await getInternalApiPage();
+      if(!p)return {ok:false,reason:"SEM_SESSAO"};
+      await p.goto("https://web.whatsapp.com/send/?phone="+encodeURIComponent(phone)+"&type=phone_number&app_absent=0",{waitUntil:"domcontentloaded",timeout:15000});
+      await p.waitForFunction(()=>{try{return !!window.require("WAWebCollections").Msg.getModelsArray().length}catch{return false}},{timeout:7000});
+      const candidates=await p.evaluate(({phone,timestamp})=>{
+        const all=window.require("WAWebCollections").Msg.getModelsArray();
+        return all.filter(m=>Number(m.t)===timestamp&&String(m.from?.user||m.id?.remote?.user||"")===phone).map(m=>({
+          id:m.id?._serialized||m.id?.id,from:String(m.from?.user||m.id?.remote?.user||""),timestamp:Number(m.t),
+          body:m.body,type:m.type,fromMe:Boolean(m.id?.fromMe),isStatus:Boolean(m.isStatusV3||m.isStatus)}));
+      },{phone,timestamp});
+      return require("./recover-message.cjs").selecionarMensagemOriginal(candidates,phone,timestamp);
+    }catch{return {ok:false,reason:"INDISPONIVEL"};}
+    finally{rt.activePhotoLookups--;}
+  });
+  rt.photoQueue=job.catch(()=>null);
+  try{return await job;}finally{rt.messageRecoveryRunning=false;}
+}
+
 const server=http.createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,"http://localhost");
     if(url.pathname==="/health")return send(res,200,{ok:true,state:rt.state});
+    if(url.pathname==="/recover-message"&&req.method==="POST"){
+      const secret=String(process.env.WHATSAPP_RECOVERY_TOKEN||"");
+      const supplied=String(req.headers["x-recovery-token"]||"");
+      const crypto=require("crypto");
+      if(secret.length<32||supplied.length!==secret.length||!crypto.timingSafeEqual(Buffer.from(secret),Buffer.from(supplied)))return send(res,401,{ok:false});
+      let payload="";
+      for await(const chunk of req){payload+=chunk;if(payload.length>1024)return send(res,413,{ok:false});}
+      let args;try{args=JSON.parse(payload)}catch{return send(res,400,{ok:false});}
+      const phone=String(args.phone||""),timestamp=Number(args.timestamp);
+      if(!/^\d{10,15}$/.test(phone)||!Number.isSafeInteger(timestamp)||timestamp<=0)return send(res,400,{ok:false});
+      const result=await recuperarMensagemWeb(phone,timestamp);return send(res,result.ok?200:409,result);
+    }
     if(!authorizedRequest(req,url))return send(res,401,{ok:false,error:"unauthorized"});
     if(url.pathname==="/debug"&&req.method==="GET")return send(res,200,await debugState());
     if(url.pathname==="/status"&&req.method==="GET")return send(res,200,await status());
@@ -1497,3 +1537,4 @@ server.listen(PORT,"0.0.0.0",()=>{
     },1200);
   }
 });
+

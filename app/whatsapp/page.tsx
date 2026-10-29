@@ -489,6 +489,13 @@ export default function WhatsappPage(){
     setTemMaisConversas(Boolean(d.temMais));
   }
 
+  async function recuperarMensagem(mensagemId:string){
+    const r=await fetch("/api/whatsapp/mensagens/"+mensagemId+"/recuperar",{method:"POST"});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){alert(d.erro||"Não foi possível recuperar o conteúdo.");return;}
+    if(selecionada?.id)await abrir(selecionada.id);
+  }
+
   async function abrir(id:string){
     const r=await fetch("/api/whatsapp/conversas/"+id+"?markRead="+(document.visibilityState==="visible"?"1":"0"),{cache:"no-store"});
     const d=await r.json();
@@ -1367,8 +1374,13 @@ export default function WhatsappPage(){
                   >📄 Abrir arquivo</button>:null}
                   {m.tipo==="REVOKE"?<div className="wa-message-text" style={{fontStyle:"italic",opacity:.75}}>Esta mensagem foi apagada.</div>:textoVisivel?<div className="wa-message-text">{renderizarTextoMensagem(textoVisivel)}</div>:null}
                   {m.tipo==="SYSTEM"&&!m.texto?<div>Atualização do atendimento</div>:null}
-                  {m.tipo==="UNSUPPORTED"&&!m.texto?<div>Mensagem não suportada pelo WhatsApp/Meta.</div>:null}
-                  {!m.texto&&!["TEXT","IMAGE","STICKER","VIDEO","AUDIO","DOCUMENT","SYSTEM","UNSUPPORTED","REVOKE"].includes(m.tipo)?<div>Tipo de mensagem: {m.tipo}</div>:null}
+                  {["UNSUPPORTED","UNKNOWN"].includes(m.tipo)&&!m.texto?<div>
+                    <strong>{m.indisponibilidade?.titulo||"Conteúdo indisponível na integração"}</strong>
+                    <p>{m.indisponibilidade?.explicacao||"A Meta não disponibilizou o conteúdo desta mensagem."}</p>
+                    {m.indisponibilidade?.codigo?<small>Código Meta: {m.indisponibilidade.codigo}</small>:null}
+                    <div><button type="button" onClick={()=>recuperarMensagem(m.id)}>Recuperar pelo WhatsApp Web</button></div>
+                  </div>:null}
+                  {!m.texto&&!["TEXT","IMAGE","STICKER","VIDEO","AUDIO","DOCUMENT","SYSTEM","UNSUPPORTED","UNKNOWN","REVOKE"].includes(m.tipo)?<div>Tipo de mensagem: {m.tipo}</div>:null}
                   <div className="wa-msg-footer">
                     <span className="wa-msg-meta">
                       <time>{new Date(m.criado_em).toLocaleString("pt-BR",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})}</time>
@@ -2258,6 +2270,7 @@ export default function WhatsappPage(){
     </main>
   </AppShell>
 }
+
 
 
 

@@ -1,3 +1,7 @@
+import {after} from "next/server";
+import {recuperarConteudoMensagem} from "@/lib/whatsapp-message-recovery";
+const tentativasRecuperacao=new Map<string,number>();
+import {detalhesMensagemIndisponivel} from "@/lib/whatsapp-unsupported";
 import {notificarMaterialEmLoja} from "@/lib/material-em-loja-notification";
 import {sincronizarLeituraWhatsapp} from "@/lib/whatsapp-read-receipt";
 import {ETAPAS} from "@/lib/whatsapp-label-flow";
@@ -76,6 +80,7 @@ export async function GET(request:Request,context:{params:Promise<{id:string}>})
           m.id,
           m.direcao,
           m.tipo,
+          CASE WHEN m.tipo IN ('UNSUPPORTED','UNKNOWN') THEN m.raw_json ELSE NULL END AS meta_indisponivel,
           m.texto,
           m.media_path,
           m.mime_type,
@@ -108,12 +113,19 @@ export async function GET(request:Request,context:{params:Promise<{id:string}>})
   if(markRead){
     await db.query("UPDATE whatsapp_threads SET nao_lidas=0 WHERE id=$1",[id]);
     thread.rows[0].nao_lidas=0;
+    const indisponivel=msgs.rows.findLast((m:any)=>['UNSUPPORTED','UNKNOWN'].includes(m.tipo)&&!m.texto);
+    if(indisponivel&&Date.now()-(tentativasRecuperacao.get(indisponivel.id)||0)>10*60*1000){
+      if(tentativasRecuperacao.size>500)tentativasRecuperacao.clear();
+      tentativasRecuperacao.set(indisponivel.id,Date.now());
+      after(async()=>{await recuperarConteudoMensagem(indisponivel.id).catch(()=>null);});
+    }
     const ultimaEntrada=msgs.rows.findLast((m:any)=>m.direcao==='ENTRADA');
     if(ultimaEntrada)await sincronizarLeituraWhatsapp(id,ultimaEntrada.id,thread.rows[0].phone_number_id);
   }
 
+  const mensagens=msgs.rows.map((m:any)=>{const {meta_indisponivel,...rest}=m;return {...rest,...(meta_indisponivel?{indisponibilidade:detalhesMensagemIndisponivel(meta_indisponivel)}:{})};});
   const estadoIa=await db.query("SELECT bloco_atual,aguardando_cliente,reiniciado_em,versao_publicada_em,atualizado_em FROM whatsapp_fluxo_estados_experimentais WHERE thread_id=$1",[id]).catch(()=>({rows:[]}));
-  return Response.json({conversa:thread.rows[0],mensagens:msgs.rows,estado_ia:estadoIa.rows[0]||null});
+  return Response.json({conversa:thread.rows[0],mensagens,estado_ia:estadoIa.rows[0]||null});
 }
 
 export async function PUT(request:Request,context:{params:Promise<{id:string}>}){
@@ -267,6 +279,7 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
     client.release();
   }
 }
+
 
 
 
