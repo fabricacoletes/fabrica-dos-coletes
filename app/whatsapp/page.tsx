@@ -489,6 +489,14 @@ export default function WhatsappPage(){
     setTemMaisConversas(Boolean(d.temMais));
   }
 
+  async function registrarTextoConferido(mensagemId:string){
+    const texto=window.prompt("Cole o texto original que você conferiu nesta mesma conversa do WhatsApp Web. Ele será identificado como registro manual.");
+    if(!texto?.trim())return;
+    const r=await fetch("/api/whatsapp/mensagens/"+mensagemId+"/recuperar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fonte:"CONFERENCIA_MANUAL_WHATSAPP_WEB",texto})});
+    const d=await r.json().catch(()=>({}));if(!r.ok){alert(d.erro||"Não foi possível registrar o texto.");return;}
+    if(selecionada?.id)await abrir(selecionada.id);
+  }
+
   async function recuperarMensagem(mensagemId:string){
     const r=await fetch("/api/whatsapp/mensagens/"+mensagemId+"/recuperar",{method:"POST"});
     const d=await r.json().catch(()=>({}));
@@ -1372,13 +1380,14 @@ export default function WhatsappPage(){
                     onClick={()=>setVisualizandoMidia(m)}
                     style={{cursor:"pointer"}}
                   >📄 Abrir arquivo</button>:null}
+                  {m.recuperacao_origem==="CONFERENCIA_MANUAL_WHATSAPP_WEB"?<small className="muted">Texto conferido e registrado manualmente a partir do WhatsApp Web.</small>:null}
                   {m.tipo==="REVOKE"?<div className="wa-message-text" style={{fontStyle:"italic",opacity:.75}}>Esta mensagem foi apagada.</div>:textoVisivel?<div className="wa-message-text">{renderizarTextoMensagem(textoVisivel)}</div>:null}
                   {m.tipo==="SYSTEM"&&!m.texto?<div>Atualização do atendimento</div>:null}
                   {["UNSUPPORTED","UNKNOWN"].includes(m.tipo)&&!m.texto?<div>
                     <strong>{m.indisponibilidade?.titulo||"Conteúdo indisponível na integração"}</strong>
                     <p>{m.indisponibilidade?.explicacao||"A Meta não disponibilizou o conteúdo desta mensagem."}</p>
                     {m.indisponibilidade?.codigo?<small>Código Meta: {m.indisponibilidade.codigo}</small>:null}
-                    <div><button type="button" onClick={()=>recuperarMensagem(m.id)}>Recuperar pelo WhatsApp Web</button></div>
+                    <div><button type="button" onClick={()=>recuperarMensagem(m.id)}>Recuperar pelo WhatsApp Web</button> <button type="button" onClick={()=>registrarTextoConferido(m.id)}>Registrar texto conferido</button></div>
                   </div>:null}
                   {!m.texto&&!["TEXT","IMAGE","STICKER","VIDEO","AUDIO","DOCUMENT","SYSTEM","UNSUPPORTED","UNKNOWN","REVOKE"].includes(m.tipo)?<div>Tipo de mensagem: {m.tipo}</div>:null}
                   <div className="wa-msg-footer">

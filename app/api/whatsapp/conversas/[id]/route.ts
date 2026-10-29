@@ -80,6 +80,7 @@ export async function GET(request:Request,context:{params:Promise<{id:string}>})
           m.id,
           m.direcao,
           m.tipo,
+          m.raw_json->'recuperacao_conteudo'->>'origem' AS recuperacao_origem,
           CASE WHEN m.tipo IN ('UNSUPPORTED','UNKNOWN') THEN m.raw_json ELSE NULL END AS meta_indisponivel,
           m.texto,
           m.media_path,

@@ -1,12 +1,16 @@
 import {db} from '@/lib/db';
 import {textoOriginalRecebido} from '@/lib/whatsapp-unsupported';
-export async function recuperarConteudoMensagem(id:string){
+export async function recuperarConteudoMensagem(id:string,conferencia?:{texto:string;usuarioId:string}){
  const row=(await db.query(`SELECT m.*,t.wa_id FROM whatsapp_thread_mensagens m JOIN whatsapp_threads t ON t.id=m.thread_id
   WHERE m.id=$1 AND m.direcao='ENTRADA' AND m.excluido_em IS NULL AND t.ativo=true`,[id])).rows[0];
  if(!row)return Response.json({ok:false,erro:'Mensagem não encontrada.'},{status:404});
  if(!['UNSUPPORTED','UNKNOWN'].includes(row.tipo))return Response.json({ok:true,jaDisponivel:true});
  const raw=row.raw_json||{};
  let texto=textoOriginalRecebido(raw),prova:any={origem:'WEBHOOK_ORIGINAL'};
+ if(conferencia){
+  if(typeof conferencia.texto!=='string'||!conferencia.texto.trim()||conferencia.texto.length>20000)return Response.json({ok:false,erro:'Informe o texto original conferido.'},{status:400});
+  texto=conferencia.texto;prova={origem:'CONFERENCIA_MANUAL_WHATSAPP_WEB',usuario_id:conferencia.usuarioId};
+ }
  if(!texto){
   const phone=String(raw.from||'').replace(/\D/g,''),timestamp=Number(raw.timestamp);
   if(!phone||phone!==String(row.wa_id).replace(/\D/g,'')||!Number.isSafeInteger(timestamp)||timestamp<=0)
