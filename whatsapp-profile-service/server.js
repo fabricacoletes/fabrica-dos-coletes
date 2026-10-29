@@ -1470,12 +1470,17 @@ async function recuperarMensagemWeb(phone,timestamp){
       await p.waitForFunction(({phone,timestamp})=>{
         try{
           const phoneOf=m=>{const wid=m.from||m.id?.remote;const pn=String(wid?.server||"")==="lid"?window.require("WAWebApiContact").getPhoneNumber(wid):wid;return String(pn?.user||"");};
-          return window.require("WAWebCollections").Msg.getModelsArray().some(m=>Number(m.t)===timestamp&&phoneOf(m)===phone);
+          const C=window.require("WAWebCollections");
+          const chats=C.Chat.getModelsArray().filter(c=>phoneOf({from:c.id})===phone);
+          const messages=[...C.Msg.getModelsArray(),...chats.flatMap(c=>c.msgs?.getModelsArray?.()||[])];
+          return messages.some(m=>Number(m.t)===timestamp&&phoneOf(m)===phone);
         }catch{return false;}
       },{timeout:8000},{phone,timestamp}).catch(()=>null);
       const candidates=await p.evaluate(({phone,timestamp})=>{
-        const all=window.require("WAWebCollections").Msg.getModelsArray();
+        const C=window.require("WAWebCollections");
         const phoneOf=m=>{const wid=m.from||m.id?.remote;const pn=String(wid?.server||"")==="lid"?window.require("WAWebApiContact").getPhoneNumber(wid):wid;return String(pn?.user||"");};
+        const chats=C.Chat.getModelsArray().filter(c=>phoneOf({from:c.id})===phone);
+        const all=[...new Map([...C.Msg.getModelsArray(),...chats.flatMap(c=>c.msgs?.getModelsArray?.()||[])].map(m=>[m.id?._serialized||m.id?.id,m])).values()];
         return all.filter(m=>Number(m.t)===timestamp&&phoneOf(m)===phone).map(m=>({
           id:m.id?._serialized||m.id?.id,from:phoneOf(m),timestamp:Number(m.t),
           body:m.body,type:m.type,fromMe:Boolean(m.id?.fromMe),isStatus:Boolean(m.isStatusV3||m.isStatus)}));
