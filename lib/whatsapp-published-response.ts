@@ -8,6 +8,7 @@ import {inferirEtapaRetomada} from "@/lib/whatsapp-resume-inference";
 import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
 import {consultarOpenAiMedido,erroLimiteIA} from "@/lib/whatsapp-ai-usage";
 import {extrairDadosOrcamentoPublicado,coletaInicialParaEsclarecer} from "@/lib/whatsapp-published-budget-extract";
+import {coletaCamposEmLinhas} from "@/lib/whatsapp-explicit-input";
 import {salvarColetaPublicada} from "@/lib/whatsapp-published-budget-save";
 import {assinaturaRevisaoPublicada,prepararOrcamentoPdfPublicado} from "@/lib/whatsapp-published-budget-pdf";
 import {enviarPdfOrcamentoConfirmado} from "@/lib/whatsapp-orcamento-pdf-send";
@@ -291,7 +292,10 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
     const numeroDoCampo=!alterando&&mesmaVersao&&/^[1-5]$/.test(args.texto.trim())
       &&["solicitar-dados-orcamento-pos-catalogo","perguntar-dados-faltantes"].includes(String(estado.bloco_atual))
       &&memoriaColeta?.faltantes.includes("modelo")&&Boolean(memoriaColeta.dados.itens_orcamento[0]?.quantidade);
-    const coleta=(numeroDoCampo?memoriaColeta:null)??coletaRetomada??(posPdf&&significadoOpcao(args.texto)==="ALTERAR"?{...resumirDadosPublicados(dadosAnteriores),somenteIniciarRevisao:true}:consumirReconciliacao?resumirDadosPublicados(dadosAnteriores):iniciarColetaVazia
+    const respostaEmLinhas=!alterando&&mesmaVersao&&args.texto.includes('\n')
+      &&['solicitar-dados-orcamento-pos-catalogo','perguntar-dados-faltantes'].includes(String(estado.bloco_atual))
+      ?coletaCamposEmLinhas(args.texto,dadosAnteriores):null;
+    const coleta=respostaEmLinhas??(numeroDoCampo?memoriaColeta:null)??coletaRetomada??(posPdf&&significadoOpcao(args.texto)==="ALTERAR"?{...resumirDadosPublicados(dadosAnteriores),somenteIniciarRevisao:true}:consumirReconciliacao?resumirDadosPublicados(dadosAnteriores):iniciarColetaVazia
        ?coletaInicialParaEsclarecer(fontesColeta)
        :await extrairDadosOrcamentoPublicado(fontesColeta,alterando?{anteriores:dadosAnteriores,mensagem:args.texto}:undefined,{nomeConhecido:nomeAnterior}));
     plano=planejarRespostaEstrita(fluxo,estado,textoRoteado,Boolean(historico.rows[0]?.existe),dentro,coleta,contextoRoteado);

@@ -1,6 +1,32 @@
-import {validarColetaPublicada} from "@/lib/whatsapp-published-budget-data";
-import {nomeExplicitoNaMensagem} from "@/lib/whatsapp-customer-name";
+import {validarColetaPublicada,resumirDadosPublicados} from "@/lib/whatsapp-published-budget-data";
+import {nomeExplicitoNaMensagem,apresentacaoNaBoasVindas} from "@/lib/whatsapp-customer-name";
 const normal=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
+/** Resposta aos campos publicados de um único produto já identificado.
+ * Nome, modelo e quantidade precisam estar explícitos em linhas separadas. */
+export function coletaCamposEmLinhas(mensagem:string,anteriores:any){
+ const itens=anteriores?.itens_orcamento;
+ if(!Array.isArray(itens)||itens.length!==1||!['COLETE','CAMISA','SHORT'].includes(itens[0].categoria))return null;
+ const linhas=String(mensagem||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+ if(linhas.length!==3)return null;
+ let nome='',modelo='',quantidade:number|null=null;
+ for(const linha of linhas){
+  const t=normal(linha).replace(/[.!]$/,'');
+  if(/^(?:dupla face|face unica|unica face)$/.test(t)){
+   if(modelo)return null;modelo=t==='dupla face'?'DUPLA_FACE':'FACE_UNICA';continue;
+  }
+  const q=t.match(/^(\d{1,6})(?:\s+(?:pecas?|unidades?))?$/);
+  if(q){if(quantidade!==null)return null;quantidade=Number(q[1]);continue;}
+  const apresentacao=apresentacaoNaBoasVindas(linha);
+  if(nome||!apresentacao||apresentacao.intencao)return null;
+  nome=apresentacao.nome;
+ }
+ if(!nome||!modelo||!quantidade||quantidade>100000)return null;
+ // Não sobrescrever campos já confirmados com dados contraditórios.
+ if(anteriores.nome_cliente&&normal(anteriores.nome_cliente)!==normal(nome))return null;
+ if(itens[0].modelo&&itens[0].modelo!==modelo)return null;
+ if(itens[0].quantidade&&Number(itens[0].quantidade)!==quantidade)return null;
+ return resumirDadosPublicados({...anteriores,nome_cliente:nome,itens_orcamento:[{...itens[0],modelo,quantidade}]});
+}
 /** Só atende uma gramática integral, com evidência literal. Demais entradas seguem a interpretação existente. */
 /** Pedido único informado em mensagens separadas, sem inferir modelo ou nome. */
 export function coletaFragmentadaExplicita(fontes:string[],nomeConhecido?:string|null){

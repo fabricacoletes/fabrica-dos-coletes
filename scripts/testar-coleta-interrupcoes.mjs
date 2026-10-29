@@ -47,6 +47,14 @@ check(!p.passos.some(x=>x.tipo==='DADOS_COLETADOS'));
 check(!plan.planejarRespostaEstrita({...f,edges:[]},state,'Manda foto dos modelos de camisas',true).seguro);
 check(identity.textoPertenceAoBlocoPublicado(f,'solicitar-dados-orcamento-pos-catalogo',perguntas.replace(/^[ \t]*[1-5](?:️⃣|[.)-])[ \t]*/gmu,'• ')));
 check(!identity.textoPertenceAoBlocoPublicado(f,'solicitar-dados-orcamento-pos-catalogo','Preço inventado'));
+const anterior={nome_cliente:'',equipe_empresa:'',itens_orcamento:[{categoria:'COLETE',descricao:'Coletes',modelo:'',quantidade:null,tamanhos:''}]};
+const linhas=explicit.coletaCamposEmLinhas('Roberto Filho\nDupla face\n12',anterior);
+check(linhas.completo);check(linhas.dados.nome_cliente==='Roberto Filho');check(linhas.dados.itens_orcamento[0].quantidade===12);check(linhas.dados.itens_orcamento[0].modelo==='DUPLA_FACE');
+for(const texto of ['Roberto Filho\nDupla face\n12 peças','Roberto Filho\n12\nDupla face','Roberto Filho\r\nDupla face\r\n12'])check(explicit.coletaCamposEmLinhas(texto,anterior).completo);
+for(const texto of ['Roberto Filho\nDupla face','Roberto Filho\nDupla face\n0','Roberto Filho\n12\n13','Quero orçamento\nDupla face\n12','Roberto Filho\nDupla face\n12 ou 20'])check(explicit.coletaCamposEmLinhas(texto,anterior)===null);
+check(explicit.coletaCamposEmLinhas('Roberto Filho\nDupla face\n12',{...anterior,itens_orcamento:[...anterior.itens_orcamento,...anterior.itens_orcamento]})===null);
+check(explicit.coletaCamposEmLinhas('Roberto Filho\nDupla face\n12',{...anterior,nome_cliente:'Outra pessoa'})===null);
+check(anterior.itens_orcamento[0].quantidade===null);
 // A desistência real do print encerra a automação sem enviar nova mensagem.
 const executorSource=fs.readFileSync('lib/whatsapp-published-response.ts','utf8');
 const compiled=ts.transpileModule(executorSource,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;

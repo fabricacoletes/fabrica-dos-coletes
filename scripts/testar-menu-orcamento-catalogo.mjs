@@ -6,6 +6,8 @@ const root=process.env.MENU_SOURCE_ROOT||'.';
 const code=p=>ts.transpileModule(fs.readFileSync(root+'/'+p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 function load(path,mocks={}){const exports={};vm.runInNewContext(code(path),{exports,require:id=>{if(!(id in mocks))throw Error('Unexpected dependency '+id);return mocks[id]},process:{env:{OPENAI_API_KEY:'fixture',OPENAI_MODEL:'fixture'}},console,Date,Set,Map});return exports;}
 const data=load('lib/whatsapp-published-budget-data.ts');
+const names=load('lib/whatsapp-customer-name.ts');
+const explicit=load('lib/whatsapp-explicit-input.ts',{'@/lib/whatsapp-customer-name':names,'@/lib/whatsapp-published-budget-data':data});
 const identity=load('lib/whatsapp-published-step-identity.ts');
 const menu=load('lib/whatsapp-menu-choice.ts');
 const question=load('lib/whatsapp-question-context.ts',{'@/lib/whatsapp-published-step-identity':identity});
@@ -54,7 +56,7 @@ async function run(id,text,options={}){
  const db={query,connect:async()=>({query,release(){}})};
  const imports=Object.fromEntries([...fs.readFileSync(root+'/lib/whatsapp-published-response.ts','utf8').matchAll(/from "([^"]+)"/g)].map(m=>[m[1],{}]));
  Object.assign(imports,{
-  '@/lib/db':{db},'@/lib/whatsapp-menu-choice':menu,'@/lib/whatsapp-question-context':question,'@/lib/whatsapp-published-response-plan':plan,'@/lib/whatsapp-published-budget-data':data,
+  '@/lib/db':{db},'@/lib/whatsapp-explicit-input':explicit,'@/lib/whatsapp-menu-choice':menu,'@/lib/whatsapp-question-context':question,'@/lib/whatsapp-published-response-plan':plan,'@/lib/whatsapp-published-budget-data':data,
   '@/lib/whatsapp-published-step-identity':identity,
   '@/lib/whatsapp-published-budget-extract':{coletaInicialParaEsclarecer:extract.coletaInicialParaEsclarecer,extrairDadosOrcamentoPublicado:async()=>{extracted++;if(options.collection)return options.collection;throw Error(options.techError||'Dados do orçamento sem interpretação segura.')}},
   '@/lib/whatsapp-flow-runtime':{obterFluxoPublicadoParaIA:async()=>options.flow||flow},
@@ -110,5 +112,9 @@ assert.equal(r.sent.length,0);assert.equal(r.human,1);checks++;
 r=await run('boas-vindas','9');assert.equal(r.sent[0],'Desculpa, não entendi sua mensagem!');assert.equal(r.human,0);checks++;
 const memory={nome_cliente:'Valeson Barbosa de sena',equipe_empresa:'',itens_orcamento:[{categoria:'CAMISA',descricao:'Camisas',quantidade:12,modelo:'',tamanhos:''}],__coleta_publicada:{versao:version,fontes:['Presiso de 12 camisa']}};
 r=await run('perguntar-dados-faltantes','3',{memory});assert.equal(r.extracted,0);assert.equal(r.sent[0],'• Modelo (face única ou dupla face)');assert.equal(r.saved[0].itens_orcamento[0].quantidade,12);checks++;
+const guiado={nome_cliente:'',equipe_empresa:'',itens_orcamento:[{categoria:'COLETE',descricao:'Coletes',modelo:'',quantidade:null,tamanhos:''}],__coleta_publicada:{versao:version,fontes:[]}};
+r=await run('perguntar-dados-faltantes','Roberto Filho\nDupla face\n12',{memory:guiado});
+assert.equal(r.extracted,0);assert.equal(r.result.enviada,true,JSON.stringify(r));assert.equal(r.state.bloco_atual,'confirmar-dados-orcamento');assert.ok(r.sent[0].includes('Roberto Filho'));assert.ok(r.sent[0].includes('12'));assert.ok(r.sent[0].includes('dupla face'));assert.equal(r.saved[0].itens_orcamento[0].quantidade,12);checks++;
+r=await run('perguntar-dados-faltantes','Roberto Filho\nDupla face\n12',{memory:guiado,disabled:true});assert.equal(r.sent.length,0);checks++;
 console.log(JSON.stringify({checks,realMessages:0,productionWrites:0,result:'SUCCESS'}));
 
