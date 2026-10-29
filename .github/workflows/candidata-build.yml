@@ -47,6 +47,7 @@ jobs:
           node scripts/testar-menu-orcamento-catalogo.mjs
           node scripts/testar-leitura-whatsapp.mjs
           node scripts/testar-desconto-orcamento.mjs
+          node scripts/testar-recuperacao-mensagem.mjs
       - name: Compilar aplicacao sem credenciais de producao
         run: npm run build
   migration:
@@ -130,5 +131,6 @@ jobs:
             END IF;
           END $$;
           SQL
+
 
 
