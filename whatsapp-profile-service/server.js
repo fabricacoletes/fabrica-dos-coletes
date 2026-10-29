@@ -1284,7 +1284,7 @@ async function photo(waId){
     const lookup=fetchPhotoNow;
     const pending=rt.photoQueue
       .catch(()=>null)
-      .then(()=>lookup(key))
+      .then(()=>rt.messageRecoveryRunning?null:lookup(key))
       .catch(e=>{
         console.warn("[profile-worker] busca de foto falhou",key,String(e?.message||e));
         return null;
@@ -1476,7 +1476,7 @@ async function recuperarMensagemWeb(phone,timestamp){
           return messages.some(m=>Number(m.t)===timestamp&&phoneOf(m)===phone);
         }catch{return false;}
       },{timeout:8000},{phone,timestamp}).catch(()=>null);
-      const candidates=await p.evaluate(({phone,timestamp})=>{
+      const candidates=await Promise.race([p.evaluate(({phone,timestamp})=>{
         const C=window.require("WAWebCollections");
         const phoneOf=m=>{const wid=m.from||m.id?.remote;const pn=String(wid?.server||"")==="lid"?window.require("WAWebApiContact").getPhoneNumber(wid):wid;return String(pn?.user||"");};
         const chats=C.Chat.getModelsArray().filter(c=>phoneOf({from:c.id})===phone);
@@ -1484,11 +1484,11 @@ async function recuperarMensagemWeb(phone,timestamp){
         return all.filter(m=>Number(m.t)===timestamp&&phoneOf(m)===phone).map(m=>({
           id:m.id?._serialized||m.id?.id,from:phoneOf(m),timestamp:Number(m.t),
           body:m.body,type:m.type,fromMe:Boolean(m.id?.fromMe),isStatus:Boolean(m.isStatusV3||m.isStatus)}));
-      },{phone,timestamp});
+      },{phone,timestamp}),new Promise((_,reject)=>setTimeout(()=>reject(new Error("MESSAGE_READ_TIMEOUT")),8000))]);
       const result=require("./recover-message.cjs").selecionarMensagemOriginal(candidates,phone,timestamp);
       console.info("[message-recovery]",JSON.stringify({ok:result.ok,reason:result.reason||null,candidates:candidates.length}));
       return result;
-    }catch(error){console.warn("[message-recovery]",JSON.stringify({ok:false,stage:"leitura",error:String(error?.message||error).slice(0,240)}));return {ok:false,reason:"INDISPONIVEL"};}
+    }catch(error){if(error?.message==="MESSAGE_READ_TIMEOUT")await closeInternalApiPage();console.warn("[message-recovery]",JSON.stringify({ok:false,stage:"leitura",error:String(error?.message||error).slice(0,240)}));return {ok:false,reason:"INDISPONIVEL"};}
     finally{rt.activePhotoLookups--;}
   });
   rt.photoQueue=job.catch(()=>null);
