@@ -426,7 +426,7 @@ export default function WhatsappPage(){
       const ar=await fetch("/api/whatsapp/respostas/"+respostaId+"/arquivo",{method:"POST",body:fd});
       const ad=await ar.json().catch(()=>({}));
       if(!ar.ok){
-        alert("Comando salvo, mas o anexo não foi enviado: "+(ad.erro??"erro no arquivo."));
+        alert("Comando salvo, mas não foi possível salvar o anexo: "+(ad.erro??"Falha ao salvar o arquivo no servidor."));
         await carregarComandos();
         return;
       }

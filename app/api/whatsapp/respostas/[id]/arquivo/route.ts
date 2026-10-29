@@ -44,9 +44,20 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
 
   const ext=path.extname(arquivo.name).toLowerCase()||".bin";
   const dir=path.join(UPLOAD_DIR,"whatsapp-comandos",id);
-  await mkdir(dir,{recursive:true});
   const destino=path.join(dir,randomUUID()+ext);
-  await writeFile(destino,Buffer.from(await arquivo.arrayBuffer()));
+  try{
+    await mkdir(dir,{recursive:true});
+    await writeFile(destino,Buffer.from(await arquivo.arrayBuffer()));
+  }catch(error:any){
+    // Remove somente o novo arquivo incompleto; preserva o anexo já cadastrado.
+    await unlink(destino).catch(()=>{});
+    const cheio=error?.code==='ENOSPC'||error?.code==='EDQUOT';
+    return Response.json({ok:false,erro:cheio
+      ?'O armazenamento do servidor está cheio. O texto do comando foi preservado. Amplie o espaço e tente salvar o anexo novamente.'
+      :'Não foi possível salvar o anexo no servidor. O texto do comando foi preservado. Tente novamente.',
+      codigo:cheio?'ARMAZENAMENTO_CHEIO':'FALHA_GRAVACAO'},
+      {status:cheio?507:500});
+  }
 
   const arquivoTipo=arquivo.type.startsWith("image/")?"IMAGE":"DOCUMENT";
   const anterior=atual.rows[0].arquivo_path as string|null;
@@ -97,3 +108,4 @@ export async function DELETE(_request:Request,context:{params:Promise<{id:string
   if(arquivoPath)await unlink(arquivoPath).catch(()=>{});
   return Response.json({ok:true});
 }
+
