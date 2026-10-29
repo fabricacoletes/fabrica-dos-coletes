@@ -1,6 +1,7 @@
 "use client";
 
 import { CSSProperties, FormEvent, PointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import AudioPlayer from "@/components/whatsapp/AudioPlayer";
 import AppShell from "@/components/ui/AppShell";
 import { formatPhone } from "@/lib/phone";
 import { normalizarNomeCadastro } from "@/lib/commercial-name";
@@ -1345,7 +1346,7 @@ export default function WhatsappPage(){
                       :m.origem==="WHATSAPP_BUSINESS_APP"
                         ?"WhatsApp Business"
                         :"IA / Automação";
-                return <div key={m.id} className={"wa-msg "+(m.direcao==="SAIDA"?"out":"in")}>
+                return <div key={m.id} className={"wa-msg "+(m.tipo==="AUDIO"?"wa-msg-audio ":"")+(m.direcao==="SAIDA"?"out":"in")}>
                   <small style={{display:"block",fontWeight:700,marginBottom:4,opacity:.72}}>{autor}</small>
                   {m.tipo==="IMAGE"?<button
                     type="button"
@@ -1373,7 +1374,7 @@ export default function WhatsappPage(){
                     <span className="wa-media-fallback" style={{display:"none"}}>Sticker indisponível</span>
                   </div>:null}
                   {m.tipo==="VIDEO"?<video className="wa-media-video" controls preload="metadata" src={"/api/whatsapp/midia/"+encodeURIComponent(m.id)}/>:null}
-                  {m.tipo==="AUDIO"?<audio className="wa-media-audio" controls preload="metadata" src={"/api/whatsapp/midia/"+encodeURIComponent(m.id)}/>:null}
+                  {m.tipo==="AUDIO"?<AudioPlayer src={"/api/whatsapp/midia/"+encodeURIComponent(m.id)}/>:null}
                   {m.tipo==="DOCUMENT"?<button
                     type="button"
                     className="wa-media-document"
@@ -2279,6 +2280,7 @@ export default function WhatsappPage(){
     </main>
   </AppShell>
 }
+
 
 
 

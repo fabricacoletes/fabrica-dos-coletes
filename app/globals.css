@@ -3615,3 +3615,20 @@ body{
 .venda-pagamento-form .venda-pagamento-observacao{margin-top:12px}
 @media(max-width:560px){.venda-pagamento-card{padding:12px}.venda-pagamento-acoes{width:100%}.venda-pagamento-acoes button{flex:1}}
 
+
+
+/* Audio messages keep usable controls even in narrow chat bubbles. */
+.wa-msg.wa-msg-audio{width:360px;min-width:0}
+.wa-audio-player{width:100%;min-width:0;padding:5px 0}
+.wa-audio-player>audio{display:none}
+.wa-audio-controls{display:flex;align-items:center;gap:10px;min-width:0}
+.wa-audio-player .wa-audio-play{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:#128c7e;color:#fff;cursor:pointer}
+.wa-audio-play svg{width:26px;height:26px;fill:currentColor}
+.wa-audio-track{flex:1;min-width:0}
+.wa-audio-track input[type=range]{display:block;width:100%;min-width:0;height:28px;margin:0;padding:0;accent-color:#128c7e;cursor:pointer;touch-action:pan-y}
+.wa-audio-times{display:flex;justify-content:space-between;gap:4px;font-size:11px;font-variant-numeric:tabular-nums;color:#52635e}
+.wa-audio-player .wa-audio-speed{flex:0 0 44px;min-width:44px;min-height:44px;padding:0 4px;border:1px solid #c9d8d2;border-radius:12px;background:rgba(255,255,255,.7);font-size:12px;font-weight:700;color:#28584b;cursor:pointer}
+.wa-audio-player button:focus-visible,.wa-audio-player input:focus-visible{outline:2px solid #087c6e;outline-offset:3px}
+.wa-audio-error{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;margin-top:8px;color:#9b2c2c}
+.wa-audio-error button,.wa-audio-error a{font-size:12px;padding:6px;text-decoration:underline}
+@media(max-width:480px){.wa-msg.wa-msg-audio{max-width:92%}.wa-audio-controls{gap:7px}}
