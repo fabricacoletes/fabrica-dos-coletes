@@ -1220,10 +1220,10 @@ export default function WhatsappPage(){
                 <option value="meus">Meus atendimentos ({contagemAtendimento.meus??0})</option>
                 <option value="sem">Aguardando responsável ({contagemAtendimento.sem??0})</option>
                 <option value="todos">Todos os atendimentos ({contagemAtendimento.todos??0})</option>
-                <optgroup label="Por vendedor">{vendedoresAtendimento.map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}</optgroup>
+                <optgroup label="Por vendedor · conversas não lidas">{vendedoresAtendimento.map(v=><option key={v.id} value={v.id}>{v.nome} ({v.nao_lidas??0})</option>)}</optgroup>
               </select>
               <div className="wa-filter-row">
-                <button type="button" className={somenteNaoLidas?"active":""} onClick={()=>setSomenteNaoLidas(v=>!v)}>Não lidas</button>
+                <button type="button" className={somenteNaoLidas?"active":""} onClick={()=>setSomenteNaoLidas(v=>!v)}>Não lidas ({contagemAtendimento.nao_lidas??0})</button>
                 <select value={filtroEtiqueta} onChange={e=>setFiltroEtiqueta(e.target.value)}>
                   <option value="">Todas as etiquetas</option>
                   {etiquetas.map(e=><option key={e.id} value={e.id}>{e.nome}</option>)}
@@ -2280,6 +2280,7 @@ export default function WhatsappPage(){
     </main>
   </AppShell>
 }
+
 
 
 

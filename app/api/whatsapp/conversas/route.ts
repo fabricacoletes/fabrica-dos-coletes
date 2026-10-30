@@ -60,10 +60,16 @@ export async function GET(request:Request){
   `,[busca,filtroEtiqueta,somenteNaoLidas,limite+1,(pagina-1)*limite,responsavel,session.userId]);
 
   const [vendedores,contagem]=await Promise.all([
-    db.query(`SELECT id,nome FROM vendedores WHERE ativo=true AND ${vendedorComercialSql()} ORDER BY nome`),
+    db.query(`SELECT id,nome,(SELECT count(*)::int FROM whatsapp_threads t
+      WHERE t.ativo=true AND t.nao_lidas>0 AND t.responsavel_id=vendedores.id) AS nao_lidas
+      FROM vendedores WHERE ativo=true AND ${vendedorComercialSql()} ORDER BY nome`),
     db.query(`SELECT count(*) FILTER(WHERE responsavel_id=$1)::int AS meus,
-      count(*) FILTER(WHERE responsavel_id IS NULL)::int AS sem,count(*)::int AS todos
-      FROM whatsapp_threads WHERE ativo=true`,[session.userId])
+      count(*) FILTER(WHERE responsavel_id IS NULL)::int AS sem,count(*)::int AS todos,
+      count(*) FILTER(WHERE nao_lidas>0 AND ($2::text='todos'
+        OR ($2='meus' AND responsavel_id=$1::uuid)
+        OR ($2='sem' AND responsavel_id IS NULL) OR responsavel_id::text=$2))::int AS nao_lidas
+      FROM whatsapp_threads WHERE ativo=true`,[session.userId,responsavel])
   ]);
   return Response.json({usuario_id:session.userId,vendedores:vendedores.rows,contagem:contagem.rows[0],conversas:r.rows.slice(0,limite),pagina,limite,temMais:r.rows.length>limite});
 }
+
