@@ -461,8 +461,9 @@ export default function WhatsappPage(){
   }
 
 
-  function urlConversas(pagina=1){
+  function urlConversas(pagina=1,atualizarTodas=false){
     const q=new URLSearchParams({pagina:String(pagina),responsavel:filtroResponsavel});
+    if(atualizarTodas&&paginaConversas>1)q.set("paginas",String(paginaConversas));
     if(busca.trim())q.set("busca",busca.trim());
     if(filtroEtiqueta)q.set("etiqueta",filtroEtiqueta);
     if(somenteNaoLidas)q.set("naoLidas","1");
@@ -551,12 +552,15 @@ export default function WhatsappPage(){
   },[conversas,linkInicialProcessado]);
 
   useEffect(()=>{
-    let ativo=true;
+    let ativo=true,atualizando=false;
 
     async function atualizar(){
+      if(atualizando)return;
+      atualizando=true;
+      try{
       const [cfg,conv,tags,cmds]=await Promise.all([
         fetch("/api/whatsapp/configuracao",{cache:"no-store"}).then(r=>r.json()),
-        fetch(urlConversas(),{cache:"no-store"}).then(r=>r.json()),
+        fetch(urlConversas(1,true),{cache:"no-store"}).then(r=>r.json()),
         fetch("/api/whatsapp/etiquetas",{cache:"no-store"}).then(r=>r.json()),
         fetch("/api/whatsapp/respostas",{cache:"no-store"}).then(r=>r.json())
       ]);
@@ -566,7 +570,7 @@ export default function WhatsappPage(){
       setContagemAtendimento(conv.contagem||{});
       setErroConversas(conv.erro||"");
       setConfig(cfg);
-      setConversas(anteriores=>paginaConversas>1?[...(conv.conversas??[]),...anteriores.filter((x:any)=>!(conv.conversas??[]).some((y:any)=>y.id===x.id))]:conv.conversas??[]);
+      setConversas(conv.conversas??[]);
       setTemMaisConversas(Boolean(conv.temMais));
       setEtiquetas(tags.etiquetas??[]);
       setComandos(cmds.respostas??[]);
@@ -581,12 +585,13 @@ export default function WhatsappPage(){
           setMensagens(atuais=>[...atuais.filter((m:any)=>!(d.mensagens??[]).some((r:any)=>r.id===m.id)),...(d.mensagens??[])]);
         }
       }
+      }finally{atualizando=false;}
     }
 
     atualizar();
     const timer=setInterval(atualizar,3000);
     return ()=>{ativo=false;clearInterval(timer)};
-  },[selecionada?.id,busca,filtroEtiqueta,somenteNaoLidas,filtroResponsavel]);
+  },[selecionada?.id,busca,filtroEtiqueta,somenteNaoLidas,filtroResponsavel,paginaConversas]);
 
   useEffect(()=>{
     const el=mensagensRef.current;
@@ -2280,6 +2285,7 @@ export default function WhatsappPage(){
     </main>
   </AppShell>
 }
+
 
 
 

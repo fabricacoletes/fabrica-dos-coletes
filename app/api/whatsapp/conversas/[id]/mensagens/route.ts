@@ -1,3 +1,4 @@
+import {ultimaEntradaParaLeitura,marcarConversaLidaAte} from "@/lib/whatsapp-unread";
 import {ensureWhatsappOwnershipSchema,assumirParaEnvio} from "@/lib/whatsapp-ownership";
 import { readFile } from "fs/promises";
 import { db } from "@/lib/db";
@@ -39,6 +40,7 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
 
   try{
     await assumirParaEnvio(id,session.userId);
+    const leituraAte=await ultimaEntradaParaLeitura(id);
     const assinatura="*"+session.nome+" - Vendedor*";
     let textoEnviado="";
     let m:any={rows:[]};
@@ -60,6 +62,7 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
         VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4,$5,$6)
         RETURNING *
       `,[id,metaId,textoEnviado,session.userId,session.nome,enviado]);
+      await marcarConversaLidaAte(id,leituraAte);
     }
 
     if(!texto&&!comandoPronto?.arquivo_path){
@@ -108,6 +111,7 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
       ]);
     }
 
+    if(!texto)await marcarConversaLidaAte(id,leituraAte);
     const ultimaMensagem=textoEnviado||(
       comandoPronto?.arquivo_tipo==="IMAGE"?"[IMAGEM ENVIADA]":"[DOCUMENTO ENVIADO]"
     );
@@ -122,3 +126,4 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
     return Response.json({ok:false,erro:error?.message??"Não foi possível enviar."},{status:error?.status||400});
   }
 }
+

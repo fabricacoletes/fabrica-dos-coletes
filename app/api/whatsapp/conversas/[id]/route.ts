@@ -1,3 +1,4 @@
+import {marcarConversaLidaAte} from "@/lib/whatsapp-unread";
 import {after} from "next/server";
 import {recuperarConteudoMensagem} from "@/lib/whatsapp-message-recovery";
 const tentativasRecuperacao=new Map<string,number>();
@@ -101,10 +102,10 @@ export async function GET(request:Request,context:{params:Promise<{id:string}>})
         LEFT JOIN vendedores v ON v.id=m.enviado_por
         WHERE m.thread_id=$1
           AND m.excluido_em IS NULL
-        ORDER BY m.criado_em DESC
+        ORDER BY m.criado_em DESC,m.id DESC
         LIMIT 500
       ) ultimas
-      ORDER BY criado_em ASC
+      ORDER BY criado_em ASC,id ASC
     `,[id])
   ]);
 
@@ -112,8 +113,7 @@ export async function GET(request:Request,context:{params:Promise<{id:string}>})
 
   const markRead=new URL(request.url).searchParams.get("markRead")!=="0";
   if(markRead){
-    await db.query("UPDATE whatsapp_threads SET nao_lidas=0 WHERE id=$1",[id]);
-    thread.rows[0].nao_lidas=0;
+    thread.rows[0].nao_lidas=await marcarConversaLidaAte(id,msgs.rows.at(-1)?.id||null);
     const indisponivel=msgs.rows.findLast((m:any)=>['UNSUPPORTED','UNKNOWN'].includes(m.tipo)&&!m.texto);
     if(indisponivel&&Date.now()-(tentativasRecuperacao.get(indisponivel.id)||0)>10*60*1000){
       if(tentativasRecuperacao.size>500)tentativasRecuperacao.clear();
@@ -280,6 +280,7 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
     client.release();
   }
 }
+
 
 
 

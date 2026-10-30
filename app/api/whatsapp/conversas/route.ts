@@ -1,4 +1,5 @@
 import { vendedorComercialSql } from "@/lib/vendedor-comercial";
+import {after} from "next/server";
 import {ensureWhatsappOwnershipSchema,validarFiltroResponsavel} from "@/lib/whatsapp-ownership";
 import { db } from "@/lib/db";
 import { ensureClientPhotoSchema } from "@/lib/ensure-client-photo-schema";
@@ -11,7 +12,8 @@ import { mapearConversasParadasPorFluxoAntigo, recuperarConversasParadasPorFluxo
 export async function GET(request:Request){
   const params=new URL(request.url).searchParams;
   const pagina=Math.max(1,Math.min(100000,Number(params.get('pagina')||1)||1));
-  const limite=50;
+  const paginas=pagina===1?Math.max(1,Math.min(100,Math.floor(Number(params.get('paginas')||1))||1)):1;
+  const limite=50*paginas;
   const busca=String(params.get('busca')||'').trim().slice(0,120);
   const filtroEtiqueta=String(params.get('etiqueta')||'').trim();
   const somenteNaoLidas=params.get('naoLidas')==='1';
@@ -23,7 +25,7 @@ export async function GET(request:Request){
   let responsavel:string;
   try{responsavel=validarFiltroResponsavel(String(params.get("responsavel")||"meus"));}
   catch{return Response.json({erro:"Filtro inválido."},{status:400});}
-  await reconciliarWhatsappOperacao({maxMidias:30}).catch(error=>console.error("[whatsapp-reconcile-list]",String(error?.message??error)));
+  after(async()=>{await reconciliarWhatsappOperacao({maxMidias:30}).catch(error=>console.error("[whatsapp-reconcile-list]",String(error?.message??error)));});
   await mapearConversasParadasPorFluxoAntigo().catch(error=>console.error("[whatsapp-recovery-audit-error]",String(error?.message??error)));
   await recuperarConversasParadasPorFluxoAntigo().catch(error=>console.error("[whatsapp-recovery-run-error]",String(error?.message??error)));
   await auditarProcessoWhatsapp3000().catch(error=>console.error("[whatsapp-audit-3000-error]",String(error?.message??error)));
@@ -57,7 +59,7 @@ export async function GET(request:Request){
         OR ($6='sem' AND t.responsavel_id IS NULL) OR t.responsavel_id::text=$6)
     ORDER BY t.ultima_mensagem_em DESC NULLS LAST,t.criado_em DESC
     LIMIT $4 OFFSET $5
-  `,[busca,filtroEtiqueta,somenteNaoLidas,limite+1,(pagina-1)*limite,responsavel,session.userId]);
+  `,[busca,filtroEtiqueta,somenteNaoLidas,limite+1,(pagina-1)*50,responsavel,session.userId]);
 
   const [vendedores,contagem]=await Promise.all([
     db.query(`SELECT id,nome,(SELECT count(*)::int FROM whatsapp_threads t
@@ -72,4 +74,5 @@ export async function GET(request:Request){
   ]);
   return Response.json({usuario_id:session.userId,vendedores:vendedores.rows,contagem:contagem.rows[0],conversas:r.rows.slice(0,limite),pagina,limite,temMais:r.rows.length>limite});
 }
+
 

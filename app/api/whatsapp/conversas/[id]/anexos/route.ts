@@ -1,3 +1,4 @@
+import {ultimaEntradaParaLeitura,marcarConversaLidaAte} from "@/lib/whatsapp-unread";
 import {db} from "@/lib/db";
 import {getSession} from "@/lib/auth";
 import {ensureWhatsappInboxSchema} from "@/lib/ensure-whatsapp-inbox-schema";
@@ -36,6 +37,7 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
  if(thread.cliente_ativo===false)return Response.json({erro:"Cliente inativo."},{status:409});
  try{
   await assumirParaEnvio(id,session.userId);
+  const leituraAte=await ultimaEntradaParaLeitura(id);
   const envio=tipo.tipo==="DOCUMENT"
    ?await enviarDocumentoWhatsapp({waId:thread.wa_id,bytes,filename:nome,mimeType:file.type,phoneNumberIdOverride:thread.phone_number_id})
    :await enviarMidiaWhatsapp({waId:thread.wa_id,bytes,filename:nome,mimeType:file.type,
@@ -50,6 +52,8 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
     [id,metaId,tipo.tipo,resumo,envio.media_id||null,file.type,nome,session.userId,session.nome,
      {...envio,origem:"VENDEDOR_ANEXO"}]);
   await db.query("UPDATE whatsapp_threads SET ultima_mensagem=$2,ultima_mensagem_em=now(),atualizado_em=now() WHERE id=$1",[id,resumo]);
+  await marcarConversaLidaAte(id,leituraAte);
   return Response.json({ok:true});
  }catch(e:any){return Response.json({erro:e?.message||"Falha ao enviar anexo."},{status:400});}
 }
+
