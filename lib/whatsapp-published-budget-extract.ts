@@ -1,5 +1,6 @@
 import {coletaSimplesExplicita,coletaFragmentadaExplicita,coletaCotacaoExplicita} from "@/lib/whatsapp-explicit-input";
 import {coletaFormularioMultiplos} from "@/lib/whatsapp-budget-form";
+import {nomeExplicitoNaMensagem} from "@/lib/whatsapp-customer-name";
 import {consultarOpenAiMedido,erroLimiteIA} from "@/lib/whatsapp-ai-usage";
 import {validarColetaPublicada,resumirDadosPublicados,aplicarAlteracaoPublicada,alterarQuantidadeExplicita,alterarDistribuicaoExplicita} from "@/lib/whatsapp-published-budget-data";
 
@@ -22,7 +23,11 @@ function aplicarMangaLongaExplicita(coleta:ReturnType<typeof validarColetaPublic
 export function coletaInicialParaEsclarecer(fontes:string[]){
  // Na primeira retomada, incerteza de produto/modelo pede esclarecimento no
  // publicado. Recuperar somente campos com uma identificação textual direta.
- const nomes=fontes.flatMap(t=>[...t.matchAll(/^\s*Nome\s+(?:Completo|do Respons[aá]vel)\s*:\s*([^\n]+)\s*$/gim)].map(m=>({valor:m[1].trim(),evidencia:m[0].trim()})));
+ const nomes=fontes.flatMap(t=>{
+  const explicito=nomeExplicitoNaMensagem(t);
+  return [...[...t.matchAll(/^\s*Nome\s+(?:Completo|do Respons[aá]vel)\s*:\s*([^\n]+)\s*$/gim)].map(m=>({valor:m[1].trim(),evidencia:m[0].trim()})),
+   ...(explicito?[{valor:explicito,evidencia:explicito}]:[])];
+ });
  const unicos=[...new Set(nomes.map(n=>n.valor))];
  const nome=unicos.length===1&&/^[\p{L}][\p{L} .’'\-]{1,99}$/u.test(unicos[0])?nomes[0]:{valor:'',evidencia:''};
  const textos=fontes.filter(t=>!t.includes('[MÍDIA ANALISADA]'));
@@ -35,6 +40,12 @@ export function coletaInicialParaEsclarecer(fontes:string[]){
  const itens=encontrados.length===1?[{produto:{valor:encontrados[0].categoria,evidencia:encontrados[0].evidencia},modelo:vazio,variacao:vazio,quantidade:{valor:null,evidencia:''},tamanhos:vazio}]:[];
  const coleta=validarColetaPublicada({confianca:'ALTA',nome,equipe:vazio,itens},fontes);
  const quantidades=fontes.filter(t=>!t.includes('[MÍDIA ANALISADA]')).flatMap(t=>[...t.matchAll(/^\s*(?:a turma vai fazer|vamos fazer|vou querer|quantidade|total(?: de)?)\s*:?\s*(\d{1,5})\s*(?:unidades?|pe[çc]as?)?\s*[.!]?\s*$/gim)].map(m=>Number(m[1])));
+ // Quantidade compartilhada em alternativas não escolhe produto nem cria dois itens.
+ if(encontrados.length===2){
+  const alternativas=fontes.filter(t=>!t.includes('[MÍDIA ANALISADA]')).flatMap(t=>[...t.matchAll(/\b(\d{1,5})\s+(?:coletes?|camisas?|shorts?|abad[aá]s?)\s+ou\s+(?:coletes?|camisas?|shorts?|abad[aá]s?)\b/gi)].map(m=>Number(m[1])));
+  const numeros=fontes.join(' ').match(/\b\d+\b/g)||[];
+  if(alternativas.length===1&&numeros.length===1)quantidades.push(alternativas[0]);
+ }
  const totais=[...new Set(quantidades)];
  if(totais.length===1&&totais[0]>0){
   Object.assign(coleta.dados,{__quantidade_sem_produto:totais[0]});
@@ -44,6 +55,8 @@ export function coletaInicialParaEsclarecer(fontes:string[]){
 }
 
 export async function extrairDadosOrcamentoPublicado(fontes:string[],alteracao?:{anteriores:any;mensagem:string},opcoes?:{nomeConhecido?:string|null;retomadaInicial?:boolean}){
+ if(!alteracao&&opcoes?.retomadaInicial&&fontes.some(t=>/\b(?:coletes?|camisas?|shorts?|abad[aá]s?)\s+ou\s+(?:coletes?|camisas?|shorts?|abad[aá]s?)\b/i.test(t)))
+  return coletaInicialParaEsclarecer(fontes);
  if(!alteracao&&pedidoOrcamentoSemDados(fontes))return resumirDadosPublicados({nome_cliente:'',equipe_empresa:'',itens_orcamento:[]});
  // Documentos pessoais e telefones não são campos da coleta de orçamento.
  // Preservar o histórico no ERP, mas não encaminhá-los à interpretação.
@@ -77,6 +90,7 @@ export async function extrairDadosOrcamentoPublicado(fontes:string[],alteracao?:
  const coleta=validarColetaPublicada(bruto,fontes,Boolean(alteracao));
  return alteracao?aplicarAlteracaoPublicada(alteracao.anteriores,coleta):aplicarMangaLongaExplicita(coleta,fontes);
 }
+
 
 
 

@@ -12,7 +12,7 @@ const identity=load('lib/whatsapp-published-step-identity.ts');
 const menu=load('lib/whatsapp-menu-choice.ts');
 const question=load('lib/whatsapp-question-context.ts',{'@/lib/whatsapp-published-step-identity':identity});
 const plan=load('lib/whatsapp-published-response-plan.ts',{'@/lib/whatsapp-menu-choice':menu,'@/lib/whatsapp-published-step-identity':identity,'@/lib/whatsapp-explicit-input':{categoriaCatalogoExplicita:()=>null},'@/lib/whatsapp-published-budget-data':data});
-const extract=load('lib/whatsapp-published-budget-extract.ts',{'@/lib/whatsapp-explicit-input':{},'@/lib/whatsapp-budget-form':{},'@/lib/whatsapp-ai-usage':{},'@/lib/whatsapp-published-budget-data':data});
+const extract=load('lib/whatsapp-published-budget-extract.ts',{'@/lib/whatsapp-explicit-input':{},'@/lib/whatsapp-budget-form':{},'@/lib/whatsapp-customer-name':names,'@/lib/whatsapp-ai-usage':{},'@/lib/whatsapp-published-budget-data':data});
 const version='2026-10-27T22:15:35.853Z';
 const ask='Para preparar seu orçamento, informe:\n\n1️⃣ Nome e sobrenome do responsável\n2️⃣ Produto(s) desejado(s)\n3️⃣ Modelo (face única ou dupla face)\n4️⃣ Quantidade de cada produto\n5️⃣ Tamanhos (se souber)\n\nhttps://example.test/orcamento-online';
 const askFormatted=ask.replace(/^[1-5]️⃣ /gmu,'• ');

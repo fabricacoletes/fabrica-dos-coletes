@@ -54,9 +54,10 @@ export function candidatoRetomadaColeta(fluxo:any,estado:any,mensagens:any[],mem
  const preco=/\b(preco|precos|valor|valores|quanto custa|quanto fica|quanto sai|ta quanto|fica quanto)\b/.test(norm(entradas.at(-1)?.texto));
  const intencao=preco||/\b(quero|querer|orcamento|cotacao|comprar|preciso|vou querer|fazer)\b/.test(texto);
  const quantidade=/\b(?:[1-9]\d?|100)\s*(?:unidades?|pecas?|camisas?|coletes?|shorts?|abadas?)\b/.test(texto)||/\b(?:uma|duas|dois|tres|quatro|cinco|seis|sete|oito|nove|dez)\b/.test(texto);
- const tamanhos=/\b(?:tamanho\s*)?(?:p|m|g|gg|xg|xgg)\b/.test(texto);
  // Aceita pedidos descritos em mensagens fragmentadas, sem exigir a palavra "orçamento".
- if(!(produto&&(intencao||(quantidade&&tamanhos)))&&!preco&&!/\b(orcamento|cotacao)\b/.test(texto))return null;
+ // Produto e quantidade já justificam esclarecer uma cotação, inclusive com
+ // erro de digitação no pedido. Tamanhos são opcionais, nunca uma condição de entrada.
+ if(!(produto&&(intencao||quantidade))&&!preco&&!/\b(orcamento|cotacao)\b/.test(texto))return null;
  if(/\b(?:nao quero|nao preciso|nao gostaria de)\s+(?:um |o )?(?:orcamento|cotacao|comprar|precos?|valores?)\b/.test(texto))return null;
  if(/\b(reposicao|repor|aprovado|pagamento|pix|comprovante|atendente|vendedor|cancelar|desistir)\b/.test(texto)||/\b(?:meu|nosso|numero do)\s+pedido\b/.test(texto))return null;
  const starts=fluxo.nodes.filter((n:any)=>n.type==="start");
@@ -78,5 +79,6 @@ export function candidatoRetomadaColeta(fluxo:any,estado:any,mensagens:any[],mem
  }
  return null;
 }
+
 
 
