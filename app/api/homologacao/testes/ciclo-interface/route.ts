@@ -25,11 +25,12 @@ export async function POST(request:Request){
     const produto=(await client.query("INSERT INTO produtos(codigo,nome,preco,tamanho,unidade,ativo) VALUES($1,'CAMISA FICTICIA UI41',60,'P AO GG','UND',true) RETURNING id",[codigo])).rows[0];
     await client.query("INSERT INTO estoque(produto_id,quantidade_atual) VALUES($1,50)",[produto.id]);
     const c=(await client.query("INSERT INTO clientes(nome,equipe_empresa,ativo) VALUES('CLIENTE FICTICIO UI41','TESTE UI41',true) RETURNING id")).rows[0];
-    const novo=(await client.query("INSERT INTO processos(cliente_id,vendedor_id,equipe_empresa,origem,observacoes,fase,status,valor_total,valor_pago,valor_entrada_acordado,forma_pagamento,prazo_dias_uteis,ativo) VALUES($1,$2,'TESTE UI41',$3,$3,'VENDA','LAYOUT_APROVACAO',1200,0,360,'PIX',8,true) RETURNING *",[c.id,session.userId,tag])).rows[0];p=[novo];
+    const novo=(await client.query("INSERT INTO processos(cliente_id,vendedor_id,equipe_empresa,origem,observacoes,fase,status,valor_total,valor_pago,valor_entrada_acordado,forma_pagamento,prazo_dias_uteis,ativo) VALUES($1,$2,'TESTE UI41',$3,$3,'VENDA','LAYOUT_APROVACAO',1200,0,720,'PIX',8,true) RETURNING *",[c.id,session.userId,tag])).rows[0];p=[novo];
     await client.query("INSERT INTO processo_itens(processo_id,produto_id,descricao,quantidade,valor_unitario,subtotal) VALUES($1,$2,'CAMISA FICTICIA UI41',20,60,1200)",[novo.id,produto.id]);
     await client.query("INSERT INTO processo_historico(processo_id,tipo_evento,descricao,usuario_id,dados_novos) VALUES($1,'HOMOLOG_UI41','Fixture fictícia para teste de interface',$2,$3)",[novo.id,session.userId,{numeroOriginal:novo.numero,produtoId:produto.id}]);
    }
-   await client.query("COMMIT");tx=false;return Response.json({ok:true,preparado:true,id:p[0].id,numero:p[0].numero,limite:"TESTE UI41: registre PIX fictício 360 com observação HOMOLOG_UI41_ENTRADA, confira PARCIAL neste painel, avance para Prensa, confira produção, siga Costura e Material em Loja, registre complemento fictício 840 com observação HOMOLOG_UI41_QUITACAO, finalize Entregue e verifique/limpe. Apenas a fixture própria será removida."});
+   if(Number(p[0].valor_entrada_acordado)!==720)throw Error("Fixture anterior com entrada inferior a 60%; preservar e investigar antes de repetir");
+   await client.query("COMMIT");tx=false;return Response.json({ok:true,preparado:true,id:p[0].id,numero:p[0].numero,limite:"TESTE UI41: registre PIX fictício 720 com observação HOMOLOG_UI41_ENTRADA, confira PARCIAL neste painel, aprove o layout e avance para Prensa, confira produção, siga Costura e Material em Loja, registre complemento fictício 480 com observação HOMOLOG_UI41_QUITACAO, finalize Entregue e verifique/limpe. Apenas a fixture própria será removida."});
   }
   if(!p.length)throw Error("Prepare primeiro o orçamento fictício");const row=p[0];
   const testes:{nome:string;passou:boolean}[]=[];const add=(nome:string,passou:boolean)=>testes.push({nome,passou});
@@ -44,13 +45,13 @@ export async function POST(request:Request){
   const estoque=Number((await client.query("SELECT quantidade_atual FROM estoque WHERE produto_id=$1",[produtoId])).rows[0]?.quantidade_atual);
   const movimentos=(await client.query("SELECT * FROM movimentacoes_estoque WHERE produto_id=$1",[produtoId])).rows;
   if(acao==="parcial"||acao==="producao"){
-   const parcial=Number(row.valor_pago)===360&&row.status_financeiro==="PARCIAL"&&pagos===1&&Number(pg[0].valor)===360&&Number(row.valor_entrada_acordado)===360;
-   add("Entrada fictícia registrada manualmente: 30% e PARCIAL",parcial);
+   const parcial=Number(row.valor_pago)===720&&row.status_financeiro==="PARCIAL"&&pagos===1&&Number(pg[0].valor)===720&&Number(row.valor_entrada_acordado)===720;
+   add("Entrada fictícia registrada manualmente: 60% e PARCIAL",parcial);
    if(acao==="parcial"){
     add("Pagamento sozinho não inicia produção",row.status==="LAYOUT_APROVACAO"&&row.data_inicio_producao===null&&eventos===0);
     add("Estoque permanece em 50 sem movimentos",estoque===50&&movimentos.length===0);
    }else{
-    add("Prensa iniciada com entrada negociada de 30%",row.status==="PRENSA"&&Boolean(row.data_inicio_producao)&&Boolean(row.data_prevista_entrega));
+    add("Prensa iniciada com entrada negociada de 60%",row.status==="PRENSA"&&Boolean(row.data_aprovacao_layout)&&Boolean(row.data_inicio_producao)&&Boolean(row.data_prevista_entrega));
     add("Baixa única de 20 peças: estoque 30",estoque===30&&movimentos.length===1&&Number(movimentos[0].quantidade)===20);
     add("Um evento de entrega e um início no histórico",eventos===1&&h.filter(x=>x.tipo_evento==="INICIO_PRODUCAO").length===1);
    }
@@ -58,11 +59,11 @@ export async function POST(request:Request){
    if(ok&&!h.some(x=>x.tipo_evento==="HOMOLOG_CHECK_"+acao.toUpperCase()))await client.query("INSERT INTO processo_historico(processo_id,tipo_evento,descricao,usuario_id,dados_novos) VALUES($1,$2,'Checkpoint fictício de homologação',$3,$4)",[row.id,"HOMOLOG_CHECK_"+acao.toUpperCase(),session.userId,{status:row.status,valorPago:Number(row.valor_pago),estoque}]);
    await client.query("COMMIT");tx=false;return Response.json({ok,total:testes.length,aprovados:testes.filter(x=>x.passou).length,testes,limite:"Checkpoint da fixture, sem limpar. Não grava pagamentos nem modifica o status do pedido. Continue os cliques no formulário real."});
   }
-  add("Checkpoint: pagamento de 30% não iniciou produção sozinho",h.some(x=>x.tipo_evento==="HOMOLOG_CHECK_PARCIAL"));
-  add("Checkpoint: produção iniciou com entrada negociada de 30%",h.some(x=>x.tipo_evento==="HOMOLOG_CHECK_PRODUCAO"));
+  add("Checkpoint: pagamento de 60% não iniciou produção sozinho",h.some(x=>x.tipo_evento==="HOMOLOG_CHECK_PARCIAL"));
+  add("Checkpoint: produção iniciou com entrada negociada de 60%",h.some(x=>x.tipo_evento==="HOMOLOG_CHECK_PRODUCAO"));
   add("Pedido chega a ENTREGUE pela interface",row.fase==="VENDA"&&row.status==="ENTREGUE");
   add("Numeração preservada durante todo o ciclo",String(row.numero)===String(meta.numeroOriginal));
-  add("Dois pagamentos fictícios manuais: R$ 360 e R$ 840",pagos===2&&Number(pg[0].valor)===360&&Number(pg[1].valor)===840);
+  add("Dois pagamentos fictícios manuais: R$ 720 e R$ 480",pagos===2&&Number(pg[0].valor)===720&&Number(pg[1].valor)===480);
   add("Quitação de R$ 1.200 e status PAGO",Number(row.valor_pago)===1200&&Number(row.valor_total)===1200&&row.status_financeiro==="PAGO");
   add("Baixa de estoque única, mesmo após demais status",estoque===30&&movimentos.length===1&&movimentos[0].tipo==="SAIDA_AUTOMATICA"&&Number(movimentos[0].quantidade)===20);
   add("Um único início com datas de produção e entrega",h.filter(x=>x.tipo_evento==="INICIO_PRODUCAO").length===1&&Boolean(row.data_inicio_producao)&&Boolean(row.data_prevista_entrega));
