@@ -10,9 +10,9 @@ export async function GET(request: Request) {
   const params:any[] = [];
   const filtros = [
     "e.ativo=true",
-    // Eventos de entrega derivados de pedidos cancelados/inativos não devem aparecer.
-    // Eventos manuais permanecem visíveis, mesmo quando vinculados a esses pedidos.
-    "(COALESCE(e.origem,'MANUAL') NOT IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA') OR (p.ativo=true AND p.status <> 'CANCELADA'))"
+    // Ocultar previsões automáticas de pedidos cancelados, em loja ou entregues.
+    // Preservar eventos manuais, inclusive quando vinculados a esses pedidos.
+    "(COALESCE(e.origem,'MANUAL') NOT IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA') OR (p.ativo=true AND p.status NOT IN ('CANCELADA','MATERIAL_EM_LOJA','ENTREGUE')))"
   ];
 
   if (inicio) {
