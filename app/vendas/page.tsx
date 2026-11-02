@@ -105,22 +105,8 @@ export default function VendasPage(){
     setStatusOcupado(true);
     setErroStatus("");
     try{
-    const payload:any={status,status_anterior:v.status||"LAYOUT_APROVACAO"};
-
-    if(
-      status==="PRENSA" &&
-      v.forma_pagamento==="PIX" &&
-      !v.reposicao &&
-      Number(v.valor_pago||0)>0 &&
-      (v.valor_entrada_acordado==null || Number(v.valor_pago||0)+0.005<Number(v.valor_entrada_acordado))
-    ){
-      const confirmar=confirm("A entrada acordada ainda não foi atingida. Deseja solicitar liberação manual para produção?");
-      if(!confirmar){await carregar();return}
-      const motivo=prompt("Informe o motivo da liberação manual:");
-      if(!motivo?.trim()){alert("A liberação manual exige um motivo.");await carregar();return}
-      payload.liberacao_financeira_manual=true;
-      payload.liberacao_financeira_motivo=motivo.trim();
-    }
+    // A liberação financeira é validada exclusivamente no servidor; não oferecer exceção manual.
+    const payload={status,status_anterior:v.status||"LAYOUT_APROVACAO"};
 
     const r=await fetch("/api/processos/"+v.id+"/status",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
     const d=await r.json().catch(()=>({}));
