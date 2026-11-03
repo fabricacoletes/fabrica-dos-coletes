@@ -172,6 +172,10 @@ export default function WhatsappPage(){
   },[larguraLista]);
   const [config,setConfig]=useState<any>(null);
   const [conversas,setConversas]=useState<any[]>([]);
+  const [abaAtendimento,setAbaAtendimento]=useState<"ORCAMENTOS"|"ANDAMENTO">("ORCAMENTOS");
+  const [movendoAba,setMovendoAba]=useState(false);
+  const [avisoAba,setAvisoAba]=useState("");
+  const revisaoLista=useRef(0);
   const [filtroResponsavel,setFiltroResponsavel]=useState("todos");
   useEffect(()=>{if(new URLSearchParams(window.location.search).get("wa"))setFiltroResponsavel("todos");},[]);
   const [vendedoresAtendimento,setVendedoresAtendimento]=useState<any[]>([]);
@@ -462,7 +466,7 @@ export default function WhatsappPage(){
 
 
   function urlConversas(pagina=1,atualizarTodas=false){
-    const q=new URLSearchParams({pagina:String(pagina),responsavel:filtroResponsavel});
+    const q=new URLSearchParams({pagina:String(pagina),responsavel:filtroResponsavel,aba:abaAtendimento});
     if(atualizarTodas&&paginaConversas>1)q.set("paginas",String(paginaConversas));
     if(busca.trim())q.set("busca",busca.trim());
     if(filtroEtiqueta)q.set("etiqueta",filtroEtiqueta);
@@ -470,8 +474,10 @@ export default function WhatsappPage(){
     return "/api/whatsapp/conversas?"+q.toString();
   }
   async function carregarConversas(){
+    const revisao=revisaoLista.current;
     const r=await fetch(urlConversas(),{cache:"no-store"});
     const d=await r.json();
+    if(revisao!==revisaoLista.current)return;
     if(!r.ok){setErroConversas(d.erro||"Não foi possível carregar os atendimentos.");return;}
     setErroConversas("");
     setUsuarioAtendimento(d.usuario_id||"");
@@ -482,10 +488,12 @@ export default function WhatsappPage(){
     setTemMaisConversas(Boolean(d.temMais));
   }
   async function carregarMaisConversas(){
+    const revisao=revisaoLista.current;
     const proxima=paginaConversas+1;
     const r=await fetch(urlConversas(proxima),{cache:"no-store"});
     if(!r.ok)return;
     const d=await r.json();
+    if(revisao!==revisaoLista.current)return;
     setConversas(anteriores=>[...anteriores,...(d.conversas??[]).filter((c:any)=>!anteriores.some((a:any)=>a.id===c.id))]);
     setPaginaConversas(proxima);
     setTemMaisConversas(Boolean(d.temMais));
@@ -507,9 +515,10 @@ export default function WhatsappPage(){
   }
 
   async function abrir(id:string){
+    const revisao=revisaoLista.current;
     const r=await fetch("/api/whatsapp/conversas/"+id+"?markRead="+(document.visibilityState==="visible"?"1":"0"),{cache:"no-store"});
     const d=await r.json();
-    if(!r.ok)return;
+    if(!r.ok||revisao!==revisaoLista.current)return;
     setSelecionada(d.conversa);
     setMensagens(d.mensagens??[]);
     setTemMensagensAnteriores((d.mensagens??[]).length>=500);
@@ -558,13 +567,14 @@ export default function WhatsappPage(){
       if(atualizando)return;
       atualizando=true;
       try{
+      const revisao=revisaoLista.current;
       const [cfg,conv,tags,cmds]=await Promise.all([
         fetch("/api/whatsapp/configuracao",{cache:"no-store"}).then(r=>r.json()),
         fetch(urlConversas(1,true),{cache:"no-store"}).then(r=>r.json()),
         fetch("/api/whatsapp/etiquetas",{cache:"no-store"}).then(r=>r.json()),
         fetch("/api/whatsapp/respostas",{cache:"no-store"}).then(r=>r.json())
       ]);
-      if(!ativo)return;
+      if(!ativo||revisao!==revisaoLista.current)return;
       setUsuarioAtendimento(conv.usuario_id||"");
       setVendedoresAtendimento(conv.vendedores||[]);
       setContagemAtendimento(conv.contagem||{});
@@ -580,7 +590,7 @@ export default function WhatsappPage(){
         const visivel=document.visibilityState==="visible"&&painel&&painel.scrollHeight-painel.scrollTop-painel.clientHeight<100;
         const r=await fetch("/api/whatsapp/conversas/"+selecionada.id+"?markRead="+(visivel?"1":"0"),{cache:"no-store"});
         const d=await r.json().catch(()=>null);
-        if(ativo&&r.ok&&d){
+        if(ativo&&revisao===revisaoLista.current&&r.ok&&d){
           setSelecionada(d.conversa);
           setMensagens(atuais=>[...atuais.filter((m:any)=>!(d.mensagens??[]).some((r:any)=>r.id===m.id)),...(d.mensagens??[])]);
         }
@@ -591,7 +601,7 @@ export default function WhatsappPage(){
     atualizar();
     const timer=setInterval(atualizar,3000);
     return ()=>{ativo=false;clearInterval(timer)};
-  },[selecionada?.id,busca,filtroEtiqueta,somenteNaoLidas,filtroResponsavel,paginaConversas]);
+  },[selecionada?.id,busca,filtroEtiqueta,somenteNaoLidas,filtroResponsavel,paginaConversas,abaAtendimento]);
 
   useEffect(()=>{
     const el=mensagensRef.current;
@@ -637,6 +647,7 @@ export default function WhatsappPage(){
   const filtradas=useMemo(()=>{
     const q=busca.trim().toLowerCase();
     return conversas.filter(c=>{
+      if((c.aba_atendimento||"ORCAMENTOS")!==abaAtendimento)return false;
       if(filtroResponsavel==="meus"&&c.responsavel_id!==usuarioAtendimento)return false;
       if(filtroResponsavel==="sem"&&c.responsavel_id)return false;
       if(!["meus","sem","todos"].includes(filtroResponsavel)&&c.responsavel_id!==filtroResponsavel)return false;
@@ -648,7 +659,7 @@ export default function WhatsappPage(){
         ...(c.etiquetas??[]).map((e:any)=>e.nome)
       ].filter(Boolean).some(x=>String(x).toLowerCase().includes(q));
     });
-  },[busca,conversas,somenteNaoLidas,filtroEtiqueta,filtroResponsavel,usuarioAtendimento]);
+  },[busca,conversas,somenteNaoLidas,filtroEtiqueta,filtroResponsavel,usuarioAtendimento,abaAtendimento]);
 
   async function marcarComoNaoLida(){
     if(!selecionada?.id)return;
@@ -1177,6 +1188,33 @@ export default function WhatsappPage(){
     }catch{alert("Falha de conexão. Atualize a conversa antes de tentar novamente.");}
     finally{setSalvandoResponsavel(false);}
   }
+  function mudarAba(valor:"ORCAMENTOS"|"ANDAMENTO"){
+    if(valor===abaAtendimento)return;
+    revisaoLista.current++;
+    setAbaAtendimento(valor);
+    setConversas([]);setPaginaConversas(1);setTemMaisConversas(false);
+    setSelecionada(null);setMensagens([]);setConversaMobileAberta(false);
+    setErroConversas("");setContagemAtendimento({});setAvisoAba("");
+  }
+  async function moverConversaDeAba(){
+    if(!selecionada?.id||movendoAba)return;
+    const conversa=selecionada;
+    const destino=conversa.aba_atendimento==="ANDAMENTO"?"ORCAMENTOS":"ANDAMENTO";
+    setMovendoAba(true);
+    try{
+      const r=await fetch("/api/whatsapp/conversas/"+conversa.id+"/aba",{
+        method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({aba_atendimento:destino})
+      });
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok){alert(d.erro||"Não foi possível mover a conversa.");return;}
+      revisaoLista.current++;
+      setConversas(lista=>lista.filter(c=>c.id!==conversa.id));
+      setSelecionada(null);setMensagens([]);setConversaMobileAberta(false);
+      setAvisoAba("Conversa movida para "+(destino==="ANDAMENTO"?"Andamento":"Orçamentos")+".");
+      await carregarConversas();
+    }catch{alert("Falha de conexão. Confira a aba da conversa antes de tentar novamente.");}
+    finally{setMovendoAba(false);}
+  }
   function mudarFiltroResponsavel(valor:string){
     setConversas([]);setPaginaConversas(1);setTemMaisConversas(false);
     setFiltroResponsavel(valor);
@@ -1217,6 +1255,11 @@ export default function WhatsappPage(){
             <strong>Atendimentos</strong>
             <span>{filtradas.length}</span>
           </div>
+          <div className="wa-inbox-tabs" role="tablist" aria-label="Organização dos atendimentos">
+            <button type="button" role="tab" aria-selected={abaAtendimento==="ORCAMENTOS"} disabled={movendoAba} onClick={()=>mudarAba("ORCAMENTOS")}>Orçamentos</button>
+            <button type="button" role="tab" aria-selected={abaAtendimento==="ANDAMENTO"} disabled={movendoAba} onClick={()=>mudarAba("ANDAMENTO")}>Andamento</button>
+          </div>
+          {avisoAba?<div role="status" className="wa-inbox-notice">{avisoAba}</div>:null}
           <div className="wa-search">
             <input value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar cliente, orçamento, pedido ou telefone..."/>
             <div className="wa-filters">
@@ -1252,7 +1295,7 @@ export default function WhatsappPage(){
               {Number(c.nao_lidas||0)>0?<b className="wa-unread">{c.nao_lidas}</b>:null}
             </button>)}
             {erroConversas?<div role="alert" className="dashboard-empty">{erroConversas}</div>:null}
-            {!erroConversas&&!filtradas.length?<div className="dashboard-empty">Nenhum atendimento neste filtro. Consulte “Aguardando responsável” ou “Todos os atendimentos”.</div>:null}
+            {!erroConversas&&!filtradas.length?<div className="dashboard-empty">Nenhum atendimento nesta aba com os filtros selecionados.</div>:null}
             {temMaisConversas?<button type="button" className="button-secondary" onClick={carregarMaisConversas} style={{width:"100%",marginTop:8}}>Carregar mais atendimentos</button>:null}
           </div>
         </section>
@@ -1277,6 +1320,10 @@ export default function WhatsappPage(){
                 <span>{formatPhone(selecionada.wa_id)}{selecionada.processo_numero?" · "+(selecionada.processo_fase==="ORCAMENTO"?"Orçamento #":"Pedido #")+selecionada.processo_numero:""}</span>
               </div>
               <div className="wa-head-actions">
+                <button type="button" className="button-secondary" disabled={movendoAba} onClick={moverConversaDeAba}
+                  title="Mover esta conversa para a outra aba, sem alterar o responsável ou as etiquetas">
+                  {movendoAba?"Movendo...":selecionada.aba_atendimento==="ANDAMENTO"?"Mover para Orçamentos":"Mover para Andamento"}
+                </button>
                 <button type="button" className="button-secondary wa-tablet-details" aria-controls="wa-client-details" aria-expanded={detalhesTablet} onClick={()=>{setDetalhesMinimizados(false);setDetalhesTablet(true);}}>Dados do cliente</button>
                 {detalhesMinimizados?<button type="button" className="button-secondary wa-desktop-details" aria-controls="wa-client-details" aria-expanded={false} onClick={()=>setDetalhesMinimizados(false)}>Dados do cliente</button>:null}
                 {selecionada.processo_id&&selecionada.processo_numero?<button
@@ -2285,6 +2332,7 @@ export default function WhatsappPage(){
     </main>
   </AppShell>
 }
+
 
 
 

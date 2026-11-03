@@ -33,6 +33,9 @@ export async function ensureWhatsappInboxSchema(){
     ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS motivo_humano TEXT;
     ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS erro_ia TEXT;
     ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS etapa_etiqueta_manual BOOLEAN NOT NULL DEFAULT false;
+    -- Organização manual compartilhada; mensagens, IA e pedidos não alteram esta aba.
+    ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS aba_atendimento TEXT NOT NULL DEFAULT 'ORCAMENTOS'
+      CHECK (aba_atendimento IN ('ORCAMENTOS','ANDAMENTO'));
 
     CREATE INDEX IF NOT EXISTS idx_whatsapp_threads_ultima
       ON whatsapp_threads(ultima_mensagem_em DESC);
@@ -144,4 +147,5 @@ export async function ensureWhatsappInboxSchema(){
 
   ready=true;
 }
+
 

@@ -29,6 +29,7 @@ function dataBR(v:any){
 
 
 export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:any,whatsapp:any,formato:"pdf"|"png"="pdf"){
+  const documento=o.fase==="VENDA"?"PEDIDO":"ORÇAMENTO";
   const cadastro=(empresa as any).rows?.[0]??{};
   const enderecoAnterior=String(cadastro.logradouro||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase()==="estrada da paciencia"&&String(cadastro.numero||"").trim()==="55";
   const emp=enderecoAnterior?{...cadastro,logradouro:"Rua Artênio Castro Valente",numero:"2020",complemento:null,bairro:"Canabrava",cidade:"Salvador",uf:"BA",cep:"41260-300"}:cadastro;
@@ -289,7 +290,7 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
   </div>
 
   <div class="bar title">
-    <span class="budget-title">ORÇAMENTO Nº ${esc(o.numero)}</span>
+    <span class="budget-title">${documento} Nº ${esc(o.numero)}</span>
     <span class="budget-date">${dataBR(o.data_criacao)}</span>
   </div>
 
@@ -390,7 +391,7 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
 
   <div class="signature"><span>Assinatura do cliente</span></div>
 
-  <div class="footer">Orçamento emitido pelo sistema Fábrica dos Coletes</div>
+  <div class="footer">${documento==="PEDIDO"?"Pedido":"Orçamento"} emitido pelo sistema Fábrica dos Coletes</div>
 </div>
 </body>
 </html>`;
@@ -424,3 +425,4 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
     if(browser)await browser.close().catch(()=>{});
   }
 }
+
