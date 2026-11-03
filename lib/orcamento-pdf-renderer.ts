@@ -109,7 +109,7 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
       <td class="num">${numero(i.subtotal)}</td>
     </tr>`).join("");
 
-  const pagamento="Pix<br>Cartão<br>Espécie";
+  const pagamento="Pix, Cartão e Espécie";
 
   const temValor=(v:any)=>{
     if(v==null||v==="")return false;
