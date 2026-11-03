@@ -10,7 +10,7 @@ const client={query,release:()=>{}};const db={query,connect:async()=>client};
 const user='11111111-1111-1111-1111-111111111111';let session={userId:user};
 const calcularStatusFinanceiro=(total,pago)=>pago<=0?'PENDENTE':pago+0.005>=total?'PAGO':'PARCIAL';
 function load(p,mocks){const result=ts.transpileModule(fs.readFileSync(p,'utf8'),{fileName:p,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS},reportDiagnostics:true});assert.equal(result.diagnostics.length,0,p);const exports={};vm.runInNewContext(result.outputText,{exports,Response,Request,console,require:id=>{assert.ok(id in mocks,id);return mocks[id];}});return exports;}
-const {converterOrcamento}=load('lib/orcamento-conversao.ts',{'@/lib/quote-total':{quoteTotal:()=>({legado:false})},'@/lib/financeiro':{calcularStatusFinanceiro}});
+const {converterOrcamento}=load('lib/orcamento-conversao.ts',{'@/lib/quote-total':{quoteTotal:()=>({legado:false})},'@/lib/financeiro':{calcularStatusFinanceiro},'@/lib/order-stage-sync':{sincronizarEtapaPedido:async()=>{}}});
 const mocks={'@/lib/db':{db},'@/lib/auth':{getSession:async()=>session},'@/lib/financeiro':{calcularStatusFinanceiro},'@/lib/orcamento-conversao':{converterOrcamento}};
 const {POST}=load('app/api/orcamentos/[id]/aprovar/route.ts',mocks);
 let n=1;async function processo(fase='ORCAMENTO'){const id='22222222-2222-2222-2222-'+String(n++).padStart(12,'0');await query('INSERT INTO processos(id,numero,fase) VALUES($1,$2,$3)',[id,3100+n,fase]);return id;}

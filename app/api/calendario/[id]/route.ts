@@ -1,6 +1,8 @@
 import { db } from "@/lib/db";
+import { getSession } from "@/lib/auth";
 
 export async function PUT(request: Request, context: { params: Promise<{ id:string }> }) {
+  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   const { id } = await context.params;
   const body = await request.json().catch(() => null);
 
@@ -11,7 +13,9 @@ export async function PUT(request: Request, context: { params: Promise<{ id:stri
   await db.query(
     `UPDATE eventos_calendario SET
       titulo=$1, tipo=$2, data_inicio=$3, data_fim=$4, descricao=$5,
-      cliente_id=$6, processo_id=$7, concluido=$8, atualizado_em=now()
+      cliente_id=$6, processo_id=$7, concluido=$8,
+      origem=CASE WHEN origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA') THEN 'ENTREGA_AJUSTADA' ELSE origem END,
+      atualizado_em=now()
       WHERE id=$9`,
     [
       body.titulo.trim(),
@@ -30,7 +34,9 @@ export async function PUT(request: Request, context: { params: Promise<{ id:stri
 }
 
 export async function DELETE(_request: Request, context: { params: Promise<{ id:string }> }) {
+  if(!await getSession())return Response.json({ok:false,erro:"Não autorizado."},{status:401});
   const { id } = await context.params;
   await db.query("UPDATE eventos_calendario SET ativo=false, atualizado_em=now() WHERE id=$1", [id]);
   return Response.json({ ok:true });
 }
+

@@ -1,6 +1,7 @@
 import {quoteTotal} from "@/lib/quote-total";
 import type { PoolClient } from "pg";
 import { calcularStatusFinanceiro } from "@/lib/financeiro";
+import { sincronizarEtapaPedido } from "@/lib/order-stage-sync";
 
 // O chamador controla a transação. A conversão manual não confirma recebimentos.
 export async function converterOrcamento(client:PoolClient,id:string,usuarioId:string,formaPagamento:string,parcelas:number,reposicao:boolean){
@@ -73,5 +74,8 @@ export async function converterOrcamento(client:PoolClient,id:string,usuarioId:s
       ]
     );
 
+    // The sale already enters layout here: create its event in the same transaction.
+    await sincronizarEtapaPedido(client,id,{iniciarEtapa:true});
     return {ok:true,numero:atual.rows[0].numero};
 }
+

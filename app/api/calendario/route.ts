@@ -44,10 +44,21 @@ export async function GET(request: Request) {
     db.query("SELECT id, numero, equipe_empresa FROM processos WHERE ativo=true ORDER BY numero DESC LIMIT 300")
   ]);
 
+  const atrasados=await db.query(`SELECT e.id,e.titulo,e.tipo,e.data_inicio,e.data_fim,e.descricao,
+      e.origem,e.concluido,e.cliente_id,e.processo_id,c.nome AS cliente_nome,p.numero AS processo_numero
+    FROM eventos_calendario e JOIN processos p ON p.id=e.processo_id
+    LEFT JOIN clientes c ON c.id=e.cliente_id
+    WHERE e.ativo=true AND e.concluido=false AND p.ativo=true AND p.fase='VENDA'
+      AND p.status IN ('LAYOUT_APROVACAO','PRENSA','COSTURA')
+      AND e.origem IN ('ENTREGA_LAYOUT_ETIQUETA','ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA')
+      AND (e.data_inicio AT TIME ZONE 'America/Bahia')::date < (now() AT TIME ZONE 'America/Bahia')::date
+    ORDER BY e.data_inicio,e.id`);
+
   return Response.json({
     eventos: result.rows,
     clientes: clientes.rows,
     processos: processos.rows,
+    atrasados: atrasados.rows,
   });
 }
 
@@ -80,4 +91,5 @@ export async function POST(request: Request) {
 
   return Response.json({ ok:true, id:result.rows[0].id }, { status:201 });
 }
+
 

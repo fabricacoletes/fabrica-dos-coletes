@@ -33,6 +33,9 @@ function eventColor(tipo:string|null){
 
 export default function CalendarioPage(){
   const [eventos,setEventos]=useState<Evento[]>([]);
+  const [atrasados,setAtrasados]=useState<Evento[]>([]);
+  const [sincronizando,setSincronizando]=useState(false);
+  const [aviso,setAviso]=useState("");
   const [clientes,setClientes]=useState<Cliente[]>([]);
   const [processos,setProcessos]=useState<Processo[]>([]);
   const [referencia,setReferencia]=useState(()=>new Date());
@@ -55,7 +58,21 @@ export default function CalendarioPage(){
     const q=new URLSearchParams({inicio:periodo.inicio.toISOString(),fim:periodo.fim.toISOString()});
     const r=await fetch("/api/calendario?"+q.toString(),{cache:"no-store"});
     const d=await r.json();
+    if(!r.ok){setErro(d.erro||"Não foi possível carregar o calendário.");return;}
     setEventos(d.eventos??[]);setClientes(d.clientes??[]);setProcessos(d.processos??[]);
+    setAtrasados(d.atrasados??[]);
+  }
+
+  async function sincronizar(){
+    setSincronizando(true);setAviso("");setErro("");
+    try{
+      const r=await fetch("/api/calendario/sincronizar",{method:"POST"});
+      const d=await r.json();
+      if(!r.ok)throw new Error(d.erro||"Não foi possível sincronizar.");
+      setAviso(d.criados.length?"Eventos recuperados dos pedidos: "+d.criados.map((n:number)=>"#"+n).join(", ")+". Os prazos originais foram mantidos.":"Eventos dos pedidos conferidos. Nenhum evento ausente.");
+      await carregar();
+    }catch(e:any){setErro(e.message||"Não foi possível sincronizar.");}
+    finally{setSincronizando(false);}
   }
 
   useEffect(()=>{carregar()},[periodo.inicio.getTime(),periodo.fim.getTime()]);
@@ -135,8 +152,21 @@ export default function CalendarioPage(){
   return <AppShell title="Painel de Controle"><main className="content standalone bs-page calendar-page">
     <div className="page-head bs-page-head">
       <div><h1>Agenda da Fábrica</h1><p className="muted">Entregas, pagamentos, arte, compras e compromissos da equipe.</p></div>
-      <button className="primary bs-primary" onClick={()=>novo()}>＋ Novo Compromisso</button>
+      <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+        <button className="button-secondary" disabled={sincronizando} onClick={sincronizar}>{sincronizando?"Conferindo...":"Sincronizar pedidos"}</button>
+        <button className="primary bs-primary" onClick={()=>novo()}>＋ Novo Compromisso</button>
+      </div>
     </div>
+
+    {aviso&&<p role="status">{aviso}</p>}
+    {erro&&!modal&&<p role="alert" className="login-error">{erro}</p>}
+    {atrasados.length>0&&<section className="calendar-panel" style={{marginBottom:16,padding:16}} aria-label="Entregas pendentes de dias anteriores">
+      <h2 style={{fontSize:18,marginTop:0}}>Entregas pendentes de dias anteriores ({atrasados.length})</h2>
+      <p className="muted">Inclui meses anteriores. Abra o evento para ajustar o prazo ou marcar como concluído.</p>
+      <div style={{display:"grid",gap:8}}>{atrasados.map(e=><button key={e.id} className="agenda-row" onClick={()=>editar(e)}>
+        <div className="agenda-row-main"><strong>{e.titulo}</strong><span>{new Date(e.data_inicio).toLocaleDateString("pt-BR")} · Pendente</span></div><span>›</span>
+      </button>)}</div>
+    </section>}
 
     <div className="calendar-panel">
       <div className="calendar-topline">
@@ -244,3 +274,4 @@ export default function CalendarioPage(){
     </div>}
   </main></AppShell>
 }
+

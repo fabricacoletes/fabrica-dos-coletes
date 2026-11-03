@@ -2,6 +2,7 @@ import { ETAPAS_PEDIDO, etapaPorStatus, normalizarStatusPedido } from "@/lib/ord
 import { entrouEmProducao, validarAvancoStatus } from "@/lib/processo";
 import { aprovarLayoutEIniciarProducao } from "@/lib/production-start";
 import { calcularDataPrevistaEntrega } from "@/lib/prazo";
+import { horarioEntregaCalendario } from "@/lib/calendar-delivery-date";
 
 export function prazoLayout(agora=new Date()){
   const dia=calcularDataPrevistaEntrega(new Date(agora.getTime()+24*60*60*1000),2);
@@ -43,7 +44,7 @@ export async function sincronizarEtapaPedido(client:any,processoId:string,option
     await client.query("UPDATE eventos_calendario SET ativo=false,atualizado_em=now() WHERE processo_id=$1 AND origem='ENTREGA_LAYOUT_ETIQUETA' AND ativo=true",[processoId]);
     const existente=await client.query("SELECT id FROM eventos_calendario WHERE processo_id=$1 AND origem IN ('ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA') AND ativo=true LIMIT 1",[processoId]);
     if(!existente.rowCount&&p.data_prevista_entrega)await client.query(`INSERT INTO eventos_calendario(titulo,tipo,data_inicio,cliente_id,processo_id,origem,concluido,ativo)
-      VALUES($1,'ENTREGA',$2,$3,$4,'ENTREGA_AUTOMATICA',false,true)`,["ENTREGA DE MATERIAL - "+tituloBase,p.data_prevista_entrega,p.cliente_id,processoId]);
+      VALUES($1,'ENTREGA',$2,$3,$4,'ENTREGA_AUTOMATICA',false,true)`,["ENTREGA DE MATERIAL - "+tituloBase,horarioEntregaCalendario(p.data_prevista_entrega),p.cliente_id,processoId]);
   }else if(etapa.status==="LAYOUT_APROVACAO"&&options.iniciarEtapa){
     const existente=await client.query("SELECT id FROM eventos_calendario WHERE processo_id=$1 AND origem='ENTREGA_LAYOUT_ETIQUETA' AND ativo=true LIMIT 1",[processoId]);
     if(!existente.rowCount)await client.query(`INSERT INTO eventos_calendario(titulo,tipo,data_inicio,descricao,cliente_id,processo_id,origem,concluido,ativo)
@@ -82,3 +83,4 @@ export async function alterarEtapaPedido(client:any,processoId:string,status:unk
   await sincronizarEtapaPedido(client,processoId,{iniciarEtapa:novoStatus==="LAYOUT_APROVACAO"&&(anterior!==novoStatus||options.iniciarLayout===true)});
   return {status:novoStatus,anterior,avisoMaterial:anterior!=="ENTREGUE"&&anterior!=="MATERIAL_EM_LOJA"&&novoStatus==="MATERIAL_EM_LOJA"};
 }
+
