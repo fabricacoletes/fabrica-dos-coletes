@@ -51,7 +51,7 @@ export default function OrcamentosPage(){
   const [form,setForm]=useState<any>({
     cliente_id:"",cliente_nome:"",vendedor_id:"",equipe_empresa:"",prazo_dias_uteis:"7",observacoes:"",desconto_tipo:"VALOR",desconto_valor:"0",itens:[]
   });
-  const [aprovacao,setAprovacao]=useState<any>({forma_pagamento:"PIX",parcelas_cartao:"1",reposicao:false});
+  const [aprovacao,setAprovacao]=useState<any>({forma_pagamento:"PIX",parcelas_cartao:"1",reposicao:false,valor_recebido:"",recebimento_conferido:false});
   const [linkProcessoAberto,setLinkProcessoAberto]=useState(false);
   const [carregado,setCarregado]=useState(false);
 
@@ -329,14 +329,14 @@ export default function OrcamentosPage(){
   }
 
   function abrirAprovar(o:Orcamento){
-    setSelecionado(o);setErro("");setAprovacao({forma_pagamento:"PIX",parcelas_cartao:"1",reposicao:false});setModal("aprovar");
+    setSelecionado(o);setErro("");setAprovacao({forma_pagamento:"PIX",parcelas_cartao:"1",reposicao:false,valor_recebido:"",recebimento_conferido:false});setModal("aprovar");
   }
 
   async function aprovar(e:FormEvent){
     e.preventDefault();
     if(!selecionado)return;
     setSalvando(true);setErro("");
-    const r=await fetch("/api/orcamentos/"+selecionado.id+"/aprovar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(aprovacao)});
+    const r=await fetch("/api/orcamentos/"+selecionado.id+"/aprovar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...aprovacao,valor_recebido:Number(String(aprovacao.valor_recebido||"").replace(/\D/g,""))/100})});
     const d=await r.json().catch(()=>({}));
     if(!r.ok){setErro(d.erro??"Não foi possível aprovar.");setSalvando(false);return}
     setModal(null);setSalvando(false);await carregar();
@@ -493,23 +493,35 @@ export default function OrcamentosPage(){
       </div>
     </div>}
 
-    {modal==="aprovar"&&selecionado&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
-      <div className="modal" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2>Aprovar orçamento #{selecionado.numero}</h2><button onClick={()=>setModal(null)}>✕</button></div>
+    {modal==="aprovar"&&selecionado&&<div className="modal-backdrop" onMouseDown={()=>!salvando&&setModal(null)}>
+      <div className="modal quote-approval" role="dialog" aria-modal="true" aria-labelledby="approval-title" onMouseDown={e=>e.stopPropagation()}>
+        <div className="modal-head">
+          <div><h2 id="approval-title">Aprovar orçamento #{selecionado.numero}</h2><p className="muted">{selecionado.equipe_empresa||selecionado.cliente_nome||"Confirmar pedido"}</p></div>
+          <button type="button" aria-label="Fechar aprovação" disabled={salvando} onClick={()=>setModal(null)}>✕</button>
+        </div>
         <form onSubmit={aprovar}>
-          <p>Ao aprovar, o mesmo processo será convertido em venda e ficará em <strong>Layout aprovação</strong>.</p>
-          <div className="form-grid">
-            <label>Pagamento<select value={aprovacao.forma_pagamento} onChange={e=>setAprovacao({...aprovacao,forma_pagamento:e.target.value})}><option value="PIX">PIX</option><option value="CARTAO">Cartão de crédito</option></select></label>
-            {aprovacao.forma_pagamento==="CARTAO"&&<label>Parcelas<select value={aprovacao.parcelas_cartao} onChange={e=>setAprovacao({...aprovacao,parcelas_cartao:e.target.value})}><option value="1">1x sem juros</option><option value="2">2x sem juros</option><option value="3">3x sem juros</option></select></label>}
-            <label><span>Reposição</span><div className="checks"><label><input type="checkbox" checked={aprovacao.reposicao} onChange={e=>setAprovacao({...aprovacao,reposicao:e.target.checked})}/> Este pedido é reposição</label></div></label>
+          <div className="quote-approval-body">
+            <div className="quote-approval-total"><span>Total do orçamento</span><strong>{moedaProduto(selecionado.valor_total)}</strong></div>
+            <p className="quote-approval-intro">O orçamento será convertido em pedido, mantendo o número, na etapa <strong>Layout em desenvolvimento</strong>.</p>
+            <div className="quote-approval-grid">
+              <label>Forma de pagamento<select value={aprovacao.forma_pagamento} onChange={e=>setAprovacao({...aprovacao,forma_pagamento:e.target.value})}><option value="PIX">Pix</option><option value="CARTAO">Cartão</option></select></label>
+              <label>Valor recebido agora<input autoFocus inputMode="numeric" placeholder="R$ 0,00" value={aprovacao.valor_recebido} onChange={e=>{
+                const digitos=e.target.value.replace(/\D/g,"");
+                setAprovacao({...aprovacao,valor_recebido:digitos?(Number(digitos)/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"}):"",recebimento_conferido:false});
+              }}/><small className="muted">Opcional. Deixe vazio para aprovar sem registrar pagamento.</small></label>
+              {aprovacao.forma_pagamento==="CARTAO"&&<label>Parcelas<select value={aprovacao.parcelas_cartao} onChange={e=>setAprovacao({...aprovacao,parcelas_cartao:e.target.value})}><option value="1">1x sem juros</option><option value="2">2x sem juros</option><option value="3">3x sem juros</option></select></label>}
+            </div>
+            <label className="payment-check"><input type="checkbox" checked={aprovacao.reposicao} onChange={e=>setAprovacao({...aprovacao,reposicao:e.target.checked})}/><span>Este pedido é reposição</span></label>
+            {Number(String(aprovacao.valor_recebido||"").replace(/\D/g,""))>0?<label className="payment-check payment-confirm"><input type="checkbox" checked={aprovacao.recebimento_conferido} onChange={e=>setAprovacao({...aprovacao,recebimento_conferido:e.target.checked})}/><span>Confirmo que conferi o recebimento efetivo deste valor.</span></label>:null}
+            <p className="quote-approval-note">{aprovacao.reposicao?"Reposição exige pagamento integral para liberar a produção.":"A liberação da produção segue as condições de pagamento do pedido."}</p>
+            {erro&&<div role="alert" className="login-error">{erro}</div>}
           </div>
-          <p className="muted">PIX permanece em Layout aprovação até atingir a entrada mínima de 60%. Se houver algum pagamento, um usuário pode liberar manualmente com justificativa registrada. Reposição exige pagamento integral para liberar produção.</p>
-          {erro&&<div className="login-error">{erro}</div>}
-          <div className="modal-footer"><button type="button" onClick={()=>setModal(null)}>Cancelar</button><button className="primary" type="submit" disabled={salvando}>{salvando?"Convertendo...":"Aprovar e converter"}</button></div>
+          <div className="modal-footer"><button type="button" className="button-secondary" disabled={salvando} onClick={()=>setModal(null)}>Cancelar</button><button className="primary" type="submit" disabled={salvando||(Number(String(aprovacao.valor_recebido||"").replace(/\D/g,""))>0&&!aprovacao.recebimento_conferido)}>{salvando?"Aprovando...":"Aprovar pedido"}</button></div>
         </form>
       </div>
     </div>}
   </main></AppShell>
 }
+
 
 

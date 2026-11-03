@@ -233,7 +233,7 @@ export default function WhatsappPage(){
   const [visualizandoMidia,setVisualizandoMidia]=useState<any>(null);
   const [pagamentoMensagem,setPagamentoMensagem]=useState<any>(null);
   const [recebimentoConferido,setRecebimentoConferido]=useState(false);
-  const [pagamentoForm,setPagamentoForm]=useState({valor:"",forma:"PIX",parcelas:"1"});
+  const [pagamentoForm,setPagamentoForm]=useState({valor:"",forma:"PIX",parcelas:"1",reposicao:false});
   const [salvandoPagamento,setSalvandoPagamento]=useState(false);
   const [modalEvento,setModalEvento]=useState(false);
   const [salvandoEvento,setSalvandoEvento]=useState(false);
@@ -780,7 +780,7 @@ export default function WhatsappPage(){
     setVisualizandoMidia(null);
     setPagamentoMensagem(m);
     setRecebimentoConferido(false);
-    setPagamentoForm({valor:"",forma:"PIX",parcelas:"1"});
+    setPagamentoForm({valor:"",forma:"PIX",parcelas:"1",reposicao:Boolean(selecionada?.reposicao)});
   }
 
   async function registrarPagamentoMensagem(e:FormEvent){
@@ -791,7 +791,7 @@ export default function WhatsappPage(){
     const r=await fetch("/api/whatsapp/mensagens/"+pagamentoMensagem.id+"/pagamento",{
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({valor,forma:pagamentoForm.forma,parcelas:pagamentoForm.forma==="CARTAO"?Number(pagamentoForm.parcelas):null,recebimento_conferido:recebimentoConferido})
+      body:JSON.stringify({valor,forma:pagamentoForm.forma,parcelas:pagamentoForm.forma==="CARTAO"?Number(pagamentoForm.parcelas):null,recebimento_conferido:recebimentoConferido,reposicao:pagamentoForm.reposicao})
     });
     const d=await r.json().catch(()=>({}));
     setSalvandoPagamento(false);
@@ -1906,7 +1906,11 @@ export default function WhatsappPage(){
                 </label>
               </div>
 
-              <label style={{display:"flex",alignItems:"flex-start",gap:10,marginTop:12,fontSize:13}}>
+              <label className="payment-check">
+                <input type="checkbox" checked={pagamentoForm.reposicao} onChange={e=>setPagamentoForm({...pagamentoForm,reposicao:e.target.checked})}/>
+                <span>Este pedido é reposição</span>
+              </label>
+              <label className="payment-check">
                 <input type="checkbox" checked={recebimentoConferido} onChange={e=>setRecebimentoConferido(e.target.checked)} style={{marginTop:3}} />
                 Confirmo que conferi o recebimento efetivo deste valor. O anexo sozinho não comprova pagamento.
               </label>
@@ -2352,6 +2356,7 @@ export default function WhatsappPage(){
     </main>
   </AppShell>
 }
+
 
 
 

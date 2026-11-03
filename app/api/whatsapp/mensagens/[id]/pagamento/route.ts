@@ -15,6 +15,7 @@ export async function POST(
 
   const {id}=await context.params;
   const body=await request.json().catch(()=>({}));
+  if(body?.reposicao!==undefined&&typeof body.reposicao!=="boolean")return Response.json({ok:false,erro:"Informe se este pedido é reposição."},{status:400});
   const valor=Number(body?.valor??0);
   const forma=String(body?.forma??"PIX").toUpperCase();
   const parcelas=forma==="CARTAO"?Number(body?.parcelas):null;
@@ -75,7 +76,10 @@ export async function POST(
          WHERE id=$4
       `,[arquivoPath,media.mimeType,media.filename,id]);
     }catch(error:any){
-      return Response.json({ok:false,erro:error?.message??"Não foi possível baixar o anexo do WhatsApp."},{status:502});
+      const semEspaco=["ENOSPC","EDQUOT"].includes(error?.code)||/ENOSPC|EDQUOT|no space left/i.test(String(error?.message||""));
+      return Response.json({ok:false,erro:semEspaco
+        ?"O armazenamento do servidor está cheio. Não foi possível salvar o comprovante; nenhum pagamento foi registrado. É necessário ampliar o espaço disponível."
+        :"Não foi possível salvar o comprovante do WhatsApp. Tente novamente mais tarde."},{status:semEspaco?507:502});
     }
   }
 
@@ -100,6 +104,7 @@ export async function POST(
     if(!proc.rowCount)throw new Error("Orçamento ou venda vinculada não encontrada.");
 
     const p=proc.rows[0];
+    const reposicao=typeof body.reposicao==="boolean"?body.reposicao:Boolean(p.reposicao);
     const eraOrcamento=String(p.fase||"").toUpperCase()==="ORCAMENTO";
 
     const total=Number(p.valor_total??0);
@@ -148,7 +153,7 @@ export async function POST(
 
     if(eraOrcamento){
       // A mesma conversão e validações usadas na aprovação comercial.
-      await converterOrcamento(client,row.processo_id,session.userId,forma,parcelas??1,Boolean(p.reposicao));
+      await converterOrcamento(client,row.processo_id,session.userId,forma,parcelas??1,reposicao);
     }
 
     const ins=await client.query(`
@@ -176,9 +181,10 @@ export async function POST(
              valor_pago=$2,
              status_financeiro=$3,
              parcelas_cartao=$5,
+             reposicao=$6,
              atualizado_em=now()
        WHERE id=$4
-    `,[forma,novoPago,status,row.processo_id,parcelas]);
+    `,[forma,novoPago,status,row.processo_id,parcelas,reposicao]);
 
     await client.query(`
       INSERT INTO processo_historico
@@ -188,7 +194,7 @@ export async function POST(
       row.processo_id,
       "Pagamento registrado manualmente pelo WhatsApp",
       session.userId,
-      {valor,forma,parcelas_cartao:parcelas,pagamento_id:ins.rows[0].id,mensagem_id:id,status_financeiro:status,conferido_manualmente_por:session.userId}
+      {valor,forma,reposicao,reposicao_anterior:Boolean(p.reposicao),parcelas_cartao:parcelas,pagamento_id:ins.rows[0].id,mensagem_id:id,status_financeiro:status,conferido_manualmente_por:session.userId}
     ]);
 
     await client.query("COMMIT");
@@ -213,3 +219,4 @@ export async function POST(
     client.release();
   }
 }
+

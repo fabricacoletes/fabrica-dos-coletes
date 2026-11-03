@@ -59,7 +59,7 @@ export async function GET(request:Request,context:{params:Promise<{id:string}>})
         c.nome AS cliente_nome,c.whatsapp,c.telefone,c.email,c.foto_url,
         p.numero AS processo_numero,
       p.fase AS processo_fase,COALESCE(p.equipe_empresa,c.equipe_empresa) AS equipe_empresa,p.status AS processo_status,
-        p.status_financeiro,p.valor_total,p.valor_pago,p.data_prevista_entrega,
+        p.status_financeiro,p.valor_total,p.valor_pago,p.reposicao,p.data_prevista_entrega,
         v.nome AS vendedor_nome,
         COALESCE((
           SELECT json_agg(json_build_object('id',e.id,'nome',e.nome,'cor',e.cor) ORDER BY e.nome)
@@ -280,6 +280,7 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
     client.release();
   }
 }
+
 
 
 
