@@ -14,7 +14,7 @@ const stages=load('lib/order-stage-names.ts');
 const production=load('lib/production-start.ts',{'@/lib/prazo':prazo,'@/lib/financeiro':finance,'@/lib/calendar-delivery-date':date});
 const sync=load('lib/order-stage-sync.ts',{'@/lib/order-stage-names':stages,'@/lib/processo':processo,'@/lib/production-start':production,'@/lib/prazo':prazo,'@/lib/calendar-delivery-date':date});
 const repair=load('lib/calendar-order-repair.ts',{'@/lib/order-stage-sync':sync,'@/lib/calendar-delivery-date':date});
-const conversion=load('lib/orcamento-conversao.ts',{'@/lib/quote-total':{quoteTotal:()=>({legado:false})},'@/lib/financeiro':finance,'@/lib/order-stage-sync':sync});
+const conversion=load('lib/orcamento-conversao.ts',{'@/lib/quote-total':{quoteTotal:()=>({legado:false})},'@/lib/financeiro':finance,'@/lib/order-stage-sync':sync,'@/lib/order-reposicao-label':load('lib/order-reposicao-label.ts')});
 const user='11111111-1111-1111-1111-111111111111';let n=0;async function order(status='LAYOUT_APROVACAO'){const id='22222222-2222-2222-2222-'+String(++n).padStart(12,'0');await query('INSERT INTO processos(id,numero,status) VALUES($1,$2,$3)',[id,n,status]);return id;}
 const events=async id=>(await query('SELECT * FROM eventos_calendario WHERE processo_id=$1',[id])).rows;
 const missing=await order(),edited=await order(),deleted=await order(),done=await order(),delivered=await order('ENTREGUE'),cancelled=await order('CANCELADA'),ready=await order('MATERIAL_EM_LOJA'),material=await order('PRENSA');
@@ -33,5 +33,6 @@ await query("UPDATE processos SET status='ENTREGUE' WHERE id=$1",[newMaterial]);
 let session={userId:user};const mocks={'@/lib/db':{db},'@/lib/auth':{getSession:async()=>session}};
 const api=load('app/api/calendario/route.ts',mocks);const response=await api.GET(new Request('http://local/api/calendario?inicio=2026-11-01T03:00Z&fim=2026-12-01T03:00Z'));assert.equal(response.status,200);const data=await response.json();assert.ok(data.atrasados.some(e=>e.processo_id===missing));assert.ok(!data.eventos.some(e=>e.processo_id===missing));
 const route=load('app/api/calendario/sincronizar/route.ts',{...mocks,'@/lib/calendar-order-repair':repair});session=null;assert.equal((await route.POST()).status,401);
-load('app/calendario/page.tsx',{'react/jsx-runtime':{},react:{},'@/components/ui/AppShell':{}});
+load('app/calendario/page.tsx',{'react/jsx-runtime':{},react:{},'@/components/ui/AppShell':{},'@/lib/calendar-month':load('lib/calendar-month.ts')});
 await pg.close();console.log('OK: aprovação + evento atômicos, rollback, reparação histórica idempotente, exclusões e ajustes preservados, etapas finais, data Bahia e pendências fora do mês.');
+
