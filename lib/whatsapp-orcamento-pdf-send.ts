@@ -11,7 +11,7 @@ export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threa
   const [p,itens,empresa,whatsapp]=await Promise.all([
     db.query(`
       SELECT
-        p.numero,p.data_criacao,p.prazo_dias_uteis,p.observacoes,p.valor_total,p.desconto_total,p.equipe_empresa,
+        p.numero,p.reposicao,p.data_criacao,p.prazo_dias_uteis,p.observacoes,p.valor_total,p.desconto_total,p.equipe_empresa,
         p.forma_pagamento,p.parcelas_cartao,p.data_prevista_entrega,
         c.nome AS cliente_nome,c.equipe_empresa AS cliente_equipe_empresa,c.cpf_cnpj AS cliente_documento,c.telefone AS cliente_telefone,
         c.whatsapp AS cliente_whatsapp,c.email AS cliente_email,c.cep AS cliente_cep,

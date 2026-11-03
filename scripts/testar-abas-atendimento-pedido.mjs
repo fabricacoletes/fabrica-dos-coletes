@@ -78,11 +78,14 @@ const renderer=load('lib/orcamento-pdf-renderer.ts',{
   '@/lib/orcamento-filename':{nomeArquivoOrcamento:o=>'#'+o.numero+' - Equipe.pdf'},
   'puppeteer-core':{launch:async()=>({newPage:async()=>({setContent:async h=>{html=h},pdf:async()=>new Uint8Array([37,80,68,70])}),close:noop})}
 });
-const render=async fase=>{const r=await renderer.renderizarOrcamentoPdf({numero:3056,fase,valor_total:0},{rows:[]},{rows:[]},{rows:[]});return {html,filename:r.headers.get('Content-Disposition')};};
+const render=async (fase,reposicao=false)=>{const r=await renderer.renderizarOrcamentoPdf({numero:3056,fase,reposicao,valor_total:0},{rows:[]},{rows:[]},{rows:[]});return {html,filename:r.headers.get('Content-Disposition')};};
 const quote=await render('ORCAMENTO'),order=await render('VENDA');
 assert.match(quote.html,/ORÇAMENTO Nº 3056/);assert.match(order.html,/PEDIDO Nº 3056/);
 assert.match(order.html,/Pedido emitido pelo sistema/);assert.equal(quote.filename,order.filename);
 assert.equal(quote.html.replace('ORÇAMENTO Nº','PEDIDO Nº').replace('Orçamento emitido','Pedido emitido'),order.html);
 assert.match((await render(undefined)).html,/ORÇAMENTO Nº 3056/);
 assert.match(fs.readFileSync('app/api/orcamentos/[id]/pdf/route.ts','utf8'),/p.numero,p.fase,/);
+const reposicaoOrcamento=await render('ORCAMENTO',true),reposicaoVenda=await render('VENDA',true);
+assert.match(reposicaoOrcamento.html,/REPOSIÇÃO Nº 3056/);assert.match(reposicaoVenda.html,/REPOSIÇÃO Nº 3056/);
+assert.match(reposicaoVenda.html,/Reposição emitida pelo sistema/);assert.equal(reposicaoVenda.filename,order.filename);
 await db.close();console.log('Abas manuais, acesso de dois vendedores, contagens, paginação e título do PDF aprovados. Nenhuma mensagem enviada; nenhum dado de produção alterado.');
