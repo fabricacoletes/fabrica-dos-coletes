@@ -160,7 +160,7 @@ export default function CalendarioPage(){
 
     {aviso&&<p role="status">{aviso}</p>}
     {erro&&!modal&&<p role="alert" className="login-error">{erro}</p>}
-    {atrasados.length>0&&<section className="calendar-panel" style={{marginBottom:16,padding:16}} aria-label="Entregas pendentes de dias anteriores">
+    {atrasados.length>0&&<section className="calendar-panel" style={{marginBottom:16,padding:16,display:"block",height:"auto",minHeight:0,flex:"0 0 auto"}} aria-label="Entregas pendentes de dias anteriores">
       <h2 style={{fontSize:18,marginTop:0}}>Entregas pendentes de dias anteriores ({atrasados.length})</h2>
       <p className="muted">Inclui meses anteriores. Abra o evento para ajustar o prazo ou marcar como concluído.</p>
       <div style={{display:"grid",gap:8}}>{atrasados.map(e=><button key={e.id} className="agenda-row" onClick={()=>editar(e)}>
