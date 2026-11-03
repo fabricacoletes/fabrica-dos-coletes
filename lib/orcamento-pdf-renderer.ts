@@ -109,7 +109,7 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
       <td class="num">${numero(i.subtotal)}</td>
     </tr>`).join("");
 
-  const pagamento="PIX: 60% de entrada e os 40% restantes antes da entrega ou retirada. Cartão de crédito: até 3x sem juros. Material liberado após quitação integral do pedido.";
+  const pagamento="Pix<br>Cartão<br>Espécie";
 
   const temValor=(v:any)=>{
     if(v==null||v==="")return false;
