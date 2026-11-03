@@ -1,0 +1,16 @@
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';import ts from 'typescript';import {PGlite} from '@electric-sql/pglite';
+const db=new PGlite();
+await db.exec(`CREATE TABLE whatsapp_thread_mensagens(id text,meta_message_id text,criado_em timestamptz,tipo text,thread_id text,enviado_por text,direcao text,status text,excluido_em timestamptz);
+CREATE TABLE whatsapp_threads(id text,nome text,cliente_id text,ativo boolean);
+CREATE TABLE clientes(id text,nome text);CREATE TABLE vendedores(id text,nome text);
+CREATE TABLE whatsapp_webhook_eventos(payload jsonb,criado_em timestamptz);`);
+await db.exec(`INSERT INTO whatsapp_threads VALUES('t','Cliente',NULL,true);
+INSERT INTO whatsapp_thread_mensagens VALUES('m','meta',now(),'TEXT','t',NULL,'SAIDA','FALHA',NULL),('i','entrada',now()-interval '25 hours','TEXT','t',NULL,'ENTRADA','RECEBIDA',NULL),('o','outro',now(),'TEXT','t',NULL,'SAIDA','ENTREGUE',NULL);`);
+const payload={entry:[{changes:[{value:{statuses:null}},{value:{statuses:[{id:'meta',status:'failed',errors:[{code:131047,title:'Re-engagement message',error_data:{details:'More than 24 hours'}}]}]}}]}]};
+await db.query('INSERT INTO whatsapp_webhook_eventos VALUES($1,now())',[JSON.stringify(payload)]);
+let session={userId:'v'};
+const exports={};const source=ts.transpileModule(fs.readFileSync('app/api/whatsapp/diagnostico/falhas/route.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+vm.runInNewContext(source,{exports,Response,require:id=>id==='@/lib/auth'?{getSession:async()=>session}:{db}});
+const r=await (await exports.GET()).json();assert.equal(r.falhas.length,1);assert.equal(r.falhas[0].codigo,'131047');assert.equal(r.falhas[0].detalhe,'More than 24 hours');
+session=null;assert.equal((await exports.GET()).status,401);
+await db.close();console.log('Consulta de recibos, exclusão de entregues, payload misto e autenticação verificados. Sem envios e sem alteração em produção.');
