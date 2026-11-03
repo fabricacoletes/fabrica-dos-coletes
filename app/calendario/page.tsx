@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
+import { diasGradeMensal } from "@/lib/calendar-month";
 
 type Evento = {
   id:string; titulo:string; tipo:string|null; data_inicio:string; data_fim:string|null;
@@ -33,7 +34,6 @@ function eventColor(tipo:string|null){
 
 export default function CalendarioPage(){
   const [eventos,setEventos]=useState<Evento[]>([]);
-  const [atrasados,setAtrasados]=useState<Evento[]>([]);
   const [sincronizando,setSincronizando]=useState(false);
   const [aviso,setAviso]=useState("");
   const [clientes,setClientes]=useState<Cliente[]>([]);
@@ -49,8 +49,9 @@ export default function CalendarioPage(){
   const [maxEventos,setMaxEventos]=useState(99);
 
   const periodo=useMemo(()=>{
-    const inicio=new Date(referencia.getFullYear(),referencia.getMonth(),1);
-    const fim=new Date(referencia.getFullYear(),referencia.getMonth()+1,1);
+    const dias=diasGradeMensal(referencia);
+    const inicio=dias[0];
+    const fim=new Date(dias[dias.length-1]);fim.setDate(fim.getDate()+1);
     return {inicio,fim};
   },[referencia]);
 
@@ -60,7 +61,6 @@ export default function CalendarioPage(){
     const d=await r.json();
     if(!r.ok){setErro(d.erro||"Não foi possível carregar o calendário.");return;}
     setEventos(d.eventos??[]);setClientes(d.clientes??[]);setProcessos(d.processos??[]);
-    setAtrasados(d.atrasados??[]);
   }
 
   async function sincronizar(){
@@ -98,19 +98,12 @@ export default function CalendarioPage(){
   },[eventos]);
 
   const gruposLista=useMemo(()=>{
-    const keys=Object.keys(mapa).sort();
+    const keys=Object.keys(mapa).filter(k=>new Date(k+"T12:00:00").getMonth()===referencia.getMonth()).sort();
     return keys.map(k=>({data:new Date(k+"T12:00:00"),eventos:mapa[k]}));
-  },[mapa]);
+  },[mapa,referencia]);
 
   const monthDays=useMemo(()=>{
-    const first=new Date(referencia.getFullYear(),referencia.getMonth(),1);
-    const mondayIndex=(first.getDay()+6)%7;
-    const total=new Date(referencia.getFullYear(),referencia.getMonth()+1,0).getDate();
-    const arr:(number|null)[]=[];
-    for(let i=0;i<mondayIndex;i++)arr.push(null);
-    for(let d=1;d<=total;d++)arr.push(d);
-    while(arr.length%7)arr.push(null);
-    return arr;
+    return diasGradeMensal(referencia);
   },[referencia]);
 
   function novo(data?:Date){
@@ -144,8 +137,8 @@ export default function CalendarioPage(){
     setModal(null);await carregar();
   }
 
-  function anterior(){const d=new Date(referencia);d.setMonth(d.getMonth()-1);setReferencia(d)}
-  function proximo(){const d=new Date(referencia);d.setMonth(d.getMonth()+1);setReferencia(d)}
+  function anterior(){setReferencia(new Date(referencia.getFullYear(),referencia.getMonth()-1,1))}
+  function proximo(){setReferencia(new Date(referencia.getFullYear(),referencia.getMonth()+1,1))}
 
   const tituloPeriodo=referencia.toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
 
@@ -160,13 +153,6 @@ export default function CalendarioPage(){
 
     {aviso&&<p role="status">{aviso}</p>}
     {erro&&!modal&&<p role="alert" className="login-error">{erro}</p>}
-    {atrasados.length>0&&<section className="calendar-overdue" style={{marginBottom:16,padding:16,background:"#fff",borderRadius:12,boxShadow:"0 2px 4px rgba(0,0,0,.09)"}} aria-label="Entregas pendentes de dias anteriores">
-      <h2 style={{fontSize:18,marginTop:0}}>Entregas pendentes de dias anteriores ({atrasados.length})</h2>
-      <p className="muted">Inclui meses anteriores. Abra o evento para ajustar o prazo ou marcar como concluído.</p>
-      <div style={{display:"grid",gap:8}}>{atrasados.map(e=><button key={e.id} className="agenda-row" onClick={()=>editar(e)}>
-        <div className="agenda-row-main"><strong>{e.titulo}</strong><span>{new Date(e.data_inicio).toLocaleDateString("pt-BR")} · Pendente</span></div><span>›</span>
-      </button>)}</div>
-    </section>}
 
     <div className="calendar-panel">
       <div className="calendar-topline">
@@ -187,13 +173,13 @@ export default function CalendarioPage(){
           {["SEG.","TER.","QUA.","QUI.","SEX.","SÁB.","DOM."].map(x=><div key={x}>{x}</div>)}
         </div>
         <div className="calendar-grid month-grid">
-          {monthDays.map((dia,idx)=>{
-            if(!dia)return <div key={idx} className="calendar-cell empty-cell"/>;
-            const d=new Date(referencia.getFullYear(),referencia.getMonth(),dia);
+          {monthDays.map((d,idx)=>{
+            const dia=d.getDate();
+            const outroMes=d.getMonth()!==referencia.getMonth();
             const lista=mapa[keyDate(d)]??[];
             const visiveis=lista.slice(0,maxEventos);
-            return <div key={idx} className={"calendar-cell "+(keyDate(d)===keyDate(new Date())?"today":"")}>
-              <button className="calendar-day" onClick={()=>novo(d)} title="Novo Compromisso neste dia">{dia}</button>
+            return <div key={idx} className={"calendar-cell "+(keyDate(d)===keyDate(new Date())?"today":"")} style={outroMes?{backgroundColor:"#f3f5f7"}:undefined}>
+              <button className="calendar-day" onClick={()=>novo(d)} title={d.toLocaleDateString("pt-BR")+" — Novo compromisso"}>{outroMes?dia+"/"+pad(d.getMonth()+1):dia}</button>
               <div className="calendar-events">
                 {visiveis.map(e=><button
                   key={e.id}
@@ -224,7 +210,7 @@ export default function CalendarioPage(){
             <span className={e.concluido?"badge ok":"badge off"}>{e.concluido?"Concluído":"Aberto"}</span>
           </button>)}
         </div>)}
-        {!eventos.length?<div className="empty">Nenhum evento neste período.</div>:null}
+        {!gruposLista.length?<div className="empty">Nenhum evento neste período.</div>:null}
       </div>}
     </div>
 
@@ -274,4 +260,5 @@ export default function CalendarioPage(){
     </div>}
   </main></AppShell>
 }
+
 

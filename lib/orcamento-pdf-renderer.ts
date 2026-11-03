@@ -24,7 +24,7 @@ function dataBR(v:any){
   if(!v)return "";
   const d=new Date(v);
   if(Number.isNaN(d.getTime()))return "";
-  return d.toLocaleDateString("pt-BR");
+  return d.toLocaleDateString("pt-BR",{timeZone:"America/Bahia"});
 }
 
 
@@ -291,7 +291,7 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
 
   <div class="bar title">
     <span class="budget-title">${documento} Nº ${esc(o.numero)}</span>
-    <span class="budget-date">${dataBR(o.data_criacao)}</span>
+    <span class="budget-date">${dataBR(o.data_pagamento_confirmado||o.data_criacao)}</span>
   </div>
 
   <div class="bar delivery-bar"><strong>PREVISÃO DE ENTREGA:</strong>&nbsp;<span>${previsao}</span></div>
@@ -425,4 +425,5 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
     if(browser)await browser.close().catch(()=>{});
   }
 }
+
 

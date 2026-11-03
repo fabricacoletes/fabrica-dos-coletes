@@ -13,6 +13,7 @@ export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threa
       SELECT
         p.numero,p.reposicao,p.data_criacao,p.prazo_dias_uteis,p.observacoes,p.valor_total,p.desconto_total,p.equipe_empresa,
         p.forma_pagamento,p.parcelas_cartao,p.data_prevista_entrega,
+        (SELECT MAX(pg.criado_em) FROM pagamentos pg WHERE pg.processo_id=p.id AND pg.valor>0) AS data_pagamento_confirmado,
         c.nome AS cliente_nome,c.equipe_empresa AS cliente_equipe_empresa,c.cpf_cnpj AS cliente_documento,c.telefone AS cliente_telefone,
         c.whatsapp AS cliente_whatsapp,c.email AS cliente_email,c.cep AS cliente_cep,
         c.logradouro AS cliente_logradouro,c.numero AS cliente_numero,c.complemento AS cliente_complemento,
@@ -147,5 +148,6 @@ export async function enviarPdfOrcamentoConfirmado(args:{processoId:string;threa
   await definirEtiquetaEtapaWhatsapp(args.threadId,'EM NEGOCIAÇÃO',{pdfConfirmado:true});
   return {enviado:true,repetido:false};
 }
+
 
 
