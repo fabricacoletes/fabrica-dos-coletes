@@ -499,7 +499,6 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
             <option value="ENTREGUE">MATERIAL ENTREGUE</option>
             <option value="CANCELADA">CANCELADO</option>
           </select>
-          {v.liberacao_financeira_manual?<small className="muted" style={{display:"block",marginTop:4}}>Liberação financeira manual</small>:null}
         </td>
         <td data-label="Peças">{Number(v.quantidade_pecas||0).toLocaleString("pt-BR")}</td>
         <td data-label="Financeiro">{badgeFinanceiro(v.status_financeiro)}</td>
