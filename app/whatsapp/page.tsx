@@ -189,6 +189,7 @@ export default function WhatsappPage(){
   const [temMaisConversas,setTemMaisConversas]=useState(false);
   const [selecionada,setSelecionada]=useState<any>(null);
   const [linkInicialProcessado,setLinkInicialProcessado]=useState(false);
+  const [conversaDoLink,setConversaDoLink]=useState<string|null>(null);
   const [mensagens,setMensagens]=useState<any[]>([]);
   const [temMensagensAnteriores,setTemMensagensAnteriores]=useState(false);
   const [carregandoAnteriores,setCarregandoAnteriores]=useState(false);
@@ -543,22 +544,41 @@ export default function WhatsappPage(){
   }
 
   useEffect(()=>{
-    if(linkInicialProcessado||!conversas.length)return;
-    const params=new URLSearchParams(window.location.search);
-    const alvo=String(params.get("wa")||"").replace(/\D/g,"");
-    if(!alvo){setLinkInicialProcessado(true);return}
-    const local=alvo.startsWith("55")?alvo.slice(2):alvo;
-    const encontrada=conversas.find((c:any)=>{
-      const numero=String(c?.wa_id||c?.whatsapp||"").replace(/\D/g,"");
-      const numeroLocal=numero.startsWith("55")?numero.slice(2):numero;
-      return numero===alvo||numeroLocal===local;
-    });
-    setLinkInicialProcessado(true);
-    if(encontrada){
-      abrir(encontrada.id);
-      window.history.replaceState({}, "", "/whatsapp");
+    if(linkInicialProcessado)return;
+    let ativo=true;
+    async function localizarConversaDoLink(){
+      const alvo=String(new URLSearchParams(window.location.search).get("wa")||"").replace(/\D/g,"");
+      if(!alvo){setLinkInicialProcessado(true);return;}
+      try{
+        // Links de Vendas/Clientes devem localizar a conversa em qualquer aba.
+        const q=new URLSearchParams({responsavel:"todos",aba:"TODAS",busca:alvo});
+        const r=await fetch("/api/whatsapp/conversas?"+q,{cache:"no-store"});
+        const d=await r.json();
+        if(!ativo||!r.ok)return;
+        const local=alvo.startsWith("55")?alvo.slice(2):alvo;
+        const encontrada=(d.conversas||[]).find((c:any)=>{
+          const numero=String(c.wa_id||"").replace(/\D/g,"");
+          return numero===alvo||(numero.startsWith("55")?numero.slice(2):numero)===local;
+        });
+        setLinkInicialProcessado(true);
+        if(encontrada){
+          revisaoLista.current++;
+          setAbaAtendimento(encontrada.aba_atendimento==="ANDAMENTO"?"ANDAMENTO":"ORCAMENTOS");
+          setConversas([]);setPaginaConversas(1);
+          setConversaDoLink(encontrada.id);
+          window.history.replaceState({},"","/whatsapp");
+        }
+      }catch{if(ativo)setLinkInicialProcessado(true);}
     }
-  },[conversas,linkInicialProcessado]);
+    localizarConversaDoLink();
+    return ()=>{ativo=false;};
+  },[linkInicialProcessado]);
+
+  useEffect(()=>{
+    if(!conversaDoLink)return;
+    setConversaDoLink(null);setConversaMobileAberta(true);
+    abrir(conversaDoLink);
+  },[conversaDoLink,abaAtendimento]);
 
   useEffect(()=>{
     let ativo=true,atualizando=false;

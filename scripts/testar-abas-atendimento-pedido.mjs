@@ -47,6 +47,7 @@ const list=async(query='')=>(await GET(new Request('http://localhost?responsavel
 assert.equal((await list()).conversas[0].aba_atendimento,'ORCAMENTOS');
 assert.equal((await move('ANDAMENTO')).status,200); // Não é o responsável, mas pode organizar.
 assert.equal((await list()).conversas.length,0);
+assert.equal((await list('aba=TODAS&busca=5571000000000')).conversas[0].aba_atendimento,'ANDAMENTO');
 let andamento=await list('aba=ANDAMENTO');
 assert.equal(andamento.conversas.length,1);assert.equal(andamento.contagem.nao_lidas,1);
 assert.equal(andamento.vendedores.find(v=>v.id===seller).nao_lidas,1);

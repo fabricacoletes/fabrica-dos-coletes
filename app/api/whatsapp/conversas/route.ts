@@ -18,7 +18,7 @@ export async function GET(request:Request){
   const filtroEtiqueta=String(params.get('etiqueta')||'').trim();
   const somenteNaoLidas=params.get('naoLidas')==='1';
   const aba=String(params.get('aba')||'ORCAMENTOS');
-  if(!['ORCAMENTOS','ANDAMENTO'].includes(aba))return Response.json({erro:'Aba inválida.'},{status:400});
+  if(!['ORCAMENTOS','ANDAMENTO','TODAS'].includes(aba))return Response.json({erro:'Aba inválida.'},{status:400});
   const session=await getSession();
   if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
 
@@ -53,7 +53,7 @@ export async function GET(request:Request){
     LEFT JOIN vendedores vr ON vr.id=t.responsavel_id
     LEFT JOIN clientes c ON c.id=t.cliente_id
     LEFT JOIN processos p ON p.id=t.processo_id
-    WHERE t.ativo=true AND t.aba_atendimento=$8
+    WHERE t.ativo=true AND ($8='TODAS' OR t.aba_atendimento=$8)
       AND ($1::text='' OR t.nome ILIKE '%'||$1||'%' OR c.nome ILIKE '%'||$1||'%' OR t.wa_id ILIKE '%'||$1||'%' OR COALESCE(p.equipe_empresa,c.equipe_empresa,'') ILIKE '%'||$1||'%' OR p.numero::text ILIKE '%'||$1||'%')
       AND ($2::text='' OR EXISTS(SELECT 1 FROM whatsapp_thread_etiquetas x WHERE x.thread_id=t.id AND x.etiqueta_id::text=$2))
       AND (NOT $3::boolean OR t.nao_lidas>0)
@@ -65,14 +65,14 @@ export async function GET(request:Request){
 
   const [vendedores,contagem]=await Promise.all([
     db.query(`SELECT id,nome,(SELECT count(*)::int FROM whatsapp_threads t
-      WHERE t.ativo=true AND t.nao_lidas>0 AND t.responsavel_id=vendedores.id AND t.aba_atendimento=$1) AS nao_lidas
+      WHERE t.ativo=true AND t.nao_lidas>0 AND t.responsavel_id=vendedores.id AND ($1='TODAS' OR t.aba_atendimento=$1)) AS nao_lidas
       FROM vendedores WHERE ativo=true AND ${vendedorComercialSql()} ORDER BY nome`,[aba]),
     db.query(`SELECT count(*) FILTER(WHERE responsavel_id=$1)::int AS meus,
       count(*) FILTER(WHERE responsavel_id IS NULL)::int AS sem,count(*)::int AS todos,
       count(*) FILTER(WHERE nao_lidas>0 AND ($2::text='todos'
         OR ($2='meus' AND responsavel_id=$1::uuid)
         OR ($2='sem' AND responsavel_id IS NULL) OR responsavel_id::text=$2))::int AS nao_lidas
-      FROM whatsapp_threads WHERE ativo=true AND aba_atendimento=$3`,[session.userId,responsavel,aba])
+      FROM whatsapp_threads WHERE ativo=true AND ($3='TODAS' OR aba_atendimento=$3)`,[session.userId,responsavel,aba])
   ]);
   return Response.json({usuario_id:session.userId,vendedores:vendedores.rows,contagem:contagem.rows[0],conversas:r.rows.slice(0,limite),pagina,limite,temMais:r.rows.length>limite});
 }
