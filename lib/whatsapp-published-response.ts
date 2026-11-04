@@ -388,7 +388,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    await validarAtualidade();
    if(passo.tipo==="TEXTO"){
     if(!textoPertenceAoBlocoPublicado(fluxo,passo.blocoId,passo.texto))throw Error("Mensagem bloqueada: texto não corresponde ao bloco publicado.");
-    const result=await enviarTextoWhatsapp(args.waId,passo.texto,args.phoneNumberId,{automatico:true,origem:"FLUXO_PUBLICADO_ESTRITO"});
+    const result=await enviarTextoWhatsapp(args.waId,passo.texto,args.phoneNumberId,{automatico:true,origem:"FLUXO_PUBLICADO_ESTRITO",opcoes:fluxo.nodes.find(n=>n.id===passo.blocoId)?.choices});
     if(!result?.messages?.[0]?.id)throw Error("WhatsApp não confirmou a mensagem publicada.");
     await db.query(`INSERT INTO whatsapp_thread_mensagens(thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
     VALUES($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)`,[args.threadId,result.messages[0].id,passo.texto,{...result,origem:"FLUXO_PUBLICADO_ESTRITO",bloco:passo.blocoId,publicado_em:fluxo.publicado_em,estrutura_bloco:estruturaEtapaPublicada(fluxo,passo.blocoId),pergunta_publicada:{bloco:passo.blocoId,opcoes:fluxo.nodes.find(n=>n.id===passo.blocoId)?.choices||[]},resposta_a:{bloco:estado.bloco_atual,mensagem_id:args.mensagemId,opcao:resolverEscolhaPublicada(fluxo.nodes.find(n=>n.id===estado.bloco_atual),fluxo.edges,args.texto).choice},...(args.retomadaVinculada?{retomada_ia:true}:{})}]);
@@ -479,6 +479,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   c.release();
  }
 }
+
 
 
 

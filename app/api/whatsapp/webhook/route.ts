@@ -1,3 +1,4 @@
+import {textoRespostaInterativa} from "@/lib/whatsapp-interactive-buttons";
 import {receberPedidoLink} from "@/lib/public-quote";
 import {ativarIAPorPedidoCatalogo} from "@/lib/whatsapp-catalog-auto-start";
 import {somenteListaJogadores} from "@/lib/whatsapp-player-list-data";
@@ -539,7 +540,8 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   const cliente=clienteExistente??await garantirClienteWhatsapp({waId,nome,threadId:thread.id});
   if(!thread.cliente_id&&cliente?.id)thread.cliente_id=cliente.id;
 
-  const type=String(message?.type??"text").toUpperCase();
+  const respostaInterativa=textoRespostaInterativa(message);
+  const type=respostaInterativa!==null?"TEXT":String(message?.type??"text").toUpperCase();
   let texto:string|null=null;
   let mediaId:string|null=null;
   let nomeArquivo:string|null=null;
@@ -553,7 +555,8 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     const emoji=String(message?.reaction?.emoji??"").trim();
     texto=emoji ? "Reagiu com "+emoji : "Removeu uma reação";
   }
-  if(message?.type==="text")texto=String(message?.text?.body??"");
+  if(respostaInterativa!==null)texto=respostaInterativa;
+  else if(type==="TEXT")texto=String(message?.text?.body??"");
   else if(["image","document","audio","video","sticker"].includes(message?.type)){
     const obj=message[message.type]??{};
     mediaId=obj.id??null;
@@ -638,7 +641,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     contatoAutorizadoTesteIA(waId);
 
   // No piloto nenhuma mídia deve invocar uma resposta da IA antiga.
-  if(pilotoFluxoPublicado && (message?.type!=="text" || !metaWhatsappConfigured())){
+  if(pilotoFluxoPublicado && (type!=="TEXT" || !metaWhatsappConfigured())){
     console.info("[whatsapp-piloto-sem-fallback]",JSON.stringify({threadId:thread.id,motivo:"Mídia ou provedor indisponível."}));
     return;
   }
@@ -715,7 +718,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
 
   // Agrupa rajadas de texto/áudio/imagem/PDF para evitar várias respostas enquanto o
   // cliente ainda está digitando ou enviando informações em sequência.
-  if(atendimentoIaAtivo&&texto&&(message?.type==="text"||message?.type==="audio"||message?.type==="image"||message?.type==="document")){
+  if(atendimentoIaAtivo&&texto&&(type==="TEXT"||message?.type==="audio"||message?.type==="image"||message?.type==="document")){
     const deveProcessar=await mensagemMaisRecenteAposJanela(thread.id,inserted.rows[0].id);
     if(!deveProcessar){
       console.info("[whatsapp-batch] aguardando mensagem mais recente",JSON.stringify({threadId:thread.id}));
@@ -741,7 +744,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
 
   if(
     fluxoIaAtivo &&
-    (message?.type==="text"||message?.type==="audio") &&
+    (type==="TEXT"||message?.type==="audio") &&
     texto &&
     !thread.processo_id &&
     textoTemIntencaoComercial(texto)
@@ -755,7 +758,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
 
   if(
     atendimentoIaAtivo && !pilotoFluxoPublicado &&
-    message?.type==="text" &&
+    type==="TEXT" &&
     texto &&
     thread.processo_id &&
     textoConfirmaLayoutAprovado(texto)
@@ -796,7 +799,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
 
   // Pedido explicito de atendimento humano: texto e caminho vindos do publicado.
   // Nao depende de "mensagens automaticas" legadas e respeita a Chave Geral/IA.
-  if(atendimentoIaAtivo && !pilotoFluxoPublicado && !atendimentoHumanoAtivo && message?.type==="text" && texto && metaWhatsappConfigured()){
+  if(atendimentoIaAtivo && !pilotoFluxoPublicado && !atendimentoHumanoAtivo && type==="TEXT" && texto && metaWhatsappConfigured()){
     const publicado=await obterFluxoPublicadoParaIA();
     const horarioCfg=await db.query("SELECT * FROM whatsapp_configuracao WHERE id=1");
     const horario=horarioCfg.rows[0];
@@ -833,7 +836,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
   // Gatilhos de horario dependem do fluxograma publicado. Nao enviar
   // mensagem fixa nem cair na IA livre enquanto o executor de etapas
   // e etiquetas deste ramo nao estiver homologado.
-  if(atendimentoIaAtivo && !pilotoFluxoPublicado && !atendimentoHumanoAtivo && message?.type==="text"){
+  if(atendimentoIaAtivo && !pilotoFluxoPublicado && !atendimentoHumanoAtivo && type==="TEXT"){
     const consultaHorario=respostaHorarioHumano(texto||"");
     if(consultaHorario){
       const publicado=await obterFluxoPublicadoParaIA();
@@ -857,7 +860,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     return;
   }
 
-  if(atendimentoIaAtivo && !pilotoFluxoPublicado && !atendimentoHumanoAtivo && (message?.type==="text"||message?.type==="audio"||message?.type==="image"||message?.type==="document") && texto && thread.status_atendimento==="AGUARDANDO_PEDIDO" && cliente?.id){
+  if(atendimentoIaAtivo && !pilotoFluxoPublicado && !atendimentoHumanoAtivo && (type==="TEXT"||message?.type==="audio"||message?.type==="image"||message?.type==="document") && texto && thread.status_atendimento==="AGUARDANDO_PEDIDO" && cliente?.id){
     const escolhido=await resolverSelecaoPedido(cliente.id,texto);
     if(escolhido){
       // Selecionar um orçamento para vincular arquivo NÃO equivale a aprovar
@@ -901,7 +904,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     }
   }
 
-  if(atendimentoIaAtivo && !pilotoFluxoPublicado && !atendimentoHumanoAtivo && (message?.type==="text"||message?.type==="audio"||message?.type==="image"||message?.type==="document") && texto){
+  if(atendimentoIaAtivo && !pilotoFluxoPublicado && !atendimentoHumanoAtivo && (type==="TEXT"||message?.type==="audio"||message?.type==="image"||message?.type==="document") && texto){
     // Fluxo determinístico para leads que chegam pelo anúncio pedindo catálogo.
     // A IA não improvisa a saudação nem escolhe arquivos: o backend envia
     // somente as mídias aprovadas na Biblioteca de Catálogo.
@@ -1033,7 +1036,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
 
     // Aprender apenas padrões genéricos e confiáveis. Respeita a Chave Geral
     // e nunca altera o rascunho/publicado do fluxo nem envia mensagens.
-    if(atendimentoIaAtivo && !atendimentoHumanoAtivo && message?.type==="text" && texto){
+    if(atendimentoIaAtivo && !atendimentoHumanoAtivo && type==="TEXT" && texto){
       try{
         await aprenderGatilhoSeguro(texto,thread.id);
         await observarPossivelAjusteFluxo(texto,thread.id);
@@ -1046,7 +1049,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     if(process.env.WHATSAPP_NOVO_FLUXO_EXECUTOR==="true" &&
        process.env.WHATSAPP_IA_TEST_ONLY==="true" &&
        atendimentoIaAtivo && !atendimentoHumanoAtivo &&
-       message?.type==="text" && Boolean(String(texto||"").trim()) && metaWhatsappConfigured()){
+       type==="TEXT" && Boolean(String(texto||"").trim()) && metaWhatsappConfigured()){
       if(contatoAutorizadoTesteIA(waId)){
         try{
           // Não responder duas vezes ao mesmo evento se outro automatismo já enviou.
@@ -1634,6 +1637,7 @@ export async function POST(request:Request){
 
   return Response.json({ok:true});
 }
+
 
 
 

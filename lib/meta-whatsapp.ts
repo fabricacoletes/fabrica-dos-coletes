@@ -1,3 +1,4 @@
+import {montarBotoesWhatsapp} from "@/lib/whatsapp-interactive-buttons";
 import { db } from "@/lib/db";
 
 export function metaWhatsappConfigured(){
@@ -22,7 +23,7 @@ export async function enviarTextoWhatsapp(
   waId:string,
   texto:string,
   phoneNumberIdOverride?:string|null,
-  options?:{automatico?:boolean;origem?:string}
+  options?:{automatico?:boolean;origem?:string;opcoes?:string[]}
 ){
   const automatico=options?.automatico!==false;
   if(automatico){
@@ -64,6 +65,7 @@ export async function enviarTextoWhatsapp(
     throw new Error("Credenciais da Meta WhatsApp Cloud API ainda não configuradas.");
   }
 
+  const interactive=montarBotoesWhatsapp(texto,options?.opcoes);
   const r=await fetch(
     "https://graph.facebook.com/"+version+"/"+phoneNumberId+"/messages",
     {
@@ -76,8 +78,7 @@ export async function enviarTextoWhatsapp(
         messaging_product:"whatsapp",
         recipient_type:"individual",
         to:recipient,
-        type:"text",
-        text:{body:texto}
+        ...(interactive?{type:"interactive",interactive}:{type:"text",text:{body:texto}})
       })
     }
   );
@@ -295,5 +296,6 @@ export async function enviarMidiaWhatsapp(args:{
 
   return {...enviado,media_id:uploaded.id};
 }
+
 
 
