@@ -3682,3 +3682,6 @@ body{
 .quote-approval-note{font-size:12px;line-height:1.5;color:#64748b;margin:16px 0 0}
 .quote-approval .modal-footer{padding:16px 20px;border-top:1px solid #e2e8f0;background:#f8fafc;gap:10px}
 @media(max-width:540px){.quote-approval-grid{grid-template-columns:1fr}.quote-approval-total strong{font-size:19px}.quote-approval .modal-head,.quote-approval-body{padding:16px}.quote-approval .modal-footer{padding:14px 16px}}
+
+.bp-action-item.black,.bp-action-item.black:hover{color:#000!important}
+.bp-action-item.black svg{stroke:currentColor!important}
