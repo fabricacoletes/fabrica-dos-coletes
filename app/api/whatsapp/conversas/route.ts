@@ -54,7 +54,9 @@ export async function GET(request:Request){
     LEFT JOIN clientes c ON c.id=t.cliente_id
     LEFT JOIN processos p ON p.id=t.processo_id
     WHERE t.ativo=true AND ($8='TODAS' OR t.aba_atendimento=$8)
-      AND ($1::text='' OR t.nome ILIKE '%'||$1||'%' OR c.nome ILIKE '%'||$1||'%' OR t.wa_id ILIKE '%'||$1||'%' OR COALESCE(p.equipe_empresa,c.equipe_empresa,'') ILIKE '%'||$1||'%' OR p.numero::text ILIKE '%'||$1||'%')
+      AND ($1::text='' OR t.nome ILIKE '%'||$1||'%' OR c.nome ILIKE '%'||$1||'%' OR t.wa_id ILIKE '%'||$1||'%' OR COALESCE(p.equipe_empresa,c.equipe_empresa,'') ILIKE '%'||$1||'%' OR p.numero::text ILIKE '%'||$1||'%'
+        OR EXISTS(SELECT 1 FROM whatsapp_thread_mensagens m WHERE m.thread_id=t.id
+          AND m.excluido_em IS NULL AND split_part(COALESCE(m.texto,''),'[MÍDIA ANALISADA]',1) ILIKE '%'||$1||'%'))
       AND ($2::text='' OR EXISTS(SELECT 1 FROM whatsapp_thread_etiquetas x WHERE x.thread_id=t.id AND x.etiqueta_id::text=$2))
       AND (NOT $3::boolean OR t.nao_lidas>0)
       AND ($6::text='todos' OR ($6='meus' AND t.responsavel_id=$7::uuid)
@@ -76,6 +78,7 @@ export async function GET(request:Request){
   ]);
   return Response.json({usuario_id:session.userId,vendedores:vendedores.rows,contagem:contagem.rows[0],conversas:r.rows.slice(0,limite),pagina,limite,temMais:r.rows.length>limite});
 }
+
 
 
 

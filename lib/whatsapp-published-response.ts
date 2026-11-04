@@ -23,6 +23,7 @@ import {atendimentoHumanoDisponivel} from "@/lib/whatsapp-hours";
 import {localizarPedidoReposicao} from "@/lib/whatsapp-reposicao-lookup";
 import {significadoOpcao,resolverEscolhaPublicada} from "@/lib/whatsapp-menu-choice";
 import {ultimaPerguntaConfirmada} from "@/lib/whatsapp-question-context";
+import {pedidoCatalogoAtivaIA} from "@/lib/whatsapp-catalog-auto-start";
 export async function executarRespostaPublicada(args:{threadId:string;mensagemId:string;texto:string;waId:string;phoneNumberId?:string|null;retomarHistorico?:boolean;retomadaVinculada?:{historicoId:string}}){
  const c=await db.connect();let reservado=false;
  const chaveExecucao=args.retomadaVinculada?'retomada-orcamento:'+args.threadId+':'+args.retomadaVinculada.historicoId:args.mensagemId;
@@ -59,7 +60,11 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    db.query("SELECT EXISTS(SELECT 1 FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND direcao='SAIDA' AND excluido_em IS NULL) AS existe",[args.threadId]),
    db.query("SELECT * FROM whatsapp_configuracao WHERE id=1")
   ]);
-  let estado=estadoInicial;
+  // This explicit fresh customer request starts at the published entry point.
+  // Keep the original revision for concurrent-write checks; never erase messages,
+  // customer data or linked orders to restart the navigation.
+  const iniciarCatalogo=!args.retomarHistorico&&!args.retomadaVinculada&&pedidoCatalogoAtivaIA(args.texto);
+  let estado:typeof estadoInicial=iniciarCatalogo?{atualizado_em:estadoInicial.atualizado_em}:estadoInicial;
   let textoRoteado=args.texto;
   let contextoRoteado=args.texto;
   let coletaRetomada:Awaited<ReturnType<typeof extrairDadosOrcamentoPublicado>>|null=null;
@@ -109,7 +114,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
       return {enviada:false,motivo:"Anexo recebido para conferência humana; pagamento não confirmado."};
     }
   }
-  if(!renovarPergunta&&!args.retomadaVinculada&&(args.retomarHistorico||(!estado.bloco_atual&&historico.rows[0]?.existe)||!estadoCompativelComPublicado(estado,fluxo.publicado_em))){
+  if(!iniciarCatalogo&&!renovarPergunta&&!args.retomadaVinculada&&(args.retomarHistorico||(!estado.bloco_atual&&historico.rows[0]?.existe)||!estadoCompativelComPublicado(estado,fluxo.publicado_em))){
    const [mensagens,memoria]=await Promise.all([
     c.query(`SELECT id,meta_message_id,direcao,tipo,texto,raw_json,enviado_por,criado_em FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND excluido_em IS NULL
       AND criado_em>COALESCE((SELECT reiniciado_em FROM whatsapp_fluxo_estados_experimentais WHERE thread_id=$1),'-infinity'::timestamptz)
@@ -191,7 +196,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    consultaReposicao=await localizarPedidoReposicao(dono?.cliente_id||null,numero?{numero_pedido_anterior:numero[1]}:{equipe_empresa:ref.replace(/^(?:nome da )?(?:equipe|baba|empresa)\s*:\s*/i,"")});
   }
   const perguntaAtual=renovarPergunta?fluxo.nodes.find(n=>n.id===estado.bloco_atual):null;
-  let plano=perguntaAtual?{seguro:true,motivo:"Opções revisadas apresentadas; aguardando a escolha do cliente.",passos:[{tipo:"TEXTO",blocoId:perguntaAtual.id,texto:String(perguntaAtual.text).replace(/\\n/g,"\n").trim()+"\n\n"+(perguntaAtual.choices||[]).join("\n")}],estado:{bloco_atual:perguntaAtual.id,aguardando_cliente:true}}:planejarRespostaEstrita(fluxo,estado,textoRoteado,Boolean(historico.rows[0]?.existe),dentro,null,contextoRoteado,consultaReposicao);
+  let plano=perguntaAtual?{seguro:true,motivo:"Opções revisadas apresentadas; aguardando a escolha do cliente.",passos:[{tipo:"TEXTO",blocoId:perguntaAtual.id,texto:String(perguntaAtual.text).replace(/\\n/g,"\n").trim()+"\n\n"+(perguntaAtual.choices||[]).join("\n")}],estado:{bloco_atual:perguntaAtual.id,aguardando_cliente:true}}:planejarRespostaEstrita(fluxo,estado,textoRoteado,!iniciarCatalogo&&Boolean(historico.rows[0]?.existe),dentro,null,contextoRoteado,consultaReposicao);
   if(!plano.seguro&&plano.motivo.startsWith('Resposta sem conexão única na etapa atual')&&!args.retomadaVinculada){
    const recentes=await c.query(`SELECT direcao,tipo,texto,raw_json,enviado_por FROM (
     SELECT id,direcao,tipo,texto,raw_json,enviado_por,criado_em FROM whatsapp_thread_mensagens
@@ -474,6 +479,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   c.release();
  }
 }
+
 
 
 

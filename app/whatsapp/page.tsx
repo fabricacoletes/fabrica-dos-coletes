@@ -1281,7 +1281,7 @@ export default function WhatsappPage(){
           </div>
           {avisoAba?<div role="status" className="wa-inbox-notice">{avisoAba}</div>:null}
           <div className="wa-search">
-            <input value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar cliente, orçamento, pedido ou telefone..."/>
+            <input value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar cliente, pedido, telefone ou texto da conversa..."/>
             <div className="wa-filters">
               <label style={{display:"block",fontSize:12,marginBottom:6}}>Atendimentos por responsável</label>
               <select aria-label="Filtrar atendimentos por responsável" value={filtroResponsavel} onChange={e=>mudarFiltroResponsavel(e.target.value)} style={{width:"100%",marginBottom:8}}>
@@ -2356,6 +2356,7 @@ export default function WhatsappPage(){
     </main>
   </AppShell>
 }
+
 
 
 
