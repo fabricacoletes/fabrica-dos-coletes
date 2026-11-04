@@ -1764,9 +1764,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 }
 
 
-.bp-action-item.success{color:#16a34a}
-.bp-action-item.success svg{stroke:#16a34a;fill:none}
-.bp-action-item.success:hover{background:#f0fdf4;color:#15803d}
+.bp-action-item.success{color:#16a34a!important}
+.bp-action-item.success svg{stroke:currentColor!important;fill:none!important}
+.bp-action-item.success:hover{background:#f0fdf4!important;color:#15803d!important}
 
 
 /* Mídias no chat do WhatsApp */
