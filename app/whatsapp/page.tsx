@@ -176,6 +176,7 @@ export default function WhatsappPage(){
   const [movendoAba,setMovendoAba]=useState(false);
   const [avisoAba,setAvisoAba]=useState("");
   const revisaoLista=useRef(0);
+  const pedidoLista=useRef(0);
   const [filtroResponsavel,setFiltroResponsavel]=useState("todos");
   useEffect(()=>{if(new URLSearchParams(window.location.search).get("wa"))setFiltroResponsavel("todos");},[]);
   const [vendedoresAtendimento,setVendedoresAtendimento]=useState<any[]>([]);
@@ -475,10 +476,11 @@ export default function WhatsappPage(){
     return "/api/whatsapp/conversas?"+q.toString();
   }
   async function carregarConversas(){
+    const pedido=++pedidoLista.current;
     const revisao=revisaoLista.current;
     const r=await fetch(urlConversas(),{cache:"no-store"});
     const d=await r.json();
-    if(revisao!==revisaoLista.current)return;
+    if(revisao!==revisaoLista.current||pedido!==pedidoLista.current)return;
     if(!r.ok){setErroConversas(d.erro||"Não foi possível carregar os atendimentos.");return;}
     setErroConversas("");
     setUsuarioAtendimento(d.usuario_id||"");
@@ -580,48 +582,79 @@ export default function WhatsappPage(){
     abrir(conversaDoLink);
   },[conversaDoLink,abaAtendimento]);
 
+  // Inbox polling must never wait for settings, commands or read receipts.
   useEffect(()=>{
     let ativo=true,atualizando=false;
+    async function atualizar(){
+      if(atualizando)return;
+      atualizando=true;
+      const revisao=revisaoLista.current,pedido=++pedidoLista.current;
+      try{
+        const r=await fetch(urlConversas(1,true),{cache:"no-store",signal:AbortSignal.timeout(10000)});
+        const conv=await r.json();
+        if(!ativo||revisao!==revisaoLista.current||pedido!==pedidoLista.current)return;
+        if(!r.ok){setErroConversas(conv.erro||"Não foi possível atualizar os atendimentos.");return;}
+        setUsuarioAtendimento(conv.usuario_id||"");
+        setVendedoresAtendimento(conv.vendedores||[]);
+        setContagemAtendimento(conv.contagem||{});
+        setErroConversas("");
+        setConversas(conv.conversas??[]);
+        setTemMaisConversas(Boolean(conv.temMais));
+      }catch{/* Preserve the last confirmed list on transient failures. */}
+      finally{atualizando=false;}
+    }
+    const aoVoltar=()=>{if(document.visibilityState==="visible")void atualizar();};
+    void atualizar();
+    const timer=setInterval(atualizar,3000);
+    window.addEventListener("focus",aoVoltar);
+    document.addEventListener("visibilitychange",aoVoltar);
+    return ()=>{ativo=false;clearInterval(timer);window.removeEventListener("focus",aoVoltar);document.removeEventListener("visibilitychange",aoVoltar);};
+  },[busca,filtroEtiqueta,somenteNaoLidas,filtroResponsavel,paginaConversas,abaAtendimento]);
 
+  useEffect(()=>{
+    let ativo=true,atualizando=false;
     async function atualizar(){
       if(atualizando)return;
       atualizando=true;
       try{
-      const revisao=revisaoLista.current;
-      const [cfg,conv,tags,cmds]=await Promise.all([
-        fetch("/api/whatsapp/configuracao",{cache:"no-store"}).then(r=>r.json()),
-        fetch(urlConversas(1,true),{cache:"no-store"}).then(r=>r.json()),
-        fetch("/api/whatsapp/etiquetas",{cache:"no-store"}).then(r=>r.json()),
-        fetch("/api/whatsapp/respostas",{cache:"no-store"}).then(r=>r.json())
-      ]);
-      if(!ativo||revisao!==revisaoLista.current)return;
-      setUsuarioAtendimento(conv.usuario_id||"");
-      setVendedoresAtendimento(conv.vendedores||[]);
-      setContagemAtendimento(conv.contagem||{});
-      setErroConversas(conv.erro||"");
-      setConfig(cfg);
-      setConversas(conv.conversas??[]);
-      setTemMaisConversas(Boolean(conv.temMais));
-      setEtiquetas(tags.etiquetas??[]);
-      setComandos(cmds.respostas??[]);
-
-      if(selecionada?.id){
-        const painel=mensagensRef.current;
-        const visivel=document.visibilityState==="visible"&&painel&&painel.scrollHeight-painel.scrollTop-painel.clientHeight<100;
-        const r=await fetch("/api/whatsapp/conversas/"+selecionada.id+"?markRead="+(visivel?"1":"0"),{cache:"no-store"});
-        const d=await r.json().catch(()=>null);
-        if(ativo&&revisao===revisaoLista.current&&r.ok&&d){
-          setSelecionada(d.conversa);
-          setMensagens(atuais=>[...atuais.filter((m:any)=>!(d.mensagens??[]).some((r:any)=>r.id===m.id)),...(d.mensagens??[])]);
-        }
-      }
+        await Promise.allSettled([
+          ["/api/whatsapp/configuracao",setConfig,""],
+          ["/api/whatsapp/etiquetas",setEtiquetas,"etiquetas"],
+          ["/api/whatsapp/respostas",setComandos,"respostas"]
+        ].map(async([url,setter,key])=>{
+          const r=await fetch(url as string,{cache:"no-store",signal:AbortSignal.timeout(10000)});
+          if(!r.ok)return;
+          const d=await r.json();
+          if(ativo)(setter as (v:any)=>void)(key?d[key as string]??[]:d);
+        }));
       }finally{atualizando=false;}
     }
+    void atualizar();const timer=setInterval(atualizar,15000);
+    return ()=>{ativo=false;clearInterval(timer);};
+  },[]);
 
-    atualizar();
-    const timer=setInterval(atualizar,3000);
-    return ()=>{ativo=false;clearInterval(timer)};
-  },[selecionada?.id,busca,filtroEtiqueta,somenteNaoLidas,filtroResponsavel,paginaConversas,abaAtendimento]);
+  useEffect(()=>{
+    if(!selecionada?.id)return;
+    let ativo=true,atualizando=false;
+    const id=selecionada.id;
+    async function atualizar(){
+      if(atualizando)return;
+      atualizando=true;
+      try{
+        const revisao=revisaoLista.current;
+        const painel=mensagensRef.current;
+        const visivel=document.visibilityState==="visible"&&painel&&painel.scrollHeight-painel.scrollTop-painel.clientHeight<100;
+        const r=await fetch("/api/whatsapp/conversas/"+id+"?markRead="+(visivel?"1":"0"),{cache:"no-store",signal:AbortSignal.timeout(10000)});
+        const d=await r.json();
+        if(!ativo||revisao!==revisaoLista.current||!r.ok||!d.conversa)return;
+        setSelecionada(d.conversa);
+        setMensagens(atuais=>[...atuais.filter((m:any)=>!(d.mensagens??[]).some((r:any)=>r.id===m.id)),...(d.mensagens??[])]);
+      }catch{/* A receipt failure must not stop inbox synchronization. */}
+      finally{atualizando=false;}
+    }
+    void atualizar();const timer=setInterval(atualizar,3000);
+    return ()=>{ativo=false;clearInterval(timer);};
+  },[selecionada?.id]);
 
   useEffect(()=>{
     const el=mensagensRef.current;
@@ -2357,6 +2390,7 @@ export default function WhatsappPage(){
     </main>
   </AppShell>
 }
+
 
 
 

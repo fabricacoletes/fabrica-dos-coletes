@@ -6,6 +6,18 @@ export async function ultimaEntradaParaLeitura(threadId:string):Promise<string|n
  return r.rows[0]?.id||null;
 }
 
+/** A real Business app reply acknowledges only messages preceding its Meta time.
+ * Delayed echoes never clear customer messages received after the reply. */
+export async function marcarConversaLidaPorRespostaExterna(threadId:string,timestamp:unknown):Promise<number|null>{
+ const segundos=Number(timestamp);
+ if(!Number.isFinite(segundos)||segundos<=0||segundos*1000>Date.now()+300000)return null;
+ const r=await db.query(`SELECT id FROM whatsapp_thread_mensagens WHERE thread_id=$1
+  AND direcao='ENTRADA' AND excluido_em IS NULL AND criado_em<to_timestamp($2::double precision)
+  ORDER BY criado_em DESC,id DESC LIMIT 1`,[threadId,segundos]);
+ if(!r.rows[0])return null;
+ return marcarConversaLidaAte(threadId,r.rows[0].id);
+}
+
 /** Leitura compartilhada, limitada ao histórico realmente visto ou respondido.
  * Mensagens posteriores continuam pendentes; uma leitura de outro vendedor nunca é desfeita. */
 export async function marcarConversaLidaAte(threadId:string,mensagemId:string|null):Promise<number>{
@@ -17,3 +29,4 @@ export async function marcarConversaLidaAte(threadId:string,mensagemId:string|nu
  )) WHERE t.id=$1 RETURNING nao_lidas`,[threadId,mensagemId]);
  return Number(r.rows[0]?.nao_lidas||0);
 }
+

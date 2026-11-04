@@ -6,7 +6,7 @@ const thread='11111111-1111-1111-1111-111111111111',old='22222222-2222-2222-2222
 await db.query('INSERT INTO whatsapp_threads VALUES($1,1)',[thread]);
 await db.query("INSERT INTO whatsapp_thread_mensagens VALUES($1,$2,'ENTRADA',NULL,'2026-10-30T12:00:00Z')",[old,thread]);
 const source=ts.transpileModule(fs.readFileSync('lib/whatsapp-unread.ts','utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
-const exports={};vm.runInNewContext(source,{exports,require:id=>{assert.equal(id,'@/lib/db');return {db};}});
+const exports={};vm.runInNewContext(source,{exports,Date,require:id=>{assert.equal(id,'@/lib/db');return {db};}});
 let checks=0;
 assert.equal(await exports.ultimaEntradaParaLeitura(thread),old);checks++;
 assert.equal(await exports.marcarConversaLidaAte(thread,old),0);checks++;
@@ -22,4 +22,10 @@ await db.query('UPDATE whatsapp_threads SET nao_lidas=1 WHERE id=$1',[thread]);
 assert.equal(await exports.marcarConversaLidaAte(thread,null),1);checks++;
 await db.query('UPDATE whatsapp_thread_mensagens SET excluido_em=now() WHERE id=$1',[fresh]);
 assert.equal(await exports.marcarConversaLidaAte(thread,old),0);checks++;
+await db.query('UPDATE whatsapp_thread_mensagens SET excluido_em=NULL WHERE id=$1',[fresh]);
+await db.query('UPDATE whatsapp_threads SET nao_lidas=2 WHERE id=$1',[thread]);
+assert.equal(await exports.marcarConversaLidaPorRespostaExterna(thread,Date.parse('2026-10-30T12:00:00.500Z')/1000),1);checks++;
+assert.equal(await exports.marcarConversaLidaPorRespostaExterna(thread,Date.parse('2026-10-30T12:00:02Z')/1000),0);checks++;
+assert.equal(await exports.marcarConversaLidaPorRespostaExterna(thread,Date.parse('2026-10-30T12:00:00.500Z')/1000),0);checks++;
+for(const invalid of [null,'bad',0,Date.now()/1000+600]){assert.equal(await exports.marcarConversaLidaPorRespostaExterna(thread,invalid),null);checks++;}
 await db.close();console.log(JSON.stringify({checks,messagesSent:0,productionWrites:0}));

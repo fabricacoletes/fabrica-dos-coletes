@@ -1,3 +1,4 @@
+import {marcarConversaLidaPorRespostaExterna} from "@/lib/whatsapp-unread";
 import {textoRespostaInterativa} from "@/lib/whatsapp-interactive-buttons";
 import {receberPedidoLink} from "@/lib/public-quote";
 import {ativarIAPorPedidoCatalogo} from "@/lib/whatsapp-catalog-auto-start";
@@ -471,6 +472,7 @@ async function processMessageEcho(echo:any,phoneNumberId?:string|null){
   ]);
 
   if(!inserted.rowCount)return;
+  if(!['REVOKE','REACTION','UNSUPPORTED','UNKNOWN'].includes(type))await marcarConversaLidaPorRespostaExterna(thread.id,echo?.timestamp);
   if(!['REVOKE','REACTION'].includes(type))await reabrirConversaComMensagemNova(db,thread,echo?.timestamp);
 
   const preview=texto||("["+type+"]");
@@ -1637,6 +1639,7 @@ export async function POST(request:Request){
 
   return Response.json({ok:true});
 }
+
 
 
 
