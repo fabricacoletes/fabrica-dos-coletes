@@ -1,3 +1,4 @@
+import {pedidoCatalogoAtivaIA} from "@/lib/whatsapp-catalog-auto-start";
 import {reconciliarOrcamentoVinculado} from "@/lib/whatsapp-budget-reconciliation-store";
 import {lerEstadoFluxo} from "@/lib/whatsapp-flow-experimental-state";
 import {contatoAutorizadoTesteIA} from "@/lib/whatsapp-test-contacts";
@@ -38,6 +39,11 @@ export async function retomarConversaIA(threadId:string){
  if(t.modo_atendimento!=="IA")return {enviada:false,motivo:"A conversa não está com IA ON."};
  if(process.env.WHATSAPP_IA_TEST_ONLY==="true"&&!contatoAutorizadoTesteIA(t.wa_id))
   return {enviada:false,motivo:"Conversa fora do contato autorizado para teste."};
+ // A pending fresh catalog request has precedence over a linked old order.
+ const catalogo=(await db.query("SELECT id,tipo,texto,criado_em FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND direcao='ENTRADA' AND excluido_em IS NULL ORDER BY criado_em DESC,id DESC LIMIT 1",[threadId])).rows[0];
+ if(catalogo?.tipo==='TEXT'&&pedidoCatalogoAtivaIA(catalogo.texto)&&Date.now()-new Date(catalogo.criado_em).getTime()<24*60*60*1000){
+  return executarRespostaPublicada({threadId,mensagemId:String(catalogo.id),texto:catalogo.texto,waId:t.wa_id,phoneNumberId:t.phone_number_id});
+ }
  // Continuar a coleta/confirmacão publicada sem fabricar uma resposta do cliente.
  // Orçamentos já enviados e contextos reiniciados continuam preservados.
  if(t.processo_id){
@@ -117,6 +123,7 @@ export async function retomarConversaIA(threadId:string){
  if(Date.now()-new Date(base.criado_em).getTime()>24*60*60*1000)return {enviada:false,aguardandoNovaMensagem:true,codigo:"JANELA_WHATSAPP_ENCERRADA",motivo:"IA ativada. O WhatsApp exige uma nova mensagem do cliente ou um modelo aprovado para retomar após 24 horas. Histórico preservado."};
  return executarRespostaPublicada({threadId,mensagemId:String(base.id),texto:base.texto||'',waId:t.wa_id,phoneNumberId:t.phone_number_id,retomarHistorico:true});
 }
+
 
 
 
