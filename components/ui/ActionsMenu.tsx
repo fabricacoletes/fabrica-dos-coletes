@@ -8,7 +8,7 @@ type ActionIcon="edit"|"delete"|"view"|"approve"|"payment"|"enter"|"adjust"|"ope
 export type ActionItem={
   label:string;
   icon?:ActionIcon;
-  tone?:"default"|"primary"|"danger"|"success"|"warning";
+  tone?:"default"|"primary"|"danger"|"success"|"warning"|"black";
   onClick?:()=>void;
   href?:string;
   confirmTitle?:string;
@@ -115,7 +115,7 @@ export default function ActionsMenu({items}:{items:ActionItem[]}){
             key={index}
             type="button"
             role="menuitem"
-            className={"bp-action-item "+(item.tone==="danger"?"danger":item.tone==="primary"?"primary":item.tone==="success"?"success":item.tone==="warning"?"warning":"")}
+            className={"bp-action-item "+(item.tone==="danger"?"danger":item.tone==="primary"?"primary":item.tone==="success"?"success":item.tone==="warning"?"warning":item.tone==="black"?"black":"")}
             onClick={()=>execute(item)}
           >
             <Icon name={item.icon||"open"}/><span>{item.label}</span>
