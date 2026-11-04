@@ -47,14 +47,14 @@ export async function retomarConversaIA(threadId:string){
    const resultado=await reconciliarOrcamentoVinculado(threadId);
    if(!resultado.retomada)return resultado;
    if(Date.now()-new Date(resultado.retomada.criadoEm).getTime()>=24*60*60*1000)
-    return {...resultado,retomada:null,motivo:"Histórico recuperado; janela de 24 horas encerrada. Nenhuma mensagem enviada."};
+    return {...resultado,retomada:null,aguardandoNovaMensagem:true,codigo:"JANELA_WHATSAPP_ENCERRADA",motivo:"IA ativada. O WhatsApp exige uma nova mensagem do cliente ou um modelo aprovado para retomar após 24 horas. Histórico preservado."};
    return executarRespostaPublicada({threadId,mensagemId:resultado.retomada.mensagemId,texto:"",waId:t.wa_id,phoneNumberId:t.phone_number_id,
     retomadaVinculada:{historicoId:resultado.retomada.historicoId}});
   }
  }
  const recente=(await db.query("SELECT criado_em FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND direcao='ENTRADA' AND excluido_em IS NULL ORDER BY criado_em DESC,id DESC LIMIT 1",[threadId])).rows[0];
  if(!recente||Date.now()-new Date(recente.criado_em).getTime()>=24*60*60*1000)
-  return {enviada:false,motivo:"Nenhuma entrada recente na janela de 24 horas; nenhuma mensagem enviada."};
+  return {enviada:false,aguardandoNovaMensagem:true,codigo:"JANELA_WHATSAPP_ENCERRADA",motivo:"IA ativada. O WhatsApp exige uma nova mensagem do cliente ou um modelo aprovado para retomar após 24 horas. Histórico preservado."};
  // Mídias recebidas com IA OFF não passaram pela compreensão do webhook.
  // Preparar somente o histórico vigente; nunca pular o último áudio e responder
  // como se ele não existisse. A transcrição é preservada para não cobrar de novo.
@@ -114,9 +114,10 @@ export async function retomarConversaIA(threadId:string){
    await db.query("UPDATE whatsapp_threads SET erro_ia=NULL WHERE id=$1",[threadId]);
    return {enviada:false,motivo:"IA ativada. Aguardando nova mensagem após reiniciar o contexto."};
  }
- if(Date.now()-new Date(base.criado_em).getTime()>24*60*60*1000)return {enviada:false,motivo:"Aguarde nova mensagem: janela de 24 horas encerrada."};
+ if(Date.now()-new Date(base.criado_em).getTime()>24*60*60*1000)return {enviada:false,aguardandoNovaMensagem:true,codigo:"JANELA_WHATSAPP_ENCERRADA",motivo:"IA ativada. O WhatsApp exige uma nova mensagem do cliente ou um modelo aprovado para retomar após 24 horas. Histórico preservado."};
  return executarRespostaPublicada({threadId,mensagemId:String(base.id),texto:base.texto||'',waId:t.wa_id,phoneNumberId:t.phone_number_id,retomarHistorico:true});
 }
+
 
 
 
