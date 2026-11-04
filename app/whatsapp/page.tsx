@@ -1447,12 +1447,13 @@ export default function WhatsappPage(){
                   </div>:null}
                   {m.tipo==="VIDEO"?<video className="wa-media-video" controls preload="metadata" src={"/api/whatsapp/midia/"+encodeURIComponent(m.id)}/>:null}
                   {m.tipo==="AUDIO"?<AudioPlayer src={"/api/whatsapp/midia/"+encodeURIComponent(m.id)}/>:null}
-                  {m.tipo==="DOCUMENT"?<button
-                    type="button"
+                  {m.tipo==="DOCUMENT"?<a
                     className="wa-media-document"
-                    onClick={()=>setVisualizandoMidia(m)}
+                    href={"/api/whatsapp/midia/"+encodeURIComponent(m.id)}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     style={{cursor:"pointer"}}
-                  >📄 Abrir arquivo</button>:null}
+                  >📄 Abrir arquivo</a>:null}
                   {m.recuperacao_origem==="CONFERENCIA_MANUAL_WHATSAPP_WEB"?<small className="muted">Texto conferido e registrado manualmente a partir do WhatsApp Web.</small>:null}
                   {m.tipo==="REVOKE"?<div className="wa-message-text" style={{fontStyle:"italic",opacity:.75}}>Esta mensagem foi apagada.</div>:textoVisivel?<div className="wa-message-text">{renderizarTextoMensagem(textoVisivel)}</div>:null}
                   {m.tipo==="SYSTEM"&&!m.texto?<div>Atualização do atendimento</div>:null}
