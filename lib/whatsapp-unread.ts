@@ -21,7 +21,8 @@ export async function marcarConversaLidaPorRespostaExterna(threadId:string,times
 /** Leitura compartilhada, limitada ao histórico realmente visto ou respondido.
  * Mensagens posteriores continuam pendentes; uma leitura de outro vendedor nunca é desfeita. */
 export async function marcarConversaLidaAte(threadId:string,mensagemId:string|null):Promise<number>{
- const r=await db.query(`UPDATE whatsapp_threads t SET nao_lidas=LEAST(COALESCE(t.nao_lidas,0),(
+ const r=await db.query(`UPDATE whatsapp_threads t SET dados_coletados=CASE WHEN $2::uuid IS NOT NULL THEN COALESCE(t.dados_coletados,'{}'::jsonb)-'__nao_lida_manual' ELSE t.dados_coletados END,
+  nao_lidas=LEAST(COALESCE(t.nao_lidas,0),(
   SELECT count(*)::int FROM whatsapp_thread_mensagens m WHERE m.thread_id=t.id
    AND m.direcao='ENTRADA' AND m.excluido_em IS NULL
    AND ($2::uuid IS NULL OR NOT EXISTS(SELECT 1 FROM whatsapp_thread_mensagens a WHERE a.id=$2 AND a.thread_id=t.id)
@@ -29,4 +30,5 @@ export async function marcarConversaLidaAte(threadId:string,mensagemId:string|nu
  )) WHERE t.id=$1 RETURNING nao_lidas`,[threadId,mensagemId]);
  return Number(r.rows[0]?.nao_lidas||0);
 }
+
 

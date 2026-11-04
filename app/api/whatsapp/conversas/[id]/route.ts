@@ -204,7 +204,7 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
 
     if(body.marcar_nao_lida===true){
       await client.query(
-        "UPDATE whatsapp_threads SET nao_lidas=GREATEST(COALESCE(nao_lidas,0),1),atualizado_em=now() WHERE id=$1",
+        "UPDATE whatsapp_threads SET nao_lidas=GREATEST(COALESCE(nao_lidas,0),1),dados_coletados=jsonb_set(COALESCE(dados_coletados,'{}'::jsonb),'{__nao_lida_manual}','true'::jsonb),atualizado_em=now() WHERE id=$1",
         [id]
       );
     }
@@ -280,6 +280,7 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
     client.release();
   }
 }
+
 
 
 

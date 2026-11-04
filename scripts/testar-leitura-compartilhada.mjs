@@ -1,9 +1,9 @@
 import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';import ts from 'typescript';import {PGlite} from '@electric-sql/pglite';
 const db=new PGlite();
-await db.exec(`CREATE TABLE whatsapp_threads(id uuid PRIMARY KEY,nao_lidas integer);
+await db.exec(`CREATE TABLE whatsapp_threads(id uuid PRIMARY KEY,nao_lidas integer,dados_coletados jsonb DEFAULT '{}');
  CREATE TABLE whatsapp_thread_mensagens(id uuid PRIMARY KEY,thread_id uuid,direcao text,excluido_em timestamptz,criado_em timestamptz);`);
 const thread='11111111-1111-1111-1111-111111111111',old='22222222-2222-2222-2222-222222222222',fresh='33333333-3333-3333-3333-333333333333';
-await db.query('INSERT INTO whatsapp_threads VALUES($1,1)',[thread]);
+await db.query('INSERT INTO whatsapp_threads(id,nao_lidas) VALUES($1,1)',[thread]);
 await db.query("INSERT INTO whatsapp_thread_mensagens VALUES($1,$2,'ENTRADA',NULL,'2026-10-30T12:00:00Z')",[old,thread]);
 const source=ts.transpileModule(fs.readFileSync('lib/whatsapp-unread.ts','utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
 const exports={};vm.runInNewContext(source,{exports,Date,require:id=>{assert.equal(id,'@/lib/db');return {db};}});

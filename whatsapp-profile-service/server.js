@@ -1495,10 +1495,39 @@ async function recuperarMensagemWeb(phone,timestamp){
   try{return await job;}finally{rt.messageRecoveryRunning=false;}
 }
 
+// Read-only snapshot of loaded, connected chats. Never open a chat or send a receipt.
+async function estadoLeituraWeb(){
+  if(rt.state!=="CONECTADO"||!rt.page||rt.starting||rt.recovering)return {ok:false,reason:"SEM_SESSAO"};
+  try{
+    const chats=await Promise.race([rt.page.evaluate(()=>{
+      const C=window.require("WAWebCollections");
+      if(!C?.Chat?.getModelsArray)throw Error("CHAT_STORE_UNAVAILABLE");
+      return C.Chat.getModelsArray().flatMap(c=>{
+        try{
+          const wid=c.id;
+          if(!wid||!["c.us","s.whatsapp.net","lid"].includes(String(wid.server)))return [];
+          const pn=String(wid.server)==="lid"?window.require("WAWebApiContact").getPhoneNumber(wid):wid;
+          const phone=String(pn?.user||"");
+          const unread=c.unreadCount,lastActivity=Number(c.t);
+          if(!/^\d{10,15}$/.test(phone)||!Number.isInteger(unread)||unread<0||!Number.isFinite(lastActivity)||lastActivity<=0)return [];
+          return [{phone,unread,lastActivity}];
+        }catch{return [];}
+      });
+    }),new Promise((_,reject)=>setTimeout(()=>reject(Error("READ_STATE_TIMEOUT")),5000))]);
+    return {ok:true,observado_em:new Date().toISOString(),chats};
+  }catch{return {ok:false,reason:"ESTADO_INDISPONIVEL"};}
+}
+
 const server=http.createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,"http://localhost");
     if(url.pathname==="/health")return send(res,200,{ok:true,state:rt.state});
+    if(url.pathname==="/read-state"&&req.method==="GET"){
+      const secret=String(process.env.WHATSAPP_RECOVERY_TOKEN||""),supplied=String(req.headers["x-recovery-token"]||"");
+      const crypto=require("crypto");
+      if(secret.length<32||supplied.length!==secret.length||!crypto.timingSafeEqual(Buffer.from(secret),Buffer.from(supplied)))return send(res,401,{ok:false});
+      const result=await estadoLeituraWeb();return send(res,result.ok?200:503,result);
+    }
     if(url.pathname==="/recover-message"&&req.method==="POST"){
       const secret=String(process.env.WHATSAPP_RECOVERY_TOKEN||"");
       const supplied=String(req.headers["x-recovery-token"]||"");
@@ -1550,4 +1579,5 @@ server.listen(PORT,"0.0.0.0",()=>{
     },1200);
   }
 });
+
 

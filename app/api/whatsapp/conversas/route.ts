@@ -1,3 +1,4 @@
+import {sincronizarLeiturasExternas,estadoSincronizacaoLeitura} from "@/lib/whatsapp-external-read-sync";
 import { vendedorComercialSql } from "@/lib/vendedor-comercial";
 import {after} from "next/server";
 import {ensureWhatsappOwnershipSchema,validarFiltroResponsavel} from "@/lib/whatsapp-ownership";
@@ -27,6 +28,7 @@ export async function GET(request:Request){
   let responsavel:string;
   try{responsavel=validarFiltroResponsavel(String(params.get("responsavel")||"meus"));}
   catch{return Response.json({erro:"Filtro inválido."},{status:400});}
+  after(async()=>{await sincronizarLeiturasExternas();});
   after(async()=>{await reconciliarWhatsappOperacao({maxMidias:30}).catch(error=>console.error("[whatsapp-reconcile-list]",String(error?.message??error)));});
   await mapearConversasParadasPorFluxoAntigo().catch(error=>console.error("[whatsapp-recovery-audit-error]",String(error?.message??error)));
   await recuperarConversasParadasPorFluxoAntigo().catch(error=>console.error("[whatsapp-recovery-run-error]",String(error?.message??error)));
@@ -76,8 +78,9 @@ export async function GET(request:Request){
         OR ($2='sem' AND responsavel_id IS NULL) OR responsavel_id::text=$2))::int AS nao_lidas
       FROM whatsapp_threads WHERE ativo=true AND ($3='TODAS' OR aba_atendimento=$3)`,[session.userId,responsavel,aba])
   ]);
-  return Response.json({usuario_id:session.userId,vendedores:vendedores.rows,contagem:contagem.rows[0],conversas:r.rows.slice(0,limite),pagina,limite,temMais:r.rows.length>limite});
+  return Response.json({sincronizacao_leitura:estadoSincronizacaoLeitura(),usuario_id:session.userId,vendedores:vendedores.rows,contagem:contagem.rows[0],conversas:r.rows.slice(0,limite),pagina,limite,temMais:r.rows.length>limite});
 }
+
 
 
 
