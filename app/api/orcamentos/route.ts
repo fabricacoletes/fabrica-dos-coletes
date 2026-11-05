@@ -15,7 +15,8 @@ export async function GET() {
         p.id, p.numero, p.data_criacao, p.prazo_dias_uteis, p.status,
         p.valor_total, p.desconto_total, p.equipe_empresa, p.vendedor_id,
         c.nome AS cliente_nome, c.whatsapp AS cliente_whatsapp, c.cpf_cnpj AS cliente_cpf_cnpj,
-        v.nome AS vendedor_nome
+        v.nome AS vendedor_nome,
+        (SELECT COALESCE(SUM(pi.quantidade),0) FROM processo_itens pi WHERE pi.processo_id=p.id) AS quantidade_pecas
       FROM processos p
       LEFT JOIN clientes c ON c.id=p.cliente_id
       LEFT JOIN vendedores v ON v.id=p.vendedor_id AND ${vendedorComercialSql('v')}

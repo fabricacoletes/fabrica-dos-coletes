@@ -6,7 +6,7 @@ import ActionsMenu from "@/components/ui/ActionsMenu";
 import {calcularDescontoOrcamento,descontoParaEdicao} from "@/lib/quote-discount";
 
 type Orcamento = {
-  id:string; numero:number; data_criacao:string; prazo_dias_uteis:number|null; status:string|null;
+  id:string; numero:number; quantidade_pecas:string|number; data_criacao:string; prazo_dias_uteis:number|null; status:string|null;
   valor_total:string|number; desconto_total:string|number; equipe_empresa:string|null;
   cliente_nome:string|null; cliente_whatsapp:string|null; cliente_cpf_cnpj:string|null; vendedor_id:string|null; vendedor_nome:string|null;
 };
@@ -363,13 +363,23 @@ export default function OrcamentosPage(){
     </div>
 
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
-      <th>Equipe/Empresa</th><th>Nº</th><th>Cliente</th><th>Contato</th><th>Data</th><th>Prazo</th><th>Vendedor</th><th>Status</th><th>Valor</th><th>Ações</th>
+      <th>Equipe/Empresa</th><th>Nº</th><th>Cliente</th><th>Vendedor</th><th>Contato</th><th>Data</th><th>Status</th><th>Peças</th><th>Prazo</th><th>Total</th><th>Ações</th>
     </tr></thead><tbody>
       {filtrados.map(o=><tr key={o.id}>
         <td data-label="Equipe/Empresa"><strong>{o.equipe_empresa||"-"}</strong></td>
         <td data-label="Nº"><strong>#{o.numero}</strong></td>
         <td data-label="Cliente"><strong>{o.cliente_nome||"-"}</strong>{o.cliente_cpf_cnpj?<small className="muted" style={{display:"block",marginTop:2}}>CPF/CNPJ: {o.cliente_cpf_cnpj}</small>:null}</td>
-        <td>
+        <td data-label="Vendedor">
+          <select
+            value={o.vendedor_id||""}
+            onChange={e=>atualizarVendedor(o,e.target.value)}
+            aria-label={"Vendedor responsável do orçamento #"+o.numero}
+          >
+            <option value="">Sem vendedor</option>
+            {vendedores.map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}
+          </select>
+        </td>
+        <td data-label="Contato">
           {o.cliente_whatsapp?<a
             className="bp-whatsapp-circle"
             href={"/whatsapp?wa="+encodeURIComponent(String(o.cliente_whatsapp).replace(/\D/g,""))}
@@ -382,19 +392,8 @@ export default function OrcamentosPage(){
             </svg>
           </a>:"-"}
         </td>
-        <td>{new Date(o.data_criacao).toLocaleDateString("pt-BR")}</td>
-        <td>{o.prazo_dias_uteis?o.prazo_dias_uteis+" dias úteis":"-"}</td>
-        <td>
-          <select
-            value={o.vendedor_id||""}
-            onChange={e=>atualizarVendedor(o,e.target.value)}
-            aria-label={"Vendedor responsável do orçamento #"+o.numero}
-          >
-            <option value="">Sem vendedor</option>
-            {vendedores.map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}
-          </select>
-        </td>
-        <td>
+        <td data-label="Data">{new Date(o.data_criacao).toLocaleDateString("pt-BR")}</td>
+        <td data-label="Status">
           <select
             value={o.status||"EM_ABERTO"}
             onChange={e=>atualizarStatus(o,e.target.value)}
@@ -404,8 +403,10 @@ export default function OrcamentosPage(){
             <option value="APROVADO">Aprovado</option>
           </select>
         </td>
-        <td>{Number(o.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
-        <td className="actions">
+        <td data-label="Peças">{Number(o.quantidade_pecas||0).toLocaleString("pt-BR")}</td>
+        <td data-label="Prazo">{o.prazo_dias_uteis?o.prazo_dias_uteis+" dias úteis":"-"}</td>
+        <td data-label="Total">{Number(o.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
+        <td className="actions" data-label="Ações">
           <div className="bp-actions-cell">
             <ActionsMenu items={[
               {label:"Ver PDF",icon:"view" as const,tone:"black" as const,onClick:()=>window.open("/api/orcamentos/"+o.id+"/pdf","_blank")},
@@ -416,7 +417,7 @@ export default function OrcamentosPage(){
           </div>
         </td>
       </tr>)}
-      {!filtrados.length&&<tr><td colSpan={10} className="empty">Nenhum orçamento encontrado.</td></tr>}
+      {!filtrados.length&&<tr><td colSpan={11} className="empty">Nenhum orçamento encontrado.</td></tr>}
     </tbody></table></div>
 
     {(modal==="novo"||modal==="editar")&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>

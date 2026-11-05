@@ -508,14 +508,13 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
     </div>
 
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
-      <th>Equipe/Empresa</th><th>Nº</th><th>Cliente</th>{concluidos?<th>Entrega</th>:null}
-      <th>Vendedor</th><th>Contato</th><th>Data</th><th>Status</th><th>Peças</th><th>Financeiro</th><th>Pago</th><th>Total</th><th>Ações</th>
+      <th>Equipe/Empresa</th><th>Nº</th><th>Cliente</th>
+      <th>Vendedor</th><th>Contato</th><th>Data</th><th>Status</th><th>Peças</th>{concluidos?<th>Entrega</th>:null}<th>Financeiro</th><th>Pago</th><th>Aberto</th><th>Total</th><th>Ações</th>
     </tr></thead><tbody>
       {filtradas.map(v=><tr key={v.id}>
         <td data-label="Equipe/Empresa"><strong>{v.equipe_empresa||"-"}</strong></td>
         <td data-label="Nº"><strong>#{v.numero}</strong>{atraso(v)?<div><span className="badge danger">Atrasado</span></div>:null}</td>
         <td data-label="Cliente"><strong>{v.cliente_nome||"-"}</strong></td>
-        {concluidos?<td data-label="Entrega">{formatarDataCalendario(v.data_entrega)??"Não registrada"}</td>:null}
         <td data-label="Vendedor">
           <select
             value={v.vendedor_id||""}
@@ -550,8 +549,10 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
           </select>
         </td>
         <td data-label="Peças">{Number(v.quantidade_pecas||0).toLocaleString("pt-BR")}</td>
+        {concluidos?<td data-label="Entrega">{formatarDataCalendario(v.data_entrega)??"Não registrada"}</td>:null}
         <td data-label="Financeiro">{badgeFinanceiro(v.status_financeiro)}</td>
         <td data-label="Pago">{Number(v.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
+        <td data-label="Aberto">{Math.max(0,Math.round((Number(v.valor_total||0)-Number(v.valor_pago||0))*100)/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td data-label="Total">{Number(v.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td className="actions" data-label="Ações">
           <ActionsMenu items={[
@@ -561,7 +562,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
           ]}/>
         </td>
       </tr>)}
-      {!filtradas.length&&<tr><td colSpan={concluidos?13:12} className="empty">Nenhuma venda encontrada.</td></tr>}
+      {!filtradas.length&&<tr><td colSpan={concluidos?14:13} className="empty">Nenhuma venda encontrada.</td></tr>}
     </tbody></table></div>
 
     {modal==="editar"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>{if(!salvando)setModal(null)}}>
