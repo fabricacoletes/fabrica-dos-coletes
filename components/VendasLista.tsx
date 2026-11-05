@@ -1,6 +1,7 @@
 "use client";
 import { calcularTotalItensVenda } from "@/lib/sale-item-total";
 
+import MoneyInput from "@/components/ui/MoneyInput";
 import {createPortal} from "react-dom";
 import {FORMAS_PAGAMENTO,nomeFormaPagamento} from "@/lib/payment-methods";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
@@ -602,9 +603,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
               </select>
             </label>
           </div>
-          {selecionada.cliente_whatsapp?<div style={{marginTop:16}}>
-            <a className="button-secondary" href={"/whatsapp?wa="+encodeURIComponent(String(selecionada.cliente_whatsapp).replace(/\D/g,""))}>Abrir no What's App</a>
-          </div>:null}
+
           {erro&&<div className="login-error">{erro}</div>}
           <div className="modal-footer"><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Salvar alterações"}</button></div>
         </form>:null}
@@ -630,10 +629,10 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
               </select>
             </label>
             <label>Valor total do pedido
-              <input type="number" min="0" step="0.01" readOnly value={calculoPedido?.total??editForm.valor_total}/><small className="muted">Calculado pelos itens e descontos do pedido.</small>
+              <MoneyInput readOnly value={calculoPedido?.total??editForm.valor_total}/><small className="muted">Calculado pelos itens e descontos do pedido.</small>
             </label>
             <label>Entrada negociada (R$)
-              <input type="number" min="0.01" step="0.01" placeholder="Padrão: 60%" value={entradaNegociada} disabled={editForm.status!=="LAYOUT_APROVACAO"} onChange={e=>{setEntradaNegociada(e.target.value);setEntradaEditada(true)}}/>
+              <MoneyInput placeholder="R$ — padrão: 60%" value={entradaNegociada} disabled={editForm.status!=="LAYOUT_APROVACAO"} onValueChange={valor=>{setEntradaNegociada(valor);setEntradaEditada(true)}}/>
             </label>
             <label>Previsão de entrega
               <input type="date" value={editForm.data_prevista_entrega||""} onChange={e=>setEditForm({...editForm,data_prevista_entrega:e.target.value})}/>
@@ -668,10 +667,10 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
                   <input type="number" min="0.001" step="0.001" value={i.quantidade} onChange={e=>alterarItemVenda(index,"quantidade",e.target.value)}/>
                 </label>
                 <label>Unitário
-                  <input type="number" min="0" step="0.01" value={i.valor_unitario} onChange={e=>alterarItemVenda(index,"valor_unitario",e.target.value)}/>
+                  <MoneyInput value={i.valor_unitario} onValueChange={valor=>alterarItemVenda(index,"valor_unitario",valor)}/>
                 </label>
                 <label>Desconto
-                  <input type="number" min="0" step="0.01" value={i.desconto} onChange={e=>alterarItemVenda(index,"desconto",e.target.value)}/>
+                  <MoneyInput value={i.desconto} onValueChange={valor=>alterarItemVenda(index,"desconto",valor)}/>
                 </label>
                 <button type="button" className="button-secondary danger-link" onClick={()=>removerItemVenda(index)}>Excluir</button>
               </div>
@@ -682,7 +681,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
 
           <div className="form-grid" style={{marginTop:16}}>
             <label>Tipo de desconto<select value={editForm.desconto_tipo||"VALOR"} onChange={e=>setEditForm({...editForm,desconto_tipo:e.target.value})}><option value="VALOR">Valor em reais (R$)</option><option value="PERCENTUAL">Percentual (%)</option></select></label>
-            <label>{editForm.desconto_tipo==="PERCENTUAL"?"Desconto geral (%)":"Desconto geral (R$)"}<input type="number" min="0" max={editForm.desconto_tipo==="PERCENTUAL"?100:undefined} step="0.01" value={editForm.desconto_valor??"0"} onChange={e=>setEditForm({...editForm,desconto_valor:e.target.value})}/></label>
+            <label>{editForm.desconto_tipo==="PERCENTUAL"?"Desconto geral (%)":"Desconto geral (R$)"}{editForm.desconto_tipo==="PERCENTUAL"?<input type="number" min="0" max="100" step="0.01" value={editForm.desconto_valor??"0"} onChange={e=>setEditForm({...editForm,desconto_valor:e.target.value})}/>:<MoneyInput value={editForm.desconto_valor??"0"} onValueChange={valor=>setEditForm({...editForm,desconto_valor:valor})}/>}</label>
           </div>
           {calculoPedido?.erro?<p role="alert" className="login-error">{calculoPedido.erro}</p>:calculoPedido&&"subtotal" in calculoPedido?<div className="pedido-totais">
             <p>Subtotal: {calculoPedido.subtotal.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p>
@@ -768,7 +767,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
             <h3>Registrar pagamento</h3>
             <div className="form-grid">
               <label>Forma<select value={form.forma} onChange={e=>setForm({...form,forma:e.target.value})}>{FORMAS_PAGAMENTO.map(f=><option key={f.value} value={f.value}>{f.label}</option>)}</select></label>
-              <label>Valor recebido e conferido<input required type="number" step="0.01" min="0.01" value={form.valor} onChange={e=>setForm({...form,valor:e.target.value})}/></label>{form.forma==="CARTAO"&&<label>Parcelas<select value={form.parcelas} onChange={e=>setForm({...form,parcelas:e.target.value})}><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option></select></label>}
+              <label>Valor recebido e conferido<MoneyInput required value={form.valor} onValueChange={valor=>setForm({...form,valor})}/></label>{form.forma==="CARTAO"&&<label>Parcelas<select value={form.parcelas} onChange={e=>setForm({...form,parcelas:e.target.value})}><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option></select></label>}
               <label>Comprovante (opcional)<input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e=>setForm({...form,comprovante:e.target.files?.[0]??null})}/></label>
             </div>
             <label><input type="checkbox" checked={recebimentoConferido} onChange={e=>setRecebimentoConferido(e.target.checked)}/> Confirmo que conferi pessoalmente o recebimento fora do sistema.</label>
@@ -803,7 +802,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
             <p className="muted">{pagamentoAcao.acao==="EDITAR"?"A data original será preservada. Você pode anexar ou substituir o comprovante. O saldo será atualizado.":"O lançamento será removido e o saldo do pedido será recalculado. Isso não estorna dinheiro no banco."}</p>
             {pagamentoAcao.acao==="EDITAR"?<div className="form-grid">
               <label>Forma<select disabled={salvando||pagamentoAcao.incerto} value={pagamentoAcao.forma} onChange={e=>setPagamentoAcao({...pagamentoAcao,forma:e.target.value})}>{FORMAS_PAGAMENTO.map(f=><option key={f.value} value={f.value}>{f.label}</option>)}</select></label>
-              <label>Valor recebido<input required disabled={salvando||pagamentoAcao.incerto} type="number" min="0.01" step="0.01" value={pagamentoAcao.valor} onChange={e=>setPagamentoAcao({...pagamentoAcao,valor:e.target.value})}/></label>
+              <label>Valor recebido<MoneyInput required disabled={salvando||pagamentoAcao.incerto} value={pagamentoAcao.valor} onValueChange={valor=>setPagamentoAcao({...pagamentoAcao,valor})}/></label>
               {pagamentoAcao.forma==="CARTAO"?<label>Parcelas<select disabled={salvando||pagamentoAcao.incerto} value={pagamentoAcao.parcelas} onChange={e=>setPagamentoAcao({...pagamentoAcao,parcelas:e.target.value})}><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option></select></label>:null}
             </div>:<p><strong>{Number(pagamentoAcao.valor).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong> · {nomeFormaPagamento(pagamentoAcao.forma)} · {new Date(pagamentoAcao.criado_em).toLocaleString("pt-BR")}</p>}
             {pagamentoAcao.acao==="EDITAR"?<label className="venda-pagamento-observacao">Comprovante (PDF, JPG ou PNG)<input disabled={salvando||pagamentoAcao.incerto} type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e=>setPagamentoAcao({...pagamentoAcao,comprovante:e.target.files?.[0]??null})}/><small className="muted">Até 10 MB. Sem novo arquivo, o comprovante atual é mantido.</small></label>:null}
