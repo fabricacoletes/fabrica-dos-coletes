@@ -46,7 +46,7 @@ export default function CalendarioPage(){
   const [form,setForm]=useState<any>({titulo:"",tipo:"MANUAL",data_inicio:"",data_fim:"",descricao:"",cliente_id:"",processo_id:"",concluido:false});
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
-  const [maxEventos,setMaxEventos]=useState(99);
+  const [maxEventos,setMaxEventos]=useState(3);
 
   const periodo=useMemo(()=>{
     const dias=diasGradeMensal(referencia);
@@ -80,7 +80,7 @@ export default function CalendarioPage(){
   useEffect(()=>{
     function ajustar(){
       const w=window.innerWidth;
-      setMaxEventos(w<576?2:w<992?3:99);
+      setMaxEventos(w<576?2:3);
     }
     ajustar();
     window.addEventListener("resize",ajustar);
