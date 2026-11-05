@@ -291,7 +291,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    // O primeiro retorno deve solicitar dados faltantes usando o bloco publicado,
    // sem chamar a extração de IA para interpretar o número "2".
    const entradaOrcamento=!alterando&&entradaMenuOrcamentoPublicada(fluxo,estado,textoRoteado);
-   const iniciarColetaVazia=entradaOrcamento&&!mesmaVersao&&fontesSomenteNavegacaoPublicada(fluxo,fontesColeta);
+   const iniciarColetaVazia=(entradaOrcamento||(!alterando&&significadoOpcao(textoRoteado)==="ORCAMENTO"))&&!mesmaVersao&&fontesSomenteNavegacaoPublicada(fluxo,fontesColeta);
    try{
     const memoriaColeta=dadosAnteriores?.itens_orcamento?.length?resumirDadosPublicados(dadosAnteriores):null;
     const numeroDoCampo=!alterando&&mesmaVersao&&/^[1-5]$/.test(args.texto.trim())
@@ -479,6 +479,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   c.release();
  }
 }
+
 
 
 

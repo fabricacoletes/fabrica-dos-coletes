@@ -7,8 +7,8 @@ export function opcoesQueExigemConexao(no:any,edges:any[]){
  return [...(no.choices||[]),...(!livre&&no.type==='customer'?(no.examples||[]).filter(Boolean):[])];
 }
 export function significadoOpcao(v:unknown){
- const t=textoSemNumero(v);
- if(/^(?:(?:eu )?(?:quero|queria|solicitar|pedir|preciso de|gostaria de)(?: um| o)? )?orcamento$/.test(t))return 'ORCAMENTO';
+ const t=textoSemNumero(v).replace(/ (?:por favor|por gentileza)$/, '');
+ if(/^(?:(?:eu )?(?:quero|queria|gostaria de|preciso de)(?: ver| receber| fazer| solicitar| pedir)?(?: um| o)? |(?:solicitar|pedir)(?: um| o)? )?orcamento$/.test(t))return 'ORCAMENTO';
  if(['ver produtos','conhecer produtos','quero ver os produtos','quero ver produtos'].includes(t))return 'PRODUTOS';
  if(['ver outra categoria','conhecer outros produtos','outra categoria','outros produtos'].includes(t))return 'OUTRA_CATEGORIA';
  if(['tenho uma duvida','tirar uma duvida','tenho duvida','duvida'].includes(t))return 'DUVIDA';
@@ -46,3 +46,4 @@ export function resolverEscolhaPublicada(no:any,edges:any[],mensagem:string){
  if(routes.length!==1)return result('CONEXAO_INVALIDA',choice);
  return result('ESCOLHIDA',choice,routes[0]);
 }
+

@@ -1,4 +1,4 @@
-import { consultarOpenAiMedido } from "@/lib/whatsapp-ai-usage";
+import { consultarOpenAiMedido,erroLimiteIA } from "@/lib/whatsapp-ai-usage";
 import { readFile } from "node:fs/promises";
 
 function outputText(data:any){
@@ -40,6 +40,7 @@ export async function classificarImagemPagamentoWhatsapp(args:{arquivoPath:strin
       max_output_tokens:220
     })
   });
+  const limite=erroLimiteIA(r.status,data);if(limite)throw limite;
   if(!r.ok)throw new Error(data?.error?.message||"Falha na classificação visual.");
   const raw=outputText(data).trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim();
   const a=raw.indexOf("{"),b=raw.lastIndexOf("}");
@@ -53,3 +54,4 @@ export async function classificarImagemPagamentoWhatsapp(args:{arquivoPath:strin
     motivo:String(parsed.motivo||"IA visual")
   };
 }
+

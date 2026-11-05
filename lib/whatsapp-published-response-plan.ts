@@ -33,7 +33,7 @@ export function fontesSomenteNavegacaoPublicada(fluxo:FlowRuntimeSnapshot,fontes
  return fontes.every(t=>{
   const s=norm(t);
   const menu=fluxo.nodes.some(n=>n.type==="ai"&&resolverEscolhaPublicada(n,fluxo.edges,t).status==="ESCOLHIDA");
-  return /^(?:[1-5]|oi|ola|bom dia|boa tarde|boa noite|tudo bem|tudo bom|sim|ok|orcamento)$/.test(s)
+  return significadoOpcao(t)==='ORCAMENTO'||/^(?:[1-5]|oi|ola|bom dia|boa tarde|boa noite|tudo bem|tudo bom|sim|ok|orcamento)$/.test(s)
    ||escolhas.includes(opcaoSemNumero(t))||menu
    ||/^(?:gostaria de conhecer o catalogo de produtos|quero conhecer os produtos|quero ver (?:os produtos|o catalogo))$/.test(s);
  });
@@ -80,7 +80,7 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
   }
   const numero=/^[1-9]\d*$/.test(entrada)?Number(entrada)-1:-1;
   const escolha=numero>=0?opcoes[numero]:null;
-  const comparar=id==="confirmar-dados-orcamento"?opcaoConfirmacao:opcoes.length?(v:any)=>opcaoDoBloco(id,v):norm;
+  const comparar=id==="confirmar-dados-orcamento"?opcaoConfirmacao:opcoes.length?(v:any)=>opcaoDoBloco(id,v):(v:any)=>significadoOpcao(v)==="ORCAMENTO"?"ORCAMENTO":norm(v);
   const exatas=saidas.filter(e=>[e.label,e.sourceHandle].some(v=>comparar(v)&&comparar(v)===comparar(escolha||texto)));
   if(exatas.length===1)return exatas[0];
   if(exatas.length>1)return null;
@@ -404,6 +404,7 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
  }
  return fail("Limite de transições sem espera excedido.");
 }
+
 
 
 

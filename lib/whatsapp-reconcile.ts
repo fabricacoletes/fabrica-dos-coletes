@@ -192,6 +192,7 @@ export async function reconciliarWhatsappOperacao(opts?:{force?:boolean;maxMidia
         }
       }catch(error:any){
         resumo.erros++;
+        if(String(error?.message||" ").startsWith("API de IA:")){console.warn("[whatsapp-reconcile-media] lote adiado: limite da API de IA");break;}
         console.warn("[whatsapp-reconcile-media]",m.id,String(error?.message??error));
       }
     }
@@ -200,4 +201,5 @@ export async function reconciliarWhatsappOperacao(opts?:{force?:boolean;maxMidia
     return {ok:true,...resumo};
   }finally{running=false}
 }
+
 

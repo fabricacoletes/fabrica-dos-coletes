@@ -3,10 +3,17 @@ type OperacaoIA = "ATENDIMENTO" | "RETOMADA" | "TRANSCRICAO" | "MIDIA" | "COMPRO
 /** Mensagens fixas, sem expor o corpo de erro, chave ou conteúdo do cliente. */
 export function erroLimiteIA(status:number,data:any):Error|null{
  if(status!==429)return null;
- const codigo=data?.error?.code;
+ const codigo=data?.error?.code||data?.error?.type;
  if(codigo==='insufficient_quota')return Error('API de IA: cota indisponível. Verifique saldo e limite do projeto da chave configurada. Histórico preservado.');
- if(codigo==='rate_limit_exceeded')return Error('API de IA: limite temporário de requisições atingido. Aguarde a liberação do provedor antes de retomar. Histórico preservado.');
+ if(codigo==='rate_limit_exceeded'||codigo==='rate_limit_error')return Error('API de IA: limite temporário de requisições atingido. Aguarde a liberação do provedor antes de retomar. Histórico preservado.');
  return Error('API de IA: serviço limitou a solicitação (HTTP 429). Verifique a cota e os limites de requisições do projeto. Histórico preservado.');
+}
+
+let pausaAte=0;
+let codigoPausa='rate_limit_exceeded';
+function codigoLimiteSeguro(data:any){
+ const c=data?.error?.code||data?.error?.type;
+ return c==='insufficient_quota'?'insufficient_quota':c==='rate_limit_exceeded'||c==='rate_limit_error'?'rate_limit_exceeded':'http_429';
 }
 
 function quantidade(valor:unknown):number|null{
@@ -37,6 +44,7 @@ export function registrarConsumoIA(args:{
       modelo_solicitado:modeloSeguro(args.modelo),
       modelo_retornado:modeloSeguro(args.data?.model),
       status_http:args.status,
+      limite_ia:args.status===429?codigoLimiteSeguro(args.data):null,
       resultado:args.status===null?"SEM_RESPOSTA":args.status>=200&&args.status<300?"HTTP_OK":"ERRO_HTTP",
       duracao_ms:Math.max(0,Math.round(args.duracaoMs)),
       json_valido:args.jsonValido??false,
@@ -57,6 +65,10 @@ export async function consultarOpenAiMedido(
   operacao:OperacaoIA,modelo:string,url:string,init:RequestInit
 ):Promise<{response:Response;data:any}>{
   const inicio=Date.now();
+  if(inicio<pausaAte){
+    const data={error:{code:codigoPausa}};
+    return {response:new Response(JSON.stringify(data),{status:429,headers:{'Retry-After':String(Math.ceil((pausaAte-inicio)/1000))}}),data};
+  }
   let response:Response;
   try{
     response=await fetch(url,init);
@@ -67,7 +79,14 @@ export async function consultarOpenAiMedido(
   let data:any={};
   let jsonValido=true;
   try{data=await response.json();}catch{jsonValido=false;}
+  if(response.status===429){
+    codigoPausa=codigoLimiteSeguro(data);
+    const retry=Number(response.headers.get('retry-after'));
+    const intervalo=Number.isFinite(retry)&&retry>0?Math.min(900,Math.max(60,retry)):codigoPausa==='insufficient_quota'?900:60;
+    pausaAte=Date.now()+intervalo*1000;
+  }
   registrarConsumoIA({operacao,modelo,data,status:response.status,duracaoMs:Date.now()-inicio,jsonValido});
   return {response,data};
 }
+
 

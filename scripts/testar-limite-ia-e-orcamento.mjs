@@ -1,0 +1,20 @@
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';import ts from 'typescript';
+function load(file,mocks={},globals={}){const r=ts.transpileModule(fs.readFileSync(file,'utf8'),{fileName:file,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS},reportDiagnostics:true});assert.equal(r.diagnostics.length,0);const exports={};vm.runInNewContext(r.outputText,{exports,console:{info(){}},Date,Response,process:{env:{}},require:n=>mocks[n]||{},...globals});return exports;}
+let clock=Date.now(),calls=0;
+const usage=load('lib/whatsapp-ai-usage.ts',{}, {Date:{now:()=>clock},fetch:async()=>{calls++;return new Response(JSON.stringify({error:{type:'rate_limit_error'}}),{status:429,headers:{'Retry-After':'120'}});}});
+await usage.consultarOpenAiMedido('COMPROVANTE','fixture','https://fixture',{});assert.equal(calls,1);
+const paused=await usage.consultarOpenAiMedido('COMPROVANTE','fixture','https://fixture',{});assert.equal(paused.response.status,429);assert.equal(calls,1);
+clock+=121000;await usage.consultarOpenAiMedido('ATENDIMENTO','fixture','https://fixture',{});assert.equal(calls,2);
+assert.match(usage.erroLimiteIA(429,{error:{type:'insufficient_quota'}}).message,/cota indisponível/);
+assert.match(usage.erroLimiteIA(429,{error:{type:'rate_limit_error'}}).message,/temporário/);
+const menu=load('lib/whatsapp-menu-choice.ts');
+for(const text of ['Queria ver um orçamento, por gentileza','Gostaria de receber um orçamento, por favor','Quero um orçamento','Orçamento'])assert.equal(menu.significadoOpcao(text),'ORCAMENTO',text);
+for(const text of ['Não quero orçamento','Queria alterar meu orçamento','Queria ver um orçamento para 30 camisas'])assert.notEqual(menu.significadoOpcao(text),'ORCAMENTO',text);
+const no={id:'boas-vindas',type:'ai',choices:['1️⃣ Ver produtos','2️⃣ Quero um orçamento','3️⃣ Preciso de reposição']};
+const edges=no.choices.map((label,i)=>({from:no.id,to:'destino-'+i,label}));
+assert.equal(menu.resolverEscolhaPublicada(no,edges,'Queria ver um orçamento, por gentileza').edge.to,'destino-1');
+const plan=load('lib/whatsapp-published-response-plan.ts',{'@/lib/whatsapp-menu-choice':menu,'@/lib/whatsapp-explicit-input':{categoriaCatalogoExplicita:()=>null},'@/lib/whatsapp-published-step-identity':{respostaInformativaPublicada:()=>null},'@/lib/whatsapp-published-budget-data':{perguntasPublicadas:()=>[]}});
+assert.equal(plan.fontesSomenteNavegacaoPublicada({nodes:[no],edges},['Boa noite','Queria ver um orçamento, por gentileza']),true);
+assert.equal(plan.fontesSomenteNavegacaoPublicada({nodes:[no],edges},['Queria ver um orçamento para 30 camisas']),false);
+for(const f of ['lib/whatsapp-published-response.ts','lib/whatsapp-reconcile.ts','lib/whatsapp-payment-vision.ts'])load(f);
+console.log('OK: 429 respeita pausa, quota e rate limit são distintos, intenção simples usa conexão publicada e dados de produto não são descartados.');
