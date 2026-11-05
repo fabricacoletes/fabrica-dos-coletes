@@ -10,7 +10,7 @@ export async function GET(request:Request) {
   await Promise.all([ensureProcessLifecycleSchema(),ensureCommercialNamesNormalized()]);
   const result = await db.query(`
     SELECT
-      p.id, p.numero, p.data_fechamento, p.data_prevista_entrega, p.data_aprovacao_layout, p.status,
+      p.id, p.numero, p.data_criacao, p.data_fechamento, p.data_prevista_entrega, p.data_aprovacao_layout, p.status,
       CASE WHEN p.status='ENTREGUE' THEN (
         SELECT (h.criado_em AT TIME ZONE 'America/Bahia')::date::text
         FROM processo_historico h

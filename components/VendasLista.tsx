@@ -7,7 +7,7 @@ import ActionsMenu from "@/components/ui/ActionsMenu";
 import { ETAPAS_PEDIDO } from "@/lib/order-stage-names";
 
 type Venda = {
-  id:string; numero:number; data_entrega:string|null; data_fechamento:string|null; data_prevista_entrega:string|null; data_aprovacao_layout:string|null;
+  id:string; numero:number; data_criacao:string|null; data_entrega:string|null; data_fechamento:string|null; data_prevista_entrega:string|null; data_aprovacao_layout:string|null;
   status:string|null; valor_total:string|number; valor_pago:string|number; status_financeiro:string|null;
   forma_pagamento:string|null; parcelas_cartao:number|null; reposicao:boolean; equipe_empresa:string|null;
   valor_entrada_acordado:string|number|null;
@@ -461,7 +461,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
 
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Equipe/Empresa</th><th>Nº</th><th>Cliente</th>{concluidos?<th>Entrega</th>:null}
-      <th>Vendedor</th><th>Contato</th><th>Status</th><th>Peças</th><th>Financeiro</th><th>Pago</th><th>Total</th><th>Ações</th>
+      <th>Vendedor</th><th>Contato</th><th>Data</th><th>Status</th><th>Peças</th><th>Financeiro</th><th>Pago</th><th>Total</th><th>Ações</th>
     </tr></thead><tbody>
       {filtradas.map(v=><tr key={v.id}>
         <td data-label="Equipe/Empresa"><strong>{v.equipe_empresa||"-"}</strong></td>
@@ -491,6 +491,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
             </svg>
           </a>:"-"}
         </td>
+        <td data-label="Data">{v.data_criacao?new Date(v.data_criacao).toLocaleDateString("pt-BR"):"-"}</td>
         <td data-label="Status">
           <select value={v.status||"LAYOUT_APROVACAO"} onChange={e=>alterarStatus(v,e.target.value)}>
             <option value="LAYOUT_APROVACAO">LAYOUT EM DESENVOLVIMENTO</option>
@@ -511,7 +512,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
           ]}/>
         </td>
       </tr>)}
-      {!filtradas.length&&<tr><td colSpan={concluidos?12:11} className="empty">Nenhuma venda encontrada.</td></tr>}
+      {!filtradas.length&&<tr><td colSpan={concluidos?13:12} className="empty">Nenhuma venda encontrada.</td></tr>}
     </tbody></table></div>
 
     {modal==="editar"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>{if(!salvando)setModal(null)}}>
