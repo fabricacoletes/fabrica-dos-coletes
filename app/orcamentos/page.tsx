@@ -16,9 +16,9 @@ type Produto = { id:string; codigo:string; nome:string; preco:string|number|null
 type ItemForm = { produto_id:string; produto_busca:string; descricao:string; quantidade:string; valor_unitario:string; desconto:string };
 
 const statusLabel:Record<string,string>={
-  EM_ABERTO:"Em aberto",
-  AGUARDANDO_CLIENTE:"Aguardando cliente",
-  EM_NEGOCIACAO:"Em negociação",
+  EM_ABERTO:"EM ABERTO",
+  AGUARDANDO_CLIENTE:"AGUARDANDO CLIENTE",
+  EM_NEGOCIACAO:"EM NEGOCIAÇÃO",
 };
 
 const statusOrcamento=Object.entries(statusLabel).map(([value,label])=>({value,label}));
@@ -400,7 +400,7 @@ export default function OrcamentosPage(){
             aria-label={"Status do orçamento #"+o.numero}
           >
             {statusOrcamento.map(s=><option key={s.value} value={s.value}>{s.label}</option>)}
-            <option value="APROVADO">Aprovado</option>
+            <option value="APROVADO">APROVADO</option>
           </select>
         </td>
         <td data-label="Peças">{Number(o.quantidade_pecas||0).toLocaleString("pt-BR")}</td>
