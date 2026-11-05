@@ -1,4 +1,5 @@
 "use client";
+import { calcularTotalItensVenda } from "@/lib/sale-item-total";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { dataCalendario, formatarDataCalendario } from "@/lib/data-calendario";
@@ -249,10 +250,17 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
     return Math.max(0,Number(i.quantidade||0)*Number(i.valor_unitario||0)-Number(i.desconto||0));
   }
 
+  const calculoPedido=useMemo(()=>{
+    if(!detalheVenda?.venda)return null;
+    try{return {...calcularTotalItensVenda(editForm.itens??[],detalheVenda.venda),erro:""};}
+    catch(error:any){return {total:0,erro:error.message};}
+  },[editForm.itens,detalheVenda]);
+
   async function salvarEdicao(e:FormEvent){
     e.preventDefault();
     if(!selecionada || !detalheVenda?.venda || detalheVenda.venda.id!==selecionada.id)return;
-    const payload:any={...editForm,...(entradaEditada?{valor_entrada_acordado:entradaNegociada}:{})};
+    if(calculoPedido?.erro){setErro(calculoPedido.erro);return;}
+    const payload:any={...editForm,valor_total:calculoPedido?.total??editForm.valor_total,...(entradaEditada?{valor_entrada_acordado:entradaNegociada}:{})};
     const normalizarItens=(itens:any[])=>itens.map((i:any)=>({
       produto_id:i.produto_id||"",descricao:i.descricao||"",
       quantidade:Number(i.quantidade),valor_unitario:Number(i.valor_unitario),desconto:Number(i.desconto||0)
@@ -599,7 +607,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
               </select>
             </label>
             <label>Valor total do pedido
-              <input type="number" min="0" step="0.01" value={editForm.valor_total} onChange={e=>setEditForm({...editForm,valor_total:e.target.value})}/>
+              <input type="number" min="0" step="0.01" readOnly value={calculoPedido?.total??editForm.valor_total}/><small className="muted">Calculado pelos itens e descontos do pedido.</small>
             </label>
             <label>Entrada negociada (R$)
               <input type="number" min="0.01" step="0.01" placeholder="Padrão: 60%" value={entradaNegociada} disabled={editForm.status!=="LAYOUT_APROVACAO"} onChange={e=>{setEntradaNegociada(e.target.value);setEntradaEditada(true)}}/>

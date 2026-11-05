@@ -1,3 +1,4 @@
+import { calcularTotalItensVenda } from "@/lib/sale-item-total";
 import { vendedorComercialSql } from "@/lib/vendedor-comercial";
 import { alterarEtapaPedido } from "@/lib/order-stage-sync";
 import { ETAPAS_PEDIDO, normalizarStatusPedido } from "@/lib/order-stage-names";
@@ -156,7 +157,7 @@ export async function PATCH(
   try{
     await client.query("BEGIN");
     const atual=await client.query(
-      "SELECT vendedor_id,equipe_empresa,status,numero,cliente_id,valor_total,observacoes,data_prevista_entrega,data_inicio_producao FROM processos WHERE id=$1 AND fase='VENDA' AND ativo=true FOR UPDATE",
+      "SELECT vendedor_id,equipe_empresa,status,numero,cliente_id,valor_total,desconto_total,to_jsonb(processos)->>'desconto_tipo' AS desconto_tipo,to_jsonb(processos)->>'desconto_valor' AS desconto_valor,observacoes,data_prevista_entrega,data_inicio_producao FROM processos WHERE id=$1 AND fase='VENDA' AND ativo=true FOR UPDATE",
       [id]
     );
     if(!atual.rowCount){
@@ -175,18 +176,21 @@ export async function PATCH(
       throw new Error("Valor total de pedido entregue não pode ser alterado nesta tela.");
     }
 
+    const calculoItens=temItens?calcularTotalItensVenda(body.itens,atual.rows[0]):null;
+    const totalCalculado=calculoItens?.total??(temValorTotal?Number(valorTotal):Number(atual.rows[0].valor_total??0));
+
     if(temEntradaAcordada){
       const coluna=await client.query("SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='processos' AND column_name='valor_entrada_acordado'");
       if(!coluna.rowCount)throw new Error("Cadastro de entrada negociada indisponível neste banco; migração ainda não autorizada.");
       if(atual.rows[0].status!=="LAYOUT_APROVACAO")throw new Error("Entrada negociada só pode ser alterada antes do início da produção.");
-      const totalFinal=temValorTotal?Number(valorTotal):Number(atual.rows[0].valor_total??0);
+      const totalFinal=totalCalculado;
       if(Number(entradaAcordada)>totalFinal)throw new Error("Entrada negociada supera o valor total.");
       await client.query("UPDATE processos SET valor_entrada_acordado=$1,atualizado_em=now() WHERE id=$2",[entradaAcordada,id]);
     }
     const novoVendedor=temVendedor?vendedorId:atual.rows[0].vendedor_id;
     const novaEquipe=temEquipe?equipe:atual.rows[0].equipe_empresa;
     const novoStatus=temStatus?status:atual.rows[0].status;
-    const novoValorTotal=temValorTotal?Number(valorTotal):Number(atual.rows[0].valor_total??0);
+    const novoValorTotal=totalCalculado;
     const novasObservacoes=temObservacoes?(String(body.observacoes||"").trim()||null):atual.rows[0].observacoes;
     const novaDataPrevista=temDataPrevista?dataPrevista:atual.rows[0].data_prevista_entrega;
 
@@ -214,7 +218,8 @@ export async function PATCH(
     }
 
     if(temItens){
-      const itens=body.itens as any[];
+      const itens=calculoItens!.itens;
+      await client.query("UPDATE processos SET desconto_total=$1 WHERE id=$2",[calculoItens!.desconto,id]);
       await client.query("DELETE FROM processo_itens WHERE processo_id=$1",[id]);
       for(const item of itens){
         const quantidade=Number(item.quantidade||0);
