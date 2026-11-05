@@ -127,7 +127,8 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    if(retomada.erro){
     const candidato=candidatoRetomadaColeta(fluxo,estado,contexto,memoria.rows[0]);
     if(candidato){
-     const coleta=await extrairDadosOrcamentoPublicado(candidato.fontes,undefined,{nomeConhecido:memoria.rows[0]?.nome,retomadaInicial:true});
+     const navegacaoSimples=significadoOpcao(candidato.textoInicial)==="ORCAMENTO"&&fontesSomenteNavegacaoPublicada(fluxo,candidato.fontes);
+     const coleta=navegacaoSimples?coletaInicialParaEsclarecer(candidato.fontes):await extrairDadosOrcamentoPublicado(candidato.fontes,undefined,{nomeConhecido:memoria.rows[0]?.nome,retomadaInicial:true});
      if(candidato.nomeConfirmado&&!coleta.dados.nome_cliente){
       coleta.dados.nome_cliente=candidato.nomeConfirmado;
       coleta.faltantes=coleta.faltantes.filter(c=>c!=='nome');
