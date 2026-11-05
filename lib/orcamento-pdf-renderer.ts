@@ -98,6 +98,9 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
     return Response.json({ok:false,erro:error?.message??"Total do orçamento inválido."},{status:409});
   }
 
+  const valorPago=Math.round(Number(o.valor_pago_atual??o.valor_pago??0)*100)/100;
+  const valorPendente=Math.max(0,Math.round((totalLiquido-valorPago)*100)/100);
+
   const rows=itens.rows.map((i:any,index:number)=>`
     <tr>
       <td class="center">${index+1}</td>
@@ -228,6 +231,11 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
   .payment th:nth-child(2),.payment td:nth-child(2){width:18%}
   .payment th:nth-child(3),.payment td:nth-child(3){width:66%}
   .payment td.value{text-align:right;font-weight:400;white-space:nowrap}
+  .payment td:nth-child(1),.payment td:nth-child(2){text-align:right}
+  .order-financial{table-layout:fixed;margin-top:10px}
+  .order-financial th{width:33.333%;text-align:center}
+  .order-financial td{text-align:right;font-weight:700;padding:7px}
+  .financial-closing{break-inside:avoid;page-break-inside:avoid}
   .signature{
     margin-top:14px;
     height:58px;
@@ -394,7 +402,13 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
 
   <div class="policy-note"><div class="policy-title">FRETE / ENVIO</div>${esc(observacaoFrete)}</div>
 
-  <div class="signature"><span>Assinatura do cliente</span></div>
+  <div class="financial-closing">
+    ${o.fase==="VENDA"?`<table class="order-financial">
+      <thead><tr><th>VALOR PAGO</th><th>VALOR PENDENTE</th><th>VALOR TOTAL</th></tr></thead>
+      <tbody><tr><td>${moeda(valorPago)}</td><td>${moeda(valorPendente)}</td><td>${moeda(totalLiquido)}</td></tr></tbody>
+    </table>`:""}
+    <div class="signature"><span>Assinatura do cliente</span></div>
+  </div>
 
   <div class="footer">${documento==="REPOSIÇÃO"?"Reposição emitida":documento==="PEDIDO"?"Pedido emitido":"Orçamento emitido"} pelo sistema Fábrica dos Coletes</div>
 </div>
