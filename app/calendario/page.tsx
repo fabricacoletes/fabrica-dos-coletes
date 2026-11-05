@@ -20,8 +20,9 @@ function localInputValue(iso:string|null){
   const d=new Date(iso);
   return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes());
 }
-function eventColor(tipo:string|null){
-  switch(tipo){
+function eventColor(evento:Evento){
+  if(evento.origem==="ENTREGA_LAYOUT_ETIQUETA"||/^ENTREGA DE LAYOUT\b/i.test(evento.titulo.trim()))return "#ffc107";
+  switch(evento.tipo){
     case "ENTREGA": return "#198754";
     case "PAGAR": return "#dc3545";
     case "RECEBER": return "#0d6efd";
@@ -184,7 +185,7 @@ export default function CalendarioPage(){
                 {visiveis.map(e=><button
                   key={e.id}
                   className={e.concluido?"calendar-event done":"calendar-event"}
-                  style={{backgroundColor:eventColor(e.tipo),color:e.tipo==="COMPRA_MATERIAL"?"#212529":"#fff"}}
+                  style={{backgroundColor:eventColor(e),color:eventColor(e)==="#ffc107"?"#212529":"#fff"}}
                   onClick={()=>editar(e)}
                   title={e.titulo}
                 >{e.titulo}</button>)}
@@ -198,7 +199,7 @@ export default function CalendarioPage(){
       {view==="lista"&&<div className="agenda-list">
         {gruposLista.map(g=><div className="agenda-day-group" key={keyDate(g.data)}>
           <div className="agenda-day-title">{g.data.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"})}</div>
-          {g.eventos.map(e=><button key={e.id} className="agenda-row" onClick={()=>editar(e)}>
+          {g.eventos.map(e=><button key={e.id} className="agenda-row" style={{borderLeft:"4px solid "+eventColor(e)}} onClick={()=>editar(e)}>
             <div className="agenda-row-main">
               <strong>{e.titulo}</strong>
               <span>
@@ -223,7 +224,7 @@ export default function CalendarioPage(){
         <div style={{display:"grid",gap:10}}>
           {dayModal.eventos.map(e=><button key={e.id} className="agenda-row" onClick={()=>editar(e)}>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
-              <span style={{width:12,height:12,borderRadius:"50%",background:eventColor(e.tipo),flex:"0 0 auto"}}/>
+              <span style={{width:12,height:12,borderRadius:"50%",background:eventColor(e),flex:"0 0 auto"}}/>
               <div className="agenda-row-main">
                 <strong>{e.titulo}</strong>
                 <span>{new Date(e.data_inicio).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · {e.cliente_nome||e.tipo||"Compromisso"}</span>
