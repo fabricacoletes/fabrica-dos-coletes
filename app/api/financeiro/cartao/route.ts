@@ -23,7 +23,7 @@ export async function GET() {
       WHERE p.fase='VENDA'
         AND p.ativo=true
         AND p.status <> 'CANCELADA'
-        AND p.forma_pagamento='CARTAO'
+        AND p.forma_pagamento IN ('CARTAO','CARTAO_DEBITO')
       GROUP BY p.id, c.nome
       HAVING GREATEST(p.valor_total-COALESCE(SUM(COALESCE(rc.valor_bruto, rc.valor)),0),0) > 0
       ORDER BY p.numero DESC
@@ -113,7 +113,7 @@ export async function POST(request: Request) {
     const processo = await client.query(
       `SELECT id, valor_total
          FROM processos
-        WHERE id=$1 AND fase='VENDA' AND forma_pagamento='CARTAO'
+        WHERE id=$1 AND fase='VENDA' AND forma_pagamento IN ('CARTAO','CARTAO_DEBITO')
           AND ativo=true AND status <> 'CANCELADA'
         FOR UPDATE`,
       [processoId]

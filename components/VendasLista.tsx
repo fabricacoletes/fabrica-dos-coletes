@@ -1,6 +1,8 @@
 "use client";
 import { calcularTotalItensVenda } from "@/lib/sale-item-total";
 
+import {createPortal} from "react-dom";
+import {FORMAS_PAGAMENTO,nomeFormaPagamento} from "@/lib/payment-methods";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { dataCalendario, formatarDataCalendario } from "@/lib/data-calendario";
 import AppShell from "@/components/ui/AppShell";
@@ -334,6 +336,12 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
     setPagamentoAcao({...p,acao,valor:String(p.valor),parcelas:String(p.parcelas||1),observacao:p.observacao||"",motivo:"",comprovante:null,conferido:false,incerto:false,solicitacao_id:crypto.randomUUID()});
   }
 
+  function cancelarAcaoPagamento(){
+    if(salvando)return;
+    setPagamentoAcao(null);setErro("");
+    if(selecionada)void atualizarPagamentos(selecionada.id).catch(()=>setErro("Não foi possível atualizar o histórico. Reabra o pedido."));
+  }
+
   async function atualizarPagamentos(processoId:string){
     const r=await fetch("/api/processos/"+processoId+"/pagamentos",{cache:"no-store"});
     const d=await r.json().catch(()=>({}));
@@ -539,7 +547,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
     </tbody></table></div>
 
     {modal==="editar"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>{if(!salvando)setModal(null)}}>
-      <div className="modal large" onMouseDown={e=>e.stopPropagation()} style={{maxWidth:1180,maxHeight:"94vh",overflow:"auto"}}>
+      <div className="modal large" aria-hidden={Boolean(pagamentoAcao)} onMouseDown={e=>e.stopPropagation()} style={{maxWidth:1180,maxHeight:"94vh",overflow:"auto"}}>
         <div className="modal-head">
           <div>
             <h2>Pedido #{selecionada.numero}</h2>
@@ -633,10 +641,10 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
           </div>
 
           <div className="detail-grid pedido-resumo-compacto" style={{marginTop:16}}>
-            <div><span>Fechamento</span><strong>{detalheVenda?.venda?.data_fechamento?new Date(detalheVenda.venda.data_fechamento).toLocaleDateString("pt-BR"):"-"}</strong></div>
-            <div><span>Valor pago</span><strong>{Number(selecionada.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-            <div><span>Financeiro</span><strong>{selecionada.status_financeiro||"PENDENTE"}</strong></div>
-            <div><span>Valor em aberto</span><strong>{Math.max(0,Number(calculoPedido?.total??selecionada.valor_total)-Number(selecionada.valor_pago||0)).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+            <div className="resumo-azul"><span>Fechamento</span><strong>{detalheVenda?.venda?.data_fechamento?new Date(detalheVenda.venda.data_fechamento).toLocaleDateString("pt-BR"):"-"}</strong></div>
+            <div className="resumo-verde"><span>Valor pago</span><strong>{Number(selecionada.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+            <div className={selecionada.status_financeiro==="PAGO"?"resumo-verde":selecionada.status_financeiro==="PARCIAL"?"resumo-amarelo":"resumo-vermelho"}><span>Financeiro</span><strong>{selecionada.status_financeiro||"PENDENTE"}</strong></div>
+            <div className={Number(calculoPedido?.total??selecionada.valor_total)>Number(selecionada.valor_pago||0)?"resumo-vermelho":"resumo-verde"}><span>Valor em aberto</span><strong>{Math.max(0,Number(calculoPedido?.total??selecionada.valor_total)-Number(selecionada.valor_pago||0)).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
           </div>
 
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginTop:18,marginBottom:8}}>
@@ -753,13 +761,13 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
               <span style={{color:"#991B1B"}}>Pendente</span>
               <strong style={{color:"#B91C1C"}}>{Math.max(0,Number(selecionada.valor_total||0)-Number(selecionada.valor_pago||0)).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong>
             </div>
-            <div><span>Status Financeiro</span><strong>{selecionada.status_financeiro||"PENDENTE"}</strong></div>
+            <div className={"status-financeiro-card "+(selecionada.status_financeiro==="PAGO"?"resumo-verde":selecionada.status_financeiro==="PARCIAL"?"resumo-amarelo":"resumo-vermelho")}><span>Status Financeiro</span><strong>{selecionada.status_financeiro||"PENDENTE"}</strong></div>
           </div>
 
-          {!pagamentoAcao?<form key="registrar" className="venda-pagamento-form" onSubmit={registrarPagamento}>
+          <form key="registrar" className="venda-pagamento-form" onSubmit={registrarPagamento}>
             <h3>Registrar pagamento</h3>
             <div className="form-grid">
-              <label>Forma<select value={form.forma} onChange={e=>setForm({...form,forma:e.target.value})}><option value="PIX">PIX</option><option value="CARTAO">Cartão</option></select></label>
+              <label>Forma<select value={form.forma} onChange={e=>setForm({...form,forma:e.target.value})}>{FORMAS_PAGAMENTO.map(f=><option key={f.value} value={f.value}>{f.label}</option>)}</select></label>
               <label>Valor recebido e conferido<input required type="number" step="0.01" min="0.01" value={form.valor} onChange={e=>setForm({...form,valor:e.target.value})}/></label>{form.forma==="CARTAO"&&<label>Parcelas<select value={form.parcelas} onChange={e=>setForm({...form,parcelas:e.target.value})}><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option></select></label>}
               <label>Comprovante (opcional)<input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e=>setForm({...form,comprovante:e.target.files?.[0]??null})}/></label>
             </div>
@@ -767,29 +775,13 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
             <label className="venda-pagamento-observacao">Observação<textarea rows={2} value={form.observacao} onChange={e=>setForm({...form,observacao:e.target.value})}/></label>
             {erro&&<div className="login-error">{erro}</div>}
             <div className="modal-footer"><button className="primary" type="submit" disabled={salvando||pagamentoIncerto||!recebimentoConferido}>{pagamentoIncerto?"Conferir histórico antes de novo lançamento":salvando?"Salvando...":"Registrar Pagamento"}</button></div>
-          </form>:<form key="editar-pagamento" ref={pagamentoEdicaoRef} tabIndex={-1} className="venda-pagamento-form pagamento-edicao-ativa" onSubmit={alterarPagamento}>
-            <h3>{pagamentoAcao.acao==="EDITAR"?"Editar pagamento":"Excluir pagamento"}</h3>
-            <p className="muted">{pagamentoAcao.acao==="EDITAR"?"A data original será preservada. Você pode anexar ou substituir o comprovante. O saldo será atualizado.":"O lançamento será removido e o saldo do pedido será recalculado. Isso não estorna dinheiro no banco."}</p>
-            {pagamentoAcao.acao==="EDITAR"?<div className="form-grid">
-              <label>Forma<select disabled={salvando||pagamentoAcao.incerto} value={pagamentoAcao.forma} onChange={e=>setPagamentoAcao({...pagamentoAcao,forma:e.target.value})}><option value="PIX">PIX</option><option value="CARTAO">Cartão</option></select></label>
-              <label>Valor recebido<input required disabled={salvando||pagamentoAcao.incerto} type="number" min="0.01" step="0.01" value={pagamentoAcao.valor} onChange={e=>setPagamentoAcao({...pagamentoAcao,valor:e.target.value})}/></label>
-              {pagamentoAcao.forma==="CARTAO"?<label>Parcelas<select disabled={salvando||pagamentoAcao.incerto} value={pagamentoAcao.parcelas} onChange={e=>setPagamentoAcao({...pagamentoAcao,parcelas:e.target.value})}><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option></select></label>:null}
-            </div>:<p><strong>{Number(pagamentoAcao.valor).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong> · {pagamentoAcao.forma==="CARTAO"?"Cartão":pagamentoAcao.forma} · {new Date(pagamentoAcao.criado_em).toLocaleString("pt-BR")}</p>}
-            {pagamentoAcao.acao==="EDITAR"?<label className="venda-pagamento-observacao">Comprovante (PDF, JPG ou PNG)<input disabled={salvando||pagamentoAcao.incerto} type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e=>setPagamentoAcao({...pagamentoAcao,comprovante:e.target.files?.[0]??null})}/><small className="muted">Até 10 MB. Sem novo arquivo, o comprovante atual é mantido.</small></label>:null}
-            {pagamentoAcao.acao==="EDITAR"?<label className="venda-pagamento-observacao">Observação<textarea disabled={salvando||pagamentoAcao.incerto} rows={2} maxLength={5000} value={pagamentoAcao.observacao} onChange={e=>setPagamentoAcao({...pagamentoAcao,observacao:e.target.value})}/></label>:null}
-            <label className="venda-pagamento-observacao">Motivo da alteração<input required disabled={salvando||pagamentoAcao.incerto} minLength={3} maxLength={1000} value={pagamentoAcao.motivo} onChange={e=>setPagamentoAcao({...pagamentoAcao,motivo:e.target.value})}/></label>
-            <label><input type="checkbox" disabled={salvando||pagamentoAcao.incerto} checked={pagamentoAcao.conferido} onChange={e=>setPagamentoAcao({...pagamentoAcao,conferido:e.target.checked})}/> Conferi os dados e confirmo esta {pagamentoAcao.acao==="EDITAR"?"alteração":"exclusão"}.</label>
-            {erro?<div className="login-error" role="alert">{erro}</div>:null}
-            <div className="modal-footer">
-              <button type="button" className="button-secondary" disabled={salvando} onClick={()=>{setPagamentoAcao(null);setErro("");void atualizarPagamentos(selecionada.id).catch(()=>setErro("Não foi possível atualizar o histórico. Reabra o pedido."));}}>Cancelar</button>
-              <button type="submit" className={pagamentoAcao.acao==="EXCLUIR"?"button-secondary danger-link":"primary"} disabled={salvando||!pagamentoAcao.conferido||pagamentoAcao.motivo.trim().length<3}>{salvando?"Salvando...":pagamentoAcao.incerto?"Consultar resultado":pagamentoAcao.acao==="EDITAR"?"Salvar pagamento":"Confirmar exclusão"}</button>
-            </div>
-          </form>}
+          </form>
+
 
           <h3>Histórico de pagamentos</h3>
           <div className="venda-pagamentos-lista">
             {pagamentos.map(p=><article className="venda-pagamento-card" key={p.id}>
-              <div className="venda-pagamento-card-topo"><div><strong>{Number(p.valor).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong><span>{p.forma==="CARTAO"?"Cartão":p.forma}{p.parcelas?" · "+p.parcelas+"x":""}</span></div>
+              <div className="venda-pagamento-card-topo"><div><strong>{Number(p.valor).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong><span>{nomeFormaPagamento(p.forma)}{p.forma==="CARTAO"&&p.parcelas?" · "+p.parcelas+"x":""}</span></div>
                 <div className="venda-pagamento-acoes"><button type="button" className="button-secondary" disabled={salvando||Boolean(pagamentoAcao)} onClick={()=>abrirAcaoPagamento(p,"EDITAR")}>Editar</button><button type="button" className="button-secondary danger-link" disabled={salvando||Boolean(pagamentoAcao)} onClick={()=>abrirAcaoPagamento(p,"EXCLUIR")}>Excluir</button></div>
               </div>
               <div className="venda-pagamento-dados"><span>{new Date(p.criado_em).toLocaleString("pt-BR")}</span><span>Registrado por {p.registrado_por_nome||"-"}</span></div>
@@ -802,6 +794,30 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
       </div>
     </div>}
 
+    {modal==="editar"&&selecionada&&pagamentoAcao&&createPortal(
+      <div className="modal-backdrop bs-page pagamento-edicao-backdrop" onMouseDown={cancelarAcaoPagamento}>
+        <div className="modal pagamento-edicao-modal" role="dialog" aria-modal="true" aria-labelledby="pagamento-edicao-titulo" onMouseDown={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key==="Escape"){e.stopPropagation();cancelarAcaoPagamento();}}}>
+          <button type="button" className="pagamento-edicao-fechar" aria-label="Fechar edição do pagamento" disabled={salvando} onClick={cancelarAcaoPagamento}>✕</button>
+          <form key="editar-pagamento" ref={pagamentoEdicaoRef} tabIndex={-1} className="venda-pagamento-form pagamento-edicao-ativa" onSubmit={alterarPagamento}>
+            <h3 id="pagamento-edicao-titulo">{pagamentoAcao.acao==="EDITAR"?"Editar pagamento":"Excluir pagamento"}</h3>
+            <p className="muted">{pagamentoAcao.acao==="EDITAR"?"A data original será preservada. Você pode anexar ou substituir o comprovante. O saldo será atualizado.":"O lançamento será removido e o saldo do pedido será recalculado. Isso não estorna dinheiro no banco."}</p>
+            {pagamentoAcao.acao==="EDITAR"?<div className="form-grid">
+              <label>Forma<select disabled={salvando||pagamentoAcao.incerto} value={pagamentoAcao.forma} onChange={e=>setPagamentoAcao({...pagamentoAcao,forma:e.target.value})}>{FORMAS_PAGAMENTO.map(f=><option key={f.value} value={f.value}>{f.label}</option>)}</select></label>
+              <label>Valor recebido<input required disabled={salvando||pagamentoAcao.incerto} type="number" min="0.01" step="0.01" value={pagamentoAcao.valor} onChange={e=>setPagamentoAcao({...pagamentoAcao,valor:e.target.value})}/></label>
+              {pagamentoAcao.forma==="CARTAO"?<label>Parcelas<select disabled={salvando||pagamentoAcao.incerto} value={pagamentoAcao.parcelas} onChange={e=>setPagamentoAcao({...pagamentoAcao,parcelas:e.target.value})}><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option></select></label>:null}
+            </div>:<p><strong>{Number(pagamentoAcao.valor).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong> · {nomeFormaPagamento(pagamentoAcao.forma)} · {new Date(pagamentoAcao.criado_em).toLocaleString("pt-BR")}</p>}
+            {pagamentoAcao.acao==="EDITAR"?<label className="venda-pagamento-observacao">Comprovante (PDF, JPG ou PNG)<input disabled={salvando||pagamentoAcao.incerto} type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e=>setPagamentoAcao({...pagamentoAcao,comprovante:e.target.files?.[0]??null})}/><small className="muted">Até 10 MB. Sem novo arquivo, o comprovante atual é mantido.</small></label>:null}
+            {pagamentoAcao.acao==="EDITAR"?<label className="venda-pagamento-observacao">Observação<textarea disabled={salvando||pagamentoAcao.incerto} rows={2} maxLength={5000} value={pagamentoAcao.observacao} onChange={e=>setPagamentoAcao({...pagamentoAcao,observacao:e.target.value})}/></label>:null}
+            <label className="venda-pagamento-observacao">Motivo da alteração<input required disabled={salvando||pagamentoAcao.incerto} minLength={3} maxLength={1000} value={pagamentoAcao.motivo} onChange={e=>setPagamentoAcao({...pagamentoAcao,motivo:e.target.value})}/></label>
+            <label><input type="checkbox" disabled={salvando||pagamentoAcao.incerto} checked={pagamentoAcao.conferido} onChange={e=>setPagamentoAcao({...pagamentoAcao,conferido:e.target.checked})}/> Conferi os dados e confirmo esta {pagamentoAcao.acao==="EDITAR"?"alteração":"exclusão"}.</label>
+            {erro?<div className="login-error" role="alert">{erro}</div>:null}
+            <div className="modal-footer">
+              <button type="button" className="button-secondary" disabled={salvando} onClick={cancelarAcaoPagamento}>Cancelar</button>
+              <button type="submit" className={pagamentoAcao.acao==="EXCLUIR"?"button-secondary danger-link":"primary"} disabled={salvando||!pagamentoAcao.conferido||pagamentoAcao.motivo.trim().length<3}>{salvando?"Salvando...":pagamentoAcao.incerto?"Consultar resultado":pagamentoAcao.acao==="EDITAR"?"Salvar pagamento":"Confirmar exclusão"}</button>
+            </div>
+          </form>
+        </div>
+      </div>,document.body)}
   </main></AppShell>
 }
 

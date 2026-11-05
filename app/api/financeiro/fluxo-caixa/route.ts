@@ -42,7 +42,7 @@ export async function GET(request: Request) {
       FROM pagamentos pg
       JOIN processos p ON p.id=pg.processo_id
       LEFT JOIN clientes c ON c.id=p.cliente_id
-      WHERE pg.forma <> 'CARTAO'
+      WHERE pg.forma NOT IN ('CARTAO','CARTAO_DEBITO')
 
       UNION ALL
 

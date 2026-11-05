@@ -1,3 +1,4 @@
+import {ensurePaymentMethodsSchema} from "@/lib/ensure-payment-methods-schema";
 import { db } from "@/lib/db";
 
 let ready = false;
@@ -9,7 +10,7 @@ export async function ensureFinanceSchema() {
     CREATE TABLE IF NOT EXISTS pagamentos (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       processo_id UUID NOT NULL REFERENCES processos(id) ON DELETE CASCADE,
-      forma TEXT NOT NULL CHECK (forma IN ('PIX','CARTAO')),
+      forma TEXT NOT NULL CHECK (forma IN ('PIX','DINHEIRO','CARTAO','CARTAO_DEBITO')),
       valor NUMERIC(12,2) NOT NULL,
       parcelas INTEGER,
       comprovante_nome TEXT,
@@ -95,5 +96,6 @@ export async function ensureFinanceSchema() {
         OR modo_taxa IS NULL;
   `);
 
+  await ensurePaymentMethodsSchema();
   ready = true;
 }

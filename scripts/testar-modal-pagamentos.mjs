@@ -45,6 +45,8 @@ function load(file,extras={}){
   if(n==='fs/promises')return fsPromises;
   if(n==='path')return path;
   if(n==='@/lib/db')return {db};
+  if(n==='@/lib/payment-methods')return methods;
+  if(n==='@/lib/ensure-payment-methods-schema')return methodsSchema;
   if(n==='@/lib/payment-receipt')return receipt;
   if(n==='@/lib/auth')return {getSession:async()=>session};
   if(n in extras)return extras[n];
@@ -53,6 +55,8 @@ function load(file,extras={}){
  return exports;
 }
 const finance=load('lib/financeiro.ts');
+const methods=load('lib/payment-methods.ts');
+const methodsSchema=load('lib/ensure-payment-methods-schema.ts');
 const receipt=load('lib/payment-receipt.ts');
 const management=load('lib/payment-management.ts',{'@/lib/financeiro':finance});
 const endpoint=load('app/api/processos/[id]/pagamentos/[pagamentoId]/route.ts',{'@/lib/payment-management':management});
@@ -144,5 +148,17 @@ for(const [name,bytes] of [['recibo.pdf',Buffer.from('%PDF-1.4\n1 0 obj<</Type/C
 }
 assert.equal(Number((await proc()).valor_pago),50);assert.equal((await query('SELECT count(*) AS n FROM pagamentos WHERE processo_id=$1',[id])).rows[0].n,2);ok('PDF e PNG com MIME genérico são gravados; edição anexa sem duplicar ou alterar data e pagamento');
 await assert.rejects(()=>receipt.validarComprovante(new File(['texto'],'falso.pdf',{type:'application/pdf'})));ok('arquivo falso renomeado não é aceito');
+
+for(const forma of ['PIX','DINHEIRO','CARTAO','CARTAO_DEBITO']){
+ const key=randomUUID(),fd=new FormData();for(const [k,v] of Object.entries({forma,valor:'10',parcelas:forma==='CARTAO'?'3':'1',recebimento_conferido:'true',solicitacao_id:key}))fd.set(k,v);
+ const response=await post.POST(new Request('http://isolado.invalid/',{method:'POST',body:fd}),{params:Promise.resolve({id})});assert.equal(response.status,200,await response.text());
+ const entry=(await query('SELECT *,xmin::text AS versao FROM pagamentos WHERE solicitacao_id=$1',[key])).rows[0];assert.equal(entry.forma,forma);assert.equal(entry.parcelas,forma==='CARTAO'?3:forma==='CARTAO_DEBITO'?1:null);
+ const changed={solicitacao_id:randomUUID(),versao:entry.versao,conferido:true,motivo:'Teste das quatro formas',forma,valor:'12',parcelas:forma==='CARTAO'?2:1};
+ const edited=await endpoint.PATCH(new Request('http://isolado.invalid/',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(changed)}),{params:Promise.resolve({id,pagamentoId:entry.id})});assert.equal(edited.status,200,await edited.text());
+ ok('registro e edição em '+forma+' preservam forma e parcelas');
+}
+assert.equal(Number((await proc()).valor_pago),98);
+const caixaNovasFormas=await (await cash.GET(new Request('http://isolado.invalid/'))).json();assert.equal(caixaNovasFormas.resumo.entradas,74);ok('Pix e dinheiro entram no caixa; cartões aguardam repasse, sem duplicação');
+const ui=ts.transpileModule(readFileSync('components/VendasLista.tsx','utf8'),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX},reportDiagnostics:true});assert.equal(ui.diagnostics.length,0);
 console.log(`PAGAMENTOS: ${cases} cenários aprovados (${engine}). Nenhum dado real alterado.`);
 }finally{await pg.close();await fsPromises.rm(receiptsDir,{recursive:true,force:true});}

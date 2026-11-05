@@ -1,3 +1,5 @@
+import {formaPagamentoValida} from "@/lib/payment-methods";
+import {ensurePaymentMethodsSchema} from "@/lib/ensure-payment-methods-schema";
 import {validarComprovante, type ComprovanteValidado} from "@/lib/payment-receipt";
 import {ensurePaymentIdempotencySchema,paymentRequestHash} from "@/lib/payment-idempotency";
 export const runtime = "nodejs";
@@ -86,7 +88,7 @@ export async function POST(
   if(solicitacaoId&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(solicitacaoId))return Response.json({ok:false,erro:"Identificador de solicitação inválido."},{status:400});
   if(!solicitacaoId)return Response.json({ok:false,erro:"Identificador único de solicitação obrigatório para registrar pagamentos."},{status:400});
 
-  if (!["PIX","CARTAO"].includes(forma)) {
+  if (!formaPagamentoValida(forma)) {
     return Response.json({ ok:false, erro:"Forma de pagamento inválida." }, { status:400 });
   }
 
@@ -104,6 +106,7 @@ export async function POST(
 
   try {
     await ensurePaymentIdempotencySchema();
+    await ensurePaymentMethodsSchema();
   } catch {
     return Response.json({ok:false,erro:"Registro de pagamento indisponível: a migração de idempotência ainda não foi aplicada."},{status:503});
   }
@@ -183,7 +186,7 @@ export async function POST(
     }
     if (forma === "CARTAO") {
       parcelas = parcelasInformadas;
-    }
+    }else if(forma==="CARTAO_DEBITO"){parcelas=1;}
 
     if (valor <= 0) {
       throw new Error("Este pedido já está quitado.");

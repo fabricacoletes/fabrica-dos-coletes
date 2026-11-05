@@ -1,3 +1,5 @@
+import {cartao,formaPagamentoValida} from "@/lib/payment-methods";
+import {ensurePaymentMethodsSchema} from "@/lib/ensure-payment-methods-schema";
 import {randomUUID} from "crypto";
 import {mkdir,writeFile,unlink} from "fs/promises";
 import path from "path";
@@ -40,14 +42,15 @@ export async function managePayment(pool:PaymentPool, actor:Actor, processoId:st
   if(comprovante)input.comprovante={nome:comprovante.nome,hash:comprovante.hash};
   if(operation==="EDITAR"){
     input.forma=String(body?.forma??"").toUpperCase();
-    if(!["PIX","CARTAO"].includes(input.forma))throw new PaymentManagementError("Forma de pagamento inválida.");
+    if(!formaPagamentoValida(input.forma))throw new PaymentManagementError("Forma de pagamento inválida.");
     input.centavos=cents(body?.valor,true);
-    input.parcelas=input.forma==="CARTAO"?Number(body?.parcelas):null;
+    input.parcelas=input.forma==="CARTAO"?Number(body?.parcelas):input.forma==="CARTAO_DEBITO"?1:null;
     if(input.forma==="CARTAO"&&(!Number.isInteger(input.parcelas)||input.parcelas<1||input.parcelas>3))throw new PaymentManagementError("Cartão permite de 1 a 3 parcelas.");
     input.observacao=String(body?.observacao??"").trim()||null;
     if(input.observacao&&input.observacao.length>5000)throw new PaymentManagementError("A observação deve ter no máximo 5000 caracteres.");
   }
   const hash=createHash("sha256").update(JSON.stringify(input)).digest("hex");
+  await ensurePaymentMethodsSchema();
   const client=await pool.connect();
   let commitStarted=false;
   let novoArquivo:string|null=null;
@@ -82,8 +85,8 @@ export async function managePayment(pool:PaymentPool, actor:Actor, processoId:st
     const hasSettlements=(await client.query("SELECT to_regclass('repasses_cartao') AS tabela")).rows[0]?.tabela;
     if(hasSettlements){
       const repassed=cents((await client.query("SELECT COALESCE(SUM(COALESCE(valor_bruto,valor)),0) AS total FROM repasses_cartao WHERE processo_id=$1",[processoId])).rows[0].total);
-      const cardBefore=cents((await client.query("SELECT COALESCE(SUM(valor),0) AS total FROM pagamentos WHERE processo_id=$1 AND forma='CARTAO'",[processoId])).rows[0].total);
-      const cardAfter=cardBefore-(payment.forma==="CARTAO"?previous:0)+(operation==="EDITAR"&&input.forma==="CARTAO"?next:0);
+      const cardBefore=cents((await client.query("SELECT COALESCE(SUM(valor),0) AS total FROM pagamentos WHERE processo_id=$1 AND forma IN ('CARTAO','CARTAO_DEBITO')",[processoId])).rows[0].total);
+      const cardAfter=cardBefore-(cartao(payment.forma)?previous:0)+(operation==="EDITAR"&&cartao(input.forma)?next:0);
       if(repassed>cardAfter)throw new PaymentManagementError("Há repasses de cartão vinculados. Concilie os repasses antes de reduzir ou excluir este pagamento.",409);
     }
 
