@@ -507,7 +507,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
         <td data-label="Total">{Number(v.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td className="actions" data-label="Ações">
           <ActionsMenu items={[
-            {label:"Editar pedido",icon:"edit",tone:"primary",onClick:()=>abrirEdicao(v)},
+            {label:"Editar",icon:"edit",tone:"primary",onClick:()=>abrirEdicao(v)},
             {label:"Ver PDF",icon:"view",onClick:()=>window.open("/api/orcamentos/"+v.id+"/pdf","_blank","noopener,noreferrer")}
           ]}/>
         </td>
