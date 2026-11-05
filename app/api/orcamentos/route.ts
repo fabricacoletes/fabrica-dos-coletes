@@ -5,14 +5,14 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { nomeOuNull } from "@/lib/commercial-name";
 import { ensureCommercialNamesNormalized } from "@/lib/ensure-commercial-names";
-import {definirEtiquetaEtapaWhatsapp} from "@/lib/whatsapp-label-flow";
+import {sincronizarEtiquetaOrcamento} from "@/lib/quote-status-sync";
 
 export async function GET() {
   await ensureCommercialNamesNormalized();
   const [orcamentos, clientes, vendedores, produtos] = await Promise.all([
     db.query(`
       SELECT
-        p.id, p.numero, p.data_criacao, p.prazo_dias_uteis, p.status,
+        p.id, p.numero, p.data_criacao, p.prazo_dias_uteis, CASE WHEN EXISTS(SELECT 1 FROM whatsapp_threads wt JOIN whatsapp_thread_etiquetas wte ON wte.thread_id=wt.id JOIN whatsapp_etiquetas we ON we.id=wte.etiqueta_id WHERE wt.processo_id=p.id AND we.nome='AGUARDANDO PAGAMENTO' AND we.ativo=true) THEN 'AGUARDANDO_CLIENTE' WHEN p.status IN ('AGUARDANDO_CLIENTE','AGUARDANDO_PAGAMENTO') THEN 'AGUARDANDO_CLIENTE' ELSE 'EM_NEGOCIACAO' END AS status,
         p.valor_total, p.desconto_total, p.equipe_empresa, p.vendedor_id,
         c.nome AS cliente_nome, c.whatsapp AS cliente_whatsapp, c.cpf_cnpj AS cliente_cpf_cnpj,
         v.nome AS vendedor_nome,
@@ -83,7 +83,7 @@ export async function POST(request: Request) {
         numero, fase, cliente_id, vendedor_id, equipe_empresa, origem,
         prazo_dias_uteis, status, observacoes, valor_total, desconto_total, desconto_tipo, desconto_valor, ativo
       ) VALUES (
-        NULL, 'ORCAMENTO', $1, $2, $3, $4, $5, 'EM_ABERTO', $6, $7, $8, $9, $10, true
+        NULL, 'ORCAMENTO', $1, $2, $3, $4, $5, 'EM_NEGOCIACAO', $6, $7, $8, $9, $10, true
       )
       RETURNING id, numero`,
       [
@@ -122,11 +122,11 @@ export async function POST(request: Request) {
       `INSERT INTO processo_historico
         (processo_id, tipo_evento, descricao, usuario_id, dados_novos)
        VALUES ($1,'CRIACAO','Orçamento criado',$2,$3)`,
-      [processoId, session.userId, { fase:"ORCAMENTO", status:"EM_ABERTO" }]
+      [processoId, session.userId, { fase:"ORCAMENTO", status:"EM_NEGOCIACAO" }]
     );
 
+    await sincronizarEtiquetaOrcamento(client,processoId,"EM_NEGOCIACAO");
     await client.query("COMMIT");
-    if(body.whatsapp_thread_id)await definirEtiquetaEtapaWhatsapp(body.whatsapp_thread_id,"GERAR ORÇAMENTO").catch(()=>{});
 
     return Response.json(
       { ok:true, id:processoId, numero:processo.rows[0].numero },

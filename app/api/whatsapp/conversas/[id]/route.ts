@@ -1,3 +1,4 @@
+import {sincronizarStatusOrcamentoDaEtiqueta} from "@/lib/quote-status-sync";
 import {marcarConversaLidaAte} from "@/lib/whatsapp-unread";
 import {after} from "next/server";
 import {recuperarConteudoMensagem} from "@/lib/whatsapp-message-recovery";
@@ -254,6 +255,7 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
       const mudouEtapa=nomes.some((n:string)=>etapaPorEtiqueta(n)&&!nomesAnteriores.has(n))||
         [...nomesAnteriores].some((n:any)=>etapaPorEtiqueta(n)&&!nomes.includes(n));
       const processo=(await client.query("SELECT processo_id FROM whatsapp_threads WHERE id=$1",[id])).rows[0]?.processo_id;
+      if(processo)await sincronizarStatusOrcamentoDaEtiqueta(client,processo,[...nomesAnteriores] as string[],nomes,session.userId);
       if(etapa){
         if(!processo)throw new Error("Vincule uma venda aprovada antes de alterar a etapa do pedido.");
         const resultado=await alterarEtapaPedido(client,processo,etapa.status,session.userId,{iniciarLayout:etapa.status==="LAYOUT_APROVACAO"});

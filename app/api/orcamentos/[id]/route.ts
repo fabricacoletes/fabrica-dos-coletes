@@ -1,3 +1,4 @@
+import {statusOrcamentoNormalizado,sincronizarEtiquetaOrcamento} from "@/lib/quote-status-sync";
 import {calcularDescontoOrcamento} from "@/lib/quote-discount";
 import {ensureQuoteDiscountSchema} from "@/lib/ensure-quote-discount-schema";
 import { vendedorComercialSql } from "@/lib/vendedor-comercial";
@@ -17,7 +18,7 @@ export async function GET(
   const [p,itens]=await Promise.all([
     db.query(`
       SELECT p.id,p.numero,p.fase,p.cliente_id,p.vendedor_id,p.equipe_empresa,
-             p.prazo_dias_uteis,p.status,p.observacoes,p.valor_total,p.desconto_total,p.desconto_tipo,p.desconto_valor,
+             p.prazo_dias_uteis,CASE WHEN p.fase='ORCAMENTO' THEN (CASE WHEN EXISTS(SELECT 1 FROM whatsapp_threads wt JOIN whatsapp_thread_etiquetas wte ON wte.thread_id=wt.id JOIN whatsapp_etiquetas we ON we.id=wte.etiqueta_id WHERE wt.processo_id=p.id AND we.nome='AGUARDANDO PAGAMENTO' AND we.ativo=true) THEN 'AGUARDANDO_CLIENTE' WHEN p.status IN ('AGUARDANDO_CLIENTE','AGUARDANDO_PAGAMENTO') THEN 'AGUARDANDO_CLIENTE' ELSE 'EM_NEGOCIACAO' END) ELSE p.status END AS status,p.observacoes,p.valor_total,p.desconto_total,p.desconto_tipo,p.desconto_valor,
              c.nome AS cliente_nome,c.whatsapp AS cliente_whatsapp,
              v.nome AS vendedor_nome
       FROM processos p
@@ -75,9 +76,11 @@ export async function PUT(
     const calculo=calcularDescontoOrcamento(itens,body.desconto_tipo||"VALOR",body.desconto_valor??body.desconto_total??0);
     const total=calculo.total,normalizados=calculo.itens;
 
-    const status=String(body?.status||(
-      fase==="VENDA"?"LAYOUT_APROVACAO":"EM_ABERTO"
+    const statusInformado=String(body?.status||(
+      fase==="VENDA"?"LAYOUT_APROVACAO":"EM_NEGOCIACAO"
     )).toUpperCase();
+
+    const status=fase==="ORCAMENTO"?statusOrcamentoNormalizado(statusInformado):statusInformado;
 
     await client.query(`
       UPDATE processos SET
@@ -135,6 +138,7 @@ export async function PUT(
       {fase,status}
     ]);
 
+    if(fase==="ORCAMENTO")await sincronizarEtiquetaOrcamento(client,id,status);
     await client.query("COMMIT");
     return Response.json({ok:true});
   }catch(error:any){
@@ -163,7 +167,7 @@ export async function PATCH(
 
   const vendedorId=temVendedor?(body.vendedor_id||null):undefined;
   const status=temStatus?String(body.status||"").toUpperCase():undefined;
-  const statusPermitidos=["EM_ABERTO","AGUARDANDO_CLIENTE","EM_NEGOCIACAO"];
+  const statusPermitidos=["AGUARDANDO_CLIENTE","EM_NEGOCIACAO"];
 
   if(temStatus&&!statusPermitidos.includes(status!)){
     return Response.json({ok:false,erro:"Status de orçamento inválido."},{status:400});
@@ -211,6 +215,7 @@ export async function PATCH(
       {vendedor_id:novoVendedor,status:novoStatus}
     ]);
 
+    if(temStatus)await sincronizarEtiquetaOrcamento(client,id,novoStatus);
     await client.query("COMMIT");
     return Response.json({ok:true});
   }catch(error:any){

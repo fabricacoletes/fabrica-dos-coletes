@@ -1,4 +1,5 @@
 "use client";
+import {statusOrcamentoNormalizado} from "@/lib/quote-status-sync";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
@@ -16,8 +17,7 @@ type Produto = { id:string; codigo:string; nome:string; preco:string|number|null
 type ItemForm = { produto_id:string; produto_busca:string; descricao:string; quantidade:string; valor_unitario:string; desconto:string };
 
 const statusLabel:Record<string,string>={
-  EM_ABERTO:"EM ABERTO",
-  AGUARDANDO_CLIENTE:"AGUARDANDO CLIENTE",
+  AGUARDANDO_CLIENTE:"AGUARDANDO PAGT.",
   EM_NEGOCIACAO:"EM NEGOCIAÇÃO",
 };
 
@@ -58,7 +58,7 @@ export default function OrcamentosPage(){
   async function carregar(){
     const r=await fetch("/api/orcamentos",{cache:"no-store"});
     const d=await r.json();
-    setOrcamentos(d.orcamentos??[]);
+    setOrcamentos((d.orcamentos??[]).map((o:Orcamento)=>({...o,status:statusOrcamentoNormalizado(o.status)})));
     setClientes(d.clientes??[]);
     setVendedores(d.vendedores??[]);
     setProdutos(d.produtos??[]);
@@ -219,7 +219,7 @@ export default function OrcamentosPage(){
     const x=d.orcamento;
     setForm({
       fase:x.fase||"ORCAMENTO",
-      status:x.status==="PROPOSTA_ENVIADA"?"EM_NEGOCIACAO":x.status||"EM_ABERTO",
+      status:statusOrcamentoNormalizado(x.status),
       cliente_id:x.cliente_id||"",
       cliente_nome:x.cliente_nome||"",
       vendedor_id:x.vendedor_id||"",
@@ -278,7 +278,7 @@ export default function OrcamentosPage(){
 
   async function atualizarStatus(o:Orcamento,status:string){
     if(status==="APROVADO"){abrirAprovar(o);return;}
-    const anterior=o.status||"EM_ABERTO";
+    const anterior=o.status||"EM_NEGOCIACAO";
     setOrcamentos(lista=>lista.map(item=>item.id===o.id?{...item,status}:item));
 
     const r=await fetch("/api/orcamentos/"+o.id,{
@@ -352,8 +352,8 @@ export default function OrcamentosPage(){
 
     <div className="summary-strip">
       <div><span>Total de Orçamentos</span><strong>{orcamentos.length}</strong></div>
-      <div><span>Em Aberto</span><strong>{orcamentos.filter(o=>(o.status||"EM_ABERTO")==="EM_ABERTO").length}</strong></div>
-      <div><span>Aguardando Cliente</span><strong>{orcamentos.filter(o=>o.status==="AGUARDANDO_CLIENTE").length}</strong></div>
+      <div><span>Em negociação</span><strong>{orcamentos.filter(o=>o.status==="EM_NEGOCIACAO").length}</strong></div>
+      <div><span>Aguardando pagt.</span><strong>{orcamentos.filter(o=>o.status==="AGUARDANDO_CLIENTE").length}</strong></div>
       <div><span>Valor em Orçamentos</span><strong>{orcamentos.reduce((s,o)=>s+Number(o.valor_total||0),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
     </div>
 
@@ -395,7 +395,7 @@ export default function OrcamentosPage(){
         <td data-label="Data">{new Date(o.data_criacao).toLocaleDateString("pt-BR")}</td>
         <td data-label="Status">
           <select
-            value={o.status||"EM_ABERTO"}
+            value={o.status||"EM_NEGOCIACAO"}
             onChange={e=>atualizarStatus(o,e.target.value)}
             aria-label={"Status do orçamento #"+o.numero}
           >
@@ -427,7 +427,7 @@ export default function OrcamentosPage(){
           <div className="form-grid">
             {modal==="editar"?<label>Fase<select value={form.fase||"ORCAMENTO"} onChange={e=>setForm({...form,fase:e.target.value})}><option value="ORCAMENTO">Orçamento</option><option value="VENDA">Venda</option></select></label>:null}
             {modal==="editar"?<label>Status
-              <select value={form.status||"EM_ABERTO"} onChange={e=>setForm({...form,status:e.target.value})}>
+              <select value={form.status||"EM_NEGOCIACAO"} onChange={e=>setForm({...form,status:e.target.value})}>
                 {statusOrcamento.map(s=><option key={s.value} value={s.value}>{s.label}</option>)}
               </select>
             </label>:null}
