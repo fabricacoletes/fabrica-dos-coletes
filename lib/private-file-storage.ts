@@ -62,19 +62,22 @@ export async function archiveLocalBatch(limit=100,maxBytes=64*1024*1024){
   for(const group of GROUPS)await walk(path.join(ROOT,group));
   files.sort((a,b)=>b.size-a.size);let moved=0,freedBytes=0,processed=0,failed=0;
   const root=await fs.realpath(ROOT);const started=Date.now();
-  for(const f of files){
-   if(moved>=limit||processed>=maxBytes||Date.now()-started>45000)break;
+  let next=0,claimed=0;
+  async function worker(){while(next<files.length){
+   if(claimed>=limit||processed>=maxBytes||Date.now()-started>40000)break;
+   const f=files[next++];claimed++;processed+=f.size;
    try{
     const canonical=await fs.realpath(f.file);if(!canonical.startsWith(root+path.sep)||!managedPath(canonical))continue;
     const before=await fs.lstat(f.file);if(!before.isFile()||before.isSymbolicLink()||before.mtimeMs!==f.mtime)continue;
     const bytes=await fs.readFile(f.file);const registered=await register(f.file,bytes);
-    // Re-read through the object store immediately before releasing the local copy.
-    const remote=await objectBytes(registered.key);if(sha(remote)!==sha(bytes))throw Error("Integridade divergente");
+    // register already re-read and verified the full remote bytes before returning.
     const after=await fs.lstat(f.file);if(after.size!==before.size||after.mtimeMs!==before.mtimeMs||after.ino!==before.ino)continue;
     await fs.unlink(f.file);await db.query("UPDATE storage_files SET local_removed_at=now() WHERE local_path=$1 AND sha256=$2",[f.file,registered.hash]);
-    moved++;freedBytes+=bytes.length;processed+=bytes.length;
+    moved++;freedBytes+=bytes.length;
    }catch{failed++;}
   }
+  }
+  await Promise.all(Array.from({length:4},()=>worker()));
   return {busy:false,moved,freedBytes,failed,remaining:files.length>moved,eligible:files.length};
  }finally{if(locked)await client.query("SELECT pg_advisory_unlock(19051105)");client.release();}
 }

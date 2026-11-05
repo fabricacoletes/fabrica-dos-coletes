@@ -28,5 +28,6 @@ export default function StorageProtection(){
   <button className="primary" disabled={working||!data?.files?.configured} onClick={migrate}>{working?"Migrando e verificando...":"Migrar arquivos existentes"}</button>
   <button style={{marginLeft:10}} disabled={working} onClick={load}>Atualizar utilização</button>
   {message?<p role="status">{message}</p>:null}
+  {data?.samples?.length?<p>Conferir anexos migrados: {data.samples.map((s:any,i:number)=><a key={s.id} href={"/api/whatsapp/midia/"+s.id} target="_blank" rel="noopener noreferrer" style={{marginRight:12}}>Abrir {s.tipo==="VIDEO"?"vídeo":s.tipo==="IMAGE"?"imagem":s.tipo==="AUDIO"?"áudio":"documento"} {i+1}</a>)}</p>:null}
  </section>;
 }
