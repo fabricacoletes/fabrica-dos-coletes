@@ -14,6 +14,6 @@ export async function GET(){
 }
 export async function POST(request:Request){
  if(!await getSession())return Response.json({erro:"Não autorizado"},{status:401});
- const origin=request.headers.get("origin");if(origin&&origin!==new URL(request.url).origin)return Response.json({erro:"Origem inválida"},{status:403});
+ const origin=request.headers.get("origin");if(origin&&new URL(origin).host!==request.headers.get("host")&&new URL(origin).host!==request.headers.get("x-forwarded-host"))return Response.json({erro:"Origem inválida"},{status:403});
  try{return Response.json(await archiveLocalBatch(500));}catch{return Response.json({erro:"Não foi possível migrar. Os arquivos locais foram preservados."},{status:503});}
 }
