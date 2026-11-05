@@ -220,6 +220,8 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
     line-height:1.45;
     font-size:9.5px;
   }
+  .observacoes-title{break-after:avoid;page-break-after:avoid}
+  .observacoes-box{border:1px solid #c9c9c9;border-top:0;padding:7px 8px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45;font-size:9.5px}
   .payment{table-layout:fixed}
   .payment td,.payment th{height:28px}
   .payment th:nth-child(1),.payment td:nth-child(1){width:16%}
@@ -365,6 +367,9 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
 
   ${descricaoWhatsapp?`<div class="section-title">DESCRIÇÃO</div>
   <div class="description-box">${esc(descricaoWhatsapp)}</div>`:""}
+
+  ${String(o.observacoes??"").trim()?`<div class="section-title observacoes-title">OBSERVAÇÕES</div>
+  <div class="observacoes-box">${esc(String(o.observacoes).replace(/\r\n?/g,"\n"))}</div>`:""}
 
   <div class="section-title">DADOS DO PAGAMENTO</div>
   <table class="payment">

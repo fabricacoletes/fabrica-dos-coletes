@@ -479,7 +479,7 @@ export default function OrcamentosPage(){
           {erro&&<div className="login-error">{erro}</div>}
           <div className="modal-footer">
             <button type="button" onClick={()=>setModal(null)}>Cancelar</button>
-            {modal==="editar"&&selecionado?<button type="button" className="button-secondary" onClick={()=>window.open("/api/orcamentos/"+selecionado.id+"/pdf","_blank","noopener,noreferrer")}>Abrir PDF</button>:null}
+            {modal==="editar"&&selecionado?<a className="button-secondary" href={"/api/orcamentos/"+selecionado.id+"/pdf"} target="_blank" rel="noopener noreferrer">Abrir PDF</a>:null}
             {modal==="editar"&&(form.fase||"ORCAMENTO")==="ORCAMENTO"?<button
               type="button"
               className="button-secondary"
