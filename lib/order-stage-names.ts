@@ -24,3 +24,7 @@ export function etapaAdicionada(antes:string[],depois:string[]){
   if(novas.length>1)throw new Error("Selecione apenas uma etapa do pedido por vez.");
   return novas.length?etapaPorStatus(novas[0]):null;
 }
+
+export function pedidoEmConcluidos(status:unknown){
+ return ["MATERIAL_EM_LOJA","ENTREGUE"].includes(normalizarStatusPedido(status));
+}

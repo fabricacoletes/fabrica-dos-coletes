@@ -8,7 +8,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { dataCalendario, formatarDataCalendario } from "@/lib/data-calendario";
 import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
-import { ETAPAS_PEDIDO } from "@/lib/order-stage-names";
+import { ETAPAS_PEDIDO, pedidoEmConcluidos } from "@/lib/order-stage-names";
 
 type Venda = {
   id:string; numero:number; data_criacao:string|null; data_entrega:string|null; data_fechamento:string|null; data_prevista_entrega:string|null; data_aprovacao_layout:string|null;
@@ -84,7 +84,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
     const q=normalizar(busca.trim());
     return vendas.filter(v=>{
       if(filtroStatus==="ATRASADOS"){
-        if(!dataCalendario(v.data_prevista_entrega)||v.status==="ENTREGUE")return false;
+        if(!dataCalendario(v.data_prevista_entrega)||pedidoEmConcluidos(v.status))return false;
         if(new Date(dataCalendario(v.data_prevista_entrega)+"T12:00:00").getTime()>=new Date().setHours(0,0,0,0))return false;
       }else if(filtroStatus && v.status!==filtroStatus)return false;
       if(!q)return true;
@@ -92,6 +92,13 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
         .filter(Boolean).some(x=>normalizar(x).includes(q));
     });
   },[vendas,busca,filtroStatus]);
+
+  async function excluirPedido(v:Venda){
+    const r=await fetch("/api/orcamentos/"+v.id,{method:"DELETE"});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){setErro(d.erro||"Não foi possível excluir o pedido.");return;}
+    await carregar();
+  }
 
   async function alterarStatus(v:Venda,status:string){
     const payload:any={status};
@@ -221,7 +228,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
     setLinkProcessoAberto(true);
     if(!alvo){
       fetch("/api/vendas/"+processoId,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{
-        if(d?.venda && (d.venda.status==="ENTREGUE")!==concluidos)window.location.replace((d.venda.status==="ENTREGUE"?"/concluidos":"/vendas")+"?processo="+encodeURIComponent(processoId));
+        if(d?.venda && pedidoEmConcluidos(d.venda.status)!==concluidos)window.location.replace((pedidoEmConcluidos(d.venda.status)?"/concluidos":"/vendas")+"?processo="+encodeURIComponent(processoId));
       }).catch(()=>{});
     }
     if(alvo){
@@ -292,7 +299,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
     const d=await r.json().catch(()=>({}));
     if(!r.ok){setErro(d.erro??"Não foi possível editar a venda.");setSalvando(false);return}
     setSalvando(false);
-    if((editForm.status==="ENTREGUE")!==concluidos){setModal(null);await carregar();return;}
+    if(pedidoEmConcluidos(editForm.status)!==concluidos){setModal(null);await carregar();return;}
     const detalhe=await fetch("/api/vendas/"+selecionada.id,{cache:"no-store"});
     const atualizado=await detalhe.json().catch(()=>({}));
     if(detalhe.ok){
@@ -459,21 +466,30 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
   }
 
   function atraso(v:Venda){
-    if(!dataCalendario(v.data_prevista_entrega)||v.status==="ENTREGUE")return false;
+    if(!dataCalendario(v.data_prevista_entrega)||pedidoEmConcluidos(v.status))return false;
     return new Date(dataCalendario(v.data_prevista_entrega)+"T12:00:00").getTime()<new Date().setHours(0,0,0,0);
   }
 
   return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
     <div className="page-head bs-page-head">
-      <div><h1>{concluidos?"Concluídos":"Vendas"}</h1><p className="muted">{concluidos?"Pedidos com material entregue.":"Pedidos aprovados, pagamentos e andamento da produção."}</p></div>
+      <div><h1>{concluidos?"Concluídos":"Vendas"}</h1><p className="muted">{concluidos?"Pedidos na loja para retirada ou com material entregue.":"Pedidos aprovados, pagamentos e andamento da produção."}</p></div>
       <a className="primary" href="/orcamentos">Ver Orçamentos</a>
     </div>
 
-    <div className="summary-strip">
-      <div><span>{concluidos?"Pedidos Concluídos":"Total de Vendas"}</span><strong>{vendas.length}</strong></div>
-      <div><span>Em Produção</span><strong>{vendas.filter(v=>["PRENSA","COSTURA"].includes(v.status||"")).length}</strong></div>
-      <div><span>NA LOJA PARA RETIRADA</span><strong>{vendas.filter(v=>v.status==="MATERIAL_EM_LOJA").length}</strong></div>
-      <div><span>{concluidos?"Valor Concluído":"Valor em Vendas"}</span><strong>{vendas.reduce((s,v)=>s+Number(v.valor_total||0),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+    {erro&&!modal?<div className="login-error" role="alert">{erro}</div>:null}
+    <div className={"summary-strip "+(concluidos?"concluidos-indicadores":"vendas-indicadores")}>
+      {concluidos?<>
+        <div><span>Número de pedidos</span><strong>{vendas.length}</strong></div>
+        <div><span>Na loja para retirada</span><strong>{vendas.filter(v=>v.status==="MATERIAL_EM_LOJA").length}</strong></div>
+        <div><span>Material entregue</span><strong>{vendas.filter(v=>v.status==="ENTREGUE").length}</strong></div>
+        <div><span>Valor concluído</span><strong>{vendas.reduce((s,v)=>s+Number(v.valor_total||0),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+      </>:<>
+        <div><span>Número de vendas</span><strong>{vendas.length}</strong></div>
+        <div><span>Em produção</span><strong>{vendas.filter(v=>["PRENSA","COSTURA"].includes(v.status||"")).length}</strong></div>
+        <div><span>Layout em desen.</span><strong>{vendas.filter(v=>v.status==="LAYOUT_APROVACAO").length}</strong></div>
+        <div><span>Valor pago</span><strong>{vendas.reduce((s,v)=>s+Number(v.valor_pago||0),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+        <div><span>Valor total</span><strong>{vendas.reduce((s,v)=>s+Number(v.valor_total||0),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+      </>}
     </div>
 
     <div className="toolbar">
@@ -482,7 +498,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
         <option value="">Todos os status</option>
         {!concluidos&&<option value="LAYOUT_APROVACAO">LAYOUT EM DESENVOLVIMENTO</option>}
         {!concluidos&&<option value="PRENSA">EM PRODUÇÃO</option>}
-        {!concluidos&&<option value="MATERIAL_EM_LOJA">NA LOJA PARA RETIRADA</option>}
+        {concluidos&&<option value="MATERIAL_EM_LOJA">NA LOJA PARA RETIRADA</option>}
         {concluidos&&<option value="ENTREGUE">MATERIAL ENTREGUE</option>}
         {!concluidos&&<option value="CANCELADA">CANCELADO</option>}
         {!concluidos&&<option value="ATRASADOS">Atrasados</option>}
@@ -526,11 +542,11 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
         <td data-label="Data">{v.data_criacao?new Date(v.data_criacao).toLocaleDateString("pt-BR"):"-"}</td>
         <td data-label="Status">
           <select value={v.status||"LAYOUT_APROVACAO"} onChange={e=>alterarStatus(v,e.target.value)}>
-            <option value="LAYOUT_APROVACAO">LAYOUT EM DESENVOLVIMENTO</option>
-            <option value="PRENSA">EM PRODUÇÃO</option>
+            {!concluidos&&<option value="LAYOUT_APROVACAO">LAYOUT EM DESENVOLVIMENTO</option>}
+            {!concluidos&&<option value="PRENSA">EM PRODUÇÃO</option>}
             <option value="MATERIAL_EM_LOJA">NA LOJA PARA RETIRADA</option>
             <option value="ENTREGUE">MATERIAL ENTREGUE</option>
-            <option value="CANCELADA">CANCELADO</option>
+            {!concluidos&&<option value="CANCELADA">CANCELADO</option>}
           </select>
         </td>
         <td data-label="Peças">{Number(v.quantidade_pecas||0).toLocaleString("pt-BR")}</td>
@@ -540,7 +556,8 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
         <td className="actions" data-label="Ações">
           <ActionsMenu items={[
             {label:"Editar",icon:"edit",tone:"primary",onClick:()=>abrirEdicao(v)},
-            {label:"Ver PDF",icon:"view",onClick:()=>window.open("/api/orcamentos/"+v.id+"/pdf","_blank","noopener,noreferrer")}
+            {label:"Ver PDF",icon:"view",onClick:()=>window.open("/api/orcamentos/"+v.id+"/pdf","_blank","noopener,noreferrer")},
+            ...(concluidos?[{label:"Excluir",icon:"delete" as const,tone:"danger" as const,confirmTitle:"Excluir pedido",confirmMessage:"Excluir o pedido #"+v.numero+" de "+(v.cliente_nome||"cliente")+" da listagem? Os pagamentos e o histórico serão preservados.",onClick:()=>excluirPedido(v)}]:[])
           ]}/>
         </td>
       </tr>)}
@@ -621,11 +638,11 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
             </label>
             <label>Status
               <select value={editForm.status} onChange={e=>setEditForm({...editForm,status:e.target.value})}>
-                <option value="LAYOUT_APROVACAO">LAYOUT EM DESENVOLVIMENTO</option>
-                <option value="PRENSA">EM PRODUÇÃO</option>
+                {!concluidos&&<option value="LAYOUT_APROVACAO">LAYOUT EM DESENVOLVIMENTO</option>}
+                {!concluidos&&<option value="PRENSA">EM PRODUÇÃO</option>}
                 <option value="MATERIAL_EM_LOJA">NA LOJA PARA RETIRADA</option>
                 <option value="ENTREGUE">MATERIAL ENTREGUE</option>
-                <option value="CANCELADA">CANCELADO</option>
+                {!concluidos&&<option value="CANCELADA">CANCELADO</option>}
               </select>
             </label>
             <label>Valor total do pedido

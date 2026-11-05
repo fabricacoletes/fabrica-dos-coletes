@@ -31,7 +31,7 @@ export async function GET(request:Request) {
     LEFT JOIN vendedores v ON v.id=p.vendedor_id AND ${vendedorComercialSql('v')}
     LEFT JOIN processo_itens pi ON pi.processo_id=p.id
     WHERE p.fase='VENDA' AND p.ativo=true
-      AND (CASE WHEN $1::boolean THEN p.status='ENTREGUE' ELSE p.status IS DISTINCT FROM 'ENTREGUE' END)
+      AND (CASE WHEN $1::boolean THEN p.status IN ('MATERIAL_EM_LOJA','ENTREGUE') ELSE p.status IS NULL OR p.status NOT IN ('MATERIAL_EM_LOJA','ENTREGUE') END)
     GROUP BY p.id, c.nome, c.whatsapp, v.nome
     ORDER BY p.numero DESC
   `,[situacao==="concluidos"]);
