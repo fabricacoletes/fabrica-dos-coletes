@@ -26,7 +26,7 @@ type Pagamento = {
   observacao:string|null; criado_em:string; registrado_por_nome:string|null;
 };
 
-const statusLabel:Record<string,string>=Object.fromEntries(ETAPAS_PEDIDO.map(e=>[e.status,e.etiqueta]));
+const statusLabel:Record<string,string>=Object.fromEntries(ETAPAS_PEDIDO.map(e=>[e.status,e.status==="LAYOUT_APROVACAO"?"LAYOUT EM DESENVOL.":e.etiqueta]));
 statusLabel.COSTURA="EM PRODUÇÃO";
 
 export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
@@ -496,7 +496,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
       <input className="search" placeholder="Buscar por número, cliente, equipe ou vendedor..." value={busca} onChange={e=>setBusca(e.target.value)}/>
       <select value={filtroStatus} onChange={e=>setFiltroStatus(e.target.value)} aria-label="Filtrar vendas por status">
         <option value="">Todos os status</option>
-        {!concluidos&&<option value="LAYOUT_APROVACAO">LAYOUT EM DESENVOLVIMENTO</option>}
+        {!concluidos&&<option value="LAYOUT_APROVACAO">LAYOUT EM DESENVOL.</option>}
         {!concluidos&&<option value="PRENSA">EM PRODUÇÃO</option>}
         {concluidos&&<option value="MATERIAL_EM_LOJA">NA LOJA PARA RETIRADA</option>}
         {concluidos&&<option value="ENTREGUE">MATERIAL ENTREGUE</option>}
@@ -541,7 +541,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
         <td data-label="Data">{v.data_criacao?new Date(v.data_criacao).toLocaleDateString("pt-BR"):"-"}</td>
         <td data-label="Status">
           <select value={v.status||"LAYOUT_APROVACAO"} onChange={e=>alterarStatus(v,e.target.value)}>
-            {!concluidos&&<option value="LAYOUT_APROVACAO">LAYOUT EM DESENVOLVIMENTO</option>}
+            {!concluidos&&<option value="LAYOUT_APROVACAO">LAYOUT EM DESENVOL.</option>}
             {!concluidos&&<option value="PRENSA">EM PRODUÇÃO</option>}
             <option value="MATERIAL_EM_LOJA">NA LOJA PARA RETIRADA</option>
             <option value="ENTREGUE">MATERIAL ENTREGUE</option>
@@ -639,7 +639,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
             </label>
             <label>Status
               <select value={editForm.status} onChange={e=>setEditForm({...editForm,status:e.target.value})}>
-                {!concluidos&&<option value="LAYOUT_APROVACAO">LAYOUT EM DESENVOLVIMENTO</option>}
+                {!concluidos&&<option value="LAYOUT_APROVACAO">LAYOUT EM DESENVOL.</option>}
                 {!concluidos&&<option value="PRENSA">EM PRODUÇÃO</option>}
                 <option value="MATERIAL_EM_LOJA">NA LOJA PARA RETIRADA</option>
                 <option value="ENTREGUE">MATERIAL ENTREGUE</option>
