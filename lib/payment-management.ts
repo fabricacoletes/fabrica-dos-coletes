@@ -1,3 +1,7 @@
+import {randomUUID} from "crypto";
+import {mkdir,writeFile,unlink} from "fs/promises";
+import path from "path";
+import type {ComprovanteValidado} from "@/lib/payment-receipt";
 import { createHash } from "crypto";
 import { calcularStatusFinanceiro } from "@/lib/financeiro";
 
@@ -22,7 +26,7 @@ function cents(value:unknown, positive=false){
 
 // All writers of pagamentos serialize on the process row. Audit and balances
 // commit together; receipts and original request IDs remain recoverable in audit.
-export async function managePayment(pool:PaymentPool, actor:Actor, processoId:string, pagamentoId:string, body:any, operation:Operation){
+export async function managePayment(pool:PaymentPool, actor:Actor, processoId:string, pagamentoId:string, body:any, operation:Operation, comprovante?:ComprovanteValidado){
   if(!actor?.userId)throw new PaymentManagementError("Não autorizado.",401);
   if(!uuid.test(processoId)||!uuid.test(pagamentoId))throw new PaymentManagementError("Pedido ou pagamento inválido.");
   const requestId=typeof body?.solicitacao_id==="string"?body.solicitacao_id:"";
@@ -33,6 +37,7 @@ export async function managePayment(pool:PaymentPool, actor:Actor, processoId:st
   if(reason.length<3||reason.length>1000)throw new PaymentManagementError("Informe o motivo da alteração (3 a 1000 caracteres).");
 
   const input:any={operation,pagamentoId,version,reason};
+  if(comprovante)input.comprovante={nome:comprovante.nome,hash:comprovante.hash};
   if(operation==="EDITAR"){
     input.forma=String(body?.forma??"").toUpperCase();
     if(!["PIX","CARTAO"].includes(input.forma))throw new PaymentManagementError("Forma de pagamento inválida.");
@@ -45,6 +50,7 @@ export async function managePayment(pool:PaymentPool, actor:Actor, processoId:st
   const hash=createHash("sha256").update(JSON.stringify(input)).digest("hex");
   const client=await pool.connect();
   let commitStarted=false;
+  let novoArquivo:string|null=null;
   try{
     await client.query("BEGIN");
     await client.query("SET LOCAL lock_timeout = '5s'");
@@ -81,6 +87,13 @@ export async function managePayment(pool:PaymentPool, actor:Actor, processoId:st
       if(repassed>cardAfter)throw new PaymentManagementError("Há repasses de cartão vinculados. Concilie os repasses antes de reduzir ou excluir este pagamento.",409);
     }
 
+    if(comprovante&&operation==="EDITAR"){
+      const dir=path.join(process.env.UPLOAD_DIR||process.env.UPLOADS_DIR||"/data/uploads","comprovantes",processoId);
+      await mkdir(dir,{recursive:true});
+      novoArquivo=path.join(dir,randomUUID()+comprovante.ext);
+      await writeFile(novoArquivo,comprovante.bytes);
+      await client.query("UPDATE pagamentos SET comprovante_nome=$1,comprovante_path=$2 WHERE id=$3 AND processo_id=$4",[comprovante.nome,novoArquivo,pagamentoId,processoId]);
+    }
     if(operation==="EXCLUIR"){
       await client.query("DELETE FROM pagamentos WHERE id=$1 AND processo_id=$2",[pagamentoId,processoId]);
     }else{
@@ -96,7 +109,7 @@ export async function managePayment(pool:PaymentPool, actor:Actor, processoId:st
         (operation==="EDITAR"?"Pagamento editado: ":"Pagamento excluído: ")+reason,actor.userId,
         {pagamento:payment,processo:proc},
         {solicitacao_id:requestId,hash,motivo:reason,pagamento_id:pagamentoId,
-          pagamento:operation==="EXCLUIR"?null:{...payment,forma:input.forma,valor:next/100,parcelas:input.parcelas,observacao:input.observacao},
+          pagamento:operation==="EXCLUIR"?null:{...payment,forma:input.forma,valor:next/100,parcelas:input.parcelas,observacao:input.observacao,...(novoArquivo?{comprovante_nome:comprovante!.nome,comprovante_path:novoArquivo}:{})},
           valor_pago:paid/100,status_financeiro:status}
       ]);
     commitStarted=true;
@@ -104,6 +117,7 @@ export async function managePayment(pool:PaymentPool, actor:Actor, processoId:st
     return {ok:true,valor_pago:paid/100,status_financeiro:status,saldo:(total-paid)/100};
   }catch(error:any){
     await client.query("ROLLBACK").catch(()=>{});
+    if(!commitStarted&&novoArquivo)await unlink(novoArquivo).catch(()=>{});
     if(commitStarted)throw new PaymentManagementError("Não foi possível confirmar o resultado. Consulte novamente com a mesma solicitação para evitar duplicidade.",503,true);
     if(error instanceof PaymentManagementError)throw error;
     if(error?.code==="55P03"||error?.code==="40P01")throw new PaymentManagementError("O pedido está sendo atualizado. Tente novamente.",409);

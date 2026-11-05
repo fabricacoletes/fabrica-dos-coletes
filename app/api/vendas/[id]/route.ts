@@ -1,3 +1,4 @@
+import {ensureQuoteDiscountSchema} from "@/lib/ensure-quote-discount-schema";
 import { calcularTotalItensVenda } from "@/lib/sale-item-total";
 import { vendedorComercialSql } from "@/lib/vendedor-comercial";
 import { alterarEtapaPedido } from "@/lib/order-stage-sync";
@@ -109,7 +110,7 @@ export async function PATCH(
   const session = await getSession();
   if (!session) return Response.json({ ok:false, erro:"Não autorizado." }, { status:401 });
 
-  await ensureProcessLifecycleSchema();
+  await Promise.all([ensureProcessLifecycleSchema(),ensureQuoteDiscountSchema()]);
 
   const { id } = await context.params;
   const body = await request.json().catch(() => null);
@@ -123,8 +124,9 @@ export async function PATCH(
   const temDataPrevista=Object.prototype.hasOwnProperty.call(body,"data_prevista_entrega");
   const temCliente=body?.cliente&&typeof body.cliente==="object";
   const temItens=Array.isArray(body?.itens);
+  const temDesconto=Object.prototype.hasOwnProperty.call(body,"desconto_tipo")||Object.prototype.hasOwnProperty.call(body,"desconto_valor");
   const temEntradaAcordada=Object.prototype.hasOwnProperty.call(body,"valor_entrada_acordado");
-  if(!temVendedor&&!temEquipe&&!temStatus&&!temValorTotal&&!temObservacoes&&!temDataPrevista&&!temCliente&&!temItens&&!temEntradaAcordada){
+  if(!temVendedor&&!temEquipe&&!temStatus&&!temValorTotal&&!temObservacoes&&!temDataPrevista&&!temCliente&&!temItens&&!temDesconto&&!temEntradaAcordada){
     return Response.json({ok:false,erro:"Nenhuma alteração informada."},{status:400});
   }
 
@@ -171,12 +173,17 @@ export async function PATCH(
     if(temItens&&(atual.rows[0].data_inicio_producao || ["PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"].includes(statusAtual))){
       throw new Error("Itens de pedido com produção iniciada não podem ser alterados nesta tela; utilize procedimento específico de ajuste de produção.");
     }
-    if(temValorTotal && statusAtual==="ENTREGUE" &&
+    if(temValorTotal && !temDesconto && statusAtual==="ENTREGUE" &&
        Math.abs(Number(valorTotal)-Number(atual.rows[0].valor_total??0))>0.005){
       throw new Error("Valor total de pedido entregue não pode ser alterado nesta tela.");
     }
 
-    const calculoItens=temItens?calcularTotalItensVenda(body.itens,atual.rows[0]):null;
+    const itensCalculo=temItens?body.itens:temDesconto?(await client.query("SELECT produto_id,descricao,quantidade,valor_unitario,desconto FROM processo_itens WHERE processo_id=$1 ORDER BY id",[id])).rows:null;
+    const descontoAtual=atual.rows[0];
+    const calculoItens=itensCalculo?calcularTotalItensVenda(itensCalculo,{
+      ...descontoAtual,
+      ...(temDesconto?{desconto_tipo:body.desconto_tipo??descontoAtual.desconto_tipo??"VALOR",desconto_valor:body.desconto_valor??descontoAtual.desconto_valor??descontoAtual.desconto_total??0}:{})
+    }):null;
     const totalCalculado=calculoItens?.total??(temValorTotal?Number(valorTotal):Number(atual.rows[0].valor_total??0));
 
     if(temEntradaAcordada){
@@ -217,9 +224,11 @@ export async function PATCH(
       ]);
     }
 
+    if(calculoItens){
+      await client.query("UPDATE processos SET desconto_total=$1,desconto_tipo=$2,desconto_valor=$3 WHERE id=$4",[calculoItens.desconto,calculoItens.tipo,calculoItens.valor,id]);
+    }
     if(temItens){
       const itens=calculoItens!.itens;
-      await client.query("UPDATE processos SET desconto_total=$1 WHERE id=$2",[calculoItens!.desconto,id]);
       await client.query("DELETE FROM processo_itens WHERE processo_id=$1",[id]);
       for(const item of itens){
         const quantidade=Number(item.quantidade||0);
@@ -228,7 +237,7 @@ export async function PATCH(
         if(!Number.isFinite(quantidade)||quantidade<=0)throw new Error("Quantidade inválida em um dos itens.");
         if(!Number.isFinite(valorUnitario)||valorUnitario<0)throw new Error("Valor unitário inválido em um dos itens.");
         if(!Number.isFinite(desconto)||desconto<0)throw new Error("Desconto inválido em um dos itens.");
-        const subtotal=Math.max(0,quantidade*valorUnitario-desconto);
+        const subtotal=item.subtotal;
         await client.query(`
           INSERT INTO processo_itens
             (processo_id,produto_id,descricao,quantidade,valor_unitario,desconto,subtotal)
@@ -284,6 +293,7 @@ export async function PATCH(
           equipe_empresa:atual.rows[0].equipe_empresa,
           status:atual.rows[0].status,
           valor_total:atual.rows[0].valor_total,
+          desconto_tipo:atual.rows[0].desconto_tipo,desconto_valor:atual.rows[0].desconto_valor,desconto_total:atual.rows[0].desconto_total,
           data_prevista_entrega:atual.rows[0].data_prevista_entrega
         },
         {
@@ -294,7 +304,10 @@ export async function PATCH(
           data_prevista_entrega:novaDataPrevista,
           itens_editados:temItens,
           cliente_editado:temCliente,
-          entrada_acordada_editada:temEntradaAcordada
+          entrada_acordada_editada:temEntradaAcordada,
+          desconto_tipo:calculoItens?.tipo??atual.rows[0].desconto_tipo,
+          desconto_valor:calculoItens?.valor??atual.rows[0].desconto_valor,
+          desconto_total:calculoItens?.desconto??atual.rows[0].desconto_total
         }
       ]
     );

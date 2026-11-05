@@ -3685,3 +3685,12 @@ body{
 
 .bp-action-item.black,.bp-action-item.black:hover{color:#000!important}
 .bp-action-item.black svg{stroke:currentColor!important}
+
+.detail-grid.pedido-resumo-compacto{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.detail-grid.pedido-resumo-compacto>div{padding:10px 12px;min-height:0}
+.detail-grid.pedido-resumo-compacto span{font-size:12px}
+.detail-grid.pedido-resumo-compacto strong{font-size:15px;margin-top:5px}
+.pedido-totais{margin:14px 0;font-size:14px}
+.pedido-totais p{margin:6px 0}
+.pagamento-edicao-ativa{scroll-margin-top:12px;outline:none;border:1px solid #93c5fd!important}
+@media(max-width:700px){.detail-grid.pedido-resumo-compacto{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -1,3 +1,4 @@
+import {validarComprovante, type ComprovanteValidado} from "@/lib/payment-receipt";
 import {ensurePaymentIdempotencySchema,paymentRequestHash} from "@/lib/payment-idempotency";
 export const runtime = "nodejs";
 
@@ -107,15 +108,10 @@ export async function POST(
     return Response.json({ok:false,erro:"Registro de pagamento indisponível: a migração de idempotência ainda não foi aplicada."},{status:503});
   }
 
-  if (arquivo instanceof File && arquivo.size > 0) {
-    if (arquivo.size > MAX_FILE_SIZE) {
-      return Response.json({ ok:false, erro:"O comprovante deve ter no máximo 10 MB." }, { status:400 });
-    }
-
-    if (!TIPOS.has(arquivo.type)) {
-      return Response.json({ ok:false, erro:"Comprovante deve ser PDF, JPG ou PNG." }, { status:400 });
-    }
-
+  let comprovanteValidado:ComprovanteValidado|undefined;
+  if(arquivo instanceof File&&arquivo.size>0){
+    try{comprovanteValidado=await validarComprovante(arquivo);}
+    catch(error:any){return Response.json({ok:false,erro:error.message},{status:400});}
   }
 
   let comprovanteNome: string | null = null;
@@ -194,12 +190,12 @@ export async function POST(
     }
 
   if (arquivo instanceof File && arquivo.size > 0) {
-    const ext = path.extname(arquivo.name).toLowerCase() || ".bin";
+    const ext = comprovanteValidado!.ext;
     const dir = path.join(UPLOAD_DIR, "comprovantes", id);
     await mkdir(dir, { recursive:true });
     const nomeSalvo = randomUUID() + ext;
     const destino = path.join(dir, nomeSalvo);
-    const bytes = Buffer.from(await arquivo.arrayBuffer());
+    const bytes = comprovanteValidado!.bytes;
     await writeFile(destino, bytes);
 
     comprovanteNome = arquivo.name;

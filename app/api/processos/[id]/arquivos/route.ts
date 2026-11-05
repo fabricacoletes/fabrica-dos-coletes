@@ -1,3 +1,4 @@
+import {validarComprovante} from "@/lib/payment-receipt";
 export const runtime="nodejs";
 
 import { randomUUID } from "crypto";
@@ -74,7 +75,12 @@ export async function POST(
   if(arquivo.size>MAX_FILE_SIZE){
     return Response.json({ok:false,erro:"O arquivo deve ter no máximo 20 MB."},{status:400});
   }
-  if(!TIPOS.has(arquivo.type)){
+  let tipoArquivo=arquivo.type;
+  if(/\.(pdf|png|jpe?g)$/i.test(arquivo.name)){
+    try{tipoArquivo=(await validarComprovante(arquivo,MAX_FILE_SIZE)).mime;}
+    catch(error:any){return Response.json({ok:false,erro:error.message},{status:400});}
+  }
+  if(!TIPOS.has(tipoArquivo)){
     return Response.json({ok:false,erro:"Formato de arquivo não permitido."},{status:400});
   }
 
@@ -98,7 +104,7 @@ export async function POST(
         (processo_id,nome_arquivo,mime_type,arquivo_path,categoria,observacao,enviado_por)
       VALUES ($1,$2,$3,$4,$5,$6,$7)
       RETURNING id,nome_arquivo,mime_type,categoria,observacao,criado_em
-    `,[id,arquivo.name,arquivo.type,destino,categoria,observacao,session.userId]);
+    `,[id,arquivo.name,tipoArquivo,destino,categoria,observacao,session.userId]);
     commitIniciado=true;
     await client.query("COMMIT");
     return Response.json({ok:true,arquivo:r.rows[0]},{status:201});

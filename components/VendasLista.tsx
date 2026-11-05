@@ -1,7 +1,7 @@
 "use client";
 import { calcularTotalItensVenda } from "@/lib/sale-item-total";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { dataCalendario, formatarDataCalendario } from "@/lib/data-calendario";
 import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
@@ -52,8 +52,14 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
   const [pagamentoIncerto,setPagamentoIncerto]=useState(false);
   const [recebimentoConferido,setRecebimentoConferido]=useState(false);
   const [solicitacaoPagamento,setSolicitacaoPagamento]=useState("");
+  const pagamentoEdicaoRef=useRef<HTMLFormElement>(null);
   const [pagamentoAcao,setPagamentoAcao]=useState<any>(null);
   const [linkProcessoAberto,setLinkProcessoAberto]=useState(false);
+  useEffect(()=>{
+    if(!pagamentoAcao)return;
+    pagamentoEdicaoRef.current?.focus();
+    pagamentoEdicaoRef.current?.scrollIntoView({block:"start",behavior:"smooth"});
+  },[pagamentoAcao?.solicitacao_id]);
 
   async function carregar(){
     const [rv,rr,rp]=await Promise.all([
@@ -178,6 +184,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
         vendedor_id:d.venda.vendedor_id||"",
         status:d.venda.status||"LAYOUT_APROVACAO",
         valor_total:String(d.venda.valor_total??0),
+      desconto_tipo:d.venda.desconto_tipo||"VALOR",desconto_valor:String(d.venda.desconto_valor??d.venda.desconto_total??0),
         observacoes:d.venda.observacoes||"",
         data_prevista_entrega:d.venda.data_prevista_entrega?String(d.venda.data_prevista_entrega).slice(0,10):"",
         cliente:{
@@ -252,9 +259,9 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
 
   const calculoPedido=useMemo(()=>{
     if(!detalheVenda?.venda)return null;
-    try{return {...calcularTotalItensVenda(editForm.itens??[],detalheVenda.venda),erro:""};}
+    try{return {...calcularTotalItensVenda(editForm.itens??[],{...detalheVenda.venda,desconto_tipo:editForm.desconto_tipo||"VALOR",desconto_valor:editForm.desconto_valor??0}),erro:""};}
     catch(error:any){return {total:0,erro:error.message};}
-  },[editForm.itens,detalheVenda]);
+  },[editForm.itens,editForm.desconto_tipo,editForm.desconto_valor,detalheVenda]);
 
   async function salvarEdicao(e:FormEvent){
     e.preventDefault();
@@ -267,6 +274,9 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
     }));
     if(JSON.stringify(normalizarItens(editForm.itens??[]))===JSON.stringify(normalizarItens(detalheVenda.itens??[]))){
       delete payload.itens;
+    }
+    if((editForm.desconto_tipo||"VALOR")===(detalheVenda.venda.desconto_tipo||"VALOR")&&Number(editForm.desconto_valor??0)===Number(detalheVenda.venda.desconto_valor??detalheVenda.venda.desconto_total??0)){
+      delete payload.desconto_tipo;delete payload.desconto_valor;
     }
     delete payload.cliente;
     if(abaVenda==="cliente")payload.cliente=editForm.cliente;
@@ -294,6 +304,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
           vendedor_id:atualizado.venda.vendedor_id||"",
           status:atualizado.venda.status||"LAYOUT_APROVACAO",
           valor_total:String(atualizado.venda.valor_total??0),
+          desconto_tipo:atualizado.venda.desconto_tipo||"VALOR",desconto_valor:String(atualizado.venda.desconto_valor??atualizado.venda.desconto_total??0),
           observacoes:atualizado.venda.observacoes||"",
           data_prevista_entrega:atualizado.venda.data_prevista_entrega?String(atualizado.venda.data_prevista_entrega).slice(0,10):"",
           cliente:{
@@ -320,7 +331,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
 
   function abrirAcaoPagamento(p:Pagamento,acao:"EDITAR"|"EXCLUIR"){
     setErro("");
-    setPagamentoAcao({...p,acao,valor:String(p.valor),parcelas:String(p.parcelas||1),observacao:p.observacao||"",motivo:"",conferido:false,incerto:false,solicitacao_id:crypto.randomUUID()});
+    setPagamentoAcao({...p,acao,valor:String(p.valor),parcelas:String(p.parcelas||1),observacao:p.observacao||"",motivo:"",comprovante:null,conferido:false,incerto:false,solicitacao_id:crypto.randomUUID()});
   }
 
   async function atualizarPagamentos(processoId:string){
@@ -343,7 +354,11 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
     const payload={solicitacao_id:acao.solicitacao_id,versao:acao.versao,conferido:acao.conferido,motivo:acao.motivo,forma:acao.forma,valor:acao.valor,parcelas:acao.parcelas,observacao:acao.observacao};
     setSalvando(true);setErro("");
     try{
-      const r=await fetch("/api/processos/"+processoId+"/pagamentos/"+acao.id,{method:acao.acao==="EDITAR"?"PATCH":"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      const anexo=acao.acao==="EDITAR"&&acao.comprovante;
+      const multipart=new FormData();
+      multipart.set("dados",JSON.stringify(payload));
+      if(anexo)multipart.set("comprovante",anexo);
+      const r=await fetch("/api/processos/"+processoId+"/pagamentos/"+acao.id,{method:acao.acao==="EDITAR"?"PATCH":"DELETE",...(anexo?{body:multipart}:{headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)})});
       const d=await r.json().catch(()=>({}));
       if(!r.ok){
         setErro(d.erro||"Não foi possível alterar o pagamento.");
@@ -617,10 +632,11 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
             </label>
           </div>
 
-          <div className="detail-grid" style={{marginTop:16}}>
+          <div className="detail-grid pedido-resumo-compacto" style={{marginTop:16}}>
             <div><span>Fechamento</span><strong>{detalheVenda?.venda?.data_fechamento?new Date(detalheVenda.venda.data_fechamento).toLocaleDateString("pt-BR"):"-"}</strong></div>
             <div><span>Valor pago</span><strong>{Number(selecionada.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
             <div><span>Financeiro</span><strong>{selecionada.status_financeiro||"PENDENTE"}</strong></div>
+            <div><span>Valor em aberto</span><strong>{Math.max(0,Number(calculoPedido?.total??selecionada.valor_total)-Number(selecionada.valor_pago||0)).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
           </div>
 
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginTop:18,marginBottom:8}}>
@@ -656,6 +672,15 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
             {!(editForm.itens??[]).length?<div className="dashboard-empty">Nenhum item cadastrado.</div>:null}
           </div>
 
+          <div className="form-grid" style={{marginTop:16}}>
+            <label>Tipo de desconto<select value={editForm.desconto_tipo||"VALOR"} onChange={e=>setEditForm({...editForm,desconto_tipo:e.target.value})}><option value="VALOR">Valor em reais (R$)</option><option value="PERCENTUAL">Percentual (%)</option></select></label>
+            <label>{editForm.desconto_tipo==="PERCENTUAL"?"Desconto geral (%)":"Desconto geral (R$)"}<input type="number" min="0" max={editForm.desconto_tipo==="PERCENTUAL"?100:undefined} step="0.01" value={editForm.desconto_valor??"0"} onChange={e=>setEditForm({...editForm,desconto_valor:e.target.value})}/></label>
+          </div>
+          {calculoPedido?.erro?<p role="alert" className="login-error">{calculoPedido.erro}</p>:calculoPedido&&"subtotal" in calculoPedido?<div className="pedido-totais">
+            <p>Subtotal: {calculoPedido.subtotal.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p>
+            <p>Desconto: {calculoPedido.desconto.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p>
+            <strong>Total: {calculoPedido.total.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong>
+          </div>:null}
           <label className="wa-command-field" style={{marginTop:16}}>Observações
             <textarea rows={3} value={editForm.observacoes||""} onChange={e=>setEditForm({...editForm,observacoes:e.target.value})}/>
           </label>
@@ -731,25 +756,26 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
             <div><span>Status Financeiro</span><strong>{selecionada.status_financeiro||"PENDENTE"}</strong></div>
           </div>
 
-          {!pagamentoAcao?<form className="venda-pagamento-form" onSubmit={registrarPagamento}>
+          {!pagamentoAcao?<form key="registrar" className="venda-pagamento-form" onSubmit={registrarPagamento}>
             <h3>Registrar pagamento</h3>
             <div className="form-grid">
               <label>Forma<select value={form.forma} onChange={e=>setForm({...form,forma:e.target.value})}><option value="PIX">PIX</option><option value="CARTAO">Cartão</option></select></label>
               <label>Valor recebido e conferido<input required type="number" step="0.01" min="0.01" value={form.valor} onChange={e=>setForm({...form,valor:e.target.value})}/></label>{form.forma==="CARTAO"&&<label>Parcelas<select value={form.parcelas} onChange={e=>setForm({...form,parcelas:e.target.value})}><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option></select></label>}
-              <label>Comprovante (opcional)<input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e=>setForm({...form,comprovante:e.target.files?.[0]??null})}/></label>
+              <label>Comprovante (opcional)<input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e=>setForm({...form,comprovante:e.target.files?.[0]??null})}/></label>
             </div>
             <label><input type="checkbox" checked={recebimentoConferido} onChange={e=>setRecebimentoConferido(e.target.checked)}/> Confirmo que conferi pessoalmente o recebimento fora do sistema.</label>
             <label className="venda-pagamento-observacao">Observação<textarea rows={2} value={form.observacao} onChange={e=>setForm({...form,observacao:e.target.value})}/></label>
             {erro&&<div className="login-error">{erro}</div>}
             <div className="modal-footer"><button className="primary" type="submit" disabled={salvando||pagamentoIncerto||!recebimentoConferido}>{pagamentoIncerto?"Conferir histórico antes de novo lançamento":salvando?"Salvando...":"Registrar Pagamento"}</button></div>
-          </form>:<form className="venda-pagamento-form" onSubmit={alterarPagamento}>
+          </form>:<form key="editar-pagamento" ref={pagamentoEdicaoRef} tabIndex={-1} className="venda-pagamento-form pagamento-edicao-ativa" onSubmit={alterarPagamento}>
             <h3>{pagamentoAcao.acao==="EDITAR"?"Editar pagamento":"Excluir pagamento"}</h3>
-            <p className="muted">{pagamentoAcao.acao==="EDITAR"?"O comprovante e a data original serão preservados. O saldo do pedido será atualizado.":"O lançamento será removido e o saldo do pedido será recalculado. Isso não estorna dinheiro no banco."}</p>
+            <p className="muted">{pagamentoAcao.acao==="EDITAR"?"A data original será preservada. Você pode anexar ou substituir o comprovante. O saldo será atualizado.":"O lançamento será removido e o saldo do pedido será recalculado. Isso não estorna dinheiro no banco."}</p>
             {pagamentoAcao.acao==="EDITAR"?<div className="form-grid">
               <label>Forma<select disabled={salvando||pagamentoAcao.incerto} value={pagamentoAcao.forma} onChange={e=>setPagamentoAcao({...pagamentoAcao,forma:e.target.value})}><option value="PIX">PIX</option><option value="CARTAO">Cartão</option></select></label>
               <label>Valor recebido<input required disabled={salvando||pagamentoAcao.incerto} type="number" min="0.01" step="0.01" value={pagamentoAcao.valor} onChange={e=>setPagamentoAcao({...pagamentoAcao,valor:e.target.value})}/></label>
               {pagamentoAcao.forma==="CARTAO"?<label>Parcelas<select disabled={salvando||pagamentoAcao.incerto} value={pagamentoAcao.parcelas} onChange={e=>setPagamentoAcao({...pagamentoAcao,parcelas:e.target.value})}><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option></select></label>:null}
             </div>:<p><strong>{Number(pagamentoAcao.valor).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong> · {pagamentoAcao.forma==="CARTAO"?"Cartão":pagamentoAcao.forma} · {new Date(pagamentoAcao.criado_em).toLocaleString("pt-BR")}</p>}
+            {pagamentoAcao.acao==="EDITAR"?<label className="venda-pagamento-observacao">Comprovante (PDF, JPG ou PNG)<input disabled={salvando||pagamentoAcao.incerto} type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e=>setPagamentoAcao({...pagamentoAcao,comprovante:e.target.files?.[0]??null})}/><small className="muted">Até 10 MB. Sem novo arquivo, o comprovante atual é mantido.</small></label>:null}
             {pagamentoAcao.acao==="EDITAR"?<label className="venda-pagamento-observacao">Observação<textarea disabled={salvando||pagamentoAcao.incerto} rows={2} maxLength={5000} value={pagamentoAcao.observacao} onChange={e=>setPagamentoAcao({...pagamentoAcao,observacao:e.target.value})}/></label>:null}
             <label className="venda-pagamento-observacao">Motivo da alteração<input required disabled={salvando||pagamentoAcao.incerto} minLength={3} maxLength={1000} value={pagamentoAcao.motivo} onChange={e=>setPagamentoAcao({...pagamentoAcao,motivo:e.target.value})}/></label>
             <label><input type="checkbox" disabled={salvando||pagamentoAcao.incerto} checked={pagamentoAcao.conferido} onChange={e=>setPagamentoAcao({...pagamentoAcao,conferido:e.target.checked})}/> Conferi os dados e confirmo esta {pagamentoAcao.acao==="EDITAR"?"alteração":"exclusão"}.</label>
