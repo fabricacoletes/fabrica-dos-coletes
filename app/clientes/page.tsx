@@ -212,18 +212,18 @@ export default function ClientesPage() {
         <table className="data-table">
           <thead>
             <tr>
-              <th>Nome</th><th>Tipo</th><th>Documento</th><th>WhatsApp</th>
-              <th>Equipe / Empresa</th><th>Status</th><th>Ações</th>
+              <th>Equipe / Empresa</th><th>Nome</th><th>Tipo</th><th>Documento</th><th>WhatsApp</th>
+              <th>Status</th><th>Ações</th>
             </tr>
           </thead>
           <tbody>
             {filtrados.map((c) => (
               <tr key={c.id}>
+                <td>{c.equipe_empresa || "-"}</td>
                 <td><strong>{c.nome}</strong></td>
                 <td>{c.tipo_pessoa || "-"}</td>
                 <td>{c.cpf_cnpj || "-"}</td>
                 <td>{formatPhone(c.whatsapp) || "-"}</td>
-                <td>{c.equipe_empresa || "-"}</td>
                 <td>
                   <span className={c.ativo ? "badge ok" : "badge off"}>
                     {c.ativo ? "Ativo" : "Inativo"}
