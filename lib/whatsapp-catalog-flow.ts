@@ -1,4 +1,4 @@
-import { readFile } from "fs/promises";
+import {readStoredFile as readFile} from "@/lib/private-file-storage";
 import { db } from "@/lib/db";
 import { enviarMidiaWhatsapp } from "@/lib/meta-whatsapp";
 import { normalizarNomeCadastro } from "@/lib/commercial-name";

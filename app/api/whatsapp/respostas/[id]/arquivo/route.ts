@@ -1,7 +1,8 @@
 export const runtime="nodejs";
 
 import { randomUUID } from "crypto";
-import { mkdir, unlink, writeFile } from "fs/promises";
+import { mkdir, unlink} from "fs/promises";
+import {writeStoredFile} from "@/lib/private-file-storage";
 import path from "path";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
@@ -47,7 +48,7 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
   const destino=path.join(dir,randomUUID()+ext);
   try{
     await mkdir(dir,{recursive:true});
-    await writeFile(destino,Buffer.from(await arquivo.arrayBuffer()));
+    await writeStoredFile(destino,Buffer.from(await arquivo.arrayBuffer()));
   }catch(error:any){
     // Remove somente o novo arquivo incompleto; preserva o anexo já cadastrado.
     await unlink(destino).catch(()=>{});

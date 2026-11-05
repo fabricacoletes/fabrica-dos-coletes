@@ -2,7 +2,8 @@ import {validarComprovante} from "@/lib/payment-receipt";
 export const runtime="nodejs";
 
 import { randomUUID } from "crypto";
-import { mkdir, writeFile, unlink } from "fs/promises";
+import { mkdir, unlink } from "fs/promises";
+import {writeStoredFile} from "@/lib/private-file-storage";
 import path from "path";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
@@ -98,7 +99,7 @@ export async function POST(
     const dir=path.join(UPLOAD_DIR,"processos",id);
     await mkdir(dir,{recursive:true});
     destino=path.join(dir,randomUUID()+ext);
-    await writeFile(destino,Buffer.from(await arquivo.arrayBuffer()));
+    await writeStoredFile(destino,Buffer.from(await arquivo.arrayBuffer()));
     const r=await client.query(`
       INSERT INTO processo_anexos
         (processo_id,nome_arquivo,mime_type,arquivo_path,categoria,observacao,enviado_por)

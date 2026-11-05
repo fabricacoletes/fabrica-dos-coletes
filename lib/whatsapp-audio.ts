@@ -1,5 +1,5 @@
 import { consultarOpenAiMedido } from "@/lib/whatsapp-ai-usage";
-import { readFile } from "node:fs/promises";
+import {readStoredFile as readFile} from "@/lib/private-file-storage";
 
 export function openAiAudioConfigured(){
   return Boolean(process.env.OPENAI_API_KEY);

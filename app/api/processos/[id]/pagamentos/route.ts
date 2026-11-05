@@ -5,7 +5,8 @@ import {ensurePaymentIdempotencySchema,paymentRequestHash} from "@/lib/payment-i
 export const runtime = "nodejs";
 
 import { randomUUID } from "crypto";
-import { mkdir, writeFile, unlink } from "fs/promises";
+import { mkdir, unlink } from "fs/promises";
+import {writeStoredFile} from "@/lib/private-file-storage";
 import path from "path";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
@@ -199,7 +200,7 @@ export async function POST(
     const nomeSalvo = randomUUID() + ext;
     const destino = path.join(dir, nomeSalvo);
     const bytes = comprovanteValidado!.bytes;
-    await writeFile(destino, bytes);
+    await writeStoredFile(destino, bytes);
 
     comprovanteNome = arquivo.name;
     comprovantePath = destino;

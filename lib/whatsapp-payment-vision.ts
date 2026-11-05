@@ -1,5 +1,5 @@
 import { consultarOpenAiMedido,erroLimiteIA } from "@/lib/whatsapp-ai-usage";
-import { readFile } from "node:fs/promises";
+import {readStoredFile as readFile} from "@/lib/private-file-storage";
 
 function outputText(data:any){
   if(typeof data?.output_text==="string")return data.output_text;

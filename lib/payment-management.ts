@@ -1,7 +1,8 @@
 import {cartao,formaPagamentoValida} from "@/lib/payment-methods";
 import {ensurePaymentMethodsSchema} from "@/lib/ensure-payment-methods-schema";
 import {randomUUID} from "crypto";
-import {mkdir,writeFile,unlink} from "fs/promises";
+import {mkdir,unlink} from "fs/promises";
+import {writeStoredFile} from "@/lib/private-file-storage";
 import path from "path";
 import type {ComprovanteValidado} from "@/lib/payment-receipt";
 import { createHash } from "crypto";
@@ -94,7 +95,7 @@ export async function managePayment(pool:PaymentPool, actor:Actor, processoId:st
       const dir=path.join(process.env.UPLOAD_DIR||process.env.UPLOADS_DIR||"/data/uploads","comprovantes",processoId);
       await mkdir(dir,{recursive:true});
       novoArquivo=path.join(dir,randomUUID()+comprovante.ext);
-      await writeFile(novoArquivo,comprovante.bytes);
+      await writeStoredFile(novoArquivo,comprovante.bytes);
       await client.query("UPDATE pagamentos SET comprovante_nome=$1,comprovante_path=$2 WHERE id=$3 AND processo_id=$4",[comprovante.nome,novoArquivo,pagamentoId,processoId]);
     }
     if(operation==="EXCLUIR"){

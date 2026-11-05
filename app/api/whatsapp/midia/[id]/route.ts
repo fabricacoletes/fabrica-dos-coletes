@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import {readStoredFile as readFile} from "@/lib/private-file-storage";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";

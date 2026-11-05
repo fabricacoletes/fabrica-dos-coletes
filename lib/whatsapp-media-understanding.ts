@@ -1,5 +1,5 @@
 import { consultarOpenAiMedido } from "@/lib/whatsapp-ai-usage";
-import { readFile } from "node:fs/promises";
+import {readStoredFile as readFile} from "@/lib/private-file-storage";
 
 export function normalizarConfiancaMidia(valor:unknown){
  const n=Number(valor);

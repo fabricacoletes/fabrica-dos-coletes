@@ -18,6 +18,7 @@ const PHOTO_CACHE_DIR=process.env.WHATSAPP_PROFILE_PHOTO_CACHE_PATH||"/data/prof
 const PHOTO_ATTEMPTS_FILE=process.env.WHATSAPP_PROFILE_ATTEMPTS_PATH||"/data/profile-photo-attempts.json";
 const ACCESS_TOKEN=String(process.env.WORKER_ACCESS_TOKEN||"");
 const PHOTO_DISK_MAX_AGE_MS=30*24*60*60*1000;
+const PHOTO_DISK_MAX_BYTES=64*1024*1024;
 const SAFE_CACHE_DIR_NAMES=new Set([
   "Cache","Code Cache","GPUCache","DawnCache","DawnWebGPUCache",
   "GrShaderCache","ShaderCache","GraphiteDawnCache","Media Cache",
@@ -108,10 +109,25 @@ function prunePhotoDiskCache(){
   return {removedBytes,removedFiles};
 }
 
+function limitPhotoDiskCache(){
+  try{
+    const files=fs.readdirSync(PHOTO_CACHE_DIR).filter(n=>/^\\d+\\.bin$/.test(n)).map(n=>{
+      const full=path.join(PHOTO_CACHE_DIR,n),st=fs.lstatSync(full);return {full,st};
+    }).filter(x=>x.st.isFile()&&!x.st.isSymbolicLink()).sort((a,b)=>a.st.mtimeMs-b.st.mtimeMs);
+    let bytes=files.reduce((s,x)=>s+x.st.size,0);
+    for(const item of files){
+      if(bytes<=PHOTO_DISK_MAX_BYTES)break;
+      fs.unlinkSync(item.full);bytes-=item.st.size;
+      try{fs.unlinkSync(item.full.replace(/\\.bin$/,".json"))}catch{}
+    }
+  }catch{}
+}
+
 function cleanupPersistentStorage(reason="manual"){
   const before=topLevelUsage("/data");
   const profileClean=removeSafeCacheDirs(PERSIST_PROFILE);
   const photoClean=prunePhotoDiskCache();
+  limitPhotoDiskCache();
   const after=topLevelUsage("/data");
   const beforeTotal=Object.values(before).reduce((a,b)=>a+Number(b||0),0);
   const afterTotal=Object.values(after).reduce((a,b)=>a+Number(b||0),0);
@@ -312,6 +328,7 @@ function writeDiskPhoto(phone,item){
     const p=photoCachePaths(phone);
     fs.writeFileSync(p.body,item.body);
     fs.writeFileSync(p.meta,JSON.stringify({contentType:item.contentType,at:item.at}));
+    limitPhotoDiskCache();
   }catch{}
 }
 
@@ -1541,6 +1558,11 @@ const server=http.createServer(async(req,res)=>{
       const result=await recuperarMensagemWeb(phone,timestamp);return send(res,result.ok?200:409,result);
     }
     if(!authorizedRequest(req,url))return send(res,401,{ok:false,error:"unauthorized"});
+    if(url.pathname==="/storage"&&req.method==="GET"){
+      if(!ACCESS_TOKEN||String(req.headers["x-worker-token"]||"")!==ACCESS_TOKEN)return send(res,401,{ok:false});
+      const s=fs.statfsSync("/data"),total=s.blocks*s.bsize,free=s.bavail*s.bsize;
+      return send(res,200,{volume:{total,free,used:total-free,percent:Math.round((total-free)/total*100)},folders:topLevelUsage("/data"),state:rt.state});
+    }
     if(url.pathname==="/debug"&&req.method==="GET")return send(res,200,await debugState());
     if(url.pathname==="/status"&&req.method==="GET")return send(res,200,await status());
     if(url.pathname==="/prepare"&&req.method==="POST"){const x=await prepare();return send(res,x.ok?200:503,x)}

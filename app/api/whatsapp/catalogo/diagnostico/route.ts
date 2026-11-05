@@ -1,6 +1,6 @@
 import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { access } from "node:fs/promises";
+import {readStoredFile as access} from "@/lib/private-file-storage";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 

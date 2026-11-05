@@ -1,5 +1,6 @@
 "use client";
 import {useState} from "react";
+import StorageProtection from "@/components/StorageProtection";
 import AppShell from "@/components/ui/AppShell";
 
 type Report={ok:boolean;root:string;totalBytes:number;totalFiles:number;capacityBytes:number|null;folders:{path:string;bytes:number;files:number}[];subfolders?:{path:string;bytes:number;files:number}[];
@@ -35,6 +36,7 @@ export default function StoragePage(){
  }
  return <AppShell title="Armazenamento"><main style={{padding:24,maxWidth:1000}}>
   <h1>Diagnóstico do armazenamento</h1>
+  <StorageProtection/>
   <p>Volume Web em /data/uploads. Sessões do WhatsApp, comprovantes, documentos e arquivos dos clientes ficam protegidos.</p>
   <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
    <button className="primary" disabled={working} onClick={scan}>{working?"Verificando...":"Analisar volume"}</button>

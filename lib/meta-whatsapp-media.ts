@@ -1,4 +1,5 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir} from "node:fs/promises";
+import {writeStoredFile} from "@/lib/private-file-storage";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 
@@ -39,7 +40,7 @@ export async function baixarMidiaWhatsapp(mediaId:string){
   await mkdir(dir,{recursive:true});
   const filename=randomUUID()+extensionFor(mime);
   const full=path.join(dir,filename);
-  await writeFile(full,bytes);
+  await writeStoredFile(full,bytes);
 
   return {path:full,mimeType:mime,size:bytes.length,filename};
 }

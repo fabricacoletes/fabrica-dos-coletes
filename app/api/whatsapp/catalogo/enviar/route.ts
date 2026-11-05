@@ -2,7 +2,7 @@ import {ensureWhatsappInboxSchema} from "@/lib/ensure-whatsapp-inbox-schema";
 import {ensureWhatsappOwnershipSchema,assumirParaEnvio} from "@/lib/whatsapp-ownership";
 export const runtime="nodejs";
 
-import { readFile } from "fs/promises";
+import {readStoredFile as readFile} from "@/lib/private-file-storage";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { enviarMidiaWhatsapp } from "@/lib/meta-whatsapp";

@@ -16,7 +16,7 @@ import { obterFluxoPublicadoParaIA } from "@/lib/whatsapp-flow-runtime";
 import { resolverAtendentePublicado } from "@/lib/whatsapp-human-published-path";
 import { planejarTransicaoReposicao } from "@/lib/whatsapp-reposicao-published-path";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import {readStoredFile as readFile} from "@/lib/private-file-storage";
 import { db } from "@/lib/db";
 import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
 import { montarRespostaAutomatica, obterRespostaSistema, perguntaSobreHorario } from "@/lib/whatsapp-auto-reply";

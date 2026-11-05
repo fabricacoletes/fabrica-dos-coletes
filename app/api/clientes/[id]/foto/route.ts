@@ -1,4 +1,5 @@
 import fs from "fs/promises";
+import {readStoredFile,writeStoredFile} from "@/lib/private-file-storage";
 import { randomUUID } from "crypto";
 import path from "path";
 import { db } from "@/lib/db";
@@ -21,7 +22,7 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
   if(!r.rowCount||!r.rows[0].foto_path)return new Response("Foto não encontrada.",{status:404});
 
   try{
-    const data=await fs.readFile(r.rows[0].foto_path);
+    const data=await readStoredFile(r.rows[0].foto_path);
     return new Response(data,{headers:{
       "Content-Type":r.rows[0].foto_mime||"application/octet-stream",
       "Cache-Control":"private, no-store",
@@ -56,7 +57,7 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
     await fs.mkdir(dir,{recursive:true});
     // Nunca sobrescrever a foto anterior antes da confirmação no banco.
     destino=path.join(dir,id+"-"+randomUUID()+"."+MIME_EXT[arquivo.type]);
-    await fs.writeFile(destino,Buffer.from(await arquivo.arrayBuffer()),{flag:"wx"});
+    await writeStoredFile(destino,Buffer.from(await arquivo.arrayBuffer()),{flag:"wx"});
     const fotoUrl="/api/clientes/"+id+"/foto";
     await client.query("UPDATE clientes SET foto_path=$1,foto_mime=$2,foto_url=$3,atualizado_em=now() WHERE id=$4",[destino,arquivo.type,fotoUrl,id]);
     commitIniciado=true;

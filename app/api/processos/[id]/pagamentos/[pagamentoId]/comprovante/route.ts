@@ -1,6 +1,6 @@
 export const runtime = "nodejs";
 
-import { readFile } from "fs/promises";
+import {readStoredFile as readFile} from "@/lib/private-file-storage";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 

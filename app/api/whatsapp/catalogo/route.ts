@@ -1,7 +1,8 @@
 export const runtime="nodejs";
 
 import { randomUUID } from "crypto";
-import { mkdir, unlink, writeFile } from "fs/promises";
+import { mkdir, unlink} from "fs/promises";
+import {writeStoredFile} from "@/lib/private-file-storage";
 import path from "path";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
@@ -96,7 +97,7 @@ export async function POST(request:Request){
   let commitIniciado=false;
   try{
     await client.query("BEGIN");
-    await writeFile(destino,Buffer.from(await arquivo.arrayBuffer()),{flag:"wx"});
+    await writeStoredFile(destino,Buffer.from(await arquivo.arrayBuffer()),{flag:"wx"});
     arquivoCriado=true;
     const r=await client.query(`
     INSERT INTO whatsapp_catalogo_midias
