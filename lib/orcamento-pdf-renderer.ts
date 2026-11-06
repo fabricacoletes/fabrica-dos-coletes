@@ -1,3 +1,4 @@
+import {nomeFormaPagamento} from "@/lib/payment-methods";
 import { quoteTotal } from "@/lib/quote-total";
 import { COMPANY_LOGO_DATA_URI } from "@/lib/company-logo";
 import puppeteer from "puppeteer-core";
@@ -98,7 +99,17 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
     return Response.json({ok:false,erro:error?.message??"Total do orçamento inválido."},{status:409});
   }
 
-  const valorPago=Math.round(Number(o.valor_pago_atual??o.valor_pago??0)*100)/100;
+  const historicoPagamentos=Array.isArray(o.pagamentos)?o.pagamentos:[];
+  const valorPago=Array.isArray(o.pagamentos)
+    ?historicoPagamentos.reduce((sum:number,p:any)=>sum+Math.round(Number(p.valor||0)*100),0)/100
+    :Math.round(Number(o.valor_pago_atual??o.valor_pago??0)*100)/100;
+  const linhasPagamentos=historicoPagamentos.map((p:any,index:number)=>`<tr>
+    <td class="center">${index+1}</td>
+    <td>${esc(dataBR(p.criado_em))}</td>
+    <td class="num">${moeda(p.valor)}</td>
+    <td>${esc(nomeFormaPagamento(p.forma))}${p.forma==="CARTAO"&&Number(p.parcelas)>1?" ("+esc(p.parcelas)+"x)":""}</td>
+    <td class="payment-observation">${esc(String(p.observacao||"").replace(/\r\n?/g,"\n"))}</td>
+  </tr>`).join("");
   const valorPendente=Math.max(0,Math.round((totalLiquido-valorPago)*100)/100);
 
   const rows=itens.rows.map((i:any,index:number)=>`
@@ -232,7 +243,7 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
   .payment th:nth-child(3),.payment td:nth-child(3){width:66%}
   .payment td.value{text-align:right;font-weight:400;white-space:nowrap}
   .payment td:nth-child(1),.payment td:nth-child(2){text-align:right}
-  .order-financial{table-layout:fixed;margin-top:10px}
+  .payment-history{table-layout:fixed;font-size:9px}\n  .payment-history thead{display:table-header-group}\n  .payment-history tr{break-inside:avoid;page-break-inside:avoid}\n  .payment-history td{vertical-align:top;overflow-wrap:anywhere}\n  .payment-observation{white-space:pre-wrap}\n  .order-financial{table-layout:fixed;margin-top:10px}
   .order-financial th{width:33.333%;text-align:center}
   .order-financial td{text-align:right;font-weight:700;padding:7px}
   .financial-closing{break-inside:avoid;page-break-inside:avoid}
@@ -376,8 +387,8 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
   ${descricaoWhatsapp?`<div class="section-title">DESCRIÇÃO</div>
   <div class="description-box">${esc(descricaoWhatsapp)}</div>`:""}
 
-  ${String(o.observacoes??"").trim()?`<div class="section-title observacoes-title">OBSERVAÇÕES</div>
-  <div class="observacoes-box">${esc(String(o.observacoes).replace(/\r\n?/g,"\n"))}</div>`:""}
+  ${o.fase==="VENDA"||String(o.observacoes??"").trim()?`<div class="section-title observacoes-title">${o.fase==="VENDA"?"OBSERVAÇÕES PARA PRODUÇÃO":"OBSERVAÇÕES"}</div>
+  <div class="observacoes-box" style="min-height:42px">${esc(String(o.observacoes).replace(/\r\n?/g,"\n"))}</div>`:""}
 
   <div class="section-title">DADOS DO PAGAMENTO</div>
   <table class="payment">
@@ -402,6 +413,11 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
 
   <div class="policy-note"><div class="policy-title">FRETE / ENVIO</div>${esc(observacaoFrete)}</div>
 
+  ${o.fase==="VENDA"?`<div class="section-title observacoes-title">HISTÓRICO DE PAGAMENTOS</div>
+  <table class="payment-history">
+    <thead><tr><th style="width:6%">REG.</th><th style="width:13%">DATA</th><th style="width:17%">VALOR PAGO</th><th style="width:23%">FORMA DE PAGAMENTO</th><th style="width:41%">OBSERVAÇÃO</th></tr></thead>
+    <tbody>${linhasPagamentos||'<tr><td colspan="5">Nenhum pagamento registrado.</td></tr>'}</tbody>
+  </table>`:""}
   <div class="financial-closing">
     ${o.fase==="VENDA"?`<table class="order-financial">
       <thead><tr><th>VALOR PAGO</th><th>VALOR PENDENTE</th><th>VALOR TOTAL</th></tr></thead>

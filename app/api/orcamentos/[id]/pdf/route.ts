@@ -12,6 +12,7 @@ export async function GET(_request:Request,context:{params:Promise<{id:string}>}
       SELECT
         p.numero,p.fase,p.reposicao,p.data_criacao,p.prazo_dias_uteis,p.observacoes,p.valor_total,p.desconto_total,p.equipe_empresa,
         p.forma_pagamento,p.parcelas_cartao,p.data_prevista_entrega,
+        (SELECT COALESCE(jsonb_agg(jsonb_build_object('valor',pg.valor,'forma',pg.forma,'parcelas',pg.parcelas,'observacao',pg.observacao,'criado_em',pg.criado_em) ORDER BY pg.criado_em,pg.id),'[]'::jsonb) FROM pagamentos pg WHERE pg.processo_id=p.id) AS pagamentos,
         (SELECT COALESCE(SUM(pg.valor),0) FROM pagamentos pg WHERE pg.processo_id=p.id) AS valor_pago_atual,
         (SELECT MAX(pg.criado_em) FROM pagamentos pg WHERE pg.processo_id=p.id AND pg.valor>0) AS data_pagamento_confirmado,
         c.nome AS cliente_nome,c.equipe_empresa AS cliente_equipe_empresa,c.cpf_cnpj AS cliente_documento,c.telefone AS cliente_telefone,
