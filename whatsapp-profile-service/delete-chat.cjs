@@ -20,14 +20,14 @@ async function chatAction({phone, expected}) {
     const found = (await window.require('WAWebFindChatAction').findOrCreateLatestChat(wid))?.chat;
     if (found && canonical(phoneOf(found)) === canonical(phone)) chats = [found];
   }
-  chats = [...new Map(chats.map(c => [c.id?._serialized,c])).values()];
+  chats = [...new Map(chats.map(c => [c.id?._serialized||c.id?.$1,c])).values()];
   if (chats.length !== 1) return {ok:false,reason:chats.length?'CONVERSA_AMBIGUA':'CONVERSA_NAO_CARREGADA'};
   const chat = chats[0];
-  const chatId = String(chat.id?._serialized || '');
-  const lastKey = chat.lastReceivedKey?._serialized || '';
+  const chatId = String(chat.id?._serialized || chat.id?.$1 || '');
+  const lastKey = chat.lastReceivedKey?._serialized || chat.lastReceivedKey?.$1 || '';
   const messages = chat.msgs?.getModelsArray?.() || [];
   const last = messages.at(-1);
-  const lastId = String(last?.id?._serialized || '');
+  const lastId = String(last?.id?._serialized || last?.id?.$1 || '');
   const activity = Number(chat.t);
   if (!chatId || !Number.isFinite(activity) || activity <= 0 || (!lastKey && !lastId)) return {ok:false,reason:'HISTORICO_INDISPONIVEL'};
   const snapshot = {phone,account,chatId,lastKey,lastId,activity};
