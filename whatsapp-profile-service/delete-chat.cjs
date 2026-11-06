@@ -12,7 +12,15 @@ async function chatAction({phone, expected}) {
     const pn = wid.server === 'lid' ? window.require('WAWebApiContact').getPhoneNumber(wid) : wid;
     return String(pn?.user || '');
   };
-  const chats = C.Chat.getModelsArray().filter(c => phoneOf(c) === phone);
+  const canonical = n => /^55\d{2}9\d{8}$/.test(n) ? n.slice(0,4)+n.slice(5) : n;
+  let chats = C.Chat.getModelsArray().filter(c => canonical(phoneOf(c)) === canonical(phone));
+  // Carrega sob demanda pelo mesmo resolvedor do whatsapp-web.js; não envia mensagem.
+  if (!chats.length && !expected) {
+    const wid = window.require('WAWebWidFactory').createWid(phone+'@c.us');
+    const found = (await window.require('WAWebFindChatAction').findOrCreateLatestChat(wid))?.chat;
+    if (found && canonical(phoneOf(found)) === canonical(phone)) chats = [found];
+  }
+  chats = [...new Map(chats.map(c => [c.id?._serialized,c])).values()];
   if (chats.length !== 1) return {ok:false,reason:chats.length?'CONVERSA_AMBIGUA':'CONVERSA_NAO_CARREGADA'};
   const chat = chats[0];
   const chatId = String(chat.id?._serialized || '');
