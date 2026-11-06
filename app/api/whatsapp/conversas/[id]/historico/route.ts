@@ -12,7 +12,7 @@ export async function GET(request:Request,context:{params:Promise<{id:string}>})
  }
  const r=await db.query(`
   SELECT * FROM (
-   SELECT m.id,m.direcao,m.tipo,m.texto,m.media_path,m.mime_type,m.nome_arquivo,m.status,
+   SELECT m.id,m.meta_message_id,jsonb_build_object('reply_to',m.raw_json->'reply_to','context',m.raw_json->'context') AS raw_json,m.direcao,m.tipo,m.texto,m.media_path,m.mime_type,m.nome_arquivo,m.status,
      m.criado_em,m.enviado_por,m.editado_em,COALESCE(m.enviado_por_nome,v.nome) AS enviado_por_nome,
      CASE WHEN m.direcao='ENTRADA' THEN 'CLIENTE'
           WHEN m.enviado_por IS NOT NULL THEN 'USUARIO'
