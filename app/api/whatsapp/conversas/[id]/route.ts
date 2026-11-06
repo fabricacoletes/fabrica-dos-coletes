@@ -80,6 +80,8 @@ export async function GET(request:Request,context:{params:Promise<{id:string}>})
       FROM (
         SELECT
           m.id,
+          m.meta_message_id,
+          jsonb_build_object('reply_to',m.raw_json->'reply_to','context',m.raw_json->'context') AS raw_json,
           m.direcao,
           m.tipo,
           m.raw_json->'recuperacao_conteudo'->>'origem' AS recuperacao_origem,
