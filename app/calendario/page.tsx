@@ -88,6 +88,12 @@ export default function CalendarioPage(){
     return ()=>{window.clearInterval(timer);window.removeEventListener("focus",atualizarHoje);window.removeEventListener("pageshow",atualizarHoje);document.removeEventListener("visibilitychange",atualizarHoje);};
   },[]);
 
+  // O painel da equipe recarrega e retorna ao mês atual a cada cinco minutos.
+  useEffect(()=>{
+    const timer=window.setInterval(()=>window.location.reload(),5*60*1000);
+    return ()=>window.clearInterval(timer);
+  },[]);
+
   useEffect(()=>{carregar()},[periodo.inicio.getTime(),periodo.fim.getTime()]);
 
   useEffect(()=>{
