@@ -20,7 +20,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 COPY package.json ./
 RUN npm install --omit=dev
-COPY server.js recover-message.cjs ./
+COPY server.js recover-message.cjs delete-chat.cjs ./
 
 EXPOSE 8080
 CMD ["npm","start"]
