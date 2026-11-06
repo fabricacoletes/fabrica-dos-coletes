@@ -231,6 +231,11 @@ export default function WhatsappPage(){
   const [formComando,setFormComando]=useState<any>({comando:"/",nome:"",gatilhos:"",texto:"",automatico:false,ativo:true,arquivo:null});
   const [editandoMensagem,setEditandoMensagem]=useState<any>(null);
   const [excluindoMensagem,setExcluindoMensagem]=useState<any>(null);
+  const [excluindoConversa,setExcluindoConversa]=useState<any>(null);
+  const [preparandoExclusao,setPreparandoExclusao]=useState(false);
+  const [excluindoConversaAgora,setExcluindoConversaAgora]=useState(false);
+  const [erroExclusaoConversa,setErroExclusaoConversa]=useState("");
+
   const [salvandoMensagem,setSalvandoMensagem]=useState(false);
   const [visualizandoMidia,setVisualizandoMidia]=useState<any>(null);
   const [pagamentoMensagem,setPagamentoMensagem]=useState<any>(null);
@@ -530,6 +535,37 @@ export default function WhatsappPage(){
     await carregarConversas();
   }
 
+  async function prepararExclusaoConversa(){
+    if(!selecionada?.id||preparandoExclusao)return;
+    const alvo={...selecionada};
+    setPreparandoExclusao(true);setErroExclusaoConversa("");
+    try{
+      const r=await fetch("/api/whatsapp/conversas/"+alvo.id+"/excluir",{cache:"no-store"});
+      const d=await r.json();
+      if(!r.ok)throw Error(d.erro||"Não foi possível conferir a conversa no WhatsApp.");
+      setExcluindoConversa({...alvo,...d});
+    }catch(e:any){alert(e.message||"Não foi possível preparar a exclusão.");}
+    finally{setPreparandoExclusao(false);}
+  }
+  async function confirmarExclusaoConversa(){
+    if(!excluindoConversa||excluindoConversaAgora)return;
+    const alvo=excluindoConversa;
+    setExcluindoConversaAgora(true);setErroExclusaoConversa("");
+    try{
+      const r=await fetch("/api/whatsapp/conversas/"+alvo.id+"/excluir",{
+        method:"DELETE",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({confirmar:true,confirmation:alvo.confirmation,ultima_mensagem_id:alvo.ultima_mensagem_id})
+      });
+      const d=await r.json();
+      if(!r.ok)throw Error(d.erro||"Não foi possível excluir a conversa.");
+      revisaoLista.current++;
+      setSelecionada(null);setMensagens([]);setTexto("");setRespondendo(null);
+      setExcluindoConversa(null);setConversaMobileAberta(false);
+      await carregarConversas();
+    }catch(e:any){setErroExclusaoConversa(e.message||"Não foi possível excluir a conversa.");}
+    finally{setExcluindoConversaAgora(false);}
+  }
+
   async function carregarMensagensAnteriores(){
     if(!selecionada?.id||carregandoAnteriores||!mensagens.length)return;
     const primeira=mensagens[0];
@@ -648,7 +684,9 @@ export default function WhatsappPage(){
         const visivel=document.visibilityState==="visible"&&painel&&painel.scrollHeight-painel.scrollTop-painel.clientHeight<100;
         const r=await fetch("/api/whatsapp/conversas/"+id+"?markRead="+(visivel?"1":"0"),{cache:"no-store",signal:AbortSignal.timeout(10000)});
         const d=await r.json();
-        if(!ativo||revisao!==revisaoLista.current||!r.ok||!d.conversa)return;
+        if(!ativo||revisao!==revisaoLista.current)return;
+        if(r.status===404){setSelecionada(null);setMensagens([]);setRespondendo(null);setConversaMobileAberta(false);return;}
+        if(!r.ok||!d.conversa)return;
         setSelecionada(d.conversa);
         setMensagens(atuais=>[...atuais.filter((m:any)=>!(d.mensagens??[]).some((r:any)=>r.id===m.id)),...(d.mensagens??[])]);
       }catch{/* A receipt failure must not stop inbox synchronization. */}
@@ -1376,6 +1414,8 @@ export default function WhatsappPage(){
                 <span>{formatPhone(selecionada.wa_id)}{selecionada.processo_numero?" · "+(selecionada.processo_fase==="ORCAMENTO"?"Orçamento #":"Pedido #")+selecionada.processo_numero:""}</span>
               </div>
               <div className="wa-head-actions">
+                <button type="button" className="button-secondary danger-link" disabled={preparandoExclusao||excluindoConversaAgora||gravando||enviando||anexando} onClick={prepararExclusaoConversa} title="Excluir esta conversa do sistema e do WhatsApp conectado">{preparandoExclusao?"Conferindo...":"Excluir conversa"}</button>
+
                 <button type="button" className="button-secondary" disabled={movendoAba} onClick={moverConversaDeAba}
                   title="Mover esta conversa para a outra aba, sem alterar o responsável ou as etiquetas">
                   {movendoAba?"Movendo...":selecionada.aba_atendimento==="ANDAMENTO"?"Mover para Orçamentos":"Mover para Andamento"}
@@ -1739,6 +1779,23 @@ export default function WhatsappPage(){
           <div className="modal-footer">
             <button type="button" className="button-secondary" onClick={()=>setEditandoMensagem(null)}>Cancelar</button>
             <button type="button" className="primary" disabled={!String(editandoMensagem.texto||"").trim()} onClick={()=>{const correcao="Correção: "+String(editandoMensagem.texto).trim();setTexto(atual=>atual.trim()?atual+"\n\n"+correcao:correcao);setEditandoMensagem(null);}}>Preparar mensagem</button>
+          </div>
+        </div>
+      </div>:null}
+
+      {excluindoConversa?<div className="modal-backdrop" onMouseDown={()=>{if(!excluindoConversaAgora)setExcluindoConversa(null);}}>
+        <div className="modal wa-message-action-modal" role="dialog" aria-modal="true" aria-labelledby="wa-delete-chat-title" onMouseDown={e=>e.stopPropagation()}>
+          <div className="modal-head">
+            <h2 id="wa-delete-chat-title">Excluir conversa?</h2>
+            <button disabled={excluindoConversaAgora} onClick={()=>setExcluindoConversa(null)} aria-label="Fechar confirmação">✕</button>
+          </div>
+          <p><strong>{nomeConversa(excluindoConversa)}</strong><br/>{formatPhone(excluindoConversa.wa_id)}</p>
+          <p>A conversa será excluída do sistema e do WhatsApp conectado <strong>{formatPhone(excluindoConversa.conta)}</strong>. A exclusão no WhatsApp não pode ser desfeita. O cliente continuará com a cópia dele.</p>
+          <p>Cadastro do cliente, orçamentos, pedidos, pagamentos e seus documentos serão preservados. A IA deste atendimento será desligada. Se o cliente enviar uma nova mensagem, a conversa poderá reaparecer.</p>
+          {erroExclusaoConversa?<p role="alert" className="login-error">{erroExclusaoConversa}</p>:null}
+          <div className="modal-footer">
+            <button type="button" className="button-secondary" disabled={excluindoConversaAgora} onClick={()=>setExcluindoConversa(null)}>Cancelar</button>
+            <button type="button" className="wa-danger-button" disabled={excluindoConversaAgora||Boolean(erroExclusaoConversa)} onClick={confirmarExclusaoConversa}>{excluindoConversaAgora?"Excluindo...":"Excluir dos dois"}</button>
           </div>
         </div>
       </div>:null}
@@ -2396,6 +2453,7 @@ export default function WhatsappPage(){
     </main>
   </AppShell>
 }
+
 
 
 

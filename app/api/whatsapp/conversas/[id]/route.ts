@@ -47,7 +47,7 @@ export async function GET(request:Request,context:{params:Promise<{id:string}>})
        )
   `,[id]).catch(()=>{});
 
-  const base=await db.query("SELECT id,wa_id,nome,cliente_id FROM whatsapp_threads WHERE id=$1",[id]);
+  const base=await db.query("SELECT id,wa_id,nome,cliente_id FROM whatsapp_threads WHERE id=$1 AND ativo=true",[id]);
   if(!base.rowCount)return Response.json({ok:false,erro:"Conversa não encontrada."},{status:404});
   if(!base.rows[0].cliente_id){
     await garantirClienteWhatsapp({waId:base.rows[0].wa_id,nome:base.rows[0].nome,threadId:id});
@@ -151,7 +151,7 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
     await client.query("BEGIN");
 
     // Use the same lock order as Vendas: process first, then conversation.
-    const link=(await client.query("SELECT processo_id FROM whatsapp_threads WHERE id=$1",[id])).rows[0];
+    const link=(await client.query("SELECT processo_id FROM whatsapp_threads WHERE id=$1 AND ativo=true",[id])).rows[0];
     if(!link)throw new Error("Conversa não encontrada.");
     const processos=[link.processo_id,body.processo_id].filter(Boolean);
     if(processos.length)await client.query("SELECT id FROM processos WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE",[processos]);
@@ -256,7 +256,7 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
       const etapa=etapaAdicionada([...nomesAnteriores] as string[],nomes);
       const mudouEtapa=nomes.some((n:string)=>etapaPorEtiqueta(n)&&!nomesAnteriores.has(n))||
         [...nomesAnteriores].some((n:any)=>etapaPorEtiqueta(n)&&!nomes.includes(n));
-      const processo=(await client.query("SELECT processo_id FROM whatsapp_threads WHERE id=$1",[id])).rows[0]?.processo_id;
+      const processo=(await client.query("SELECT processo_id FROM whatsapp_threads WHERE id=$1 AND ativo=true",[id])).rows[0]?.processo_id;
       if(processo)await sincronizarStatusOrcamentoDaEtiqueta(client,processo,[...nomesAnteriores] as string[],nomes,session.userId);
       if(etapa){
         if(!processo)throw new Error("Vincule uma venda aprovada antes de alterar a etapa do pedido.");
@@ -284,6 +284,7 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
     client.release();
   }
 }
+
 
 
 

@@ -474,6 +474,12 @@ async function processMessageEcho(echo:any,phoneNumberId?:string|null){
   if(!inserted.rowCount)return;
   if(!['REVOKE','REACTION','UNSUPPORTED','UNKNOWN'].includes(type))await marcarConversaLidaPorRespostaExterna(thread.id,echo?.timestamp);
   if(!['REVOKE','REACTION'].includes(type))await reabrirConversaComMensagemNova(db,thread,echo?.timestamp);
+  // Replay antigo não restaura conversas excluídas nem reaparece no novo histórico.
+  if(thread.ativo===false&&thread.conversa_excluida_em){
+    await db.query("UPDATE whatsapp_thread_mensagens SET excluido_em=now() WHERE id=$1 AND excluido_em IS NULL",[inserted.rows[0].id]);
+    return;
+  }
+
 
   const preview=texto||("["+type+"]");
 
@@ -579,6 +585,12 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
 
   if(!inserted.rowCount)return;
   if(!['REVOKE','REACTION'].includes(type))await reabrirConversaComMensagemNova(db,thread,message?.timestamp);
+  // Replay antigo não restaura conversas excluídas nem reaparece no novo histórico.
+  if(thread.ativo===false&&thread.conversa_excluida_em){
+    await db.query("UPDATE whatsapp_thread_mensagens SET excluido_em=now() WHERE id=$1 AND excluido_em IS NULL",[inserted.rows[0].id]);
+    return;
+  }
+
   // Revogação não é novo conteúdo do cliente e nunca deve disparar IA, orçamento ou pagamento.
   if(type==="REVOKE")return;
   if(type==="REACTION")return;
@@ -1639,6 +1651,7 @@ export async function POST(request:Request){
 
   return Response.json({ok:true});
 }
+
 
 
 

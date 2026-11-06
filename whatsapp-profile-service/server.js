@@ -1535,10 +1535,44 @@ async function estadoLeituraWeb(){
   }catch{return {ok:false,reason:"ESTADO_INDISPONIVEL"};}
 }
 
+// A exclusão é serializada com as consultas do perfil e exige confirmação assinada.
+async function excluirConversaWeb(phone,confirmation){
+  if(rt.state!=="CONECTADO"||!rt.page||rt.starting||rt.recovering)return {ok:false,reason:"SEM_SESSAO"};
+  const secret=String(process.env.WHATSAPP_RECOVERY_TOKEN||"");
+  const {chatAction,signSnapshot,verifySnapshot}=require("./delete-chat.cjs");
+  const expected=confirmation?verifySnapshot(confirmation,phone,secret):null;
+  const job=rt.photoQueue.catch(()=>null).then(async()=>{
+    rt.activePhotoLookups++;
+    try{
+      if(rt.state!=="CONECTADO"||!rt.page)return {ok:false,reason:"SEM_SESSAO"};
+      const result=await rt.page.evaluate(chatAction,{phone,expected});
+      if(result.ok&&!expected)return {ok:true,account:result.snapshot.account,confirmation:signSnapshot(result.snapshot,secret)};
+      return result;
+    }finally{rt.activePhotoLookups--;}
+  });
+  rt.photoQueue=job.catch(()=>null);
+  return job;
+}
+
 const server=http.createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,"http://localhost");
     if(url.pathname==="/health")return send(res,200,{ok:true,state:rt.state});
+    if((url.pathname==="/chat-delete/preview"||url.pathname==="/chat-delete/confirm")&&req.method==="POST"){
+      const secret=String(process.env.WHATSAPP_RECOVERY_TOKEN||""),supplied=String(req.headers["x-recovery-token"]||"");
+      const crypto=require("crypto");
+      if(secret.length<32||Buffer.byteLength(supplied)!==Buffer.byteLength(secret)||!crypto.timingSafeEqual(Buffer.from(secret),Buffer.from(supplied)))return send(res,401,{ok:false});
+      let payload="";
+      for await(const chunk of req){payload+=chunk;if(payload.length>4096)return send(res,413,{ok:false});}
+      let args;try{args=JSON.parse(payload)}catch{return send(res,400,{ok:false});}
+      if(!/^\d{10,15}$/.test(String(args.phone||"")))return send(res,400,{ok:false});
+      const confirm=url.pathname==="/chat-delete/confirm";
+      if(confirm&&(typeof args.confirmation!=="string"||!args.confirmation))return send(res,400,{ok:false});
+      try{
+        const result=await excluirConversaWeb(args.phone,confirm?args.confirmation:null);
+        return send(res,result.ok?200:409,result);
+      }catch(e){console.warn("[chat-delete]",String(e?.message||e).slice(0,160));return send(res,409,{ok:false,reason:"CONFIRMACAO_OU_CONEXAO_INVALIDA"});}
+    }
     if(url.pathname==="/read-state"&&req.method==="GET"){
       const secret=String(process.env.WHATSAPP_RECOVERY_TOKEN||""),supplied=String(req.headers["x-recovery-token"]||"");
       const crypto=require("crypto");
@@ -1601,5 +1635,6 @@ server.listen(PORT,"0.0.0.0",()=>{
     },1200);
   }
 });
+
 
 

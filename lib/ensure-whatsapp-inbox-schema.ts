@@ -29,6 +29,8 @@ export async function ensureWhatsappInboxSchema(){
     );
 
     ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS phone_number_id TEXT;
+    ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS conversa_excluida_em TIMESTAMPTZ;
+    ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS conversa_excluida_por UUID;
     ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS aguardando_humano BOOLEAN NOT NULL DEFAULT false;
     ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS motivo_humano TEXT;
     ALTER TABLE whatsapp_threads ADD COLUMN IF NOT EXISTS erro_ia TEXT;
@@ -147,5 +149,6 @@ export async function ensureWhatsappInboxSchema(){
 
   ready=true;
 }
+
 
 
