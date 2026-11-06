@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import ThemeControl from "@/components/ThemeControl";
 import AppShell from "@/components/ui/AppShell";
 
 export default function ConfiguracoesPage(){
@@ -90,6 +91,7 @@ export default function ConfiguracoesPage(){
       </div>
     </div>
 
+    <section className="bp-panel config-info-panel"><h2>Aparência</h2><p>Escolha o tema deste usuário neste navegador.</p><ThemeControl/></section>
     <div className="summary-strip config-summary">
       <div>
         <span>Saldo Inicial do Caixa</span>

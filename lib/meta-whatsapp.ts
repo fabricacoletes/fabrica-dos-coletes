@@ -23,7 +23,7 @@ export async function enviarTextoWhatsapp(
   waId:string,
   texto:string,
   phoneNumberIdOverride?:string|null,
-  options?:{automatico?:boolean;origem?:string;opcoes?:string[]}
+  options?:{automatico?:boolean;origem?:string;opcoes?:string[];replyTo?:string}
 ){
   const automatico=options?.automatico!==false;
   if(automatico){
@@ -76,6 +76,7 @@ export async function enviarTextoWhatsapp(
       },
       body:JSON.stringify({
         messaging_product:"whatsapp",
+        ...(options?.replyTo?{context:{message_id:options.replyTo}}:{}),
         recipient_type:"individual",
         to:recipient,
         ...(interactive?{type:"interactive",interactive}:{type:"text",text:{body:texto}})

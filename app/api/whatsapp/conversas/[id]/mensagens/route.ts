@@ -18,6 +18,12 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
   let texto=String(body.texto??"").trim();
   if(!texto)return Response.json({ok:false,erro:"Mensagem vazia."},{status:400});
 
+  let resposta:any=null;
+  if(body.reply_to){
+    if(typeof body.reply_to!=="string"||!/^[-a-f0-9]{36}$/i.test(body.reply_to))return Response.json({erro:"Mensagem original inválida."},{status:400});
+    resposta=(await db.query("SELECT id,meta_message_id,texto,tipo,nome_arquivo FROM whatsapp_thread_mensagens WHERE id=$1 AND thread_id=$2 AND excluido_em IS NULL AND tipo NOT IN ('SYSTEM','REVOKE')",[body.reply_to,id])).rows[0];
+    if(!resposta?.meta_message_id)return Response.json({erro:"A mensagem original não está disponível para responder no WhatsApp."},{status:409});
+  }
   let comandoPronto:any=null;
   if(texto.startsWith("/")){
     comandoPronto=await montarRespostaPorComando(texto,{manual:true});
@@ -51,7 +57,7 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
         thread.rows[0].wa_id,
         textoEnviado,
         thread.rows[0].phone_number_id,
-        {automatico:false,origem:"VENDEDOR"}
+        {automatico:false,origem:"VENDEDOR",replyTo:resposta?.meta_message_id}
       );
       const metaId=enviado?.messages?.[0]?.id??null;
       if(!metaId)throw new Error("Meta não confirmou o envio da mensagem.");
@@ -61,7 +67,7 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
           (thread_id,meta_message_id,direcao,tipo,texto,status,enviado_por,enviado_por_nome,raw_json)
         VALUES ($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4,$5,$6)
         RETURNING *
-      `,[id,metaId,textoEnviado,session.userId,session.nome,enviado]);
+      `,[id,metaId,textoEnviado,session.userId,session.nome,{...enviado,...(resposta?{reply_to:{id:resposta.id,meta_message_id:resposta.meta_message_id,texto:resposta.texto||resposta.nome_arquivo||"["+resposta.tipo+"]"}}:{})}]);
       await marcarConversaLidaAte(id,leituraAte);
     }
 

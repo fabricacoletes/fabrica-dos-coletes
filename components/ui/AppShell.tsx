@@ -1,5 +1,6 @@
 "use client";
 
+import ThemeControl from "@/components/ThemeControl";
 import { ReactNode, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
@@ -95,6 +96,7 @@ export default function AppShell({children,title}:{children:ReactNode;title?:str
         </div>
 
         <div className="topbar-actions">
+          <ThemeControl/>
           {pathname!=="/"?<button className="topbar-back bp-back-button" type="button" onClick={()=>router.back()} aria-label="Voltar"><span className="bp-back-arrow">←</span><span>Voltar</span></button>:null}
           <button className="topbar-icon" type="button" aria-label="Notificações" title="Notificações">🔔</button>
           <span className="topbar-user">Olá{nomeUsuario?<>, <strong>{nomeUsuario}</strong></>:null}</span>

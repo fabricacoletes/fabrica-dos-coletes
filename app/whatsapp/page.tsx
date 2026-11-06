@@ -196,6 +196,7 @@ export default function WhatsappPage(){
   const [carregandoAnteriores,setCarregandoAnteriores]=useState(false);
   const [busca,setBusca]=useState("");
   const [texto,setTexto]=useState("");
+  const [respondendo,setRespondendo]=useState<any>(null);
   const [enviando,setEnviando]=useState(false);
   const [anexando,setAnexando]=useState(false);
   const [gravando,setGravando]=useState(false);
@@ -518,6 +519,7 @@ export default function WhatsappPage(){
   }
 
   async function abrir(id:string){
+    if(id!==selecionada?.id)setRespondendo(null);
     const revisao=revisaoLista.current;
     const r=await fetch("/api/whatsapp/conversas/"+id+"?markRead="+(document.visibilityState==="visible"?"1":"0"),{cache:"no-store"});
     const d=await r.json();
@@ -734,15 +736,16 @@ export default function WhatsappPage(){
     const r=await fetch("/api/whatsapp/conversas/"+selecionada.id+"/mensagens",{
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({texto:texto.trim()})
+      body:JSON.stringify({texto:texto.trim(),reply_to:respondendo?.id||null})
     });
     const d=await r.json().catch(()=>({}));
     if(!r.ok){alert(d.erro??"Não foi possível enviar.");setEnviando(false);return}
-    setTexto("");setEnviando(false);await abrir(selecionada.id);
+    setTexto("");setRespondendo(null);setEnviando(false);await abrir(selecionada.id);
   }
 
   async function enviarArquivoChat(arquivo:File){
     if(!selecionada||anexando)return;
+    if(respondendo){alert("Envie a resposta como texto ou cancele a seleção antes de anexar.");return;}
     setAnexando(true);
     try{
       const fd=new FormData();fd.append("arquivo",arquivo);
@@ -1497,6 +1500,8 @@ export default function WhatsappPage(){
                     <div><button type="button" onClick={()=>recuperarMensagem(m.id)}>Recuperar pelo WhatsApp Web</button> <button type="button" onClick={()=>registrarTextoConferido(m.id)}>Registrar texto conferido</button></div>
                   </div>:null}
                   {!m.texto&&!["TEXT","IMAGE","STICKER","VIDEO","AUDIO","DOCUMENT","SYSTEM","UNSUPPORTED","UNKNOWN","REVOKE"].includes(m.tipo)?<div>Tipo de mensagem: {m.tipo}</div>:null}
+                  {m.raw_json?.reply_to?<blockquote className="wa-reply-quote">{ocultarAssinaturaVendedor(m.raw_json.reply_to.texto)}</blockquote>:m.raw_json?.context?.id?<blockquote className="wa-reply-quote">{ocultarAssinaturaVendedor(mensagens.find((x:any)=>x.meta_message_id===m.raw_json.context.id)?.texto||"Mensagem original")}</blockquote>:null}
+                  {m.meta_message_id&&m.tipo!=="SYSTEM"&&m.tipo!=="REVOKE"?<button type="button" className="wa-reply-action" onClick={()=>{setRespondendo(m);document.querySelector<HTMLTextAreaElement>('.wa-compose textarea')?.focus();}}>↩ Responder</button>:null}
                   <div className="wa-msg-footer">
                     <span className="wa-msg-meta">
                       <time>{new Date(m.criado_em).toLocaleString("pt-BR",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})}</time>
@@ -1513,6 +1518,7 @@ export default function WhatsappPage(){
               {!mensagens.length?<div className="dashboard-empty">Sem mensagens nesta conversa.</div>:null}
             </div>
 
+            {respondendo?<div className="wa-reply-preview"><div><strong>Respondendo à mensagem</strong><p>{ocultarAssinaturaVendedor(respondendo.texto||respondendo.nome_arquivo||"["+respondendo.tipo+"]").slice(0,300)}</p></div><button type="button" aria-label="Cancelar resposta" onClick={()=>setRespondendo(null)}>×</button></div>:null}
             <form className="wa-compose" onSubmit={enviar}>
               <input ref={arquivoChatRef} type="file" accept="image/jpeg,image/png,image/webp,video/mp4,application/pdf,.doc,.docx,.xlsx" style={{display:"none"}} onChange={e=>{const arquivo=e.target.files?.[0];if(arquivo)void enviarArquivoChat(arquivo);}}/>
               <button type="button" className="button-secondary" title="Adicionar foto, vídeo ou documento" aria-label="Adicionar arquivo" disabled={anexando||gravando} onClick={()=>arquivoChatRef.current?.click()} style={{fontSize:22,padding:"5px 13px"}}>+</button>
