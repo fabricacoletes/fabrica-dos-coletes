@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
+import {hojeCalendario,referenciaHojeCalendario} from "@/lib/calendar-today";
 import { diasGradeMensal } from "@/lib/calendar-month";
 
 type Evento = {
@@ -39,7 +40,8 @@ export default function CalendarioPage(){
   const [aviso,setAviso]=useState("");
   const [clientes,setClientes]=useState<Cliente[]>([]);
   const [processos,setProcessos]=useState<Processo[]>([]);
-  const [referencia,setReferencia]=useState(()=>new Date());
+  const [referencia,setReferencia]=useState(()=>referenciaHojeCalendario());
+  const [hoje,setHoje]=useState(()=>hojeCalendario());
   const [view,setView]=useState<ViewMode>("mes");
   const [modal,setModal]=useState<"novo"|"editar"|null>(null);
   const [selecionado,setSelecionado]=useState<Evento|null>(null);
@@ -75,6 +77,16 @@ export default function CalendarioPage(){
     }catch(e:any){setErro(e.message||"Não foi possível sincronizar.");}
     finally{setSincronizando(false);}
   }
+
+  useEffect(()=>{
+    const atualizarHoje=()=>setHoje(hojeCalendario());
+    atualizarHoje();
+    const timer=window.setInterval(atualizarHoje,30000);
+    window.addEventListener("focus",atualizarHoje);
+    window.addEventListener("pageshow",atualizarHoje);
+    document.addEventListener("visibilitychange",atualizarHoje);
+    return ()=>{window.clearInterval(timer);window.removeEventListener("focus",atualizarHoje);window.removeEventListener("pageshow",atualizarHoje);document.removeEventListener("visibilitychange",atualizarHoje);};
+  },[]);
 
   useEffect(()=>{carregar()},[periodo.inicio.getTime(),periodo.fim.getTime()]);
 
@@ -159,7 +171,7 @@ export default function CalendarioPage(){
       <div className="calendar-topline">
         <div className="calendar-nav">
           <button className="icon-button" onClick={anterior}>‹</button>
-          <button className="button-secondary" onClick={()=>setReferencia(new Date())}>Hoje</button>
+          <button className="button-secondary" onClick={()=>{setHoje(hojeCalendario());setReferencia(referenciaHojeCalendario());}}>Hoje</button>
           <button className="icon-button" onClick={proximo}>›</button>
           <strong className="calendar-period">{tituloPeriodo}</strong>
         </div>
@@ -179,7 +191,7 @@ export default function CalendarioPage(){
             const outroMes=d.getMonth()!==referencia.getMonth();
             const lista=mapa[keyDate(d)]??[];
             const visiveis=lista.slice(0,maxEventos);
-            return <div key={idx} className={"calendar-cell "+(keyDate(d)===keyDate(new Date())?"today":"")} style={outroMes?{backgroundColor:"#f3f5f7"}:undefined}>
+            return <div key={idx} aria-current={keyDate(d)===hoje?"date":undefined} className={"calendar-cell "+(keyDate(d)===hoje?"today":"")} style={outroMes?{backgroundColor:"#f3f5f7"}:undefined}>
               <button className="calendar-day" onClick={()=>novo(d)} title={d.toLocaleDateString("pt-BR")+" — Novo compromisso"}>{outroMes?dia+"/"+pad(d.getMonth()+1):dia}</button>
               <div className="calendar-events">
                 {visiveis.map(e=><button
