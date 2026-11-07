@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
+import {ETAPAS_PEDIDO,normalizarStatusPedido,pedidoEmConcluidos} from "@/lib/order-stage-names";
 import {hojeCalendario,referenciaHojeCalendario} from "@/lib/calendar-today";
 import { diasGradeMensal } from "@/lib/calendar-month";
 
@@ -9,10 +10,10 @@ type Evento = {
   id:string; titulo:string; tipo:string|null; data_inicio:string; data_fim:string|null;
   descricao:string|null; origem:string|null; concluido:boolean; cliente_id:string|null;
   processo_id:string|null; cliente_nome:string|null; processo_numero:number|null;
-  equipe_empresa:string|null; quantidade_pecas:string|number;
+  equipe_empresa:string|null; quantidade_pecas:string|number; processo_status:string|null; processo_fase:string|null;
 };
-type Cliente = {id:string;nome:string};
-type Processo = {id:string;numero:number;equipe_empresa:string|null};
+type Cliente = {id:string;nome:string;equipe_empresa?:string|null;whatsapp?:string|null;telefone?:string|null};
+type Processo = {id:string;numero:number;equipe_empresa:string|null;fase:string;status:string|null;cliente_id:string|null;forma_pagamento:string|null;valor_total:string|number;valor_pago:string|number;reposicao:boolean;prazo_dias_uteis:number|null;valor_entrada_acordado:string|number|null};
 type ViewMode = "mes"|"lista";
 
 function tituloCalendario(evento:Evento){
@@ -35,13 +36,18 @@ function localInputValue(iso:string|null){
   return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes());
 }
 function eventColor(evento:Evento){
+  if(evento.processo_fase==="VENDA"){
+    const status=normalizarStatusPedido(evento.processo_status);
+    if(status==="LAYOUT_APROVACAO")return "#ffc107";
+    if(status==="PRENSA")return "#198754";
+  }
   if(evento.origem==="ENTREGA_LAYOUT_ETIQUETA"||/^(?:ENTREGA DE )?LAYOUT\b/i.test(evento.titulo.trim()))return "#ffc107";
   switch(evento.tipo){
     case "ENTREGA": return "#198754";
     case "PAGAR": return "#dc3545";
     case "RECEBER": return "#0d6efd";
     case "COMPRA_MATERIAL": return "#ffc107";
-    case "ARTE": return "#6f42c1";
+    case "ARTE": return "#ffc107";
     case "FOLLOW_UP": return "#fd7e14";
     default: return "#0f7fb1";
   }
@@ -52,6 +58,7 @@ export default function CalendarioPage(){
   const [sincronizando,setSincronizando]=useState(false);
   const [aviso,setAviso]=useState("");
   const [clientes,setClientes]=useState<Cliente[]>([]);
+  const [clienteBusca,setClienteBusca]=useState("");
   const [processos,setProcessos]=useState<Processo[]>([]);
   const [referencia,setReferencia]=useState(()=>referenciaHojeCalendario());
   const [hoje,setHoje]=useState(()=>hojeCalendario());
@@ -59,7 +66,7 @@ export default function CalendarioPage(){
   const [modal,setModal]=useState<"novo"|"editar"|null>(null);
   const [selecionado,setSelecionado]=useState<Evento|null>(null);
   const [dayModal,setDayModal]=useState<{data:Date;eventos:Evento[]}|null>(null);
-  const [form,setForm]=useState<any>({titulo:"",tipo:"MANUAL",data_inicio:"",data_fim:"",descricao:"",cliente_id:"",processo_id:"",concluido:false});
+  const [form,setForm]=useState<any>({titulo:"",tipo:"ENTREGA",data_inicio:"",data_fim:"",descricao:"",cliente_id:"",processo_id:"",concluido:false});
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
   const [maxEventos,setMaxEventos]=useState(99);
@@ -103,9 +110,10 @@ export default function CalendarioPage(){
 
   // O painel da equipe recarrega e retorna ao mês atual a cada cinco minutos.
   useEffect(()=>{
+    if(modal)return;
     const timer=window.setInterval(()=>window.location.reload(),5*60*1000);
     return ()=>window.clearInterval(timer);
-  },[]);
+  },[modal]);
 
   useEffect(()=>{carregar()},[periodo.inicio.getTime(),periodo.fim.getTime()]);
 
@@ -142,25 +150,64 @@ export default function CalendarioPage(){
     const d=data?new Date(data):new Date();
     if(data)d.setHours(9,0,0,0);
     setSelecionado(null);setErro("");
-    setForm({titulo:"",tipo:"MANUAL",data_inicio:localInputValue(d.toISOString()),data_fim:"",descricao:"",cliente_id:"",processo_id:"",concluido:false});
+    setClienteBusca("");
+    setForm({titulo:"",tipo:"ENTREGA",status:"",status_anterior:"",data_inicio:localInputValue(d.toISOString()),data_fim:"",descricao:"",cliente_id:"",processo_id:"",concluido:false});
     setModal("novo");
   }
 
   function editar(e:Evento){
     setDayModal(null);
     setSelecionado(e);setErro("");
-    setForm({titulo:tituloCalendario(e),tipo:e.tipo??"MANUAL",data_inicio:localInputValue(e.data_inicio),data_fim:localInputValue(e.data_fim),descricao:e.descricao??"",cliente_id:e.cliente_id??"",processo_id:e.processo_id??"",concluido:e.concluido});
+    const pedido=processos.find(p=>p.id===e.processo_id);
+    const status=pedido?.fase==="VENDA"?normalizarStatusPedido(e.processo_status||pedido.status):"";
+    const cliente=clientes.find(c=>c.id===e.cliente_id);
+    setClienteBusca(cliente?rotuloCliente(cliente):e.cliente_nome||"");
+    setForm({titulo:tituloCalendario(e),tipo:e.origem==="ENTREGA_LAYOUT_ETIQUETA"?"ARTE":["ENTREGA","PAGAR","RECEBER","COMPRA_MATERIAL","ARTE"].includes(e.tipo||"")?e.tipo:"ENTREGA",status,status_anterior:status,data_inicio:localInputValue(e.data_inicio),data_fim:localInputValue(e.data_fim),descricao:e.descricao??"",cliente_id:e.cliente_id??"",processo_id:e.processo_id??"",concluido:e.concluido});
     setModal("editar");
   }
 
+  const pedidoSelecionado=processos.find(p=>p.id===form.processo_id);
+  function rotuloCliente(c:Cliente){
+    return [c.nome,c.equipe_empresa,c.whatsapp||c.telefone].filter(Boolean).join(" · ");
+  }
+  function buscarCliente(texto:string){
+    setClienteBusca(texto);
+    const cliente=clientes.find(c=>rotuloCliente(c)===texto);
+    setForm((atual:any)=>({...atual,cliente_id:cliente?.id||""}));
+  }
+  function selecionarProcesso(id:string){
+    const p=processos.find(p=>p.id===id);
+    const status=p?.fase==="VENDA"?normalizarStatusPedido(p.status):"";
+    const cliente=clientes.find(c=>c.id===p?.cliente_id);
+    if(cliente)setClienteBusca(rotuloCliente(cliente));
+    setForm((atual:any)=>({...atual,processo_id:id,status,status_anterior:status,cliente_id:p?.cliente_id||atual.cliente_id}));
+  }
+  const linkPedido=pedidoSelecionado?(pedidoSelecionado.fase==="ORCAMENTO"?"/orcamentos":pedidoEmConcluidos(pedidoSelecionado.status)?"/concluidos":"/vendas")+"?processo="+encodeURIComponent(pedidoSelecionado.id):"";
+
   async function salvar(ev:FormEvent){
-    ev.preventDefault();setSalvando(true);setErro("");
+    ev.preventDefault();setErro("");
+    if(clienteBusca.trim()&&!form.cliente_id){setErro("Escolha o cliente nos resultados da busca.");return;}
+    const liberacao:any={};
+    if(form.status==="PRENSA"&&form.status!==form.status_anterior&&pedidoSelecionado?.forma_pagamento==="PIX"&&!pedidoSelecionado.reposicao&&Number(pedidoSelecionado.valor_pago)>0){
+      const total=Number(pedidoSelecionado.valor_total),entrada=Number(pedidoSelecionado.valor_entrada_acordado);
+      const exigida=entrada>0&&entrada<=total?entrada:total*0.6;
+      if(Number(pedidoSelecionado.valor_pago)+0.005<exigida){
+        if(!window.confirm("O PIX está abaixo da entrada exigida. Deseja solicitar liberação financeira manual?"))return;
+        const motivo=window.prompt("Informe o motivo da liberação manual:");
+        if(!motivo?.trim()){setErro("A liberação manual exige um motivo.");return;}
+        liberacao.liberacao_financeira_manual=true;liberacao.liberacao_financeira_motivo=motivo.trim();
+      }
+    }
+    setSalvando(true);
     const url=modal==="editar"&&selecionado?"/api/calendario/"+selecionado.id:"/api/calendario";
-    const payload={...form,titulo:modal==="editar"&&selecionado&&form.titulo===tituloCalendario(selecionado)?selecionado.titulo:form.titulo,data_inicio:new Date(form.data_inicio).toISOString(),data_fim:form.data_fim?new Date(form.data_fim).toISOString():null};
-    const r=await fetch(url,{method:modal==="editar"?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-    const d=await r.json().catch(()=>({}));
-    if(!r.ok){setErro(d.erro??"Não foi possível salvar.");setSalvando(false);return}
-    setModal(null);setSalvando(false);await carregar();
+    const payload={...form,...liberacao,titulo:modal==="editar"&&selecionado&&form.titulo===tituloCalendario(selecionado)?selecionado.titulo:form.titulo,data_inicio:new Date(form.data_inicio).toISOString(),data_fim:form.data_fim?new Date(form.data_fim).toISOString():null};
+    try{
+      const r=await fetch(url,{method:modal==="editar"?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok){setErro(d.erro??"Não foi possível salvar.");return;}
+      setModal(null);await carregar();
+    }catch{setErro("Não foi possível confirmar a atualização. Reabra o calendário para conferir antes de tentar novamente.");}
+    finally{setSalvando(false);}
   }
 
   async function excluir(){
@@ -267,24 +314,31 @@ export default function CalendarioPage(){
       </div>
     </div>}
 
-    {modal&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
+    {modal&&<div className="modal-backdrop" onMouseDown={()=>{if(!salvando)setModal(null);}}>
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2>{modal==="novo"?"Novo Compromisso":"Editar compromisso"}</h2><button onClick={()=>setModal(null)}>✕</button></div>
+        <div className="modal-head"><h2>{modal==="novo"?"Novo Compromisso":"Editar compromisso"}</h2><button disabled={salvando} onClick={()=>setModal(null)}>✕</button></div>
         <form onSubmit={salvar}>
           <div className="form-grid">
             <label className="span2">Título *<input required value={form.titulo} onChange={e=>setForm({...form,titulo:e.target.value})}/></label>
-            <label>Tipo<select value={form.tipo} onChange={e=>setForm({...form,tipo:e.target.value})}><option>MANUAL</option><option>ENTREGA</option><option>PAGAR</option><option>RECEBER</option><option>COMPRA_MATERIAL</option><option>ARTE</option><option>FOLLOW_UP</option></select></label>
+            <label>Tipo<select value={form.tipo} onChange={e=>setForm({...form,tipo:e.target.value})}><option value="ENTREGA">ENTREGA</option><option value="PAGAR">A PAGAR</option><option value="RECEBER">A RECEBER</option><option value="COMPRA_MATERIAL">COMPRAR MATERIAL</option><option value="ARTE">ENTREGAR LAYOUT</option></select></label>
             <label>Início *<input required type="datetime-local" value={form.data_inicio} onChange={e=>setForm({...form,data_inicio:e.target.value})}/></label>
             <label>Fim<input type="datetime-local" value={form.data_fim} onChange={e=>setForm({...form,data_fim:e.target.value})}/></label>
-            <label>Cliente<select value={form.cliente_id} onChange={e=>setForm({...form,cliente_id:e.target.value})}><option value="">Sem cliente</option>{clientes.map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
-            <label className="span2">Processo<select value={form.processo_id} onChange={e=>setForm({...form,processo_id:e.target.value})}><option value="">Sem processo</option>{processos.map(p=><option key={p.id} value={p.id}>#{p.numero} {p.equipe_empresa?"— "+p.equipe_empresa:""}</option>)}</select></label>
+            <label>Cliente<input type="search" list="clientes-calendario" placeholder="Digite o nome, equipe ou telefone..." value={clienteBusca} onChange={e=>buscarCliente(e.target.value)} autoComplete="off"/>
+              <datalist id="clientes-calendario">{clientes.map(c=><option key={c.id} value={rotuloCliente(c)}/>)}</datalist>
+            </label>
+            <label className="span2">Processo<select value={form.processo_id} onChange={e=>selecionarProcesso(e.target.value)}><option value="">Sem processo</option>{processos.map(p=><option key={p.id} value={p.id}>#{p.numero} {p.equipe_empresa?"— "+p.equipe_empresa:""}</option>)}</select></label>
+            <label>Status<select value={form.status||""} disabled={pedidoSelecionado?.fase!=="VENDA"} onChange={e=>setForm({...form,status:e.target.value,tipo:e.target.value==="LAYOUT_APROVACAO"?"ARTE":["PRENSA","MATERIAL_EM_LOJA","ENTREGUE","CANCELADA"].includes(e.target.value)?"ENTREGA":form.tipo})}>
+              {!form.status?<option value="">Selecione um pedido de venda</option>:null}
+              {ETAPAS_PEDIDO.map(etapa=><option key={etapa.status} value={etapa.status}>{etapa.status==="LAYOUT_APROVACAO"?"LAYOUT EM DESENVOL.":etapa.etiqueta}</option>)}
+            </select></label>
           </div>
           <h3>Descrição</h3><textarea rows={4} value={form.descricao} onChange={e=>setForm({...form,descricao:e.target.value})}/>
-          <div className="checks"><label><input type="checkbox" checked={form.concluido} onChange={e=>setForm({...form,concluido:e.target.checked})}/> Concluído</label></div>
+
           {erro&&<div className="login-error">{erro}</div>}
           <div className="modal-footer">
-            {modal==="editar"?<button className="danger-link" type="button" onClick={excluir}>Excluir</button>:null}
-            <button type="button" onClick={()=>setModal(null)}>Cancelar</button>
+            {modal==="editar"?<button className="danger-link" type="button" disabled={salvando} onClick={excluir}>Excluir</button>:null}
+            {linkPedido?<a className="button-secondary" href={linkPedido} target="_blank" rel="noopener noreferrer">Abrir pedido</a>:<button type="button" disabled>Abrir pedido</button>}
+            <button type="button" disabled={salvando} onClick={()=>setModal(null)}>Cancelar</button>
             <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Salvar"}</button>
           </div>
         </form>
@@ -292,5 +346,6 @@ export default function CalendarioPage(){
     </div>}
   </main></AppShell>
 }
+
 
 

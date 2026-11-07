@@ -472,7 +472,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
 
   return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
     <div className="page-head bs-page-head">
-      <div><h1>{concluidos?"Concluídos":"Vendas"}</h1><p className="muted">{concluidos?"Pedidos na loja para retirada ou com material entregue.":"Pedidos aprovados, pagamentos e andamento da produção."}</p></div>
+      <div><h1>{concluidos?"Concluídos":"Vendas"}</h1><p className="muted">{concluidos?"Pedidos na loja para retirada, entregues ou cancelados.":"Pedidos aprovados, pagamentos e andamento da produção."}</p></div>
       <a className="primary" href="/orcamentos">Ver Orçamentos</a>
     </div>
 
@@ -482,13 +482,13 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
         <div><span>Número de pedidos</span><strong>{vendas.length}</strong></div>
         <div><span>Na loja para retirada</span><strong>{vendas.filter(v=>v.status==="MATERIAL_EM_LOJA").length}</strong></div>
         <div><span>Material entregue</span><strong>{vendas.filter(v=>v.status==="ENTREGUE").length}</strong></div>
-        <div><span>Valor concluído</span><strong>{vendas.reduce((s,v)=>s+Number(v.valor_total||0),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+        <div><span>Valor concluído</span><strong>{vendas.reduce((s,v)=>s+(v.status==="CANCELADA"?0:Number(v.valor_total||0)),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
       </>:<>
         <div><span>Número de vendas</span><strong>{vendas.length}</strong></div>
         <div><span>Em produção</span><strong>{vendas.filter(v=>["PRENSA","COSTURA"].includes(v.status||"")).length}</strong></div>
         <div><span>Layout em desen.</span><strong>{vendas.filter(v=>v.status==="LAYOUT_APROVACAO").length}</strong></div>
         <div><span>Valor pago</span><strong>{vendas.reduce((s,v)=>s+Number(v.valor_pago||0),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-        <div><span>Valor total</span><strong>{vendas.reduce((s,v)=>s+Number(v.valor_total||0),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+        <div><span>Valor total</span><strong>{vendas.reduce((s,v)=>s+(v.status==="CANCELADA"?0:Number(v.valor_total||0)),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
       </>}
     </div>
 
@@ -500,7 +500,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
         {!concluidos&&<option value="PRENSA">EM PRODUÇÃO</option>}
         {concluidos&&<option value="MATERIAL_EM_LOJA">NA LOJA PARA RETIRADA</option>}
         {concluidos&&<option value="ENTREGUE">MATERIAL ENTREGUE</option>}
-        {!concluidos&&<option value="CANCELADA">CANCELADO</option>}
+        <option value="CANCELADA">CANCELADO</option>
         {!concluidos&&<option value="ATRASADOS">Atrasados</option>}
       </select>
       <button type="button" className="button-secondary filter-clear" onClick={()=>{setBusca("");setFiltroStatus("")}}>Limpar</button>
@@ -545,7 +545,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
             {!concluidos&&<option value="PRENSA">EM PRODUÇÃO</option>}
             <option value="MATERIAL_EM_LOJA">NA LOJA PARA RETIRADA</option>
             <option value="ENTREGUE">MATERIAL ENTREGUE</option>
-            {!concluidos&&<option value="CANCELADA">CANCELADO</option>}
+            <option value="CANCELADA">CANCELADO</option>
           </select>
         </td>
         <td data-label="Peças">{Number(v.quantidade_pecas||0).toLocaleString("pt-BR")}</td>
@@ -643,7 +643,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
                 {!concluidos&&<option value="PRENSA">EM PRODUÇÃO</option>}
                 <option value="MATERIAL_EM_LOJA">NA LOJA PARA RETIRADA</option>
                 <option value="ENTREGUE">MATERIAL ENTREGUE</option>
-                {!concluidos&&<option value="CANCELADA">CANCELADO</option>}
+                <option value="CANCELADA">CANCELADO</option>
               </select>
             </label>
             <label>Valor total do pedido
@@ -837,6 +837,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
       </div>,document.body)}
   </main></AppShell>
 }
+
 
 
 

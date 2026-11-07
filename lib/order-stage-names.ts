@@ -26,5 +26,6 @@ export function etapaAdicionada(antes:string[],depois:string[]){
 }
 
 export function pedidoEmConcluidos(status:unknown){
- return ["MATERIAL_EM_LOJA","ENTREGUE"].includes(normalizarStatusPedido(status));
+ return ["MATERIAL_EM_LOJA","ENTREGUE","CANCELADA"].includes(normalizarStatusPedido(status));
 }
+

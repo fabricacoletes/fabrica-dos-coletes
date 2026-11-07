@@ -60,7 +60,8 @@ export async function alterarEtapaPedido(client:any,processoId:string,status:unk
   if(!p)throw new Error("Venda não encontrada.");
   const anterior=normalizarStatusPedido(p.status);
   const iniciou=Boolean(p.data_inicio_producao)||["PRENSA","MATERIAL_EM_LOJA","ENTREGUE"].includes(anterior);
-  if(novoStatus!==anterior&&iniciou&&(novoStatus==="CANCELADA"||(anterior==="CANCELADA"&&novoStatus==="LAYOUT_APROVACAO")))throw new Error("Pedido com produção iniciada exige procedimento específico de cancelamento ou reativação.");
+  // Cancelar arquiva o pedido e mantém produção e pagamentos no histórico; não gera estorno.
+  if(novoStatus!==anterior&&iniciou&&anterior==="CANCELADA"&&novoStatus==="LAYOUT_APROVACAO")throw new Error("Pedido cancelado com produção iniciada exige procedimento específico de reativação.");
   if(novoStatus==="ENTREGUE"&&anterior!=="ENTREGUE"){
     const recebido=Number((await client.query("SELECT COALESCE(SUM(valor),0) AS total FROM pagamentos WHERE processo_id=$1",[processoId])).rows[0].total);
     if(!Number.isFinite(recebido)||Math.abs(recebido-Number(p.valor_pago||0))>0.005||Number(p.valor_total)<=0||recebido+0.005<Number(p.valor_total))throw new Error("Confira a quitação integral e o histórico de pagamentos antes de marcar material entregue.");
@@ -83,4 +84,5 @@ export async function alterarEtapaPedido(client:any,processoId:string,status:unk
   await sincronizarEtapaPedido(client,processoId,{iniciarEtapa:novoStatus==="LAYOUT_APROVACAO"&&(anterior!==novoStatus||options.iniciarLayout===true)});
   return {status:novoStatus,anterior,avisoMaterial:anterior!=="ENTREGUE"&&anterior!=="MATERIAL_EM_LOJA"&&novoStatus==="MATERIAL_EM_LOJA"};
 }
+
 
