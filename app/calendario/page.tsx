@@ -9,13 +9,23 @@ type Evento = {
   id:string; titulo:string; tipo:string|null; data_inicio:string; data_fim:string|null;
   descricao:string|null; origem:string|null; concluido:boolean; cliente_id:string|null;
   processo_id:string|null; cliente_nome:string|null; processo_numero:number|null;
+  equipe_empresa:string|null; quantidade_pecas:string|number;
 };
 type Cliente = {id:string;nome:string};
 type Processo = {id:string;numero:number;equipe_empresa:string|null};
 type ViewMode = "mes"|"lista";
 
-function tituloCalendario(titulo:string){
-  return titulo.replace(/^ENTREGA DE LAYOUT\b/i,"LAYOUT").replace(/^ENTREGA DE MATERIAL\b/i,"ENTREGA");
+function tituloCalendario(evento:Evento){
+  const entrega=Boolean(evento.processo_id)&&(
+    ["ENTREGA_LAYOUT_ETIQUETA","ENTREGA_AUTOMATICA","ENTREGA_AJUSTADA"].includes(evento.origem||"")||
+    /^(?:ENTREGA DE LAYOUT|ENTREGA DE MATERIAL|LAYOUT|ENTREGA)\b/i.test(evento.titulo.trim())
+  );
+  if(!entrega)return evento.titulo;
+  const base=evento.titulo.replace(/^(?:ENTREGA DE LAYOUT|ENTREGA DE MATERIAL|LAYOUT|ENTREGA)\s*[-–—:]?\s*/i,"")
+    .replace(/^\d+(?:[.,]\d+)?\s*[-–—:]\s*/,"").replace(/\s*#\d+\s*$/,"").trim();
+  const nome=evento.equipe_empresa?.trim()||evento.cliente_nome?.trim()||base||"Cliente";
+  const quantidade=Number(evento.quantidade_pecas||0).toLocaleString("pt-BR");
+  return quantidade+" - "+nome+(evento.processo_numero?" #"+evento.processo_numero:"");
 }
 function pad(n:number){return String(n).padStart(2,"0")}
 function keyDate(d:Date){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
@@ -139,14 +149,14 @@ export default function CalendarioPage(){
   function editar(e:Evento){
     setDayModal(null);
     setSelecionado(e);setErro("");
-    setForm({titulo:tituloCalendario(e.titulo),tipo:e.tipo??"MANUAL",data_inicio:localInputValue(e.data_inicio),data_fim:localInputValue(e.data_fim),descricao:e.descricao??"",cliente_id:e.cliente_id??"",processo_id:e.processo_id??"",concluido:e.concluido});
+    setForm({titulo:tituloCalendario(e),tipo:e.tipo??"MANUAL",data_inicio:localInputValue(e.data_inicio),data_fim:localInputValue(e.data_fim),descricao:e.descricao??"",cliente_id:e.cliente_id??"",processo_id:e.processo_id??"",concluido:e.concluido});
     setModal("editar");
   }
 
   async function salvar(ev:FormEvent){
     ev.preventDefault();setSalvando(true);setErro("");
     const url=modal==="editar"&&selecionado?"/api/calendario/"+selecionado.id:"/api/calendario";
-    const payload={...form,data_inicio:new Date(form.data_inicio).toISOString(),data_fim:form.data_fim?new Date(form.data_fim).toISOString():null};
+    const payload={...form,titulo:modal==="editar"&&selecionado&&form.titulo===tituloCalendario(selecionado)?selecionado.titulo:form.titulo,data_inicio:new Date(form.data_inicio).toISOString(),data_fim:form.data_fim?new Date(form.data_fim).toISOString():null};
     const r=await fetch(url,{method:modal==="editar"?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
     const d=await r.json().catch(()=>({}));
     if(!r.ok){setErro(d.erro??"Não foi possível salvar.");setSalvando(false);return}
@@ -208,8 +218,8 @@ export default function CalendarioPage(){
                   className={e.concluido?"calendar-event done":"calendar-event"}
                   style={{backgroundColor:eventColor(e),color:eventColor(e)==="#ffc107"?"#212529":"#fff"}}
                   onClick={()=>editar(e)}
-                  title={tituloCalendario(e.titulo)}
-                >{tituloCalendario(e.titulo)}</button>)}
+                  title={tituloCalendario(e)}
+                >{tituloCalendario(e)}</button>)}
                 {lista.length>visiveis.length?<button className="more-events" onClick={()=>setDayModal({data:d,eventos:lista})}>+{lista.length-visiveis.length} Eventos</button>:null}
               </div>
             </div>
@@ -222,7 +232,7 @@ export default function CalendarioPage(){
           <div className="agenda-day-title">{g.data.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"})}</div>
           {g.eventos.map(e=><button key={e.id} className="agenda-row" style={{borderLeft:"4px solid "+eventColor(e)}} onClick={()=>editar(e)}>
             <div className="agenda-row-main">
-              <strong>{tituloCalendario(e.titulo)}</strong>
+              <strong>{tituloCalendario(e)}</strong>
               <span>
                 {new Date(e.data_inicio).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}
                 {" · "}{e.cliente_nome||e.tipo||"Compromisso"}
@@ -247,7 +257,7 @@ export default function CalendarioPage(){
             <div style={{display:"flex",alignItems:"center",gap:10}}>
               <span style={{width:12,height:12,borderRadius:"50%",background:eventColor(e),flex:"0 0 auto"}}/>
               <div className="agenda-row-main">
-                <strong>{tituloCalendario(e.titulo)}</strong>
+                <strong>{tituloCalendario(e)}</strong>
                 <span>{new Date(e.data_inicio).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · {e.cliente_nome||e.tipo||"Compromisso"}</span>
               </div>
             </div>

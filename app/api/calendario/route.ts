@@ -29,7 +29,8 @@ export async function GET(request: Request) {
       e.origem, e.concluido, e.cliente_id, e.processo_id,
       c.nome AS cliente_nome,
       p.numero AS processo_numero,
-      p.equipe_empresa
+      p.equipe_empresa,
+      COALESCE((SELECT SUM(pi.quantidade) FROM processo_itens pi WHERE pi.processo_id=p.id),0) AS quantidade_pecas
     FROM eventos_calendario e
     LEFT JOIN clientes c ON c.id=e.cliente_id
     LEFT JOIN processos p ON p.id=e.processo_id
@@ -45,7 +46,8 @@ export async function GET(request: Request) {
   ]);
 
   const atrasados=await db.query(`SELECT e.id,e.titulo,e.tipo,e.data_inicio,e.data_fim,e.descricao,
-      e.origem,e.concluido,e.cliente_id,e.processo_id,c.nome AS cliente_nome,p.numero AS processo_numero
+      e.origem,e.concluido,e.cliente_id,e.processo_id,c.nome AS cliente_nome,p.numero AS processo_numero,p.equipe_empresa,
+      COALESCE((SELECT SUM(pi.quantidade) FROM processo_itens pi WHERE pi.processo_id=p.id),0) AS quantidade_pecas
     FROM eventos_calendario e JOIN processos p ON p.id=e.processo_id
     LEFT JOIN clientes c ON c.id=e.cliente_id
     WHERE e.ativo=true AND e.concluido=false AND p.ativo=true AND p.fase='VENDA'
