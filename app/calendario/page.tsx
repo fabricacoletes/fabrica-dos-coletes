@@ -358,7 +358,7 @@ export default function CalendarioPage(){
         justify-content:center;
         height:36px!important;
         min-height:36px!important;
-        min-width:104px;
+        min-width:112px;
         padding:0 16px!important;
         border-width:1px!important;
         border-style:solid!important;
