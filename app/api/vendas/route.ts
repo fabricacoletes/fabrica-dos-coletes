@@ -1,3 +1,4 @@
+import { calcularStatusFinanceiro } from "@/lib/financeiro";
 import { vendedorComercialSql } from "@/lib/vendedor-comercial";
 import { ensureProcessLifecycleSchema } from "@/lib/ensure-process-lifecycle-schema";
 import { db } from "@/lib/db";
@@ -19,7 +20,7 @@ export async function GET(request:Request) {
           AND (h.dados_anteriores->>'status') IS DISTINCT FROM 'ENTREGUE'
         ORDER BY h.criado_em DESC LIMIT 1
       ) END AS data_entrega,
-      p.valor_total, p.valor_pago, p.status_financeiro, p.forma_pagamento,
+      p.valor_total, COALESCE((SELECT SUM(pg.valor) FROM pagamentos pg WHERE pg.processo_id=p.id),0) AS valor_pago, p.forma_pagamento,
       (to_jsonb(p)->>'valor_entrada_acordado') AS valor_entrada_acordado,
       p.parcelas_cartao, p.reposicao, p.equipe_empresa, p.vendedor_id,
       p.liberacao_financeira_manual, p.liberacao_financeira_motivo, p.atualizado_em,
@@ -36,8 +37,9 @@ export async function GET(request:Request) {
     ORDER BY p.numero DESC
   `,[situacao==="concluidos"]);
 
-  return Response.json({ vendas: result.rows.map((v:any)=>({...v,status:normalizarStatusPedido(v.status)})) });
+  return Response.json({ vendas: result.rows.map((v:any)=>({...v,status:normalizarStatusPedido(v.status),status_financeiro:calcularStatusFinanceiro(Number(v.valor_total),Number(v.valor_pago))})) });
 }
+
 
 
 

@@ -1,4 +1,5 @@
 "use client";
+import { calcularStatusFinanceiro } from "@/lib/financeiro";
 import { calcularTotalItensVenda } from "@/lib/sale-item-total";
 
 import MoneyInput from "@/components/ui/MoneyInput";
@@ -273,6 +274,8 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
     catch(error:any){return {total:0,erro:error.message};}
   },[editForm.itens,editForm.desconto_tipo,editForm.desconto_valor,detalheVenda]);
 
+  const statusFinanceiroEdicao=calcularStatusFinanceiro(Number(calculoPedido?.total??selecionada?.valor_total??0),Number(selecionada?.valor_pago??0));
+
   async function salvarEdicao(e:FormEvent){
     e.preventDefault();
     if(!selecionada || !detalheVenda?.venda || detalheVenda.venda.id!==selecionada.id)return;
@@ -291,6 +294,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
     delete payload.cliente;
     if(abaVenda==="cliente")payload.cliente=editForm.cliente;
     setSalvando(true);setErro("");
+    try{
     const r=await fetch("/api/vendas/"+selecionada.id,{
       method:"PATCH",
       headers:{"Content-Type":"application/json"},
@@ -337,6 +341,8 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
       }
     }
     await carregar();
+    }catch{setErro("Não foi possível confirmar o salvamento. Reabra o pedido para conferir as alterações antes de tentar novamente.");}
+    finally{setSalvando(false);}
   }
 
   function abrirAcaoPagamento(p:Pagamento,acao:"EDITAR"|"EXCLUIR"){
@@ -660,7 +666,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
           <div className="detail-grid pedido-resumo-compacto" style={{marginTop:16}}>
             <div className="resumo-azul"><span>Fechamento</span><strong>{detalheVenda?.venda?.data_fechamento?new Date(detalheVenda.venda.data_fechamento).toLocaleDateString("pt-BR"):"-"}</strong></div>
             <div className="resumo-verde"><span>Valor pago</span><strong>{Number(selecionada.valor_pago||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-            <div className={selecionada.status_financeiro==="PAGO"?"resumo-verde":selecionada.status_financeiro==="PARCIAL"?"resumo-amarelo":"resumo-vermelho"}><span>Financeiro</span><strong>{selecionada.status_financeiro||"PENDENTE"}</strong></div>
+            <div className={statusFinanceiroEdicao==="PAGO"?"resumo-verde":statusFinanceiroEdicao==="PARCIAL"?"resumo-amarelo":"resumo-vermelho"}><span>Financeiro</span><strong>{statusFinanceiroEdicao||"PENDENTE"}</strong></div>
             <div className={Number(calculoPedido?.total??selecionada.valor_total)>Number(selecionada.valor_pago||0)?"resumo-vermelho":"resumo-verde"}><span>Valor em aberto</span><strong>{Math.max(0,Number(calculoPedido?.total??selecionada.valor_total)-Number(selecionada.valor_pago||0)).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
           </div>
 
@@ -837,6 +843,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
       </div>,document.body)}
   </main></AppShell>
 }
+
 
 
 

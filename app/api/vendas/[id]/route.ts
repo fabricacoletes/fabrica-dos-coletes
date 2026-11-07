@@ -167,12 +167,9 @@ export async function PATCH(
       return Response.json({ok:false,erro:"Venda não encontrada."},{status:404});
     }
 
-    // Itens afetam a produção; alterações após início exigem
-    // ajuste operacional próprio, não uma edição comercial silenciosa.
     const statusAtual=normalizarStatusPedido(atual.rows[0].status);
-    if(temItens&&(atual.rows[0].data_inicio_producao || ["PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"].includes(statusAtual))){
-      throw new Error("Itens de pedido com produção iniciada não podem ser alterados nesta tela; utilize procedimento específico de ajuste de produção.");
-    }
+    // Alterações comerciais são transacionais e preservam os itens anteriores no histórico.
+    const itensAnteriores=temItens?(await client.query("SELECT id,produto_id,descricao,quantidade,valor_unitario,desconto,subtotal FROM processo_itens WHERE processo_id=$1 ORDER BY id",[id])).rows:null;
     if(temValorTotal && !temDesconto && statusAtual==="ENTREGUE" &&
        Math.abs(Number(valorTotal)-Number(atual.rows[0].valor_total??0))>0.005){
       throw new Error("Valor total de pedido entregue não pode ser alterado nesta tela.");
@@ -294,7 +291,8 @@ export async function PATCH(
           status:atual.rows[0].status,
           valor_total:atual.rows[0].valor_total,
           desconto_tipo:atual.rows[0].desconto_tipo,desconto_valor:atual.rows[0].desconto_valor,desconto_total:atual.rows[0].desconto_total,
-          data_prevista_entrega:atual.rows[0].data_prevista_entrega
+          data_prevista_entrega:atual.rows[0].data_prevista_entrega,
+          ...(temItens?{itens:itensAnteriores}:{})
         },
         {
           vendedor_id:novoVendedor,
@@ -303,6 +301,7 @@ export async function PATCH(
           valor_total:novoValorTotal,
           data_prevista_entrega:novaDataPrevista,
           itens_editados:temItens,
+          ...(temItens?{itens:calculoItens!.itens}:{}),
           cliente_editado:temCliente,
           entrada_acordada_editada:temEntradaAcordada,
           desconto_tipo:calculoItens?.tipo??atual.rows[0].desconto_tipo,
@@ -326,6 +325,7 @@ export async function PATCH(
     client.release();
   }
 }
+
 
 
 
