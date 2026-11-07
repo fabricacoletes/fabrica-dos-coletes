@@ -335,7 +335,7 @@ export default function CalendarioPage(){
           <h3>Descrição</h3><textarea rows={4} value={form.descricao} onChange={e=>setForm({...form,descricao:e.target.value})}/>
 
           {erro&&<div className="login-error">{erro}</div>}
-          <div className="modal-footer">
+          <div className="modal-footer calendar-modal-actions">
             {modal==="editar"?<button className="danger-link" type="button" disabled={salvando} onClick={excluir}>Excluir</button>:null}
             {linkPedido?<a className="button-secondary" href={linkPedido} target="_blank" rel="noopener noreferrer">Abrir pedido</a>:<button type="button" disabled>Abrir pedido</button>}
             <button type="button" disabled={salvando} onClick={()=>setModal(null)}>Cancelar</button>
@@ -344,6 +344,40 @@ export default function CalendarioPage(){
         </form>
       </div>
     </div>}
+    <style jsx>{`
+      .calendar-modal-actions {
+        display:flex;
+        align-items:center;
+        justify-content:flex-end;
+        gap:8px;
+      }
+      .calendar-modal-actions > button,
+      .calendar-modal-actions > a {
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        height:36px!important;
+        min-height:36px!important;
+        min-width:104px;
+        padding:0 16px!important;
+        border-width:1px!important;
+        border-style:solid!important;
+        border-radius:8px!important;
+        font-size:13px!important;
+        font-weight:600!important;
+        line-height:1!important;
+        box-shadow:none!important;
+        text-decoration:none!important;
+        white-space:nowrap;
+      }
+      @media(max-width:560px) {
+        .calendar-modal-actions > button,
+        .calendar-modal-actions > a {
+          flex:1 1 calc(50% - 8px);
+          min-width:0;
+        }
+      }
+    `}</style>
   </main></AppShell>
 }
 
