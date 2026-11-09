@@ -55,3 +55,20 @@ export async function erroMensagemRetomada(query:any,mensagem:any){
     WHERE s.valor->>'id'=$1 AND s.valor->>'status'='failed' LIMIT 1`,[mensagem.meta_message_id]);
   return erroDeRecibo({errors:r.rows[0]?.erro?[r.rows[0].erro]:[]});
 }
+
+export const TEXTO_RETOMADA_APROVADO='Olá! Aqui é da Fábrica dos Coletes. Podemos continuar seu atendimento por aqui?';
+export async function cadastrarModeloRetomada(){
+  const nome=process.env.META_REENGAGEMENT_TEMPLATE_NAME||'retomar_atendimento';
+  if(!/^[a-z0-9_]+$/.test(nome))throw Error('Nome do modelo de retomada inválido.');
+  const existentes=await listarModelosRetomada();
+  const existente=existentes.modelos.find(t=>t.nome===nome&&t.idioma==='pt_BR');
+  if(existente)return {nome,status:existente.status,existente:true};
+  const {token,version,waba}=credenciais();
+  const response=await fetch(`https://graph.facebook.com/${version}/${waba}/message_templates`,{
+    method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+    body:JSON.stringify({name:nome,language:'pt_BR',category:'MARKETING',components:[{type:'BODY',text:TEXTO_RETOMADA_APROVADO}]}),signal:AbortSignal.timeout(20000)
+  });
+  const d=await response.json().catch(()=>({}));
+  if(!response.ok||!d.id)throw Error(d.error?.message||'Não foi possível confirmar o cadastro. Atualize o status antes de tentar novamente.');
+  return {nome,id:d.id,status:d.status||'PENDING',existente:false};
+}
