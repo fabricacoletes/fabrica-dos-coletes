@@ -94,6 +94,22 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
     });
   },[vendas,busca,filtroStatus]);
 
+  const [correcaoLayout,setCorrecaoLayout]=useState<Venda|null>(null);
+  const [motivoCorrecaoLayout,setMotivoCorrecaoLayout]=useState("");
+  const [salvandoCorrecaoLayout,setSalvandoCorrecaoLayout]=useState(false);
+  const [erroCorrecaoLayout,setErroCorrecaoLayout]=useState("");
+  function abrirCorrecaoLayout(v:Venda){setMotivoCorrecaoLayout("");setErroCorrecaoLayout("");setCorrecaoLayout(v);}
+  async function confirmarCorrecaoLayout(e:FormEvent){
+    e.preventDefault();if(!correcaoLayout||salvandoCorrecaoLayout)return;
+    setSalvandoCorrecaoLayout(true);setErroCorrecaoLayout("");
+    try{
+      const r=await fetch("/api/vendas/"+correcaoLayout.id+"/corrigir-layout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({numero:correcaoLayout.numero,atualizado_em:correcaoLayout.atualizado_em,motivo:motivoCorrecaoLayout,confirmado:true})});
+      const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.erro||"Não foi possível corrigir o pedido.");
+      setCorrecaoLayout(null);await carregar();
+    }catch(e:any){setErroCorrecaoLayout(e.message||"Não foi possível confirmar a correção. Atualize a lista antes de tentar novamente.");}
+    finally{setSalvandoCorrecaoLayout(false);}
+  }
+
   async function excluirPedido(v:Venda){
     const r=await fetch("/api/orcamentos/"+v.id,{method:"DELETE"});
     const d=await r.json().catch(()=>({}));
@@ -102,6 +118,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
   }
 
   async function alterarStatus(v:Venda,status:string){
+    if(status==="LAYOUT_APROVACAO"&&["PRENSA","COSTURA"].includes(v.status||"")){abrirCorrecaoLayout(v);return;}
     const payload:any={status};
 
     if(
@@ -563,6 +580,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
         <td className="actions" data-label="Ações">
           <ActionsMenu items={[
             {label:"Editar",icon:"edit",tone:"primary",onClick:()=>abrirEdicao(v)},
+            ...(!concluidos&&["PRENSA","COSTURA"].includes(v.status||"")?[{label:"Corrigir para layout",icon:"edit" as const,onClick:()=>abrirCorrecaoLayout(v)}]:[]),
             {label:"Ver PDF",icon:"view",onClick:()=>window.open("/api/orcamentos/"+v.id+"/pdf","_blank","noopener,noreferrer")},
             ...(concluidos?[{label:"Excluir",icon:"delete" as const,tone:"danger" as const,confirmTitle:"Excluir pedido",confirmMessage:"Excluir o pedido #"+v.numero+" de "+(v.cliente_nome||"cliente")+" da listagem? Os pagamentos e o histórico serão preservados.",onClick:()=>excluirPedido(v)}]:[])
           ]}/>
@@ -570,6 +588,22 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
       </tr>)}
       {!filtradas.length&&<tr><td colSpan={concluidos?14:13} className="empty">Nenhuma venda encontrada.</td></tr>}
     </tbody></table></div>
+
+    {correcaoLayout?<div className="modal-backdrop" style={{zIndex:1200}}>
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="corrigir-layout-titulo" style={{maxWidth:540}}>
+        <h2 id="corrigir-layout-titulo">Corrigir produção indevida</h2>
+        <p>Devolver o pedido <strong>#{correcaoLayout.numero} — {correcaoLayout.equipe_empresa||correcaoLayout.cliente_nome}</strong> para <strong>Layout em desenvolvimento</strong>?</p>
+        <p>O início e o prazo de produção serão retirados do pedido. O compromisso de layout e a etiqueta do WhatsApp serão ajustados. A correção ficará registrada no histórico.</p>
+        <form onSubmit={confirmarCorrecaoLayout}>
+          <label>Motivo da correção<textarea autoFocus required minLength={10} maxLength={1000} disabled={salvandoCorrecaoLayout} value={motivoCorrecaoLayout} onChange={e=>setMotivoCorrecaoLayout(e.target.value)}/></label>
+          {erroCorrecaoLayout?<p role="alert" className="login-error">{erroCorrecaoLayout}</p>:null}
+          <div className="modal-footer">
+            <button type="button" className="button-secondary" disabled={salvandoCorrecaoLayout} onClick={()=>setCorrecaoLayout(null)}>Cancelar</button>
+            <button type="submit" className="primary" disabled={salvandoCorrecaoLayout||motivoCorrecaoLayout.trim().length<10}>{salvandoCorrecaoLayout?"Corrigindo...":"Voltar para layout"}</button>
+          </div>
+        </form>
+      </div>
+    </div>:null}
 
     {modal==="editar"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>{if(!salvando)setModal(null)}}>
       <div className="modal large" aria-hidden={Boolean(pagamentoAcao)} onMouseDown={e=>e.stopPropagation()} style={{maxWidth:1180,maxHeight:"94vh",overflow:"auto"}}>
@@ -843,8 +877,3 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
       </div>,document.body)}
   </main></AppShell>
 }
-
-
-
-
-
