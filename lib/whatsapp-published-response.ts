@@ -1,3 +1,4 @@
+import {lerJanelaColetaPublicada,mesmaJanelaColeta} from "@/lib/whatsapp-collection-window";
 import {somenteListaJogadores} from "@/lib/whatsapp-player-list-data";
 import {capturarListaJogadores} from "@/lib/whatsapp-player-list";
 import {estruturaEtapaPublicada,textoPertenceAoBlocoPublicado} from "@/lib/whatsapp-published-step-identity";
@@ -248,20 +249,24 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   }
   let naoEntendeu=false;
   if(!plano.seguro&&plano.motivo.startsWith("Resposta de menu inválida:"))naoEntendeu=true;
+  let inicioColeta:string|null=null;
   let fontesColeta:string[]=memoriaRetomada?.dados_coletados?.__coleta_publicada?.fontes||[],dadosAnteriores:any=memoriaRetomada?.dados_coletados||null,nomeAnterior:string|null=memoriaRetomada?.nome||null,revisao:any=null;
   if(!plano.seguro&&["Coleta de orçamento necessária.","Alteração de orçamento necessária.","Alteração pós-PDF necessária."].includes(plano.motivo)){
    const posPdf=plano.motivo==="Alteração pós-PDF necessária.";
    let alterando=posPdf||plano.motivo==="Alteração de orçamento necessária.";
    const [memoria,mensagens]=await Promise.all([
     db.query("SELECT dados_coletados,nome,processo_id FROM whatsapp_threads WHERE id=$1",[args.threadId]),
-    // O reinício é um limite explícito, mesmo sem boas-vindas neste atendimento.
-    db.query(`SELECT id,meta_message_id,direcao,tipo,texto,raw_json FROM whatsapp_thread_mensagens
-     WHERE thread_id=$1 AND direcao='ENTRADA' AND excluido_em IS NULL
-      AND criado_em>COALESCE((SELECT reiniciado_em FROM whatsapp_fluxo_estados_experimentais WHERE thread_id=$1),'-infinity'::timestamptz)
-     ORDER BY criado_em DESC,id DESC LIMIT 61`,[args.threadId])
+    lerJanelaColetaPublicada(db,args.threadId)
    ]);
    dadosAnteriores=memoria.rows[0]?.dados_coletados??null;
    nomeAnterior=memoria.rows[0]?.nome??null;
+   inicioColeta=mensagens.inicio;
+   const mesmaJanela=mesmaJanelaColeta(dadosAnteriores?.__coleta_publicada,inicioColeta);
+   if(!mesmaJanela&&dadosAnteriores){
+    dadosAnteriores={...dadosAnteriores};
+    delete dadosAnteriores.__revisao_orcamento;
+    delete dadosAnteriores.__retomada_orcamento;
+   }
    revisao=dadosAnteriores?.__revisao_orcamento||null;
    if(posPdf){
     const processo=(await c.query(`SELECT p.* FROM processos p JOIN whatsapp_threads t ON t.processo_id=p.id
@@ -276,7 +281,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    if(revisao)alterando=true;
    if(mensagens.rows.length>60)throw Error("Histórico da coleta exige revisão antes de continuar.");
    const anteriores=dadosAnteriores?.__coleta_publicada;
-   const mesmaVersao=anteriores&&Number.isFinite(new Date(anteriores.versao).getTime())&&new Date(anteriores.versao).getTime()===new Date(fluxo.publicado_em!).getTime();
+   const mesmaVersao=mesmaJanela&&anteriores&&Number.isFinite(new Date(anteriores.versao).getTime())&&new Date(anteriores.versao).getTime()===new Date(fluxo.publicado_em!).getTime();
    fontesColeta=mensagens.rows.length?mensagensRetomadaComEdicoes(mensagens.rows.slice().reverse()).map((m:any)=>String(m.texto||'')).filter((t:string)=>Boolean(t.trim())&&!somenteListaJogadores(t)):
     (mesmaVersao&&Array.isArray(anteriores?.fontes)?anteriores.fontes:[]);
    if(!fontesColeta.includes(args.texto))fontesColeta.push(args.texto);
@@ -427,7 +432,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
     if(!result.enviado)throw Error("PDF do orçamento não confirmado.");
     enviada=true;
    }else if(passo.tipo==="DADOS_COLETADOS"){
-    const dados={...(dadosAnteriores||{}),...passo.dados,__coleta_publicada:{versao:fluxo.publicado_em,fontes:fontesColeta},...(revisao?{__revisao_orcamento:revisao}:{})};
+    const dados={...(dadosAnteriores||{}),...passo.dados,__coleta_publicada:{versao:fluxo.publicado_em,fontes:fontesColeta,inicio_atendimento:inicioColeta},...(revisao?{__revisao_orcamento:revisao}:{})};
     if(dados.__retomada_orcamento)dados.__retomada_orcamento={...dados.__retomada_orcamento,pendente:false};
     await salvarColetaPublicada(c,{threadId:args.threadId,dados,resumo:passo.resumo,anteriores:dadosAnteriores,nomeAnterior});
    }else if(passo.tipo==="ETIQUETA_REPOSICAO"){
@@ -480,16 +485,3 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   c.release();
  }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
