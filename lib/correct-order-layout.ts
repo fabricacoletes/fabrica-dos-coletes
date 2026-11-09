@@ -5,10 +5,12 @@ import {sincronizarEtapaPedido} from '@/lib/order-stage-sync';
 export async function corrigirProducaoIndevida(client:any,id:string,usuarioId:string,body:any){
  const motivo=String(body?.motivo||'').trim();
  const versao=new Date(body?.atualizado_em||'').getTime();
- if(body?.confirmado!==true||motivo.length<10||motivo.length>1000||!Number.isFinite(versao)||!Number.isInteger(body?.numero))throw Error('Confirme a correção e informe o motivo.');
+ const numero=Number(body?.numero);
+ const numeroValido=/^[0-9]+$/.test(String(body?.numero??''))&&Number.isSafeInteger(numero)&&numero>0;
+ if(body?.confirmado!==true||motivo.length<10||motivo.length>1000||!Number.isFinite(versao)||!numeroValido)throw Error('Confirme a correção e informe o motivo.');
  const p=(await client.query("SELECT * FROM processos WHERE id=$1 AND fase='VENDA' AND ativo=true FOR UPDATE",[id])).rows[0];
  if(!p)throw Error('Venda não encontrada.');
- if(Number(p.numero)!==body.numero||new Date(p.atualizado_em).getTime()!==versao)throw Error('O pedido mudou em outra tela. Atualize antes de corrigir.');
+ if(Number(p.numero)!==numero||new Date(p.atualizado_em).getTime()!==versao)throw Error('O pedido mudou em outra tela. Atualize antes de corrigir.');
  if(normalizarStatusPedido(p.status)!=='PRENSA')throw Error('Esta correção está disponível apenas para pedidos em produção lançados indevidamente.');
  const anterior=(await client.query(`SELECT id FROM eventos_calendario WHERE processo_id=$1 AND origem='ENTREGA_LAYOUT_ETIQUETA' ORDER BY criado_em DESC,id DESC LIMIT 1`,[id])).rows[0];
  await client.query(`UPDATE processos SET status='LAYOUT_APROVACAO',data_inicio_producao=NULL,data_prevista_entrega=NULL,data_aprovacao_layout=NULL,layout_aprovado_por=NULL,atualizado_em=now() WHERE id=$1`,[id]);
