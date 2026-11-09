@@ -247,7 +247,7 @@ export default function OrcamentosPage(){
       setLinkProcessoAberto(true);
       (async()=>{
         try{
-          const r=await fetch("/api/whatsapp/conversas/"+encodeURIComponent(conversaId)+"/gerar-orcamento",{cache:"no-store"});
+          const r=await fetch("/api/whatsapp/conversas/"+encodeURIComponent(conversaId)+"/gerar-orcamento"+(params.get("novo")==="1"?"?novo=1":""),{cache:"no-store"});
           const d=await r.json();
           if(!r.ok||!d.ok)throw Error(d.erro||"Não foi possível abrir o formulário desta conversa.");
           if(d.existente){
@@ -258,7 +258,7 @@ export default function OrcamentosPage(){
           }else{
             setErro("");
             setClientes(lista=>lista.some(c=>c.id===d.cliente.id)?lista:[...lista,d.cliente]);
-            setForm({cliente_id:d.cliente.id,cliente_nome:d.cliente.nome,vendedor_id:d.vendedor_id||"",equipe_empresa:d.cliente.equipe_empresa||"",prazo_dias_uteis:"8",observacoes:"",desconto_tipo:"VALOR",desconto_valor:"0",itens:[],whatsapp_thread_id:d.whatsapp_thread_id});
+            setForm({cliente_id:d.cliente.id,cliente_nome:d.cliente.nome,vendedor_id:d.vendedor_id||"",equipe_empresa:d.cliente.equipe_empresa||"",prazo_dias_uteis:"8",observacoes:"",desconto_tipo:"VALOR",desconto_valor:"0",itens:[],whatsapp_thread_id:d.whatsapp_thread_id,novo_orcamento:d.novo_orcamento,processo_anterior_id:d.processo_anterior_id||null,solicitacao_id:crypto.randomUUID()});
             setModal("novo");
           }
           window.history.replaceState({},"","/orcamentos");
@@ -523,6 +523,7 @@ export default function OrcamentosPage(){
     </div>}
   </main></AppShell>
 }
+
 
 
 

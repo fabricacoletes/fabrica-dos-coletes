@@ -1,3 +1,4 @@
+import {ensureWhatsappOrderLinksSchema,registrarVinculoPedido} from "@/lib/whatsapp-order-links";
 import { vendedorComercialSql } from "@/lib/vendedor-comercial";
 import { localizarPedidoReposicao } from "@/lib/whatsapp-reposicao-lookup";
 import { db } from "@/lib/db";
@@ -212,6 +213,7 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
       await db.query("UPDATE clientes SET equipe_empresa=$1,atualizado_em=now() WHERE id=$2",[equipe,args.clienteId]);
     }
     if(itens.length){
+      await ensureWhatsappOrderLinksSchema();
       const client=await db.connect();
       try{
         await client.query("BEGIN");
@@ -309,6 +311,7 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
     }
   }
 
+  await ensureWhatsappOrderLinksSchema();
   const client=await db.connect();
   try{
     await client.query("BEGIN");
@@ -376,6 +379,7 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
       p.rows[0].id
     ]);
 
+    await registrarVinculoPedido(client,args.threadId,p.rows[0].id);
     await client.query("UPDATE whatsapp_threads SET processo_id=$1,atualizado_em=now() WHERE id=$2",[p.rows[0].id,args.threadId]);
 
     if(equipe){
@@ -401,4 +405,5 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
     client.release();
   }
 }
+
 

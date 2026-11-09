@@ -1,3 +1,4 @@
+import {ensureWhatsappOrderLinksSchema,listarPedidosConversa} from "@/lib/whatsapp-order-links";
 import {sincronizarStatusOrcamentoDaEtiqueta} from "@/lib/quote-status-sync";
 import {marcarConversaLidaAte} from "@/lib/whatsapp-unread";
 import {after} from "next/server";
@@ -53,6 +54,7 @@ export async function GET(request:Request,context:{params:Promise<{id:string}>})
     await garantirClienteWhatsapp({waId:base.rows[0].wa_id,nome:base.rows[0].nome,threadId:id});
   }
 
+  await ensureWhatsappOrderLinksSchema();
   const [thread,msgs]=await Promise.all([
     db.query(`
       SELECT
@@ -129,7 +131,7 @@ export async function GET(request:Request,context:{params:Promise<{id:string}>})
 
   const mensagens=msgs.rows.map((m:any)=>{const {meta_indisponivel,...rest}=m;return {...rest,...(meta_indisponivel?{indisponibilidade:detalhesMensagemIndisponivel(meta_indisponivel)}:{})};});
   const estadoIa=await db.query("SELECT bloco_atual,aguardando_cliente,reiniciado_em,versao_publicada_em,atualizado_em FROM whatsapp_fluxo_estados_experimentais WHERE thread_id=$1",[id]).catch(()=>({rows:[]}));
-  return Response.json({conversa:thread.rows[0],mensagens,estado_ia:estadoIa.rows[0]||null});
+  return Response.json({conversa:{...thread.rows[0],pedidos:await listarPedidosConversa(db,id)},mensagens,estado_ia:estadoIa.rows[0]||null});
 }
 
 export async function PUT(request:Request,context:{params:Promise<{id:string}>}){
@@ -284,3 +286,4 @@ export async function PUT(request:Request,context:{params:Promise<{id:string}>})
     client.release();
   }
 }
+

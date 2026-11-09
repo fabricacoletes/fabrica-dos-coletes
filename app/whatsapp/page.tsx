@@ -1,6 +1,7 @@
 "use client";
 
 import { CSSProperties, FormEvent, PointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import {etapaPorStatus,pedidoEmConcluidos} from "@/lib/order-stage-names";
 import RetomarAtendimentoModal from "@/components/whatsapp/RetomarAtendimentoModal";
 import AudioPlayer from "@/components/whatsapp/AudioPlayer";
 import AppShell from "@/components/ui/AppShell";
@@ -572,7 +573,7 @@ export default function WhatsappPage(){
   }
 
   async function abrir(id:string){
-    if(id!==selecionada?.id)setRespondendo(null);
+    if(id!==selecionada?.id){setRespondendo(null);setModalPedidos(false);setErroPedido("");}
     const revisao=revisaoLista.current;
     const r=await fetch("/api/whatsapp/conversas/"+id+"?markRead="+(document.visibilityState==="visible"?"1":"0"),{cache:"no-store"});
     const d=await r.json();
@@ -1198,9 +1199,29 @@ export default function WhatsappPage(){
     await abrir(selecionada.id);
   }
 
+  const [modalPedidos,setModalPedidos]=useState(false);
+  const [trocandoPedido,setTrocandoPedido]=useState(false);
+  const [erroPedido,setErroPedido]=useState("");
+  async function selecionarPedidoAtual(processoId:string,abrirPagina=false){
+    if(!selecionada||trocandoPedido||!processoId)return;
+    const conversaId=selecionada.id;
+    const pedido=(selecionada.pedidos||[]).find((p:any)=>p.id===processoId);
+    setTrocandoPedido(true);setErroPedido("");
+    try{
+      if(processoId!==selecionada.processo_id){
+        const r=await fetch("/api/whatsapp/conversas/"+conversaId+"/pedidos",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({processo_id:processoId,processo_anterior_id:selecionada.processo_id||null})});
+        const d=await r.json();if(!r.ok)throw Error(d.erro||"Não foi possível selecionar o pedido.");
+        if(conversaAtualRetomada.current!==conversaId)return;
+        setRespondendo(null);await abrir(conversaId);
+      }
+      setModalPedidos(false);
+      if(abrirPagina&&pedido)window.location.href=(pedido.fase==="ORCAMENTO"?"/orcamentos":pedidoEmConcluidos(pedido.status)?"/concluidos":"/vendas")+"?processo="+encodeURIComponent(processoId);
+    }catch(e:any){setErroPedido(e.message||"Não foi possível confirmar a seleção. Atualize a conversa.");}
+    finally{setTrocandoPedido(false);}
+  }
   function gerarOrcamentoDaConversa(){
     if(!selecionada)return;
-    window.location.href="/orcamentos?conversa="+encodeURIComponent(selecionada.id);
+    window.location.href="/orcamentos?conversa="+encodeURIComponent(selecionada.id)+"&novo=1";
   }
 
   async function editarNomeCliente(){
@@ -1479,24 +1500,15 @@ export default function WhatsappPage(){
                 </button>
                 <button type="button" className="button-secondary wa-tablet-details" aria-controls="wa-client-details" aria-expanded={detalhesTablet} onClick={()=>{setDetalhesMinimizados(false);setDetalhesTablet(true);}}>Dados do cliente</button>
                 {detalhesMinimizados?<button type="button" className="button-secondary wa-desktop-details" aria-controls="wa-client-details" aria-expanded={false} onClick={()=>setDetalhesMinimizados(false)}>Dados do cliente</button>:null}
-                {selecionada.processo_id&&selecionada.processo_numero?<button
-                  type="button"
-                  className="wa-process-link"
-                  onClick={()=>{
-                    const destino=selecionada.processo_fase==="ORCAMENTO"?"/orcamentos":"/vendas";
-                    window.location.href=destino+"?processo="+encodeURIComponent(selecionada.processo_id);
-                  }}
-                  title={selecionada.processo_fase==="ORCAMENTO"?"Abrir orçamento #"+selecionada.processo_numero:"Abrir pedido #"+selecionada.processo_numero}
-                >
-                  {selecionada.processo_fase==="ORCAMENTO"?"Orçamento #":"Pedido #"}{selecionada.processo_numero}
-                </button>:<button
-                  type="button"
-                  className="wa-process-link"
-                  onClick={gerarOrcamentoDaConversa}
-                  title="Abrir formulário para adicionar os produtos deste cliente"
-                >
-                  Gerar Orçamento
-                </button>}
+                <button type="button" className="wa-process-link" onClick={gerarOrcamentoDaConversa} disabled={trocandoPedido||gravando||enviando||anexando}>Novo orçamento</button>
+                <button type="button" className="button-secondary" onClick={()=>{setErroPedido("");setModalPedidos(true);}} disabled={trocandoPedido}>Ver pedidos</button>
+                <label style={{display:"flex",gap:5,alignItems:"center",fontSize:11}}>Pedido atual
+                  <select aria-label="Pedido atual" title="Ao trocar o pedido, a IA fica desligada para preservar cada atendimento." style={{maxWidth:180}} value={selecionada.processo_id||""} disabled={trocandoPedido||gravando||enviando||anexando} onChange={e=>selecionarPedidoAtual(e.target.value)}>
+                    {!selecionada.processo_id?<option value="">Sem pedido</option>:null}
+                    {(selecionada.pedidos||[]).map((p:any)=><option key={p.id} value={p.id}>#{p.numero} · {p.fase==="ORCAMENTO"?"Orçamento":"Pedido"}{p.equipe_empresa?" · "+p.equipe_empresa:""}</option>)}
+                  </select>
+                </label>
+                {erroPedido?<span role="alert" style={{fontSize:12}}>{erroPedido}</span>:null}
                 <button
                   type="button"
                   className="button-secondary"
@@ -1687,6 +1699,21 @@ export default function WhatsappPage(){
         </aside>
       </div>
       {retomadaAtendimento?<RetomarAtendimentoModal ocupado={retomandoAtendimento} erro={erroRetomada} aviso={avisoRetomada} onCancelar={()=>{if(!retomandoAtendimento)setRetomadaAtendimento(null);}} onRetomar={retomarAtendimento}/>:null}
+
+      {modalPedidos&&selecionada?<div className="modal-backdrop">
+        <div className="modal" role="dialog" aria-modal="true" aria-labelledby="pedidos-cliente-titulo" style={{maxWidth:760}}>
+          <div className="modal-head"><h2 id="pedidos-cliente-titulo">Ver pedidos</h2><button type="button" className="modal-close" disabled={trocandoPedido} onClick={()=>setModalPedidos(false)} aria-label="Fechar pedidos">✕</button></div>
+          <p>{selecionada.cliente_nome||selecionada.nome||"Cliente"}</p>
+          <div style={{maxHeight:"55vh",overflow:"auto"}}>
+            {(selecionada.pedidos||[]).length?<table><thead><tr><th>Número</th><th>Tipo</th><th>Equipe</th><th>Status</th><th>Ações</th></tr></thead><tbody>
+              {selecionada.pedidos.map((p:any)=><tr key={p.id}><td><strong>#{p.numero}</strong>{p.id===selecionada.processo_id?<small style={{display:"block"}}>Atual</small>:null}</td><td>{p.fase==="ORCAMENTO"?"Orçamento":"Pedido"}</td><td>{p.equipe_empresa||"—"}</td><td>{etapaPorStatus(p.status)?.etiqueta||(p.status==="AGUARDANDO_CLIENTE"?"AGUARDANDO PAGAMENTO":"EM NEGOCIAÇÃO")}</td><td><button type="button" className="button-secondary" disabled={trocandoPedido||gravando||enviando||anexando} onClick={()=>selecionarPedidoAtual(p.id,true)}>Abrir</button>{p.id!==selecionada.processo_id?<button type="button" className="button-secondary" disabled={trocandoPedido||gravando||enviando||anexando} onClick={()=>selecionarPedidoAtual(p.id)}>Selecionar</button>:null}</td></tr>)}
+            </tbody></table>:<p>Nenhum pedido cadastrado.</p>}
+          </div>
+          {erroPedido?<p role="alert" className="login-error">{erroPedido}</p>:null}
+          <p className="muted">Ao selecionar outro pedido, a IA fica desligada. Você pode ligá-la novamente em IA ON.</p>
+          <div className="modal-footer"><button type="button" className="button-secondary" disabled={trocandoPedido} onClick={()=>setModalPedidos(false)}>Fechar</button><button type="button" className="primary" disabled={trocandoPedido||gravando||enviando||anexando} onClick={gerarOrcamentoDaConversa}>Novo orçamento</button></div>
+        </div>
+      </div>:null}
 
       {modalEtiquetas?<div className="modal-backdrop" onMouseDown={()=>setModalEtiquetas(false)}>
         <div className="modal wa-tags-modal" onMouseDown={e=>e.stopPropagation()}>
@@ -2511,3 +2538,4 @@ export default function WhatsappPage(){
     </main>
   </AppShell>
 }
+

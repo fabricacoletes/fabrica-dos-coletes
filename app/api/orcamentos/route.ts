@@ -1,3 +1,5 @@
+import {createHash} from "node:crypto";
+import {ensureWhatsappOrderLinksSchema,selecionarPedidoConversa} from "@/lib/whatsapp-order-links";
 import {calcularDescontoOrcamento} from "@/lib/quote-discount";
 import {ensureQuoteDiscountSchema} from "@/lib/ensure-quote-discount-schema";
 import { vendedorComercialSql } from "@/lib/vendedor-comercial";
@@ -59,16 +61,32 @@ export async function POST(request: Request) {
   if(!vendedor.rowCount)return Response.json({ok:false,erro:"Selecione um vendedor ativo."},{status:400});
 
   await ensureQuoteDiscountSchema();
+  if(body.whatsapp_thread_id)await ensureWhatsappOrderLinksSchema();
+  const novo=body.novo_orcamento===true;
+  const solicitacaoId=String(body.solicitacao_id||'');
+  if(body.whatsapp_thread_id&&novo&&(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(solicitacaoId)||!Object.prototype.hasOwnProperty.call(body,'processo_anterior_id')))
+    return Response.json({erro:'Atualize o formulário para iniciar um novo orçamento.'},{status:400});
+  const hash=createHash('sha256').update(JSON.stringify({cliente:body.cliente_id,vendedor:body.vendedor_id,equipe:body.equipe_empresa,prazo:body.prazo_dias_uteis,observacoes:body.observacoes,itens,desconto_tipo:body.desconto_tipo,desconto_valor:body.desconto_valor})).digest('hex');
   const client = await db.connect();
 
   try {
     await client.query("BEGIN");
     if(body.whatsapp_thread_id){
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['fluxo-publicado:'+body.whatsapp_thread_id]);
+      await client.query('SELECT p.id FROM processos p JOIN whatsapp_threads t ON t.processo_id=p.id WHERE t.id=$1 FOR UPDATE OF p',[body.whatsapp_thread_id]);
       const thread=(await client.query(`SELECT t.id,t.cliente_id,p.id AS processo_id,p.numero,p.fase
         FROM whatsapp_threads t LEFT JOIN processos p ON p.id=t.processo_id AND p.ativo=true
         WHERE t.id=$1 AND t.ativo=true FOR UPDATE OF t`,[body.whatsapp_thread_id])).rows[0];
       if(!thread||String(thread.cliente_id)!==String(body.cliente_id))throw Error("O cliente não corresponde à conversa do WhatsApp.");
-      if(thread.processo_id){
+      if(novo){
+        const repetido=(await client.query('SELECT processo_id,solicitacao_hash FROM whatsapp_thread_processos WHERE thread_id=$1 AND solicitacao_id=$2',[body.whatsapp_thread_id,solicitacaoId])).rows[0];
+        if(repetido){
+          if(repetido.solicitacao_hash!==hash)throw Error('Esta solicitação já foi salva com outros dados. Abra um novo formulário.');
+          await client.query('COMMIT');return Response.json({ok:true,existente:true,id:repetido.processo_id});
+        }
+        if((thread.processo_id||null)!==(body.processo_anterior_id||null))throw Error('O pedido atual mudou. Reabra Novo orçamento na conversa.');
+      }
+      if(thread.processo_id&&!novo){
         if(thread.fase!=="ORCAMENTO")throw Error("Esta conversa já tem uma venda ou pedido vinculado.");
         await client.query("COMMIT");
         return Response.json({ok:true,existente:true,id:thread.processo_id,numero:thread.numero});
@@ -99,7 +117,11 @@ export async function POST(request: Request) {
     );
 
     const processoId = processo.rows[0].id;
-    if(body.whatsapp_thread_id)await client.query("UPDATE whatsapp_threads SET processo_id=$2,atualizado_em=now() WHERE id=$1",[body.whatsapp_thread_id,processoId]);
+    if(body.whatsapp_thread_id){
+      const anterior=(await client.query('SELECT processo_id FROM whatsapp_threads WHERE id=$1',[body.whatsapp_thread_id])).rows[0]?.processo_id||null;
+      await selecionarPedidoConversa(client,body.whatsapp_thread_id,processoId,session.userId,anterior,novo?solicitacaoId:undefined);
+      if(novo)await client.query('UPDATE whatsapp_thread_processos SET solicitacao_hash=$3 WHERE thread_id=$1 AND processo_id=$2',[body.whatsapp_thread_id,processoId,hash]);
+    }
 
     for (const item of normalizados) {
       await client.query(
@@ -142,5 +164,6 @@ export async function POST(request: Request) {
     client.release();
   }
 }
+
 
 

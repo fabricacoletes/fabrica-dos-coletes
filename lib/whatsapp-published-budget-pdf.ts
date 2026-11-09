@@ -1,3 +1,4 @@
+import {ensureWhatsappOrderLinksSchema,registrarVinculoPedido} from "@/lib/whatsapp-order-links";
 import {resolverItensPdfPublicado} from "@/lib/whatsapp-published-budget-products";
 import {resumirDadosPublicados} from "@/lib/whatsapp-published-budget-data";
 
@@ -11,6 +12,7 @@ export function assinaturaRevisaoPublicada(p:any,itens:any[]){
 
 /** Só orçamento confirmado desta conversa/publicação; não transforma em venda. */
 export async function prepararOrcamentoPdfPublicado(c:any,args:{threadId:string;mensagemId:string;fluxo:any;validarAtualidade:()=>Promise<void>}){
+ await ensureWhatsappOrderLinksSchema();
  await c.query("BEGIN");
  try{
   const r=await c.query("SELECT cliente_id,processo_id,dados_coletados FROM whatsapp_threads WHERE id=$1 FOR UPDATE",[args.threadId]);
@@ -68,8 +70,10 @@ export async function prepararOrcamentoPdfPublicado(c:any,args:{threadId:string;
   }
   if(substituiu)await c.query(`INSERT INTO processo_historico(processo_id,tipo_evento,descricao,dados_novos)
     VALUES($1,'ORCAMENTO_ALTERADO',$2,$3)`,[processoId,"Revisão confirmada pelo cliente no fluxo publicado",{mensagem_id:args.mensagemId,resumo:coleta.resumo}]);
+  await registrarVinculoPedido(c,args.threadId,String(processoId));
   await args.validarAtualidade();
   await c.query("COMMIT");
   return {processoId:String(processoId),dadosConfirmados:{...dados,itens_orcamento:resolvido.itens}};
  }catch(e){await c.query("ROLLBACK");throw e;}
 }
+
