@@ -186,7 +186,7 @@ export async function PATCH(
     if(temEntradaAcordada){
       const coluna=await client.query("SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='processos' AND column_name='valor_entrada_acordado'");
       if(!coluna.rowCount)throw new Error("Cadastro de entrada negociada indisponível neste banco; migração ainda não autorizada.");
-      if(atual.rows[0].status!=="LAYOUT_APROVACAO")throw new Error("Entrada negociada só pode ser alterada antes do início da produção.");
+      if(!["DIGITACAO","LAYOUT_APROVACAO"].includes(atual.rows[0].status))throw new Error("Entrada negociada só pode ser alterada antes do início da produção.");
       const totalFinal=totalCalculado;
       if(Number(entradaAcordada)>totalFinal)throw new Error("Entrada negociada supera o valor total.");
       await client.query("UPDATE processos SET valor_entrada_acordado=$1,atualizado_em=now() WHERE id=$2",[entradaAcordada,id]);
@@ -325,6 +325,7 @@ export async function PATCH(
     client.release();
   }
 }
+
 
 
 

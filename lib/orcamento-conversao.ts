@@ -38,11 +38,12 @@ export async function converterOrcamento(client:PoolClient,id:string,usuarioId:s
       throw new Error("Saldo do orçamento diverge dos pagamentos registrados. Reconcilie antes de converter.");
     }
     const fechamento = new Date();
+    const statusInicial=reposicao?"DIGITACAO":"LAYOUT_APROVACAO";
 
     await client.query(
       `UPDATE processos
           SET fase='VENDA',
-              status='LAYOUT_APROVACAO',
+              status=$8,
               data_fechamento=$1,
               data_prevista_entrega=NULL,
               forma_pagamento=$2,
@@ -60,6 +61,7 @@ export async function converterOrcamento(client:PoolClient,id:string,usuarioId:s
         totalRecebido,
         calcularStatusFinanceiro(valorTotal,totalRecebido),
         id,
+        statusInicial,
       ]
     );
 
@@ -71,14 +73,15 @@ export async function converterOrcamento(client:PoolClient,id:string,usuarioId:s
         id,
         usuarioId,
         { fase:"ORCAMENTO" },
-        { fase:"VENDA", status:"LAYOUT_APROVACAO", forma_pagamento:formaPagamento, reposicao },
+        { fase:"VENDA", status:statusInicial, forma_pagamento:formaPagamento, reposicao },
       ]
     );
 
-    // The sale already enters layout here: create its event in the same transaction.
+    // Replacement orders begin in typing; ordinary orders begin in layout.
     await sincronizarEtapaPedido(client,id,{iniciarEtapa:true});
     await aplicarEtiquetaReposicaoPedido(client,id);
     return {ok:true,numero:atual.rows[0].numero};
 }
+
 
 

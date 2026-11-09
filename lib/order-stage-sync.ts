@@ -24,7 +24,7 @@ export async function sincronizarEtapaPedido(client:any,processoId:string,option
     const threads=await client.query("SELECT id FROM whatsapp_threads WHERE processo_id=$1 ORDER BY id FOR UPDATE",[processoId]);
     if(threads.rowCount){
       const ids=threads.rows.map((t:any)=>t.id);
-      const etiqueta=(await client.query("INSERT INTO whatsapp_etiquetas(nome,cor,ativo) VALUES($1,$2,true) ON CONFLICT(nome) DO UPDATE SET ativo=true RETURNING id",[etapa.etiqueta,etapa.cor])).rows[0];
+      const etiqueta=(await client.query("INSERT INTO whatsapp_etiquetas(nome,cor,ativo) VALUES($1,$2,true) ON CONFLICT(nome) DO UPDATE SET ativo=true,cor=EXCLUDED.cor RETURNING id",[etapa.etiqueta,etapa.cor])).rows[0];
       const fases=[...ETAPAS_PEDIDO.map(e=>e.etiqueta),"Em produção"];
       await client.query(`DELETE FROM whatsapp_thread_etiquetas w USING whatsapp_etiquetas e
         WHERE w.etiqueta_id=e.id AND w.thread_id=ANY($1::uuid[]) AND e.nome=ANY($2::text[])`,[ids,fases]);
@@ -35,7 +35,9 @@ export async function sincronizarEtapaPedido(client:any,processoId:string,option
   }
 
   const tituloBase=(String(p.equipe_empresa||"").trim()||p.cliente_nome||"Cliente")+" #"+p.numero;
-  if(etapa.status==="ENTREGUE"){
+  if(etapa.status==="DIGITACAO"){
+    await client.query("UPDATE eventos_calendario SET ativo=false,atualizado_em=now() WHERE processo_id=$1 AND origem IN ('ENTREGA_LAYOUT_ETIQUETA','ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA') AND ativo=true",[processoId]);
+  }else if(etapa.status==="ENTREGUE"){
     // Includes layout, material, adjusted and manually linked order events.
     await client.query("UPDATE eventos_calendario SET ativo=false,concluido=true,atualizado_em=now() WHERE processo_id=$1 AND ativo=true",[processoId]);
   }else if(etapa.status==="CANCELADA"||etapa.status==="MATERIAL_EM_LOJA"){
@@ -61,7 +63,7 @@ export async function alterarEtapaPedido(client:any,processoId:string,status:unk
   const anterior=normalizarStatusPedido(p.status);
   const iniciou=Boolean(p.data_inicio_producao)||["PRENSA","MATERIAL_EM_LOJA","ENTREGUE"].includes(anterior);
   // Cancelar arquiva o pedido e mantém produção e pagamentos no histórico; não gera estorno.
-  if(novoStatus!==anterior&&iniciou&&anterior==="CANCELADA"&&novoStatus==="LAYOUT_APROVACAO")throw new Error("Pedido cancelado com produção iniciada exige procedimento específico de reativação.");
+  if(novoStatus!==anterior&&iniciou&&anterior==="CANCELADA"&&["DIGITACAO","LAYOUT_APROVACAO"].includes(novoStatus))throw new Error("Pedido cancelado com produção iniciada exige procedimento específico de reativação.");
   if(novoStatus==="ENTREGUE"&&anterior!=="ENTREGUE"){
     const recebido=Number((await client.query("SELECT COALESCE(SUM(valor),0) AS total FROM pagamentos WHERE processo_id=$1",[processoId])).rows[0].total);
     if(!Number.isFinite(recebido)||Math.abs(recebido-Number(p.valor_pago||0))>0.005||Number(p.valor_total)<=0||recebido+0.005<Number(p.valor_total))throw new Error("Confira a quitação integral e o histórico de pagamentos antes de marcar material entregue.");
@@ -84,5 +86,6 @@ export async function alterarEtapaPedido(client:any,processoId:string,status:unk
   await sincronizarEtapaPedido(client,processoId,{iniciarEtapa:novoStatus==="LAYOUT_APROVACAO"&&(anterior!==novoStatus||options.iniciarLayout===true)});
   return {status:novoStatus,anterior,avisoMaterial:anterior!=="ENTREGUE"&&anterior!=="MATERIAL_EM_LOJA"&&novoStatus==="MATERIAL_EM_LOJA"};
 }
+
 
 

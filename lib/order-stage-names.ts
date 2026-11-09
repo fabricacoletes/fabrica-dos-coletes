@@ -1,6 +1,7 @@
 export const ETAPAS_PEDIDO = [
-  {status:"LAYOUT_APROVACAO",etiqueta:"LAYOUT EM DESENVOLVIMENTO",cor:"#8B5CF6"},
-  {status:"PRENSA",etiqueta:"EM PRODUÇÃO",cor:"#16A34A"},
+  {status:"DIGITACAO",etiqueta:"DIGITAÇÃO",cor:"#6B7280"},
+  {status:"LAYOUT_APROVACAO",etiqueta:"LAYOUT EM DESENVOLVIMENTO",cor:"#2563EB"},
+  {status:"PRENSA",etiqueta:"EM PRODUÇÃO",cor:"#EA580C"},
   {status:"MATERIAL_EM_LOJA",etiqueta:"NA LOJA PARA RETIRADA",cor:"#F59E0B"},
   {status:"ENTREGUE",etiqueta:"MATERIAL ENTREGUE",cor:"#059669"},
   {status:"CANCELADA",etiqueta:"CANCELADO",cor:"#DC2626"},
@@ -28,4 +29,5 @@ export function etapaAdicionada(antes:string[],depois:string[]){
 export function pedidoEmConcluidos(status:unknown){
  return ["MATERIAL_EM_LOJA","ENTREGUE","CANCELADA"].includes(normalizarStatusPedido(status));
 }
+
 

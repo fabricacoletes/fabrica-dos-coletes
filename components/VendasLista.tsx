@@ -9,7 +9,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { dataCalendario, formatarDataCalendario } from "@/lib/data-calendario";
 import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
-import { ETAPAS_PEDIDO, pedidoEmConcluidos } from "@/lib/order-stage-names";
+import { ETAPAS_PEDIDO, pedidoEmConcluidos, etapaPorStatus } from "@/lib/order-stage-names";
 
 type Venda = {
   id:string; numero:number; data_criacao:string|null; data_entrega:string|null; data_fechamento:string|null; data_prevista_entrega:string|null; data_aprovacao_layout:string|null;
@@ -508,8 +508,8 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
         <div><span>Valor concluído</span><strong>{vendas.reduce((s,v)=>s+(v.status==="CANCELADA"?0:Number(v.valor_total||0)),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
       </>:<>
         <div><span>Número de vendas</span><strong>{vendas.length}</strong></div>
-        <div><span>Em produção</span><strong>{vendas.filter(v=>["PRENSA","COSTURA"].includes(v.status||"")).length}</strong></div>
-        <div><span>Layout em desen.</span><strong>{vendas.filter(v=>v.status==="LAYOUT_APROVACAO").length}</strong></div>
+        <div style={{borderLeftColor:etapaPorStatus("PRENSA")!.cor}}><span>Em produção</span><strong>{vendas.filter(v=>["PRENSA","COSTURA"].includes(v.status||"")).length}</strong></div>
+        <div style={{borderLeftColor:etapaPorStatus("LAYOUT_APROVACAO")!.cor}}><span>Layout em desen.</span><strong>{vendas.filter(v=>v.status==="LAYOUT_APROVACAO").length}</strong></div>
         <div><span>Valor pago</span><strong>{vendas.reduce((s,v)=>s+Number(v.valor_pago||0),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
         <div><span>Valor total</span><strong>{vendas.reduce((s,v)=>s+(v.status==="CANCELADA"?0:Number(v.valor_total||0)),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
       </>}
@@ -519,6 +519,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
       <input className="search" placeholder="Buscar por número, cliente, equipe ou vendedor..." value={busca} onChange={e=>setBusca(e.target.value)}/>
       <select value={filtroStatus} onChange={e=>setFiltroStatus(e.target.value)} aria-label="Filtrar vendas por status">
         <option value="">Todos os status</option>
+        {!concluidos&&<option value="DIGITACAO">DIGITAÇÃO</option>}
         {!concluidos&&<option value="LAYOUT_APROVACAO">LAYOUT EM DESENVOL.</option>}
         {!concluidos&&<option value="PRENSA">EM PRODUÇÃO</option>}
         {concluidos&&<option value="MATERIAL_EM_LOJA">NA LOJA PARA RETIRADA</option>}
@@ -563,7 +564,8 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
         </td>
         <td data-label="Data">{v.data_criacao?new Date(v.data_criacao).toLocaleDateString("pt-BR"):"-"}</td>
         <td data-label="Status">
-          <select value={v.status||"LAYOUT_APROVACAO"} onChange={e=>alterarStatus(v,e.target.value)}>
+          <select style={{color:etapaPorStatus(v.status)?.cor,borderColor:etapaPorStatus(v.status)?.cor}} value={v.status||"LAYOUT_APROVACAO"} onChange={e=>alterarStatus(v,e.target.value)}>
+            {!concluidos&&<option value="DIGITACAO">DIGITAÇÃO</option>}
             {!concluidos&&<option value="LAYOUT_APROVACAO">LAYOUT EM DESENVOL.</option>}
             {!concluidos&&<option value="PRENSA">EM PRODUÇÃO</option>}
             <option value="MATERIAL_EM_LOJA">NA LOJA PARA RETIRADA</option>
@@ -678,7 +680,8 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
               </select>
             </label>
             <label>Status
-              <select value={editForm.status} onChange={e=>setEditForm({...editForm,status:e.target.value})}>
+              <select style={{color:etapaPorStatus(editForm.status)?.cor,borderColor:etapaPorStatus(editForm.status)?.cor}} value={editForm.status} onChange={e=>setEditForm({...editForm,status:e.target.value})}>
+                {!concluidos&&<option value="DIGITACAO">DIGITAÇÃO</option>}
                 {!concluidos&&<option value="LAYOUT_APROVACAO">LAYOUT EM DESENVOL.</option>}
                 {!concluidos&&<option value="PRENSA">EM PRODUÇÃO</option>}
                 <option value="MATERIAL_EM_LOJA">NA LOJA PARA RETIRADA</option>
@@ -690,7 +693,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
               <MoneyInput readOnly value={calculoPedido?.total??editForm.valor_total}/><small className="muted">Calculado pelos itens e descontos do pedido.</small>
             </label>
             <label>Entrada negociada (R$)
-              <MoneyInput placeholder="R$ — padrão: 60%" value={entradaNegociada} disabled={editForm.status!=="LAYOUT_APROVACAO"} onValueChange={valor=>{setEntradaNegociada(valor);setEntradaEditada(true)}}/>
+              <MoneyInput placeholder="R$ — padrão: 60%" value={entradaNegociada} disabled={!["DIGITACAO","LAYOUT_APROVACAO"].includes(editForm.status)} onValueChange={valor=>{setEntradaNegociada(valor);setEntradaEditada(true)}}/>
             </label>
             <label>Previsão de entrega
               <input type="date" value={editForm.data_prevista_entrega||""} onChange={e=>setEditForm({...editForm,data_prevista_entrega:e.target.value})}/>
@@ -877,3 +880,4 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
       </div>,document.body)}
   </main></AppShell>
 }
+

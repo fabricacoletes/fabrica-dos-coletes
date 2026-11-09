@@ -1,6 +1,7 @@
 import { podeEntrarProducao, podeEntregar } from "@/lib/financeiro";
 
 const ORDEM: Record<string, number> = {
+  DIGITACAO: 0, // Preparation alternative to layout, before production.
   LAYOUT_APROVACAO: 0,
   PRENSA: 1,
   COSTURA: 1, // Legacy stored value, displayed and handled as EM PRODUÇÃO.
@@ -53,8 +54,8 @@ export function validarAvancoStatus(args: {
   // Evita pular etapas ou regredir acidentalmente sem alterar dados existentes.
   const etapaAtual = ORDEM[statusAtual ?? ""];
   const etapaNova = ORDEM[novoStatus];
-  if (statusAtual === "CANCELADA" && novoStatus !== "CANCELADA" && novoStatus !== "LAYOUT_APROVACAO") {
-    throw new Error("Pedido cancelado precisa ser reativado em Layout em desenvolvimento antes de avançar.");
+  if (statusAtual === "CANCELADA" && novoStatus !== "CANCELADA" && novoStatus !== "LAYOUT_APROVACAO" && novoStatus !== "DIGITACAO") {
+    throw new Error("Pedido cancelado precisa ser reativado em Digitação ou Layout em desenvolvimento antes de avançar.");
   }
   if (etapaAtual !== undefined && etapaNova !== undefined && etapaNova > etapaAtual + 1) {
     throw new Error("Avance a produção uma etapa por vez.");
@@ -92,4 +93,5 @@ export function validarAvancoStatus(args: {
   }
 
 }
+
 

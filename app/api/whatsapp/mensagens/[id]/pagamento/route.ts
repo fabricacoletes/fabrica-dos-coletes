@@ -5,6 +5,7 @@ import { getSession } from "@/lib/auth";
 import { calcularStatusFinanceiro } from "@/lib/financeiro";
 import { converterOrcamento } from "@/lib/orcamento-conversao";
 import { baixarMidiaWhatsapp } from "@/lib/meta-whatsapp-media";
+import { iniciarDigitacaoReposicao } from "@/lib/order-reposicao-stage";
 import { aplicarEtiquetaReposicaoPedido } from "@/lib/order-reposicao-label";
 
 export async function POST(
@@ -198,6 +199,7 @@ export async function POST(
       {valor,forma,reposicao,reposicao_anterior:Boolean(p.reposicao),parcelas_cartao:parcelas,pagamento_id:ins.rows[0].id,mensagem_id:id,status_financeiro:status,conferido_manualmente_por:session.userId}
     ]);
 
+    if(!eraOrcamento&&reposicao&&!p.reposicao)await iniciarDigitacaoReposicao(client,row.processo_id,session.userId);
     await aplicarEtiquetaReposicaoPedido(client,row.processo_id);
     await client.query("COMMIT");
 
@@ -221,5 +223,6 @@ export async function POST(
     client.release();
   }
 }
+
 
 

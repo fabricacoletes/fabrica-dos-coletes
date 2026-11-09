@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
-import {ETAPAS_PEDIDO,normalizarStatusPedido,pedidoEmConcluidos} from "@/lib/order-stage-names";
+import {ETAPAS_PEDIDO,normalizarStatusPedido,pedidoEmConcluidos,etapaPorStatus} from "@/lib/order-stage-names";
 import {hojeCalendario,referenciaHojeCalendario} from "@/lib/calendar-today";
 import { diasGradeMensal } from "@/lib/calendar-month";
 
@@ -38,16 +38,15 @@ function localInputValue(iso:string|null){
 function eventColor(evento:Evento){
   if(evento.processo_fase==="VENDA"){
     const status=normalizarStatusPedido(evento.processo_status);
-    if(status==="LAYOUT_APROVACAO")return "#ffc107";
-    if(status==="PRENSA")return "#198754";
+    if(["DIGITACAO","LAYOUT_APROVACAO","PRENSA"].includes(status))return etapaPorStatus(status)!.cor;
   }
-  if(evento.origem==="ENTREGA_LAYOUT_ETIQUETA"||/^(?:ENTREGA DE )?LAYOUT\b/i.test(evento.titulo.trim()))return "#ffc107";
+  if(evento.origem==="ENTREGA_LAYOUT_ETIQUETA"||/^(?:ENTREGA DE )?LAYOUT\b/i.test(evento.titulo.trim()))return etapaPorStatus("LAYOUT_APROVACAO")!.cor;
   switch(evento.tipo){
-    case "ENTREGA": return "#198754";
+    case "ENTREGA": return etapaPorStatus("PRENSA")!.cor;
     case "PAGAR": return "#dc3545";
     case "RECEBER": return "#0d6efd";
     case "COMPRA_MATERIAL": return "#ffc107";
-    case "ARTE": return "#ffc107";
+    case "ARTE": return etapaPorStatus("LAYOUT_APROVACAO")!.cor;
     case "FOLLOW_UP": return "#fd7e14";
     default: return "#0f7fb1";
   }
@@ -327,7 +326,7 @@ export default function CalendarioPage(){
               <datalist id="clientes-calendario">{clientes.map(c=><option key={c.id} value={rotuloCliente(c)}/>)}</datalist>
             </label>
             <label className="span2">Processo<select value={form.processo_id} onChange={e=>selecionarProcesso(e.target.value)}><option value="">Sem processo</option>{processos.map(p=><option key={p.id} value={p.id}>#{p.numero} {p.equipe_empresa?"— "+p.equipe_empresa:""}</option>)}</select></label>
-            <label>Status<select value={form.status||""} disabled={pedidoSelecionado?.fase!=="VENDA"} onChange={e=>setForm({...form,status:e.target.value,tipo:e.target.value==="LAYOUT_APROVACAO"?"ARTE":["PRENSA","MATERIAL_EM_LOJA","ENTREGUE","CANCELADA"].includes(e.target.value)?"ENTREGA":form.tipo})}>
+            <label>Status<select style={{color:etapaPorStatus(form.status)?.cor,borderColor:etapaPorStatus(form.status)?.cor}} value={form.status||""} disabled={pedidoSelecionado?.fase!=="VENDA"} onChange={e=>setForm({...form,status:e.target.value,tipo:e.target.value==="LAYOUT_APROVACAO"?"ARTE":["PRENSA","MATERIAL_EM_LOJA","ENTREGUE","CANCELADA"].includes(e.target.value)?"ENTREGA":form.tipo})}>
               {!form.status?<option value="">Selecione um pedido de venda</option>:null}
               {ETAPAS_PEDIDO.map(etapa=><option key={etapa.status} value={etapa.status}>{etapa.status==="LAYOUT_APROVACAO"?"LAYOUT EM DESENVOL.":etapa.etiqueta}</option>)}
             </select></label>
@@ -380,6 +379,7 @@ export default function CalendarioPage(){
     `}</style>
   </main></AppShell>
 }
+
 
 
 

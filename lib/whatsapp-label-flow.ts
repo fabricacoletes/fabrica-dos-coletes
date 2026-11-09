@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 export const ETAPAS=[
   "GERAR ORÇAMENTO",
   "EM NEGOCIAÇÃO",
+  "DIGITAÇÃO",
   "LAYOUT EM DESENVOLVIMENTO",
   "EM PRODUÇÃO",
   "NA LOJA PARA RETIRADA",
@@ -26,8 +27,9 @@ export async function garantirEtiquetasComerciaisWhatsapp(){
       ('GERAR ORÇAMENTO','#F59E0B',true),
       ('GERAR LISTA DE PROD.','#0EA5E9',true),
       ('EM NEGOCIAÇÃO','#2563EB',true),
-      ('EM PRODUÇÃO','#16A34A',true),
-      ('LAYOUT EM DESENVOLVIMENTO','#8B5CF6',true),
+      ('EM PRODUÇÃO','#EA580C',true),
+      ('DIGITAÇÃO','#6B7280',true),
+      ('LAYOUT EM DESENVOLVIMENTO','#2563EB',true),
       ('MATERIAL ENTREGUE','#059669',true),
       ('CANCELADO','#DC2626',true),
       ('REPOSIÇÃO','#0EA5E9',true),
@@ -86,7 +88,7 @@ export async function definirEtiquetaEtapaWhatsapp(threadId:string,nomeEtiqueta:
   await garantirEtiquetasComerciaisWhatsapp();
   if(!ETAPAS.includes(nomeEtiqueta))return;
   // Etapas reservadas à escolha manual no atendimento.
-  if(["LAYOUT EM DESENVOLVIMENTO","EM PRODUÇÃO","AGUARDANDO PAGAMENTO"].includes(nomeEtiqueta))return;
+  if(["DIGITAÇÃO","LAYOUT EM DESENVOLVIMENTO","EM PRODUÇÃO","AGUARDANDO PAGAMENTO"].includes(nomeEtiqueta))return;
 
   const etiqueta=await db.query(
     "SELECT id FROM whatsapp_etiquetas WHERE nome=$1 AND ativo=true LIMIT 1",
@@ -147,4 +149,5 @@ export async function marcarEtiquetaHumanizadaWhatsapp(threadId:string){
     VALUES($1,$2) ON CONFLICT DO NOTHING
   `,[threadId,r.rows[0].id]);
 }
+
 
