@@ -1,3 +1,4 @@
+import {sincronizarEventoDigitacao} from "@/lib/calendar-typing-event";
 import { prazoLayout } from "@/lib/order-stage-sync";
 import { horarioEntregaCalendario } from "@/lib/calendar-delivery-date";
 
@@ -10,10 +11,21 @@ export async function repararEventosPedidos(client:any,usuarioId:string){
         AND h.tipo_evento='STATUS' AND h.dados_novos->>'status'='LAYOUT_APROVACAO'
         ORDER BY h.criado_em DESC LIMIT 1) AS inicio_layout
     FROM processos p LEFT JOIN clientes c ON c.id=p.cliente_id
-    WHERE p.ativo=true AND p.fase='VENDA' AND p.status IN ('LAYOUT_APROVACAO','PRENSA','COSTURA')
+    WHERE p.ativo=true AND p.fase='VENDA' AND p.status IN ('DIGITACAO','LAYOUT_APROVACAO','PRENSA','COSTURA')
     ORDER BY p.id FOR UPDATE OF p`);
   const criados:number[]=[];
   for(const p of pedidos.rows){
+    if(p.status==='DIGITACAO'){
+      // Recover the missing stage introduced before its calendar integration.
+      // Keep deliberately removed typing events removed on later repairs.
+      const existente=await client.query("SELECT id FROM eventos_calendario WHERE processo_id=$1 AND origem='DIGITACAO_PEDIDO' LIMIT 1",[p.id]);
+      if(!existente.rowCount&&await sincronizarEventoDigitacao(client,p.id)){
+        criados.push(p.numero);
+        await client.query(`INSERT INTO processo_historico(processo_id,tipo_evento,descricao,usuario_id,dados_novos)
+          VALUES($1,'CALENDARIO_REPARADO','Evento de digitação ausente recuperado.',$2,$3)`,[p.id,usuarioId,{origem:'DIGITACAO_PEDIDO'}]);
+      }
+      continue;
+    }
     const layout=p.status==='LAYOUT_APROVACAO';
     const origem=layout?'ENTREGA_LAYOUT_ETIQUETA':'ENTREGA_AUTOMATICA';
     const existente=await client.query(`SELECT id FROM eventos_calendario WHERE processo_id=$1
@@ -40,3 +52,4 @@ export async function repararEventosPedidos(client:any,usuarioId:string){
     RETURNING p.numero`);
   return {criados,horarios_ajustados:ajustados.rows.map((r:any)=>r.numero)};
 }
+

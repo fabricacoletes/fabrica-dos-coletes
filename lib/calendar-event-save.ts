@@ -4,7 +4,7 @@ import {alterarEtapaPedido} from '@/lib/order-stage-sync';
 import {normalizarStatusPedido,pedidoEmConcluidos,etapaPorStatus} from '@/lib/order-stage-names';
 
 const tipos=new Set(['ENTREGA','PAGAR','RECEBER','COMPRA_MATERIAL','ARTE','MANUAL','FOLLOW_UP','CONTATO','LEMBRETE','OUTRO']);
-const origensEntrega=['ENTREGA_LAYOUT_ETIQUETA','ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA'];
+const origensEntrega=['DIGITACAO_PEDIDO','ENTREGA_LAYOUT_ETIQUETA','ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA'];
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function conflito(message:string){return Object.assign(new Error(message),{status:409});}
 
@@ -62,7 +62,7 @@ export async function salvarCompromisso(body:any,usuarioId:string,id?:string){
       if(!pedidoEmConcluidos(status)){
         // Preserva edições explícitas sem copiar a descrição antiga de layout para produção.
         const novo=(await c.query(`SELECT id FROM eventos_calendario WHERE processo_id=$1 AND ativo=true
-          AND origem=ANY($2::text[]) ORDER BY criado_em DESC LIMIT 1`,[pedido.id,status==='LAYOUT_APROVACAO'?['ENTREGA_LAYOUT_ETIQUETA']:['ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA']])).rows[0];
+          AND origem=ANY($2::text[]) ORDER BY criado_em DESC LIMIT 1`,[pedido.id,status==='DIGITACAO'?['DIGITACAO_PEDIDO']:status==='LAYOUT_APROVACAO'?['ENTREGA_LAYOUT_ETIQUETA']:['ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA']])).rows[0];
         if(novo){
           await c.query(`UPDATE eventos_calendario SET titulo=CASE WHEN $2 THEN $3 ELSE titulo END,
             descricao=CASE WHEN $4 THEN $5 ELSE descricao END WHERE id=$1`,
@@ -81,3 +81,4 @@ export async function salvarCompromisso(body:any,usuarioId:string,id?:string){
   }catch(error){await c.query('ROLLBACK').catch(()=>{});throw error;}
   finally{c.release();}
 }
+

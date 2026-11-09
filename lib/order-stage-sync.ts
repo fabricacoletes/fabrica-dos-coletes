@@ -1,3 +1,4 @@
+import {sincronizarEventoDigitacao} from "@/lib/calendar-typing-event";
 import { ETAPAS_PEDIDO, etapaPorStatus, normalizarStatusPedido } from "@/lib/order-stage-names";
 import { entrouEmProducao, validarAvancoStatus } from "@/lib/processo";
 import { aprovarLayoutEIniciarProducao } from "@/lib/production-start";
@@ -35,7 +36,9 @@ export async function sincronizarEtapaPedido(client:any,processoId:string,option
   }
 
   const tituloBase=(String(p.equipe_empresa||"").trim()||p.cliente_nome||"Cliente")+" #"+p.numero;
+  if(etapa.status!=="DIGITACAO")await client.query("UPDATE eventos_calendario SET ativo=false,atualizado_em=now() WHERE processo_id=$1 AND origem='DIGITACAO_PEDIDO' AND ativo=true",[processoId]);
   if(etapa.status==="DIGITACAO"){
+    await sincronizarEventoDigitacao(client,processoId);
     await client.query("UPDATE eventos_calendario SET ativo=false,atualizado_em=now() WHERE processo_id=$1 AND origem IN ('ENTREGA_LAYOUT_ETIQUETA','ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA') AND ativo=true",[processoId]);
   }else if(etapa.status==="ENTREGUE"){
     // Includes layout, material, adjusted and manually linked order events.
@@ -86,6 +89,7 @@ export async function alterarEtapaPedido(client:any,processoId:string,status:unk
   await sincronizarEtapaPedido(client,processoId,{iniciarEtapa:novoStatus==="LAYOUT_APROVACAO"&&(anterior!==novoStatus||options.iniciarLayout===true)});
   return {status:novoStatus,anterior,avisoMaterial:anterior!=="ENTREGUE"&&anterior!=="MATERIAL_EM_LOJA"&&novoStatus==="MATERIAL_EM_LOJA"};
 }
+
 
 
 

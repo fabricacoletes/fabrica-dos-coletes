@@ -18,11 +18,11 @@ type ViewMode = "mes"|"lista";
 
 function tituloCalendario(evento:Evento){
   const entrega=Boolean(evento.processo_id)&&(
-    ["ENTREGA_LAYOUT_ETIQUETA","ENTREGA_AUTOMATICA","ENTREGA_AJUSTADA"].includes(evento.origem||"")||
-    /^(?:ENTREGA DE LAYOUT|ENTREGA DE MATERIAL|LAYOUT|ENTREGA)\b/i.test(evento.titulo.trim())
+    ["DIGITACAO_PEDIDO","ENTREGA_LAYOUT_ETIQUETA","ENTREGA_AUTOMATICA","ENTREGA_AJUSTADA"].includes(evento.origem||"")||
+    /^(?:ENTREGA DE LAYOUT|ENTREGA DE MATERIAL|DIGITAÇÃO|LAYOUT|ENTREGA)\b/i.test(evento.titulo.trim())
   );
   if(!entrega)return evento.titulo;
-  const base=evento.titulo.replace(/^(?:ENTREGA DE LAYOUT|ENTREGA DE MATERIAL|LAYOUT|ENTREGA)\s*[-–—:]?\s*/i,"")
+  const base=evento.titulo.replace(/^(?:ENTREGA DE LAYOUT|ENTREGA DE MATERIAL|DIGITAÇÃO|LAYOUT|ENTREGA)\s*[-–—:]?\s*/i,"")
     .replace(/^\d+(?:[.,]\d+)?\s*[-–—:]\s*/,"").replace(/\s*#\d+\s*$/,"").trim();
   const nome=evento.equipe_empresa?.trim()||evento.cliente_nome?.trim()||base||"Cliente";
   const quantidade=Number(evento.quantidade_pecas||0).toLocaleString("pt-BR");
@@ -379,6 +379,7 @@ export default function CalendarioPage(){
     `}</style>
   </main></AppShell>
 }
+
 
 
 
