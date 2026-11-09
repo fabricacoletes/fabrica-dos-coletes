@@ -1,6 +1,7 @@
 "use client";
 
 import { CSSProperties, FormEvent, PointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import RetomarAtendimentoModal from "@/components/whatsapp/RetomarAtendimentoModal";
 import AudioPlayer from "@/components/whatsapp/AudioPlayer";
 import AppShell from "@/components/ui/AppShell";
 import { formatPhone } from "@/lib/phone";
@@ -192,6 +193,51 @@ export default function WhatsappPage(){
   const [linkInicialProcessado,setLinkInicialProcessado]=useState(false);
   const [conversaDoLink,setConversaDoLink]=useState<string|null>(null);
   const [mensagens,setMensagens]=useState<any[]>([]);
+  const [retomadaAtendimento,setRetomadaAtendimento]=useState<{conversaId:string;mensagemId:string}|null>(null);
+  const [retomandoAtendimento,setRetomandoAtendimento]=useState(false);
+  const [erroRetomada,setErroRetomada]=useState("");
+  const [avisoRetomada,setAvisoRetomada]=useState("");
+  const enviosAguardandoStatus=useRef(new Map<string,string>());
+  const conversaAtualRetomada=useRef<string|null>(null);
+  useEffect(()=>{conversaAtualRetomada.current=selecionada?.id||null;setRetomadaAtendimento(null);setErroRetomada("");setAvisoRetomada("");},[selecionada?.id]);
+
+  function abrirModalRetomada(conversaId:string,mensagemId:string){
+    if(conversaAtualRetomada.current!==conversaId)return;
+    setErroRetomada("");setAvisoRetomada("");setRetomadaAtendimento({conversaId,mensagemId});
+  }
+  async function conferirFalhaRetomada(conversaId:string,mensagemId:string,manual=false){
+    try{
+      const r=await fetch("/api/whatsapp/conversas/"+conversaId+"/retomar?mensagem_id="+encodeURIComponent(mensagemId),{cache:"no-store"});
+      const d=await r.json();
+      if(r.ok&&Number(d.codigo)===131047)abrirModalRetomada(conversaId,mensagemId);
+      else if(manual)alert(d.erro||"Esta falha não está relacionada ao prazo de 24 horas.");
+    }catch{if(manual)alert("Não foi possível consultar o motivo da falha. Tente novamente.");}
+  }
+  useEffect(()=>{
+    for(const m of mensagens){
+      const conversaId=enviosAguardandoStatus.current.get(m.id);
+      if(!conversaId||conversaId!==selecionada?.id)continue;
+      if(["ENTREGUE","LIDA"].includes(m.status))enviosAguardandoStatus.current.delete(m.id);
+      if(m.status==="FALHA"){
+        enviosAguardandoStatus.current.delete(m.id);
+        if(Number(m.raw_json?.erro_envio?.codigo)===131047)abrirModalRetomada(conversaId,m.id);
+        else void conferirFalhaRetomada(conversaId,m.id);
+      }
+    }
+  },[mensagens,selecionada?.id]);
+  async function retomarAtendimento(){
+    if(!retomadaAtendimento||retomandoAtendimento)return;
+    const alvo=retomadaAtendimento;
+    setRetomandoAtendimento(true);setErroRetomada("");
+    try{
+      const r=await fetch("/api/whatsapp/conversas/"+alvo.conversaId+"/retomar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mensagem_id:alvo.mensagemId})});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok)throw Error(d.erro||"Não foi possível retomar o atendimento.");
+      setAvisoRetomada("Mensagem de retomada solicitada. Aguarde a resposta do cliente para continuar a conversa.");
+      await abrir(alvo.conversaId);
+    }catch(e:any){setErroRetomada(e.message||"Não foi possível confirmar a retomada. Confira a conversa antes de tentar novamente.");}
+    finally{setRetomandoAtendimento(false);}
+  }
   const [temMensagensAnteriores,setTemMensagensAnteriores]=useState(false);
   const [carregandoAnteriores,setCarregandoAnteriores]=useState(false);
   const [busca,setBusca]=useState("");
@@ -407,9 +453,11 @@ export default function WhatsappPage(){
     const d=await r.json().catch(()=>({}));
     setEnviandoComando(false);
     if(!r.ok){
+      if(Number(d.codigo)===131047&&d.mensagem_id){setConfirmarEnvioComando(false);abrirModalRetomada(selecionada.id,d.mensagem_id);return;}
       alert(d.erro??"Não foi possível enviar o comando.");
       return;
     }
+    if(d.mensagem?.id)enviosAguardandoStatus.current.set(d.mensagem.id,selecionada.id);
     setConfirmarEnvioComando(false);
     await abrir(selecionada.id);
   }
@@ -770,15 +818,24 @@ export default function WhatsappPage(){
   async function enviar(e:FormEvent){
     e.preventDefault();
     if(!selecionada||enviando||!texto.trim())return;
+    const conversaId=selecionada.id;
     setEnviando(true);
-    const r=await fetch("/api/whatsapp/conversas/"+selecionada.id+"/mensagens",{
+    try{
+    const r=await fetch("/api/whatsapp/conversas/"+conversaId+"/mensagens",{
       method:"POST",
       headers:{"Content-Type":"application/json"},
       body:JSON.stringify({texto:texto.trim(),reply_to:respondendo?.id||null})
     });
     const d=await r.json().catch(()=>({}));
-    if(!r.ok){alert(d.erro??"Não foi possível enviar.");setEnviando(false);return}
-    setTexto("");setRespondendo(null);setEnviando(false);await abrir(selecionada.id);
+    if(!r.ok){
+      if(Number(d.codigo)===131047&&d.mensagem_id)abrirModalRetomada(conversaId,d.mensagem_id);
+      else alert(d.erro??"Não foi possível enviar.");
+      return;
+    }
+    if(d.mensagem?.id)enviosAguardandoStatus.current.set(d.mensagem.id,conversaId);
+    setTexto("");setRespondendo(null);await abrir(conversaId);
+    }catch{alert("Não foi possível confirmar o envio. Confira a conversa antes de tentar novamente.");}
+    finally{setEnviando(false);}
   }
 
   async function enviarArquivoChat(arquivo:File){
@@ -1546,7 +1603,7 @@ export default function WhatsappPage(){
                     <span className="wa-msg-meta">
                       <time>{new Date(m.criado_em).toLocaleString("pt-BR",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})}</time>
                       {m.editado_em?<em>editada</em>:null}
-                      {m.direcao==="SAIDA" && ["ENVIADA","ENTREGUE","LIDA","FALHA"].includes(String(m.status||"").toUpperCase())?<span title={"Status da mensagem: "+String(m.status).toUpperCase()} style={{fontSize:11,opacity:1,color:String(m.status||"").toUpperCase()==="LIDA"?"#53bdeb":String(m.status||"").toUpperCase()==="FALHA"?"#dc2626":"#667781"}}>{({ENVIADA:"✓ Enviada",ENTREGUE:"✓✓ Entregue",LIDA:"✓✓ Lida",FALHA:"⚠ Falha"} as Record<string,string>)[String(m.status).toUpperCase()]}</span>:null}
+                      {m.direcao==="SAIDA" && ["ENVIADA","ENTREGUE","LIDA","FALHA"].includes(String(m.status||"").toUpperCase())?<span role={m.status==="FALHA"?"button":undefined} tabIndex={m.status==="FALHA"?0:undefined} onClick={()=>{if(m.status==="FALHA"&&selecionada?.id)void conferirFalhaRetomada(selecionada.id,m.id,true);}} onKeyDown={e=>{if(m.status==="FALHA"&&["Enter"," "].includes(e.key)){e.preventDefault();void conferirFalhaRetomada(selecionada.id,m.id,true);}}} title={m.status==="FALHA"?"Ver motivo da falha e retomar atendimento":"Status da mensagem: "+String(m.status).toUpperCase()} style={{fontSize:11,opacity:1,color:String(m.status||"").toUpperCase()==="LIDA"?"#53bdeb":String(m.status||"").toUpperCase()==="FALHA"?"#dc2626":"#667781"}}>{({ENVIADA:"✓ Enviada",ENTREGUE:"✓✓ Entregue",LIDA:"✓✓ Lida",FALHA:"⚠ Falha"} as Record<string,string>)[String(m.status).toUpperCase()]}</span>:null}
                     </span>
                     {m.direcao==="SAIDA"&&m.tipo!=="SYSTEM"?<span className="wa-msg-actions">
                       {m.tipo==="TEXT"?<button type="button" className="wa-msg-edit" onClick={()=>setEditandoMensagem({id:m.id,texto:textoVisivel||""})}>✎ Corrigir</button>:null}
@@ -1630,6 +1687,8 @@ export default function WhatsappPage(){
           </>:<div className="dashboard-empty">Dados do cliente e do pedido aparecerão aqui.</div>}
         </aside>
       </div>
+      {retomadaAtendimento?<RetomarAtendimentoModal ocupado={retomandoAtendimento} erro={erroRetomada} aviso={avisoRetomada} onCancelar={()=>{if(!retomandoAtendimento)setRetomadaAtendimento(null);}} onRetomar={retomarAtendimento}/>:null}
+
       {modalEtiquetas?<div className="modal-backdrop" onMouseDown={()=>setModalEtiquetas(false)}>
         <div className="modal wa-tags-modal" onMouseDown={e=>e.stopPropagation()}>
           <div className="modal-head">
@@ -2453,15 +2512,3 @@ export default function WhatsappPage(){
     </main>
   </AppShell>
 }
-
-
-
-
-
-
-
-
-
-
-
-

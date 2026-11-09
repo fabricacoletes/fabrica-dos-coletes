@@ -86,7 +86,7 @@ export async function enviarTextoWhatsapp(
 
   const d=await r.json().catch(()=>({}));
   if(!r.ok){
-    throw new Error(d?.error?.message || "Falha ao enviar mensagem pelo WhatsApp.");
+    throw Object.assign(new Error(d?.error?.message || "Falha ao enviar mensagem pelo WhatsApp."),{codigo:Number(d?.error?.code)||null,status:Number(d?.error?.code)===131047?409:400});
   }
 
   return d;
@@ -297,6 +297,3 @@ export async function enviarMidiaWhatsapp(args:{
 
   return {...enviado,media_id:uploaded.id};
 }
-
-
-

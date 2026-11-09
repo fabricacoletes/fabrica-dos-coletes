@@ -1,3 +1,4 @@
+import {erroDeRecibo} from "@/lib/whatsapp-reengagement";
 import {marcarConversaLidaPorRespostaExterna} from "@/lib/whatsapp-unread";
 import {textoRespostaInterativa} from "@/lib/whatsapp-interactive-buttons";
 import {receberPedidoLink} from "@/lib/public-quote";
@@ -1628,9 +1629,13 @@ export async function POST(request:Request){
                  WHEN status='ENTREGUE' AND $2 IN ('ENVIADA','FALHA') THEN status
                  WHEN status='FALHA' AND $2='ENVIADA' THEN status
                  ELSE $2
-               END
+               END,
+               raw_json=CASE WHEN $2='FALHA' AND status NOT IN ('ENTREGUE','LIDA')
+                 THEN jsonb_set(COALESCE(raw_json,'{}'::jsonb),'{erro_envio}',$3::jsonb)
+                 WHEN $2 IN ('ENTREGUE','LIDA') THEN COALESCE(raw_json,'{}'::jsonb)-'erro_envio'
+                 ELSE raw_json END
              WHERE meta_message_id=$1 AND direcao='SAIDA'
-          `,[metaId,proximo]);
+          `,[metaId,proximo,JSON.stringify(erroDeRecibo(receipt))]);
         }
 
         if(loteEcos)continue;
@@ -1651,9 +1656,3 @@ export async function POST(request:Request){
 
   return Response.json({ok:true});
 }
-
-
-
-
-
-

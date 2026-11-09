@@ -129,7 +129,12 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
 
     return Response.json({ok:true,mensagem:m.rows[0]??null});
   }catch(error:any){
+    if(Number(error?.codigo)===131047){
+      const falha=await db.query(`INSERT INTO whatsapp_thread_mensagens
+        (thread_id,direcao,tipo,texto,status,enviado_por,enviado_por_nome,raw_json)
+        VALUES($1,'SAIDA','TEXT',$2,'FALHA',$3,$4,$5) RETURNING id`,[id,"*"+session.nome+" - Vendedor*\n"+texto,session.userId,session.nome,{erro_envio:{codigo:131047}}]);
+      return Response.json({ok:false,erro:error.message,codigo:131047,mensagem_id:falha.rows[0]?.id},{status:409});
+    }
     return Response.json({ok:false,erro:error?.message??"Não foi possível enviar."},{status:error?.status||400});
   }
 }
-
