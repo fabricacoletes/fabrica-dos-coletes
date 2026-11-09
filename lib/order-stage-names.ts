@@ -1,7 +1,7 @@
 export const ETAPAS_PEDIDO = [
-  {status:"DIGITACAO",etiqueta:"DIGITAÇÃO",cor:"#6B7280"},
+  {status:"DIGITACAO",etiqueta:"DIGITAÇÃO",cor:"#15803D"},
   {status:"LAYOUT_APROVACAO",etiqueta:"LAYOUT EM DESENVOLVIMENTO",cor:"#2563EB"},
-  {status:"PRENSA",etiqueta:"EM PRODUÇÃO",cor:"#EA580C"},
+  {status:"PRENSA",etiqueta:"EM PRODUÇÃO",cor:"#ffc107"},
   {status:"MATERIAL_EM_LOJA",etiqueta:"NA LOJA PARA RETIRADA",cor:"#F59E0B"},
   {status:"ENTREGUE",etiqueta:"MATERIAL ENTREGUE",cor:"#059669"},
   {status:"CANCELADA",etiqueta:"CANCELADO",cor:"#DC2626"},
