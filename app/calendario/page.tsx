@@ -199,7 +199,7 @@ export default function CalendarioPage(){
     }
     setSalvando(true);
     const url=modal==="editar"&&selecionado?"/api/calendario/"+selecionado.id:"/api/calendario";
-    const payload={...form,...liberacao,titulo:modal==="editar"&&selecionado&&form.titulo===tituloCalendario(selecionado)?selecionado.titulo:form.titulo,data_inicio:new Date(form.data_inicio).toISOString(),data_fim:form.data_fim?new Date(form.data_fim).toISOString():null};
+    const payload={...form,...liberacao,corrigir_producao:normalizarStatusPedido(form.status_anterior)==="PRENSA"&&form.status==="DIGITACAO",titulo:modal==="editar"&&selecionado&&form.titulo===tituloCalendario(selecionado)?selecionado.titulo:form.titulo,data_inicio:new Date(form.data_inicio).toISOString(),data_fim:form.data_fim?new Date(form.data_fim).toISOString():null};
     try{
       const r=await fetch(url,{method:modal==="editar"?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
       const d=await r.json().catch(()=>({}));
@@ -331,6 +331,7 @@ export default function CalendarioPage(){
               {ETAPAS_PEDIDO.map(etapa=><option key={etapa.status} value={etapa.status}>{etapa.status==="LAYOUT_APROVACAO"?"LAYOUT EM DESENVOL.":etapa.etiqueta}</option>)}
             </select></label>
           </div>
+          {normalizarStatusPedido(form.status_anterior)==="PRENSA"&&form.status==="DIGITACAO"?<p className="muted">Ao salvar, a produção registrada será desfeita e o pedido voltará para DIGITAÇÃO. Os produtos, pagamentos e a data deste compromisso serão preservados.</p>:null}
           <h3>Descrição</h3><textarea rows={4} value={form.descricao} onChange={e=>setForm({...form,descricao:e.target.value})}/>
 
           {erro&&<div className="login-error">{erro}</div>}
@@ -379,6 +380,7 @@ export default function CalendarioPage(){
     `}</style>
   </main></AppShell>
 }
+
 
 
 
