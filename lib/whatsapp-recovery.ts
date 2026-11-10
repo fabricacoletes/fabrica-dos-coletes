@@ -1,8 +1,4 @@
 import { db } from "@/lib/db";
-import { processarMensagemIA } from "@/lib/whatsapp-ai";
-import { enviarTextoWhatsapp, metaWhatsappConfigured } from "@/lib/meta-whatsapp";
-import { definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
-import { whatsappAutomaticMessagingEnabled } from "@/lib/whatsapp-auto-reply";
 
 export async function mapearConversasParadasPorFluxoAntigo(){
   const r=await db.query(`
@@ -62,146 +58,17 @@ export async function mapearConversasParadasPorFluxoAntigo(){
 
   console.info("[whatsapp-recovery-audit]",JSON.stringify({
     total:resumo.length,
-    conversas:resumo
+    conversas:resumo.length
   }));
 
   return r.rows;
 }
 
-let recoveryRunning=false;
-
+// Legacy proactive recovery is retired. Incoming messages and explicit IA ON
+// resume through executarRespostaPublicada, with the current order and cursor.
 export async function recuperarConversasParadasPorFluxoAntigo(){
-  if(recoveryRunning)return {ok:true,ignorado:"em_execucao"};
-  if(!(await whatsappAutomaticMessagingEnabled())){
-    console.info("[whatsapp-recovery] ignorado: IA/automação desativada");
-    return {ok:true,ignorado:"ia_desativada"};
-  }
-  recoveryRunning=true;
-
-  try{
-    await db.query(`
-      CREATE TABLE IF NOT EXISTS whatsapp_retomadas_ia (
-        thread_id uuid NOT NULL REFERENCES whatsapp_threads(id) ON DELETE CASCADE,
-        ultima_mensagem_id uuid NOT NULL REFERENCES whatsapp_thread_mensagens(id) ON DELETE CASCADE,
-        processo_id uuid REFERENCES processos(id) ON DELETE SET NULL,
-        status text NOT NULL DEFAULT 'PENDENTE',
-        mensagem_enviada text,
-        erro text,
-        criado_em timestamptz NOT NULL DEFAULT now(),
-        atualizado_em timestamptz NOT NULL DEFAULT now(),
-        PRIMARY KEY(thread_id,ultima_mensagem_id)
-      )
-    `);
-
-    const candidatas=await mapearConversasParadasPorFluxoAntigo();
-    const resultados:any[]=[];
-
-    for(const x of candidatas.slice(0,10)){
-      const ja=await db.query(
-        "SELECT status FROM whatsapp_retomadas_ia WHERE thread_id=$1 AND ultima_mensagem_id=$2 LIMIT 1",
-        [x.thread_id,x.ultima_mensagem_id]
-      );
-      if(ja.rowCount)continue;
-
-      await db.query(`
-        INSERT INTO whatsapp_retomadas_ia(thread_id,ultima_mensagem_id,processo_id,status)
-        VALUES($1,$2,$3,'PROCESSANDO')
-        ON CONFLICT DO NOTHING
-      `,[x.thread_id,x.ultima_mensagem_id,x.processo_id]);
-
-      try{
-        await db.query(`
-          UPDATE whatsapp_threads
-             SET modo_atendimento='IA',
-                 aguardando_humano=false,
-                 motivo_humano=NULL,
-                 status_atendimento='ABERTO',
-                 atualizado_em=now()
-           WHERE id=$1
-        `,[x.thread_id]);
-
-        const instrucao=[
-          "RETOMADA AUTOMÁTICA DE ORÇAMENTO INTERROMPIDO PELO FLUXO ANTIGO.",
-          "Não cumprimente novamente.",
-          "Não diga que o vendedor dará continuidade.",
-          "Não peça ao cliente para repetir dados.",
-          "Analise todo o histórico e faça SOMENTE a próxima pergunta objetiva necessária para definir os produtos e concluir o orçamento/PDF.",
-          "Se a categoria já estiver conhecida, apresente as variações reais dessa categoria do catálogo e peça uma escolha.",
-          "Se o modelo já estiver definido, pergunte o próximo dado obrigatório conforme a automação do produto."
-        ].join(" ");
-
-        const ai=await processarMensagemIA(x.thread_id,instrucao);
-        if(!ai?.resposta)throw new Error("IA não gerou mensagem de retomada.");
-
-        if(!metaWhatsappConfigured())throw new Error("Meta WhatsApp não configurada.");
-
-        const result=await enviarTextoWhatsapp(x.wa_id,ai.resposta,x.phone_number_id);
-
-        await db.query(`
-          INSERT INTO whatsapp_thread_mensagens
-            (thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)
-          VALUES($1,$2,'SAIDA','TEXT',$3,'ENVIADA',$4)
-        `,[
-          x.thread_id,
-          result?.messages?.[0]?.id??null,
-          ai.resposta,
-          {...result,origem:"RECUPERACAO_FLUXO_IA"}
-        ]);
-
-        await db.query(`
-          UPDATE whatsapp_threads
-             SET resumo_ia=$1,
-                 dados_coletados=$2,
-                 ultima_mensagem=$3,
-                 ultima_mensagem_em=now(),
-                 atualizado_em=now()
-           WHERE id=$4
-        `,[ai.resumo,ai.dados_coletados,ai.resposta,x.thread_id]);
-
-        await definirEtiquetaEtapaWhatsapp(x.thread_id,"GERAR ORÇAMENTO").catch(()=>{});
-
-        await db.query(`
-          UPDATE whatsapp_retomadas_ia
-             SET status='ENVIADA',
-                 mensagem_enviada=$1,
-                 atualizado_em=now()
-           WHERE thread_id=$2 AND ultima_mensagem_id=$3
-        `,[ai.resposta,x.thread_id,x.ultima_mensagem_id]);
-
-        resultados.push({
-          cliente:x.cliente,
-          pedido:x.numero,
-          status:"ENVIADA",
-          mensagem:ai.resposta
-        });
-
-        console.info("[whatsapp-recovery-sent]",JSON.stringify({
-          cliente:x.cliente,
-          pedido:x.numero,
-          threadId:x.thread_id,
-          mensagem:ai.resposta
-        }));
-      }catch(error:any){
-        const erro=String(error?.message??error);
-        await db.query(`
-          UPDATE whatsapp_retomadas_ia
-             SET status='ERRO',erro=$1,atualizado_em=now()
-           WHERE thread_id=$2 AND ultima_mensagem_id=$3
-        `,[erro,x.thread_id,x.ultima_mensagem_id]).catch(()=>{});
-        resultados.push({cliente:x.cliente,pedido:x.numero,status:"ERRO",erro});
-        console.error("[whatsapp-recovery-error]",JSON.stringify({
-          cliente:x.cliente,pedido:x.numero,erro
-        }));
-      }
-    }
-
-    console.info("[whatsapp-recovery-run]",JSON.stringify({total:resultados.length,resultados}));
-    return {ok:true,total:resultados.length,resultados};
-  }finally{
-    recoveryRunning=false;
-  }
+ return {ok:true,ignorado:'recuperacao_legada_desativada',mensagensEnviadas:0};
 }
-
 
 export async function auditarProcessoWhatsapp3000(){
   const r=await db.query(`
@@ -226,3 +93,4 @@ export async function auditarProcessoWhatsapp3000(){
   console.info("[whatsapp-audit-3000]",JSON.stringify(r.rows[0]??null));
   return r.rows[0]??null;
 }
+

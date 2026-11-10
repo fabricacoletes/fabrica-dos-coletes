@@ -1,3 +1,4 @@
+import {encaminharFalhaFluxoParaEquipe} from "@/lib/whatsapp-flow-failure";
 import {lerJanelaColetaPublicada,mesmaJanelaColeta} from "@/lib/whatsapp-collection-window";
 import {somenteListaJogadores} from "@/lib/whatsapp-player-list-data";
 import {capturarListaJogadores} from "@/lib/whatsapp-player-list";
@@ -29,8 +30,10 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
  const c=await db.connect();let reservado=false;
  const chaveExecucao=args.retomadaVinculada?'retomada-orcamento:'+args.threadId+':'+args.retomadaVinculada.historicoId:args.mensagemId;
  const bloquear=async(motivo:string)=>{
-  await db.query("UPDATE whatsapp_threads SET erro_ia=$2 WHERE id=$1",[args.threadId,motivo.startsWith('API de IA:')?motivo:"Fluxo publicado: "+motivo]);
-  return {enviada:false,motivo};
+  const erro=motivo.startsWith('API de IA:')?motivo:"Fluxo publicado: "+motivo;
+  const encaminhada=await encaminharFalhaFluxoParaEquipe(db,args.threadId,args.mensagemId,erro);
+  if(!encaminhada)await db.query("UPDATE whatsapp_threads SET erro_ia=$2 WHERE id=$1 AND modo_atendimento='IA' AND $3=(SELECT id FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND direcao='ENTRADA' AND excluido_em IS NULL ORDER BY criado_em DESC,id DESC LIMIT 1)",[args.threadId,erro,args.mensagemId]);
+  return {enviada:false,motivo,encaminhada};
  };
  try{
   const lock=await c.query("SELECT pg_try_advisory_lock(hashtextextended($1,0)) AS ok",["fluxo-publicado:"+args.threadId]);
@@ -167,6 +170,7 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
    const saidas=await c.query(`SELECT id,direcao,tipo,texto,raw_json,enviado_por FROM (
     SELECT id,direcao,tipo,texto,raw_json,enviado_por,criado_em FROM whatsapp_thread_mensagens
     WHERE thread_id=$1 AND direcao='SAIDA' AND excluido_em IS NULL
+    AND status IN ('ENVIADA','ENTREGUE','LIDA') AND meta_message_id IS NOT NULL
     AND criado_em>COALESCE((SELECT reiniciado_em FROM whatsapp_fluxo_estados_experimentais WHERE thread_id=$1),'-infinity'::timestamptz)
     ORDER BY criado_em DESC,id DESC LIMIT 20) perguntas ORDER BY criado_em,id`,[args.threadId]);
    const pergunta=ultimaPerguntaConfirmada(fluxo,saidas.rows);
@@ -485,3 +489,4 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
   c.release();
  }
 }
+

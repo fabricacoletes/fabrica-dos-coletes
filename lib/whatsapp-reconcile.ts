@@ -3,7 +3,7 @@ import { baixarMidiaWhatsapp } from "@/lib/meta-whatsapp-media";
 import { classificarArquivoWhatsapp } from "@/lib/whatsapp-automation";
 import { classificarImagemPagamentoWhatsapp } from "@/lib/whatsapp-payment-vision";
 import { garantirEtiquetasComerciaisWhatsapp, definirEtiquetaEtapaWhatsapp } from "@/lib/whatsapp-label-flow";
-import { registrarPagamentoWhatsappAutomatico } from "@/lib/whatsapp-payment-register";
+import {etapaPorStatus} from "@/lib/order-stage-names";
 
 let running=false;
 let lastRun=0;
@@ -14,10 +14,10 @@ async function etiqueta(threadId:string,p:any|null){
   // "GERAR ORÇAMENTO" só deve nascer de intenção comercial real ou ação manual.
   if(!p)return;
   if(p.fase==="VENDA"){
-    if(["PRENSA","COSTURA","MATERIAL_EM_LOJA","ENTREGUE"].includes(String(p.status||"").toUpperCase())){
-      return aplicar("EM PRODUÇÃO");
-    }
-    return aplicar("LAYOUT EM DESENVOLVIMENTO");
+    const etapa=etapaPorStatus(p.status);
+    if(etapa)return aplicar(etapa.etiqueta);
+    return;
+
   }
   if(["PROPOSTA_ENVIADA","EM_NEGOCIACAO"].includes(String(p.status||"").toUpperCase())){
     return aplicar("EM NEGOCIAÇÃO");
@@ -112,11 +112,12 @@ export async function reconciliarWhatsappOperacao(opts?:{force?:boolean;maxMidia
       JOIN whatsapp_threads t ON t.id=m.thread_id
       JOIN processos p ON p.id=t.processo_id AND p.ativo=true AND p.fase IN ('ORCAMENTO','VENDA')
       LEFT JOIN whatsapp_midia_revisoes r ON r.mensagem_id=m.id
-      WHERE m.direcao='ENTRADA'
+      WHERE m.direcao='ENTRADA' AND m.excluido_em IS NULL AND t.ativo=true
+        AND m.criado_em>=p.criado_em
         AND m.tipo IN ('IMAGE','DOCUMENT')
         AND m.criado_em>now()-interval '45 days'
         AND COALESCE(p.status_financeiro,'PENDENTE')<>'PAGO'
-        AND (r.mensagem_id IS NULL OR r.resultado='PAGAMENTO')
+        AND (r.mensagem_id IS NULL OR (r.resultado='ERRO_TEMPORARIO' AND r.revisado_em<now()-interval '6 hours'))
         AND NOT EXISTS (
           SELECT 1 FROM pagamentos pg
           WHERE pg.processo_id=p.id
@@ -148,14 +149,10 @@ export async function reconciliarWhatsappOperacao(opts?:{force?:boolean;maxMidia
           }
         }
 
-        await db.query("INSERT INTO whatsapp_midia_revisoes(mensagem_id,resultado,confianca,motivo) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING",[m.id,cl.tipo,cl.confianca,cl.motivo]);
+        await db.query("INSERT INTO whatsapp_midia_revisoes(mensagem_id,resultado,confianca,motivo) VALUES($1,$2,$3,$4) ON CONFLICT(mensagem_id) DO UPDATE SET resultado=EXCLUDED.resultado,confianca=EXCLUDED.confianca,motivo=EXCLUDED.motivo,revisado_em=now()",[m.id,cl.tipo,cl.confianca,cl.motivo]);
 
         if(cl.tipo==="PAGAMENTO"){
           resumo.pagamentosDetectados++;
-          let visual:any=null;
-          if(path&&mime.toLowerCase().startsWith("image/")){
-            try{visual=await classificarImagemPagamentoWhatsapp({arquivoPath:path,mimeType:mime})}catch{}
-          }
 
           if(path){
             await db.query(`
@@ -167,25 +164,7 @@ export async function reconciliarWhatsappOperacao(opts?:{force?:boolean;maxMidia
               cl.motivo.startsWith("Nome/")?"HEURISTICA":"IA_VISAO",cl.confianca
             ]).catch(()=>{});
 
-            if(visual?.pagamento&&visual?.valor&&Number(visual.confianca)>=85){
-              const reg=await registrarPagamentoWhatsappAutomatico({
-                processoId:m.processo_id,
-                conversaId:m.thread_id,
-                mensagemId:m.id,
-                valor:Number(visual.valor),
-                confianca:Number(visual.confianca),
-                nomeArquivo:m.nome_arquivo,
-                mimeType:mime,
-                arquivoPath:path,
-                legenda:m.texto,
-                origem:"IA_VISAO"
-              });
-              console.info("[whatsapp-payment-register]",JSON.stringify({
-                processoId:m.processo_id,mensagemId:m.id,registrado:reg.registrado,
-                valor:(reg as any).valor??null,status:(reg as any).statusFinanceiro??null,
-                motivo:(reg as any).motivo??null
-              }));
-            }
+
           }
 
           // Comprovante classificado precisa de conferência humana; não altera venda nem etiqueta.
@@ -193,6 +172,11 @@ export async function reconciliarWhatsappOperacao(opts?:{force?:boolean;maxMidia
       }catch(error:any){
         resumo.erros++;
         if(String(error?.message||" ").startsWith("API de IA:")){console.warn("[whatsapp-reconcile-media] lote adiado: limite da API de IA");break;}
+        const indisponivel=/Unsupported get request|does not exist|media.*(?:expired|not found)|(?:expired|not found).*media/i.test(String(error?.message||''));
+        await db.query(`INSERT INTO whatsapp_midia_revisoes(mensagem_id,resultado,motivo)
+          VALUES($1,$2,$3) ON CONFLICT(mensagem_id) DO UPDATE
+          SET resultado=EXCLUDED.resultado,motivo=EXCLUDED.motivo,revisado_em=now()`,
+          [m.id,indisponivel?'MIDIA_INDISPONIVEL':'ERRO_TEMPORARIO',indisponivel?'Arquivo indisponível no provedor; conferir manualmente.':'Análise adiada por falha temporária.']).catch(()=>{});
         console.warn("[whatsapp-reconcile-media]",m.id,String(error?.message??error));
       }
     }
@@ -201,5 +185,6 @@ export async function reconciliarWhatsappOperacao(opts?:{force?:boolean;maxMidia
     return {ok:true,...resumo};
   }finally{running=false}
 }
+
 
 

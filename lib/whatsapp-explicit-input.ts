@@ -97,7 +97,7 @@ export function coletaSimplesExplicita(fontes:string[]){
 export function categoriaCatalogoExplicita(texto:string){
  const t=normal(texto);
  if(/\b(?:nao|nunca|sem|dispenso)\b/.test(t))return null;
- if(!/\b(catalogo|conhecer|ver modelos|ver produtos|(?:manda|mandar|envia|enviar|quero|queria|gostaria de ver|pode mandar|pode enviar) (?:as |os |uma |umas |algumas )?(?:fotos?|modelos?|imagens?))\b/.test(t)||/\b(orcamento|preco|comprar|reposicao)\b/.test(t))return null;
+ if(!/\b(catalogo|conhecer|ver (?:os )?modelos|ver (?:os )?produtos|(?:manda|mandar|envia|enviar|quero|queria|gostaria de ver|pode mandar|pode enviar) (?:as |os |uma |umas |algumas )?(?:fotos?|modelos?|imagens?))\b/.test(t)||/\b(orcamento|preco|comprar|reposicao)\b/.test(t))return null;
  const categorias=[["CAMISA",/\bcamisas?\b/],["COLETE",/\bcoletes?\b/],["SHORT",/\bshorts?\b/],["ABADA",/\babadas?\b/]] as const;
  const encontradas=categorias.filter(([,re])=>re.test(t));
  return encontradas.length===1?encontradas[0][0]:null;
@@ -135,5 +135,6 @@ export function coletaCotacaoExplicita(fontes:string[]){
   variacao:vazio(),tamanhos:vazio()
  }]},fontes);
 }
+
 
 

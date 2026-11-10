@@ -9,7 +9,6 @@ import { getSession } from "@/lib/auth";
 import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
 import { ensureCommercialNamesNormalized } from "@/lib/ensure-commercial-names";
 import { reconciliarWhatsappOperacao } from "@/lib/whatsapp-reconcile";
-import { mapearConversasParadasPorFluxoAntigo, recuperarConversasParadasPorFluxoAntigo, auditarProcessoWhatsapp3000 } from "@/lib/whatsapp-recovery";
 
 export async function GET(request:Request){
   const params=new URL(request.url).searchParams;
@@ -32,9 +31,6 @@ export async function GET(request:Request){
   await reconciliarConversasRespondidas();
   after(async()=>{await sincronizarLeiturasExternas();});
   after(async()=>{await reconciliarWhatsappOperacao({maxMidias:30}).catch(error=>console.error("[whatsapp-reconcile-list]",String(error?.message??error)));});
-  await mapearConversasParadasPorFluxoAntigo().catch(error=>console.error("[whatsapp-recovery-audit-error]",String(error?.message??error)));
-  await recuperarConversasParadasPorFluxoAntigo().catch(error=>console.error("[whatsapp-recovery-run-error]",String(error?.message??error)));
-  await auditarProcessoWhatsapp3000().catch(error=>console.error("[whatsapp-audit-3000-error]",String(error?.message??error)));
 
   const r=await db.query(`
     SELECT
@@ -82,6 +78,7 @@ export async function GET(request:Request){
   ]);
   return Response.json({sincronizacao_leitura:estadoSincronizacaoLeitura(),usuario_id:session.userId,vendedores:vendedores.rows,contagem:contagem.rows[0],conversas:r.rows.slice(0,limite),pagina,limite,temMais:r.rows.length>limite});
 }
+
 
 
 

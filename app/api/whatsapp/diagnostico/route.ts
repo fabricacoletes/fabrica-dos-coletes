@@ -1,3 +1,4 @@
+import {aplicativosWhatsappInscritos} from "@/lib/whatsapp-meta-subscriptions";
 import { getSession } from "@/lib/auth";
 import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
 import { db } from "@/lib/db";
@@ -45,7 +46,7 @@ async function checkMeta(ensureSubscription=false){
   try{
     const {r,d}=await graph(waba+"/subscribed_apps");
     if(r.ok){
-      subscribedApps=d?.data??[];
+      subscribedApps=aplicativosWhatsappInscritos(d);
       subscribed=appId
         ?subscribedApps.some((x:any)=>String(x?.id)===String(appId))
         :subscribedApps.length>0;
@@ -156,3 +157,4 @@ export async function POST(){
   }
   return Response.json(diagnostico);
 }
+

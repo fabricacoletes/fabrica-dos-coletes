@@ -13,7 +13,7 @@ export function significadoOpcao(v:unknown){
  if(['ver outra categoria','conhecer outros produtos','outra categoria','outros produtos'].includes(t))return 'OUTRA_CATEGORIA';
  if(['tenho uma duvida','tirar uma duvida','tenho duvida','duvida'].includes(t))return 'DUVIDA';
  if(/^(?:(?:preciso de|quero|quero uma|preciso de uma) )?reposicao$/.test(t))return 'REPOSICAO';
- if(/^(?:(?:quero |preciso )?falar com (?:um |uma )?|chamar |chama )(?:atendente|vendedor|vendedora|uma pessoa|pessoa)$/.test(t)||t==='atendente')return 'HUMANO';
+ if(/^(?:(?:quero |preciso |gostaria de )?falar com |chamar |chama )(?:(?:um|uma|o|a) )?(?:atendente|consultor|consultora|vendedor|vendedora|pessoa)(?: por favor)?$/.test(t)||t==='atendente')return 'HUMANO';
  if(/^(?:camisas?|camisetas?)$/.test(t))return 'CAMISA';
  if(/^coletes?$/.test(t))return 'COLETE';
  if(/^shorts?$/.test(t))return 'SHORT';
@@ -35,6 +35,10 @@ export function resolverEscolhaPublicada(no:any,edges:any[],mensagem:string){
  let candidates:string[]=[];
  if(numbered){
   const index=Number(numbered[1])-1;
+  // A customer can supply quantities while a menu is on screen. Leave those
+  // messages to the contextual interpreter; they are not invalid menu clicks.
+  const quantidadeProduto=/\b(?:camisas?|camisetas?|coletes?|shorts?|abadas?|pecas?|unidades?)\b/.test(numbered[2]);
+  if(quantidadeProduto&&(index<0||index>=choices.length||!choices.some((c:string)=>significadoOpcao(numbered[2])===significadoOpcao(c))))return result('NAO_CORRESPONDE');
   if(index<0||index>=choices.length)return result('NUMERO_INVALIDO');
   const option=choices[index];
   if(numbered[2]&&significadoOpcao(numbered[2])!==significadoOpcao(option))return result('NUMERO_TEXTO_DIVERGENTES');
@@ -46,4 +50,5 @@ export function resolverEscolhaPublicada(no:any,edges:any[],mensagem:string){
  if(routes.length!==1)return result('CONEXAO_INVALIDA',choice);
  return result('ESCOLHIDA',choice,routes[0]);
 }
+
 

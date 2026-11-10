@@ -7,6 +7,7 @@ export function resolverItensPdfPublicado(dados:any,produtos:any[]){
  const itens=dados.itens_orcamento.map((i:any)=>{
   const categoria=categorias[i.categoria];
   if(!categoria||!Number.isSafeInteger(i.quantidade)||i.quantidade<=0||i.quantidade>100000)throw Error("Produto ou quantidade confirmados inválidos.");
+  if(i.categoria==="SHORT"&&i.quantidade<12)throw Error("Pedido novo de shorts abaixo do mínimo de 12 unidades; conferir com a equipe.");
   // Tamanhos especiais precisam de decomposição explícita, nunca do preço base por suposição.
   if(i.tamanhos&&/\b(XXG|GGG|XXL|XXXL|INFANTIL|SOB MEDIDA)\b/.test(normalizar(i.tamanhos)))throw Error("Tamanhos especiais exigem conferência da composição do orçamento.");
   const especiais=new Map<string,number>();
@@ -64,3 +65,4 @@ export function resolverItensPdfPublicado(dados:any,produtos:any[]){
  if(!Number.isSafeInteger(totalCentavos))throw Error("Total do orçamento inválido.");
  return {itens,total:totalCentavos/100};
 }
+

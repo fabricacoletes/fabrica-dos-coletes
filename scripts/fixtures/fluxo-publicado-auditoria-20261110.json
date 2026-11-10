@@ -1,0 +1,1425 @@
+{
+  "fluxo": {
+    "publicado": {
+      "edges": [
+        {
+          "id": "e1",
+          "to": "primeira-mensagem",
+          "from": "inicio",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "e2",
+          "to": "boas-vindas",
+          "from": "primeira-mensagem",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "e22",
+          "to": "dados-orcamento-faltando",
+          "from": "ler-contexto-orcamento",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "e26",
+          "to": "confirmar-dados-orcamento",
+          "from": "dados-orcamento-faltando",
+          "label": "Não",
+          "sourceHandle": "Não"
+        },
+        {
+          "id": "v14-catalogo-camisas",
+          "to": "pos-catalogo-camisas",
+          "from": "catalogo-camisas",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "v14-catalogo-coletes",
+          "to": "pos-catalogo-coletes",
+          "from": "catalogo-coletes",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "v14-catalogo-shorts",
+          "to": "pos-catalogo-shorts",
+          "from": "catalogo-shorts",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "v14-catalogo-abadas",
+          "to": "pos-catalogo-abadas",
+          "from": "catalogo-abadas",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "v14-catalogo-completo-4",
+          "to": "pos-catalogo",
+          "from": "catalogo-completo-4",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "v17-sim-faltam",
+          "to": "perguntar-dados-faltantes",
+          "from": "dados-orcamento-faltando",
+          "label": "Sim",
+          "sourceHandle": "Sim"
+        },
+        {
+          "id": "v17-reler-apos-resposta",
+          "to": "ler-contexto-orcamento",
+          "from": "perguntar-dados-faltantes",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "v21-atualizar",
+          "to": "atualizar-dados-alteracao",
+          "from": "perguntar-alteracao-orcamento",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "v21-enviar",
+          "to": "enviar-orcamento-pronto",
+          "from": "tag-em-negociacao-apos-pdf",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "v21-atualizar-pos-pdf",
+          "to": "atualizar-orcamento-pos-pdf",
+          "from": "tag-em-negociacao",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "edge-muydpbfb-vjls",
+          "to": "perguntar-alteracao-orcamento",
+          "from": "atualizar-orcamento-pos-pdf",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "v23-identificar",
+          "to": "pedir-identificacao-reposicao",
+          "from": "tag-reposicao",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "v23-localizar",
+          "to": "localizar-pedido-reposicao",
+          "from": "pedir-identificacao-reposicao",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "v23-encontrado",
+          "to": "pedido-reposicao-encontrado",
+          "from": "localizar-pedido-reposicao",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "v23-sim-pedido",
+          "to": "recuperar-dados-reposicao",
+          "from": "pedido-reposicao-encontrado",
+          "label": "Sim",
+          "sourceHandle": "Sim"
+        },
+        {
+          "id": "v23-perguntar-itens",
+          "to": "perguntar-itens-reposicao",
+          "from": "recuperar-dados-reposicao",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "v23-nao-pedido",
+          "to": "reposicao-nao-localizada",
+          "from": "pedido-reposicao-encontrado",
+          "label": "Não",
+          "sourceHandle": "Não"
+        },
+        {
+          "id": "v23-humanizado",
+          "to": "tag-humanizado-reposicao",
+          "from": "reposicao-nao-localizada",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "v24-dentro-horario",
+          "to": "mensagem-atendente-horario",
+          "from": "verificar-horario-atendimento-humano",
+          "label": "Dentro do horário",
+          "sourceHandle": "Dentro do horário"
+        },
+        {
+          "id": "v24-fora-horario",
+          "to": "mensagem-atendente-fora-horario",
+          "from": "verificar-horario-atendimento-humano",
+          "label": "Fora do horário",
+          "sourceHandle": "Fora do horário"
+        },
+        {
+          "id": "v24-humanizado-dentro",
+          "to": "tag-atendimento-humanizado-inicial",
+          "from": "mensagem-atendente-horario",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "v24-humanizado-fora",
+          "to": "tag-atendimento-humanizado-inicial",
+          "from": "mensagem-atendente-fora-horario",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "edge-muygb02o-yj5o",
+          "to": "solicitar-dados-orcamento-pos-catalogo",
+          "from": "tag-gerar-orcamento",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "v25-solicitar-dados-para-cliente",
+          "to": "cliente-responde-dados-orcamento-inicial",
+          "from": "solicitar-dados-orcamento-pos-catalogo",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "edge-muygygm7-vck0",
+          "to": "customer-muygy8iv-o4a5",
+          "from": "perguntar-itens-reposicao",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "edge-muyigshv-afag",
+          "to": "cliente-responde-dados-orcamento-inicial",
+          "from": "atualizar-dados-alteracao",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "edge-muzhj994-ym3k",
+          "to": "boas-vindas",
+          "from": "primeira-mensagem",
+          "label": "Oi",
+          "sourceHandle": "Oi"
+        },
+        {
+          "id": "edge-muzhjanm-lza0",
+          "to": "boas-vindas",
+          "from": "primeira-mensagem",
+          "label": "Olá",
+          "sourceHandle": "Olá"
+        },
+        {
+          "id": "edge-muzhjcui-iu03",
+          "to": "boas-vindas",
+          "from": "primeira-mensagem",
+          "label": "Bom dia",
+          "sourceHandle": "Bom dia"
+        },
+        {
+          "id": "edge-muzhje46-1tmy",
+          "to": "boas-vindas",
+          "from": "primeira-mensagem",
+          "label": "Boa tarde",
+          "sourceHandle": "Boa tarde"
+        },
+        {
+          "id": "edge-muzhjfwy-zlht",
+          "to": "boas-vindas",
+          "from": "primeira-mensagem",
+          "label": "Boa noite",
+          "sourceHandle": "Boa noite"
+        },
+        {
+          "id": "edge-muzr8hkk-vj94",
+          "to": "ai-muy7hsxy-tr0f",
+          "from": "primeira-mensagem",
+          "label": "Quero conhecer os produtos",
+          "sourceHandle": "Quero conhecer os produtos"
+        },
+        {
+          "id": "edge-muzr8io0-rol8",
+          "to": "ai-muy7hsxy-tr0f",
+          "from": "primeira-mensagem",
+          "label": "Gostaria de conhecer o catálogo de produtos.",
+          "sourceHandle": "Gostaria de conhecer o catálogo de produtos."
+        },
+        {
+          "id": "edge-muzrav3j-irxc",
+          "to": "solicitar-dados-orcamento-pos-catalogo",
+          "from": "label-muzrapzk-k3rc",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "edge-muzray83-ud7a",
+          "to": "label-muzrapzk-k3rc",
+          "from": "primeira-mensagem",
+          "label": "Quero fazer um orçamento",
+          "sourceHandle": "Quero fazer um orçamento"
+        },
+        {
+          "id": "edge-muzrb17y-uf05",
+          "to": "label-muzrapzk-k3rc",
+          "from": "primeira-mensagem",
+          "label": "Orçamento",
+          "sourceHandle": "Orçamento"
+        },
+        {
+          "id": "edge-muzrb5m1-zzfl",
+          "to": "label-muzrapzk-k3rc",
+          "from": "primeira-mensagem",
+          "label": "Valor",
+          "sourceHandle": "Valor"
+        },
+        {
+          "id": "edge-muzrb8mf-lxqg",
+          "to": "label-muzrapzk-k3rc",
+          "from": "primeira-mensagem",
+          "label": "Quanto custa",
+          "sourceHandle": "Quanto custa"
+        },
+        {
+          "id": "edge-muzrc8hh-vg5g",
+          "to": "tag-reposicao",
+          "from": "primeira-mensagem",
+          "label": "Reposição",
+          "sourceHandle": "Reposição"
+        },
+        {
+          "id": "edge-muzrca7g-ztj9",
+          "to": "tag-reposicao",
+          "from": "primeira-mensagem",
+          "label": "Quero repor",
+          "sourceHandle": "Quero repor"
+        },
+        {
+          "id": "edge-muzrcbj6-2vxb",
+          "to": "tag-reposicao",
+          "from": "primeira-mensagem",
+          "label": "Quero uma reposição",
+          "sourceHandle": "Quero uma reposição"
+        },
+        {
+          "id": "edge-muzre8ff-zav8",
+          "to": "verificar-horario-atendimento-humano",
+          "from": "primeira-mensagem",
+          "label": "quero falar com atendente",
+          "sourceHandle": "quero falar com atendente"
+        },
+        {
+          "id": "edge-muzrfv8z-uosb",
+          "to": "resposta-prazo-entrega",
+          "from": "primeira-mensagem",
+          "label": "Qual o prazo de entrega?",
+          "sourceHandle": "Qual o prazo de entrega?"
+        },
+        {
+          "id": "auditoria-primeira-mensagem-140",
+          "to": "resposta-prazo-entrega",
+          "from": "primeira-mensagem",
+          "label": "Quando fica pronto?",
+          "sourceHandle": "Quando fica pronto?"
+        },
+        {
+          "id": "auditoria-primeira-mensagem-141",
+          "to": "resposta-prazo-entrega",
+          "from": "primeira-mensagem",
+          "label": "Em quantos dias fica pronto?",
+          "sourceHandle": "Em quantos dias fica pronto?"
+        },
+        {
+          "id": "auditoria-primeira-mensagem-142",
+          "to": "resposta-prazo-entrega",
+          "from": "primeira-mensagem",
+          "label": "Quanto tempo demora?",
+          "sourceHandle": "Quanto tempo demora?"
+        },
+        {
+          "id": "auditoria-primeira-mensagem-143",
+          "to": "resposta-prazo-entrega",
+          "from": "primeira-mensagem",
+          "label": "Qual o prazo?",
+          "sourceHandle": "Qual o prazo?"
+        },
+        {
+          "id": "auditoria-primeira-mensagem-144",
+          "to": "resposta-prazo-entrega",
+          "from": "primeira-mensagem",
+          "label": "Prazo de produção",
+          "sourceHandle": "Prazo de produção"
+        },
+        {
+          "id": "auditoria-primeira-mensagem-145",
+          "to": "ai-muy7hsxy-tr0f",
+          "from": "primeira-mensagem",
+          "label": "Tem foto?",
+          "sourceHandle": "Tem foto?"
+        },
+        {
+          "id": "auditoria-primeira-mensagem-146",
+          "to": "ai-muy7hsxy-tr0f",
+          "from": "primeira-mensagem",
+          "label": "Me manda os modelos",
+          "sourceHandle": "Me manda os modelos"
+        },
+        {
+          "id": "auditoria-primeira-mensagem-147",
+          "to": "ai-muy7hsxy-tr0f",
+          "from": "primeira-mensagem",
+          "label": "Me envia o catálogo",
+          "sourceHandle": "Me envia o catálogo"
+        },
+        {
+          "id": "auditoria-primeira-mensagem-148",
+          "to": "ai-muy7hsxy-tr0f",
+          "from": "primeira-mensagem",
+          "label": "Gostaria de ver os produtos",
+          "sourceHandle": "Gostaria de ver os produtos"
+        },
+        {
+          "id": "auditoria-primeira-mensagem-149",
+          "to": "label-muzrapzk-k3rc",
+          "from": "primeira-mensagem",
+          "label": "Quanto fica?",
+          "sourceHandle": "Quanto fica?"
+        },
+        {
+          "id": "auditoria-primeira-mensagem-150",
+          "to": "label-muzrapzk-k3rc",
+          "from": "primeira-mensagem",
+          "label": "Faz uma cotação",
+          "sourceHandle": "Faz uma cotação"
+        },
+        {
+          "id": "auditoria-primeira-mensagem-151",
+          "to": "label-muzrapzk-k3rc",
+          "from": "primeira-mensagem",
+          "label": "Preciso de um orçamento",
+          "sourceHandle": "Preciso de um orçamento"
+        },
+        {
+          "id": "auditoria-primeira-mensagem-152",
+          "to": "label-muzrapzk-k3rc",
+          "from": "primeira-mensagem",
+          "label": "Quero saber o valor",
+          "sourceHandle": "Quero saber o valor"
+        },
+        {
+          "id": "auditoria-primeira-mensagem-153",
+          "to": "tag-reposicao",
+          "from": "primeira-mensagem",
+          "label": "Quero mais uma peça",
+          "sourceHandle": "Quero mais uma peça"
+        },
+        {
+          "id": "auditoria-primeira-mensagem-154",
+          "to": "tag-reposicao",
+          "from": "primeira-mensagem",
+          "label": "Preciso de outra camisa do mesmo pedido",
+          "sourceHandle": "Preciso de outra camisa do mesmo pedido"
+        },
+        {
+          "id": "auditoria-primeira-mensagem-155",
+          "to": "tag-reposicao",
+          "from": "primeira-mensagem",
+          "label": "Pode fazer reposição?",
+          "sourceHandle": "Pode fazer reposição?"
+        },
+        {
+          "id": "auditoria-primeira-mensagem-156",
+          "to": "verificar-horario-atendimento-humano",
+          "from": "primeira-mensagem",
+          "label": "Quero falar com uma pessoa",
+          "sourceHandle": "Quero falar com uma pessoa"
+        },
+        {
+          "id": "auditoria-primeira-mensagem-157",
+          "to": "verificar-horario-atendimento-humano",
+          "from": "primeira-mensagem",
+          "label": "Chama um vendedor",
+          "sourceHandle": "Chama um vendedor"
+        },
+        {
+          "id": "auditoria-primeira-mensagem-158",
+          "to": "verificar-horario-atendimento-humano",
+          "from": "primeira-mensagem",
+          "label": "Quero falar com a Tainá",
+          "sourceHandle": "Quero falar com a Tainá"
+        },
+        {
+          "id": "edge-mvkpytts-ifu0",
+          "to": "gerar-orcamento-pdf",
+          "from": "confirmar-dados-orcamento",
+          "label": "1️⃣Sim, pode gerar",
+          "sourceHandle": "1️⃣Sim, pode gerar"
+        },
+        {
+          "id": "edge-mvkpz9i8-rzp2",
+          "to": "perguntar-alteracao-orcamento",
+          "from": "confirmar-dados-orcamento",
+          "label": "2️⃣Quero alterar",
+          "sourceHandle": "2️⃣Quero alterar"
+        },
+        {
+          "id": "v30-pdf-etiqueta-gerar-orcamento-pdf",
+          "to": "tag-em-negociacao-apos-pdf",
+          "from": "gerar-orcamento-pdf",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "v32-pix-comprovante",
+          "to": "fim-pix-comprovante-pendente",
+          "from": "enviar-chave-pix-cadastrada",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "edge-mvplvug2-u0kd",
+          "to": "tag-reposicao",
+          "from": "boas-vindas",
+          "label": "3️⃣Preciso de reposição",
+          "sourceHandle": "3️⃣Preciso de reposição"
+        },
+        {
+          "id": "edge-mvplxple-h04l",
+          "to": "tag-gerar-orcamento",
+          "from": "boas-vindas",
+          "label": "2️⃣Quero um orçamento",
+          "sourceHandle": "2️⃣Quero um orçamento"
+        },
+        {
+          "id": "edge-mvplyixt-zh5c",
+          "to": "escolher-categoria-produtos",
+          "from": "boas-vindas",
+          "label": "1️⃣Ver produtos",
+          "sourceHandle": "1️⃣Ver produtos"
+        },
+        {
+          "id": "edge-mvr3ohj8-xsnj",
+          "to": "catalogo-coletes",
+          "from": "ai-muy7hsxy-tr0f",
+          "label": "2️⃣ Coletes",
+          "sourceHandle": "2️⃣ Coletes"
+        },
+        {
+          "id": "edge-mvr5giqp-hxfu",
+          "to": "catalogo-camisas",
+          "from": "ai-muy7hsxy-tr0f",
+          "label": "1️⃣ Camisas",
+          "sourceHandle": "1️⃣ Camisas"
+        },
+        {
+          "id": "edge-mvr5gpsr-o0d0",
+          "to": "catalogo-camisas",
+          "from": "escolher-categoria-produtos",
+          "label": "1️⃣ Camisas",
+          "sourceHandle": "1️⃣ Camisas"
+        },
+        {
+          "id": "edge-mvr5gukd-uohs",
+          "to": "catalogo-coletes",
+          "from": "escolher-categoria-produtos",
+          "label": "2️⃣ Coletes",
+          "sourceHandle": "2️⃣ Coletes"
+        },
+        {
+          "id": "edge-mvr7qerp-fhxv",
+          "to": "tag-gerar-orcamento",
+          "from": "explicar-face-unica-dupla-face",
+          "label": "1️⃣ Solicitar um orçamento",
+          "sourceHandle": "1️⃣ Solicitar um orçamento"
+        },
+        {
+          "id": "edge-mvr7qizf-vdxr",
+          "to": "escolher-categoria-produtos",
+          "from": "explicar-face-unica-dupla-face",
+          "label": "2️⃣ Ver outra categoria",
+          "sourceHandle": "2️⃣ Ver outra categoria"
+        },
+        {
+          "id": "revisao-pos-catalogo-tag-gerar-orcamento-quero-um-orcamento",
+          "to": "tag-gerar-orcamento",
+          "from": "pos-catalogo",
+          "label": "1️⃣ Quero um orçamento",
+          "sourceHandle": "1️⃣ Quero um orçamento"
+        },
+        {
+          "id": "revisao-pos-catalogo-escolher-categoria-produtos-ver-outra-categoria",
+          "to": "escolher-categoria-produtos",
+          "from": "pos-catalogo",
+          "label": "2️⃣ Ver outra categoria",
+          "sourceHandle": "2️⃣ Ver outra categoria"
+        },
+        {
+          "id": "revisao-pos-catalogo-explicar-face-unica-dupla-face-tenho-uma-duvida",
+          "to": "explicar-face-unica-dupla-face",
+          "from": "pos-catalogo",
+          "label": "3️⃣ Tenho uma dúvida",
+          "sourceHandle": "3️⃣ Tenho uma dúvida"
+        },
+        {
+          "id": "revisao-tag-humanizado-reposicao-aguardar-atendimento-humano-default",
+          "to": "aguardar-atendimento-humano",
+          "from": "tag-humanizado-reposicao",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "revisao-tag-atendimento-humanizado-inicial-aguardar-atendimento-humano-default",
+          "to": "aguardar-atendimento-humano",
+          "from": "tag-atendimento-humanizado-inicial",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "revisao-cliente-responde-dados-orcamento-inicial-ler-contexto-orcamento-default",
+          "to": "ler-contexto-orcamento",
+          "from": "cliente-responde-dados-orcamento-inicial",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "revisao-pos-catalogo-camisas-tag-gerar-orcamento-quero-um-orcamento",
+          "to": "tag-gerar-orcamento",
+          "from": "pos-catalogo-camisas",
+          "label": "1️⃣ Quero um orçamento",
+          "sourceHandle": "1️⃣ Quero um orçamento"
+        },
+        {
+          "id": "revisao-pos-catalogo-camisas-escolher-categoria-produtos-ver-outra-categoria",
+          "to": "escolher-categoria-produtos",
+          "from": "pos-catalogo-camisas",
+          "label": "2️⃣ Ver outra categoria",
+          "sourceHandle": "2️⃣ Ver outra categoria"
+        },
+        {
+          "id": "revisao-pos-catalogo-camisas-explicar-face-unica-dupla-face-tenho-uma-duvida",
+          "to": "explicar-face-unica-dupla-face",
+          "from": "pos-catalogo-camisas",
+          "label": "3️⃣ Tenho uma dúvida",
+          "sourceHandle": "3️⃣ Tenho uma dúvida"
+        },
+        {
+          "id": "revisao-pos-catalogo-coletes-tag-gerar-orcamento-quero-um-orcamento",
+          "to": "tag-gerar-orcamento",
+          "from": "pos-catalogo-coletes",
+          "label": "1️⃣ Quero um orçamento",
+          "sourceHandle": "1️⃣ Quero um orçamento"
+        },
+        {
+          "id": "revisao-pos-catalogo-coletes-escolher-categoria-produtos-ver-outra-categoria",
+          "to": "escolher-categoria-produtos",
+          "from": "pos-catalogo-coletes",
+          "label": "2️⃣ Ver outra categoria",
+          "sourceHandle": "2️⃣ Ver outra categoria"
+        },
+        {
+          "id": "revisao-pos-catalogo-coletes-explicar-face-unica-dupla-face-tenho-uma-duvida",
+          "to": "explicar-face-unica-dupla-face",
+          "from": "pos-catalogo-coletes",
+          "label": "3️⃣ Tenho uma dúvida",
+          "sourceHandle": "3️⃣ Tenho uma dúvida"
+        },
+        {
+          "id": "revisao-pos-catalogo-shorts-tag-gerar-orcamento-quero-um-orcamento",
+          "to": "tag-gerar-orcamento",
+          "from": "pos-catalogo-shorts",
+          "label": "1️⃣ Quero um orçamento",
+          "sourceHandle": "1️⃣ Quero um orçamento"
+        },
+        {
+          "id": "revisao-pos-catalogo-shorts-escolher-categoria-produtos-ver-outra-categoria",
+          "to": "escolher-categoria-produtos",
+          "from": "pos-catalogo-shorts",
+          "label": "2️⃣ Ver outra categoria",
+          "sourceHandle": "2️⃣ Ver outra categoria"
+        },
+        {
+          "id": "revisao-pos-catalogo-shorts-explicar-face-unica-dupla-face-tenho-uma-duvida",
+          "to": "explicar-face-unica-dupla-face",
+          "from": "pos-catalogo-shorts",
+          "label": "3️⃣ Tenho uma dúvida",
+          "sourceHandle": "3️⃣ Tenho uma dúvida"
+        },
+        {
+          "id": "revisao-pos-catalogo-abadas-tag-gerar-orcamento-quero-um-orcamento",
+          "to": "tag-gerar-orcamento",
+          "from": "pos-catalogo-abadas",
+          "label": "1️⃣ Quero um orçamento",
+          "sourceHandle": "1️⃣ Quero um orçamento"
+        },
+        {
+          "id": "revisao-pos-catalogo-abadas-escolher-categoria-produtos-ver-outra-categoria",
+          "to": "escolher-categoria-produtos",
+          "from": "pos-catalogo-abadas",
+          "label": "2️⃣ Ver outra categoria",
+          "sourceHandle": "2️⃣ Ver outra categoria"
+        },
+        {
+          "id": "revisao-pos-catalogo-abadas-explicar-face-unica-dupla-face-tenho-uma-duvida",
+          "to": "explicar-face-unica-dupla-face",
+          "from": "pos-catalogo-abadas",
+          "label": "3️⃣ Tenho uma dúvida",
+          "sourceHandle": "3️⃣ Tenho uma dúvida"
+        },
+        {
+          "id": "revisao-enviar-orcamento-pronto-condicoes-pagamento-pos-pdf-quero-fechar-o-pedido",
+          "to": "condicoes-pagamento-pos-pdf",
+          "from": "enviar-orcamento-pronto",
+          "label": "1️⃣ Quero fechar o pedido",
+          "sourceHandle": "1️⃣ Quero fechar o pedido"
+        },
+        {
+          "id": "revisao-enviar-orcamento-pronto-tag-em-negociacao-quero-alterar",
+          "to": "tag-em-negociacao",
+          "from": "enviar-orcamento-pronto",
+          "label": "2️⃣ Quero alterar",
+          "sourceHandle": "2️⃣ Quero alterar"
+        },
+        {
+          "id": "revisao-enviar-orcamento-pronto-cliente-desiste-orcamento-nao-vou-seguir",
+          "to": "cliente-desiste-orcamento",
+          "from": "enviar-orcamento-pronto",
+          "label": "3️⃣ Não vou seguir",
+          "sourceHandle": "3️⃣ Não vou seguir"
+        },
+        {
+          "id": "revisao-encaminhar-cartao-equipe-human-cartao-revisado-default",
+          "to": "human-cartao-revisado",
+          "from": "encaminhar-cartao-equipe",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "revisao-human-cartao-revisado-aguardar-atendimento-humano-default",
+          "to": "aguardar-atendimento-humano",
+          "from": "human-cartao-revisado",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "revisao-condicoes-pagamento-pos-pdf-enviar-chave-pix-cadastrada-pix",
+          "to": "enviar-chave-pix-cadastrada",
+          "from": "condicoes-pagamento-pos-pdf",
+          "label": "1️⃣ PIX",
+          "sourceHandle": "1️⃣ PIX"
+        },
+        {
+          "id": "revisao-condicoes-pagamento-pos-pdf-encaminhar-cartao-equipe-cartao-de-credito",
+          "to": "encaminhar-cartao-equipe",
+          "from": "condicoes-pagamento-pos-pdf",
+          "label": "2️⃣ Cartão de crédito",
+          "sourceHandle": "2️⃣ Cartão de crédito"
+        },
+        {
+          "id": "revisao-cliente-desiste-orcamento-finish-muz18nls-b75c-default",
+          "to": "finish-muz18nls-b75c",
+          "from": "cliente-desiste-orcamento",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "revisao-customer-muygy8iv-o4a5-encaminhar-reposicao-conferencia-default",
+          "to": "encaminhar-reposicao-conferencia",
+          "from": "customer-muygy8iv-o4a5",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "revisao-encaminhar-reposicao-conferencia-tag-humanizado-reposicao-default",
+          "to": "tag-humanizado-reposicao",
+          "from": "encaminhar-reposicao-conferencia",
+          "sourceHandle": "__default"
+        },
+        {
+          "id": "revisao-resposta-prazo-entrega-escolher-categoria-produtos-ver-produtos",
+          "to": "escolher-categoria-produtos",
+          "from": "resposta-prazo-entrega",
+          "label": "1️⃣ Ver produtos",
+          "sourceHandle": "1️⃣ Ver produtos"
+        },
+        {
+          "id": "revisao-resposta-prazo-entrega-tag-gerar-orcamento-quero-um-orcamento",
+          "to": "tag-gerar-orcamento",
+          "from": "resposta-prazo-entrega",
+          "label": "2️⃣ Quero um orçamento",
+          "sourceHandle": "2️⃣ Quero um orçamento"
+        },
+        {
+          "id": "revisao-resposta-prazo-entrega-verificar-horario-atendimento-humano-falar-com-atendente",
+          "to": "verificar-horario-atendimento-humano",
+          "from": "resposta-prazo-entrega",
+          "label": "3️⃣ Falar com atendente",
+          "sourceHandle": "3️⃣ Falar com atendente"
+        },
+        {
+          "id": "edge-mw1dosr4-mezp",
+          "to": "catalogo-shorts",
+          "from": "ai-mw1do2uh-4q3x",
+          "label": "1️⃣ Shorts",
+          "sourceHandle": "1️⃣ Shorts"
+        },
+        {
+          "id": "edge-mw1doubl-57js",
+          "to": "catalogo-abadas",
+          "from": "ai-mw1do2uh-4q3x",
+          "label": "2️⃣ Abadás",
+          "sourceHandle": "2️⃣ Abadás"
+        },
+        {
+          "id": "edge-mw1dovw5-836d",
+          "to": "catalogo-completo-4",
+          "from": "ai-mw1do2uh-4q3x",
+          "label": "3️⃣ Catálogo completo",
+          "sourceHandle": "3️⃣ Catálogo completo"
+        },
+        {
+          "id": "edge-mw1dp4h3-4rto",
+          "to": "ai-mw1do2uh-4q3x",
+          "from": "escolher-categoria-produtos",
+          "label": "3️⃣ Outros produtos",
+          "sourceHandle": "3️⃣ Outros produtos"
+        },
+        {
+          "id": "edge-mw1dp61o-trkc",
+          "to": "ai-mw1do2uh-4q3x",
+          "from": "ai-muy7hsxy-tr0f",
+          "label": "3️⃣ Outros produtos",
+          "sourceHandle": "3️⃣ Outros produtos"
+        }
+      ],
+      "nodes": [
+        {
+          "x": 80,
+          "y": 80,
+          "id": "inicio",
+          "text": "Início do atendimento",
+          "type": "start",
+          "title": "Início",
+          "interaction": "INTERNO"
+        },
+        {
+          "x": 470,
+          "y": 80,
+          "id": "primeira-mensagem",
+          "text": "Possíveis mensagens que podem iniciar o atendimento.",
+          "type": "customer",
+          "title": "Primeira mensagem do cliente",
+          "examples": [
+            "Oi",
+            "Olá",
+            "Bom dia",
+            "Boa tarde",
+            "Boa noite",
+            "Quero conhecer os produtos",
+            "Gostaria de conhecer o catálogo de produtos.",
+            "Quero fazer um orçamento",
+            "Orçamento",
+            "Valor",
+            "Quanto custa",
+            "Reposição",
+            "Quero repor",
+            "Quero uma reposição",
+            "quero falar com atendente",
+            "Qual o prazo de entrega?",
+            "Quando fica pronto?",
+            "Em quantos dias fica pronto?",
+            "Quanto tempo demora?",
+            "Qual o prazo?",
+            "Prazo de produção",
+            "Tem foto?",
+            "Me manda os modelos",
+            "Me envia o catálogo",
+            "Gostaria de ver os produtos",
+            "Quanto fica?",
+            "Faz uma cotação",
+            "Preciso de um orçamento",
+            "Quero saber o valor",
+            "Quero mais uma peça",
+            "Preciso de outra camisa do mesmo pedido",
+            "Pode fazer reposição?",
+            "Quero falar com uma pessoa",
+            "Chama um vendedor",
+            "Quero falar com a Tainá"
+          ],
+          "interaction": "TEXTO_LIVRE"
+        },
+        {
+          "x": 860,
+          "y": 80,
+          "id": "boas-vindas",
+          "text": "Olá! Seja bem-vindo(a) à Fábrica dos Coletes.\n\nMe chamo Eloísa sou atendente virtual e vou te ajudar por aqui.\n\nTrabalhamos com:\n🦺 Coletes face única ou dupla face\n👕 Camisas face única ou dupla face\n🩳 Shorts personalizados\n👚 Abadás\n🔄 Reposição\n\nMe informe o seu nome, sobrenome \ne o que você está procurando para que eu consiga seguir com seu atendimento.",
+          "type": "ai",
+          "title": "Boas-vindas",
+          "choices": [
+            "1️⃣Ver produtos",
+            "2️⃣Quero um orçamento",
+            "3️⃣Preciso de reposição"
+          ],
+          "instruction": "",
+          "interaction": "MENU"
+        },
+        {
+          "x": 1250,
+          "y": 80,
+          "id": "escolher-categoria-produtos",
+          "text": "Certo! Qual categoria você deseja conhecer?",
+          "type": "ai",
+          "title": "Escolher categoria de produtos",
+          "choices": [
+            "1️⃣ Camisas",
+            "2️⃣ Coletes",
+            "3️⃣ Outros produtos"
+          ],
+          "instruction": "",
+          "interaction": "MENU"
+        },
+        {
+          "x": 1250,
+          "y": 500,
+          "id": "catalogo-camisas",
+          "text": "Enviar as mídias cadastradas na categoria Camisas, com suas respectivas legendas.",
+          "type": "catalog",
+          "title": "Enviar catálogo — Camisas",
+          "interaction": "INTERNO"
+        },
+        {
+          "x": 1250,
+          "y": 920,
+          "id": "catalogo-coletes",
+          "text": "Enviar as mídias cadastradas na categoria Coletes, com suas respectivas legendas.",
+          "type": "catalog",
+          "title": "Enviar catálogo — Coletes",
+          "interaction": "INTERNO"
+        },
+        {
+          "x": 1250,
+          "y": 1340,
+          "id": "catalogo-shorts",
+          "text": "Enviar as mídias cadastradas na categoria Shorts, com suas respectivas legendas.",
+          "type": "catalog",
+          "title": "Enviar catálogo — Shorts",
+          "interaction": "INTERNO"
+        },
+        {
+          "x": 1250,
+          "y": 1760,
+          "id": "catalogo-abadas",
+          "text": "Enviar as mídias cadastradas na categoria Abadás, com suas respectivas legendas.",
+          "type": "catalog",
+          "title": "Enviar catálogo — Abadás",
+          "interaction": "INTERNO"
+        },
+        {
+          "x": 1640,
+          "y": 80,
+          "id": "pos-catalogo",
+          "text": "Enviei os modelos dos nossos produtos. 😊\n\nComo deseja continuar? Responda com o número ou o texto de uma das opções abaixo.",
+          "type": "ai",
+          "title": "Após catálogo — Catalogo Completo",
+          "choices": [
+            "1️⃣ Quero um orçamento",
+            "2️⃣ Ver outra categoria",
+            "3️⃣ Tenho uma dúvida"
+          ],
+          "instruction": "Aguardar a escolha do cliente. O número 1 ou o texto de orçamento inicia a coleta dos dados faltantes; não são dados do orçamento.",
+          "interaction": "MENU"
+        },
+        {
+          "x": 1250,
+          "y": 2180,
+          "id": "tag-gerar-orcamento",
+          "text": "Aplicar quando o cliente demonstrar intenção real de solicitar orçamento.",
+          "type": "label",
+          "title": "GERAR ORÇAMENTO",
+          "interaction": "INTERNO"
+        },
+        {
+          "x": 2030,
+          "y": 80,
+          "id": "ler-contexto-orcamento",
+          "text": "Antes de perguntar qualquer coisa, ler toda a conversa e aproveitar os dados já informados. Se o cliente veio do catálogo, aproveitar também a categoria visualizada. Dados necessários nesta etapa: nome do responsável, produto, quantidade e modelo Face Única ou Dupla Face quando se aplicar. Tamanhos são opcionais: se o cliente informar, registrar; se não informar, não exigir.",
+          "type": "collect",
+          "title": "Ler dados já informados",
+          "interaction": "INTERNO"
+        },
+        {
+          "x": 2420,
+          "y": 80,
+          "id": "dados-orcamento-faltando",
+          "text": "Decisão interna. Verificar somente o que ainda está faltando. Nunca perguntar novamente uma informação que o cliente já forneceu.",
+          "type": "condition",
+          "title": "Faltam dados para o orçamento?",
+          "choices": [
+            "Sim",
+            "Não"
+          ],
+          "interaction": "INTERNO"
+        },
+        {
+          "x": 2810,
+          "y": 80,
+          "id": "perguntar-dados-faltantes",
+          "text": "{perguntas_dados_faltantes}",
+          "type": "ai",
+          "title": "Perguntar somente os dados faltantes",
+          "instruction": "Analise toda a conversa e pergunte diretamente somente os campos obrigatórios que ainda estiverem faltando. Aguarde a resposta do cliente nesta própria etapa antes de continuar. Não use introduções como 'vou preparar seu orçamento'. Faça no máximo 3 perguntas por mensagem. Nunca repita uma pergunta já respondida. Campos obrigatórios: nome do responsável, produto, quantidade e modelo Face Única ou Dupla Face quando se aplicar. Tamanhos são opcionais e não impedem o avanço.",
+          "interaction": "TEXTO_LIVRE"
+        },
+        {
+          "x": 2810,
+          "y": 500,
+          "id": "confirmar-dados-orcamento",
+          "text": "Perfeito! Vou considerar:\n{resumo_do_orcamento}\n\nPosso seguir com seu orçamento?",
+          "type": "ai",
+          "title": "Confirmar informações do orçamento",
+          "choices": [
+            "1️⃣Sim, pode gerar",
+            "2️⃣Quero alterar"
+          ],
+          "instruction": "Preencha {resumo_do_orcamento} usando somente os dados reais já coletados na conversa. Inclua produto, quantidade, modelo Face Única ou Dupla Face quando aplicável, nome do responsável e tamanhos somente se tiverem sido informados. Não invente, não complete por suposição e não mostre esta instrução ao cliente.",
+          "interaction": "MENU"
+        },
+        {
+          "x": 1250,
+          "y": 2600,
+          "id": "catalogo-completo-4",
+          "text": "Enviar os 4 catálogos de produtos: Camisas, Coletes, Shorts e Abadás, com as respectivas mídias e legendas cadastradas.",
+          "type": "catalog",
+          "title": "Enviar Catálogo - 4 catálogos",
+          "interaction": "INTERNO"
+        },
+        {
+          "x": 860,
+          "y": 500,
+          "id": "ai-muy7hsxy-tr0f",
+          "text": "Olá! 😊 Seja bem-vindo(a) à Fábrica dos Coletes.\n\nMe chamo Eloísa sou atendente virtual e vou te ajudar por aqui.\n\nMe informe o seu nome, sobrenome \ne o que você está procurando para que eu consiga seguir com seu atendimento.",
+          "type": "ai",
+          "title": "Boas-vindas e escolha do catálogo",
+          "choices": [
+            "1️⃣ Camisas",
+            "2️⃣ Coletes",
+            "3️⃣ Outros produtos"
+          ],
+          "instruction": "",
+          "interaction": "MENU"
+        },
+        {
+          "x": 2030,
+          "y": 500,
+          "id": "explicar-face-unica-dupla-face",
+          "text": "Claro! 😊 Conheça um pouco mais sobre nossos materiais:\n\n👕 *Face única:* a peça tem um lado de uso, podendo ser personalizada na frente e nas costas.\n\n🔄 *Dupla face:* a peça é reversível, com uma personalização diferente em cada lado de uso.\n\n🎨 *Sublimação:* a estampa é incorporada ao tecido, sem formar uma camada de tinta em relevo. Permite criar artes com cores, nomes, números, escudos e patrocinadores.\n\n🧵 *Tecido:* utilizamos Dry Fit Premium, leve, respirável e de secagem rápida, para proporcionar conforto durante o uso.\n\n🔁 *Reposição:* depois do primeiro pedido, você pode solicitar reposição a partir de *1 unidade*.\n\n📅 O prazo de entrega consta no orçamento e é confirmado pela nossa equipe.\n\nFicou mais claro? 😊\nComo você prefere seguir?",
+          "type": "ai",
+          "title": "Explicações sobre os produtos",
+          "choices": [
+            "1️⃣ Solicitar um orçamento",
+            "2️⃣ Ver outra categoria"
+          ],
+          "instruction": "Explique de forma simples e objetiva a diferença entre Face Única e Dupla Face. Não invente características, preços, prazos ou condições comerciais.",
+          "interaction": "MENU"
+        },
+        {
+          "x": 3200,
+          "y": 80,
+          "id": "gerar-orcamento-pdf",
+          "text": "Gerar o orçamento no sistema e o PDF usando somente os dados confirmados pelo cliente. Se os tamanhos não tiverem sido informados, incluir no PDF a observação: “Os valores deste orçamento consideram peças nos tamanhos do P ao GG. Para tamanhos especiais, serão aplicados os seguintes acréscimos por peça: XG + R$ 8,00, XGG + R$ 16,00 e Sob Medida + R$ 32,00. Caso os tamanhos já tenham sido informados no orçamento, serão considerados os valores correspondentes.”\n\nSempre incluir também no PDF, com espaço separado, a observação: “O valor do frete ou envio do material não está incluso neste orçamento e será de responsabilidade do cliente. O custo será calculado conforme a forma de envio escolhida, destino, transportadora ou serviço de entrega utilizado.”",
+          "type": "pdf",
+          "title": "Gerar orçamento PDF",
+          "interaction": "INTERNO"
+        },
+        {
+          "x": 3980,
+          "y": 80,
+          "id": "enviar-orcamento-pronto",
+          "text": "Seu orçamento está pronto! 😊\n\nEnviei o PDF com os detalhes. Como deseja continuar?",
+          "type": "ai",
+          "title": "Enviar orçamento pronto",
+          "choices": [
+            "1️⃣ Quero fechar o pedido",
+            "2️⃣ Quero alterar",
+            "3️⃣ Não vou seguir"
+          ],
+          "instruction": "Envie esta mensagem somente depois que o orçamento e o PDF tiverem sido gerados com sucesso. Anexe o PDF gerado. Não altere valores, itens ou condições nesta etapa.",
+          "interaction": "MENU"
+        },
+        {
+          "x": 3200,
+          "y": 500,
+          "id": "perguntar-alteracao-orcamento",
+          "text": "Claro! O que você deseja alterar?",
+          "type": "ai",
+          "title": "Perguntar o que deseja alterar",
+          "instruction": "Aguarde a resposta do cliente nesta própria etapa. Interprete somente a alteração solicitada e não mude outros dados do orçamento.",
+          "interaction": "TEXTO_LIVRE"
+        },
+        {
+          "x": 3590,
+          "y": 80,
+          "id": "atualizar-dados-alteracao",
+          "text": "Atualizar somente os dados que o cliente pediu para alterar. Preservar todas as demais informações já coletadas no orçamento.",
+          "type": "collect",
+          "title": "Atualizar dados alterados",
+          "interaction": "INTERNO"
+        },
+        {
+          "x": 4370,
+          "y": 80,
+          "id": "tag-em-negociacao",
+          "text": "Manter esta etiqueta enquanto o cliente estiver avaliando ou solicitando alterações no orçamento.",
+          "type": "label",
+          "title": "EM NEGOCIAÇÃO",
+          "interaction": "INTERNO"
+        },
+        {
+          "x": 4760,
+          "y": 80,
+          "id": "atualizar-orcamento-pos-pdf",
+          "text": "Atualizar somente os dados solicitados pelo cliente e preservar o restante do orçamento.",
+          "type": "collect",
+          "title": "Atualizar orçamento solicitado",
+          "interaction": "INTERNO"
+        },
+        {
+          "x": 4370,
+          "y": 500,
+          "id": "cliente-desiste-orcamento",
+          "text": "Sem problemas! Qualquer coisa é só me chamar. 😊",
+          "type": "ai",
+          "title": "Desistência do cliente",
+          "instruction": "Usar quando o cliente indicar claramente que não deseja continuar.",
+          "interaction": "TEXTO_LIVRE"
+        },
+        {
+          "x": 860,
+          "y": 920,
+          "id": "tag-reposicao",
+          "text": "Aplicar quando o cliente informar que precisa de reposição de material de um pedido anterior.",
+          "type": "label",
+          "title": "REPOSIÇÃO",
+          "interaction": "INTERNO"
+        },
+        {
+          "x": 1250,
+          "y": 3020,
+          "id": "pedir-identificacao-reposicao",
+          "text": "Claro! Fazemos reposição a partir de 1 unidade. 😊\n\nInforme o nome da equipe/baba/empresa ou o número do pedido anterior. Nossa equipe conferirá a reposição antes da liberação.",
+          "type": "ai",
+          "title": "Identificar pedido da reposição",
+          "instruction": "Aguarde a resposta do cliente nesta própria etapa. Aproveite qualquer dado que ele já tenha informado e não repita perguntas respondidas.",
+          "interaction": "TEXTO_LIVRE"
+        },
+        {
+          "x": 1640,
+          "y": 500,
+          "id": "localizar-pedido-reposicao",
+          "text": "Buscar no sistema o pedido anterior usando o nome da equipe, baba ou empresa, número do pedido quando informado, telefone do contato e demais dados reais disponíveis na conversa. Não escolher um pedido por suposição.",
+          "type": "collect",
+          "title": "Localizar pedido anterior",
+          "interaction": "INTERNO"
+        },
+        {
+          "x": 2030,
+          "y": 920,
+          "id": "pedido-reposicao-encontrado",
+          "text": "Decisão interna. Só considerar encontrado quando houver correspondência segura com um pedido anterior do cliente.",
+          "type": "condition",
+          "title": "Pedido anterior encontrado?",
+          "choices": [
+            "Sim",
+            "Não"
+          ],
+          "interaction": "INTERNO"
+        },
+        {
+          "x": 2420,
+          "y": 500,
+          "id": "recuperar-dados-reposicao",
+          "text": "Recuperar do pedido localizado os produtos, modelos, tamanhos, equipe/baba/empresa, layout relacionado e demais informações úteis. Não copiar preço antigo como preço atual sem consultar as regras e valores vigentes no sistema.",
+          "type": "collect",
+          "title": "Recuperar dados do pedido anterior",
+          "interaction": "INTERNO"
+        },
+        {
+          "x": 2810,
+          "y": 920,
+          "id": "perguntar-itens-reposicao",
+          "text": "Localizei o pedido anterior. 😊\n\nQuais produtos e quantidades você deseja repor? Se souber os tamanhos, informe também.",
+          "type": "ai",
+          "title": "Perguntar itens da reposição",
+          "instruction": "Aguarde a resposta do cliente nesta própria etapa. Use os dados do pedido anterior para identificar corretamente os produtos/modelos. Pergunte somente o que ainda for necessário para montar a reposição.",
+          "interaction": "TEXTO_LIVRE"
+        },
+        {
+          "x": 2420,
+          "y": 920,
+          "id": "reposicao-nao-localizada",
+          "text": "Não consegui localizar com segurança o pedido anterior. Vou direcionar seu atendimento para nossa equipe continuar por aqui.",
+          "type": "ai",
+          "title": "Pedido de reposição não localizado",
+          "instruction": "Não inventar pedido, produto ou histórico. Encaminhar para atendimento humano quando não houver correspondência segura.",
+          "interaction": "TEXTO_LIVRE"
+        },
+        {
+          "x": 2810,
+          "y": 1340,
+          "id": "tag-humanizado-reposicao",
+          "text": "Aplicar junto com REPOSIÇÃO quando o pedido anterior não puder ser localizado com segurança.",
+          "type": "human",
+          "title": "ATENDIMENTO HUMANIZADO",
+          "interaction": "INTERNO"
+        },
+        {
+          "x": 860,
+          "y": 1340,
+          "id": "verificar-horario-atendimento-humano",
+          "text": "Verificar o horário de funcionamento configurado no sistema.",
+          "type": "condition",
+          "title": "Está no horário de atendimento?",
+          "choices": [
+            "Dentro do horário",
+            "Fora do horário"
+          ],
+          "interaction": "INTERNO"
+        },
+        {
+          "x": 1250,
+          "y": 3440,
+          "id": "mensagem-atendente-horario",
+          "text": "Claro! 😊\nVou encaminhar seu atendimento para nossa equipe.\nUm de nossos atendentes continuará seu atendimento por aqui.",
+          "type": "ai",
+          "title": "Encaminhar para atendente",
+          "instruction": "Enviar quando o cliente pedir atendimento humano e estiver dentro do horário de funcionamento.",
+          "interaction": "TEXTO_LIVRE"
+        },
+        {
+          "x": 1250,
+          "y": 3860,
+          "id": "mensagem-atendente-fora-horario",
+          "text": "Nós temos um atendimento automatizado 24 horas.\nNosso atendimento humanizado é de:\n\nSegunda a sexta, das 08:00 às 18:00\nSábado, das 08:00 às 14:00\nDomingos, o atendimento humanizado fica indisponível.\n\nPara agilizar seu atendimento, me informe sua dúvida.\nAssim que um consultor estiver online, você terá prioridade no atendimento.",
+          "type": "ai",
+          "title": "Atendimento fora do horário",
+          "instruction": "Depois desta mensagem, apenas receber e guardar as mensagens do cliente até um atendente assumir.",
+          "interaction": "TEXTO_LIVRE"
+        },
+        {
+          "x": 1640,
+          "y": 920,
+          "id": "tag-atendimento-humanizado-inicial",
+          "text": "Aplicar ao escolher Falar com atendente. Marcar a conversa como AGUARDANDO HUMANO.",
+          "type": "human",
+          "title": "ATENDIMENTO HUMANIZADO",
+          "interaction": "INTERNO"
+        },
+        {
+          "x": 2030,
+          "y": 1340,
+          "id": "aguardar-atendimento-humano",
+          "text": "Receber e guardar novas mensagens do cliente sem resposta automática até um atendente assumir.",
+          "type": "finish",
+          "title": "AGUARDANDO HUMANO",
+          "interaction": "FIM"
+        },
+        {
+          "x": 1250,
+          "y": 4280,
+          "id": "solicitar-dados-orcamento-pos-catalogo",
+          "text": "Para montar seu orçamento, me informe:\n\n1️⃣ Nome e sobrenome do responsável\n2️⃣ Produto(s) desejado(s)\n3️⃣ Modelo (face única ou dupla face, quando se aplicar)\n4️⃣ Quantidade de cada produto\n5️⃣ Tamanhos (se souber; são opcionais)\n\nPode responder em uma única mensagem, do seu jeito.\n\nSe preferir, monte seu orçamento pelo link:\nhttps://web-production-3f03b.up.railway.app/orcamento-online",
+          "type": "ai",
+          "title": "Solicitar informações para o orçamento",
+          "instruction": "Usar após a escolha de orçamento em qualquer menu publicado. Ler o histórico e aproveitar os dados já informados. Perguntar somente os campos obrigatórios ainda ausentes. Não interpretar o número do botão como produto ou quantidade. Tamanhos são opcionais. A etiqueta GERAR ORÇAMENTO é aplicada antes deste bloco. Aguardar os dados do cliente nesta etapa.",
+          "interaction": "TEXTO_LIVRE"
+        },
+        {
+          "x": 1640,
+          "y": 1340,
+          "id": "cliente-responde-dados-orcamento-inicial",
+          "text": "O cliente responde às perguntas do orçamento em texto livre. O sistema deve registrar tudo o que ele informar para a próxima etapa.",
+          "type": "customer",
+          "title": "Cliente informa dados do orçamento",
+          "choices": [],
+          "examples": [
+            "Carlos, quero 30 camisas dupla face, tamanhos P ao GG",
+            "Meu nome é Ana. Quero 20 coletes face única.",
+            "João, 15 camisas e 15 shorts dupla face"
+          ],
+          "interaction": "TEXTO_LIVRE"
+        },
+        {
+          "x": 3200,
+          "y": 920,
+          "id": "customer-muygy8iv-o4a5",
+          "text": "Resposta em texto livre com os produtos, quantidades e tamanhos desejados para a reposição.",
+          "type": "customer",
+          "title": "Cliente informa itens da reposição",
+          "choices": [],
+          "examples": [
+            "Quero uma camisa tamanho P",
+            "Preciso de 2 coletes tamanho G"
+          ],
+          "interaction": "TEXTO_LIVRE"
+        },
+        {
+          "x": 4760,
+          "y": 500,
+          "id": "finish-muz18nls-b75c",
+          "text": "",
+          "type": "finish",
+          "title": "Finalizar",
+          "interaction": "FIM"
+        },
+        {
+          "x": 860,
+          "y": 1760,
+          "id": "label-muzrapzk-k3rc",
+          "text": "Aplicar quando o cliente demonstrar intenção real de solicitar orçamento.",
+          "type": "label",
+          "title": "GERAR ORÇAMENTO",
+          "interaction": "INTERNO"
+        },
+        {
+          "x": 860,
+          "y": 2180,
+          "id": "resposta-prazo-entrega",
+          "text": "O prazo de entrega é informado no orçamento. Nossa equipe confirma a previsão do seu pedido e avisa quando o material estiver pronto.\n\nComo deseja continuar?",
+          "type": "ai",
+          "title": "Informar prazo de entrega",
+          "choices": [
+            "1️⃣ Ver produtos",
+            "2️⃣ Quero um orçamento",
+            "3️⃣ Falar com atendente"
+          ],
+          "instruction": "Informar somente o prazo aprovado. Não prometer data específica sem verificar o pedido nem afirmar que a produção iniciou.",
+          "interaction": "MENU"
+        },
+        {
+          "x": 1640,
+          "y": 1760,
+          "id": "pos-catalogo-camisas",
+          "text": "👕 *Nossas Camisas Esportivas*\n\nTrabalhamos com camisas *face única e dupla face*, personalizadas com as cores da equipe, nomes, números e escudos.\n\nComo deseja continuar? Responda com o número ou o texto de uma das opções abaixo.",
+          "type": "ai",
+          "title": "Após catálogo — Camisas",
+          "choices": [
+            "1️⃣ Quero um orçamento",
+            "2️⃣ Ver outra categoria",
+            "3️⃣ Tenho uma dúvida"
+          ],
+          "instruction": "Enviar somente após confirmar o envio de pelo menos uma mídia desta categoria.",
+          "interaction": "MENU"
+        },
+        {
+          "x": 1640,
+          "y": 2180,
+          "id": "pos-catalogo-coletes",
+          "text": "🦺 *Nossos Coletes Esportivos*\n\nProduzimos coletes *face única e dupla face*, personalizados com as cores da sua equipe, nomes, números e escudos.\n\nComo deseja continuar? Responda com o número ou o texto de uma das opções abaixo.",
+          "type": "ai",
+          "title": "Após catálogo — Coletes",
+          "choices": [
+            "1️⃣ Quero um orçamento",
+            "2️⃣ Ver outra categoria",
+            "3️⃣ Tenho uma dúvida"
+          ],
+          "instruction": "Enviar somente após confirmar o envio de pelo menos uma mídia desta categoria.",
+          "interaction": "MENU"
+        },
+        {
+          "x": 1640,
+          "y": 2600,
+          "id": "pos-catalogo-shorts",
+          "text": "🩳 *Nossos Shorts Esportivos*\n\nProduzimos shorts personalizados com as cores da sua equipe, nomes e números. Você pode combiná-los com camisas ou coletes para montar seu uniforme.\n\nComo deseja continuar? Responda com o número ou o texto de uma das opções abaixo.",
+          "type": "ai",
+          "title": "Após catálogo — Shorts",
+          "choices": [
+            "1️⃣ Quero um orçamento",
+            "2️⃣ Ver outra categoria",
+            "3️⃣ Tenho uma dúvida"
+          ],
+          "instruction": "Enviar somente após confirmar o envio de pelo menos uma mídia desta categoria.",
+          "interaction": "MENU"
+        },
+        {
+          "x": 1640,
+          "y": 3020,
+          "id": "pos-catalogo-abadas",
+          "text": "🎉 *Nossos Abadás Personalizados*\n\nProduzimos abadás para festas, blocos, eventos e grupos, personalizados com suas cores, nomes, logomarcas e artes.\n\nComo deseja continuar? Responda com o número ou o texto de uma das opções abaixo.",
+          "type": "ai",
+          "title": "Após catálogo — Abadás",
+          "choices": [
+            "1️⃣ Quero um orçamento",
+            "2️⃣ Ver outra categoria",
+            "3️⃣ Tenho uma dúvida"
+          ],
+          "instruction": "Enviar somente após confirmar o envio de pelo menos uma mídia desta categoria.",
+          "interaction": "MENU"
+        },
+        {
+          "x": 3590,
+          "y": 500,
+          "id": "tag-em-negociacao-apos-pdf",
+          "text": "Aplicar a etiqueta EM NEGOCIAÇÃO somente após a confirmação do envio do PDF.",
+          "type": "label",
+          "title": "EM NEGOCIAÇÃO",
+          "interaction": "INTERNO"
+        },
+        {
+          "x": 4370,
+          "y": 920,
+          "id": "condicoes-pagamento-pos-pdf",
+          "text": "Para seguir com seu pedido, estas são nossas condições de pagamento:\n\nPIX: 60% de entrada e os 40% restantes antes da entrega ou retirada.\nCartão de crédito: até 3x sem juros.\nO material será liberado após a quitação integral do pedido.\n\nQual forma de pagamento deseja utilizar?",
+          "type": "ai",
+          "title": "Condições de pagamento",
+          "choices": [
+            "1️⃣ PIX",
+            "2️⃣ Cartão de crédito"
+          ],
+          "interaction": "MENU"
+        },
+        {
+          "x": 4760,
+          "y": 920,
+          "id": "enviar-chave-pix-cadastrada",
+          "text": "Dados de PIX cadastrados no ERP. Aguardamos o comprovante após a transferência.",
+          "type": "ai",
+          "title": "Enviar PIX cadastrado",
+          "interaction": "TEXTO_LIVRE"
+        },
+        {
+          "x": 5150,
+          "y": 80,
+          "id": "fim-pix-comprovante-pendente",
+          "text": "Não registrar nem confirmar pagamento automaticamente.",
+          "type": "finish",
+          "title": "Aguardar comprovante e conferência humana",
+          "interaction": "FIM"
+        },
+        {
+          "x": 4760,
+          "y": 1340,
+          "id": "encaminhar-cartao-equipe",
+          "text": "Vou encaminhar seu atendimento para nossa equipe preparar o pagamento por cartão e confirmar o pedido.",
+          "type": "ai",
+          "title": "Cartão: continuar com a equipe",
+          "interaction": "TEXTO_LIVRE"
+        },
+        {
+          "x": 5150,
+          "y": 500,
+          "id": "human-cartao-revisado",
+          "text": "Preparar o link de cartão e conferir o pedido manualmente.",
+          "type": "human",
+          "title": "ATENDIMENTO HUMANIZADO",
+          "interaction": "INTERNO"
+        },
+        {
+          "x": 3590,
+          "y": 920,
+          "id": "encaminhar-reposicao-conferencia",
+          "text": "Recebi suas informações. Vou encaminhar a reposição para nossa equipe conferir os itens e preparar o orçamento com os preços atuais.",
+          "type": "ai",
+          "title": "Reposição: conferir com vendedor",
+          "interaction": "TEXTO_LIVRE"
+        },
+        {
+          "x": 841.3333333333334,
+          "y": 450.66666666666663,
+          "id": "ai-mw1do2uh-4q3x",
+          "text": "Temos também shorts e abadás personalizados. O que deseja conhecer?",
+          "type": "ai",
+          "title": "Outros produtos",
+          "choices": [
+            "1️⃣ Shorts",
+            "2️⃣ Abadás",
+            "3️⃣ Catálogo completo"
+          ],
+          "instruction": ""
+        }
+      ],
+      "version": 32
+    },
+    "publicado_em": "2026-11-04T00:30:01.759Z"
+  }
+}

@@ -111,7 +111,9 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
   return saidas.length===1&&(!saidas[0].sourceHandle||saidas[0].sourceHandle==="__default")&&(!saidas[0].label||saidas[0].label==="__default")?saidas[0]:null;
  };
  let atual:any;
- const pedidoHumano=/^(?:quero|preciso|gostaria de) falar com (?:um |uma |o |a )?(?:atendente|consultor|consultora|vendedor|vendedora|pessoa)(?: por favor)?$/.test(norm(textoContexto));
+ const pedidoHumano=significadoOpcao(textoContexto)==="HUMANO"
+  ||fluxo.edges.some(e=>e.to==="verificar-horario-atendimento-humano"&&[e.label,e.sourceHandle].some(v=>norm(v)===norm(textoContexto)))
+  ||/^(?:quero|preciso|gostaria de) falar com (?:um |uma |o |a )?(?:atendente|consultor|consultora|vendedor|vendedora|pessoa)(?: por favor)?$/.test(norm(textoContexto));
  // Após receber o PDF, fechar o pedido exige conferência humana; não converter
  // orçamento em venda por interpretação de uma mensagem de texto.
  const intencaoFechamento=(mensagem:string)=>{
@@ -129,12 +131,30 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
   const menu=nos.get("escolher-categoria-produtos");
   const ligacoes=fluxo.edges.filter(e=>e.from===menu?.id&&e.to===ids[categoriaSolicitada]
    &&(menu?.choices||[]).some((v:string)=>norm(v)===norm(e.label||e.sourceHandle)));
+  // Shorts and abadás may be nested under the published "Outros produtos" menu.
+  for(const ponte of fluxo.edges.filter(e=>e.from===menu?.id
+   &&(menu?.choices||[]).some(v=>norm(v)===norm(e.label||e.sourceHandle)))){
+   const submenu=nos.get(ponte.to);
+   if(submenu?.type!=="ai"||!submenu.choices?.length)continue;
+   ligacoes.push(...fluxo.edges.filter(e=>e.from===submenu.id&&e.to===ids[categoriaSolicitada]
+    &&submenu.choices!.some(v=>norm(v)===norm(e.label||e.sourceHandle))));
+  }
   if(ligacoes.length!==1||nos.get(ligacoes[0].to)?.type!=="catalog")return fail("Catálogo solicitado sem conexão publicada única.");
   atual=nos.get(ligacoes[0].to);
  }else if(pedidoHumano&&estado.bloco_atual&&estado.aguardando_cliente&&nos.get(estado.bloco_atual)?.type==="ai"){
   // Reuse the explicitly published human-service entry, at any waiting AI step.
-  const saidas=fluxo.edges.filter(e=>e.from==="boas-vindas"&&e.to==="verificar-horario-atendimento-humano"&&[e.label,e.sourceHandle].some(v=>significadoOpcao(v)==="HUMANO"));
-  if(saidas.length!==1||nos.get(saidas[0].to)?.type!=="condition")return fail("Atendimento humano sem entrada publicada única.");
+  const saidas=fluxo.edges.filter(e=>{
+   const origem=nos.get(e.from);
+   return e.to==="verificar-horario-atendimento-humano"
+    &&[e.label,e.sourceHandle].some(v=>significadoOpcao(v)==="HUMANO")
+    &&(origem?.type==="customer"||origem?.type==="ai"&&(origem.choices||[]).some(v=>v===(e.label||e.sourceHandle)));
+  });
+  // Several published phrases may converge to the same human-service entry.
+  // Do not require a button that may have been removed from the welcome menu.
+  if(!saidas.length||nos.get(saidas[0].to)?.type!=="condition"
+    ||saidas.some(e=>fluxo.edges.some(other=>other.from===e.from&&other.id!==e.id
+      &&(other.label||other.sourceHandle)===(e.label||e.sourceHandle)&&other.to!==e.to)))
+   return fail("Atendimento humano sem entrada publicada única.");
   atual=nos.get(saidas[0].to);
  }else if(estado.bloco_atual){
   atual=nos.get(estado.bloco_atual);
@@ -404,6 +424,7 @@ export function planejarRespostaEstrita(fluxo:FlowRuntimeSnapshot,estado:StrictS
  }
  return fail("Limite de transições sem espera excedido.");
 }
+
 
 
 
