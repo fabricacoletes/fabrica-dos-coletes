@@ -20,6 +20,9 @@ function moduleTS(file,mocks={}){const out={};const js=ts.transpileModule(fs.rea
  await db.query("UPDATE whatsapp_threads SET modo_atendimento='HUMANO',aguardando_humano=false");
  check(await helper.encaminharFalhaFluxoParaEquipe(db,'t','new','Falha'),false);
  check((await db.query('SELECT count(*) FROM whatsapp_thread_mensagens')).rows[0].count,2);
+ await db.query("UPDATE whatsapp_threads SET modo_atendimento='IA',aguardando_humano=false");
+ await db.query("INSERT INTO whatsapp_thread_mensagens VALUES('answer','t','SAIDA',null,now()+interval '1 second')");
+ check(await helper.encaminharFalhaFluxoParaEquipe(db,'t','new','Falha antiga',true),false);
  await db.close();
  const retired=moduleTS('lib/whatsapp-recovery.ts',{'@/lib/db':{db:{query:()=>{throw Error('Unexpected DB access')}}}});check((await retired.recuperarConversasParadasPorFluxoAntigo()).mensagensEnviadas,0);
  const subs=moduleTS('lib/whatsapp-meta-subscriptions.ts');check(subs.aplicativosWhatsappInscritos({data:[{whatsapp_business_api_data:{id:'123',name:'App'}},{id:'456',name:'Legacy'},{name:'invalid'}]}).length,2);
@@ -68,11 +71,14 @@ function moduleTS(file,mocks={}){const out={};const js=ts.transpileModule(fs.rea
  const pureCache={};function pure(n){if(pureCache[n])return pureCache[n];return pureCache[n]=moduleTS('lib/'+n+'.ts',new Proxy({},{get:(_,id)=>pure(id.slice(6)),has:()=>true}));}
  const operational=moduleTS('app/api/whatsapp/fluxo/auditoria-operacional/route.ts',{
  '@/lib/auth':{getSession:async()=>authenticated?{userId:'test'}:null},
- '@/lib/db':{db:{connect:async()=>{connections++;return {query:(s,a)=>pg.query(s,a),release(){}}}}},
+ '@/lib/db':{db:{query:(s,a)=>pg.query(s,a),connect:async()=>{connections++;return {query:(s,a)=>pg.query(s,a),release(){}}}}},
+ '@/lib/whatsapp-flow-failure':helper,
  '@/lib/whatsapp-flow-audit':pure('whatsapp-flow-audit'),
  '@/lib/whatsapp-published-response-plan':pure('whatsapp-published-response-plan')
  });
  let response=await operational.GET(),body=await response.json();check(response.status,200);check(body.ok,true);check(body.conversas.ativas,1);check(body.grafo.problemas.length,0);check(body.atendimentoHumano.every(x=>x.ok),true);
+ response=await operational.POST(new Request('https://erp.test/audit',{method:'POST',body:JSON.stringify({acao:'encaminhar-falhas-pendentes'})}));check(response.status,200);check((await response.json()).encaminhadas,0);
+ response=await operational.POST(new Request('https://erp.test/audit',{method:'POST',body:'{}'}));check(response.status,400);
  authenticated=false;response=await operational.GET();check(response.status,401);check(connections,1);
  check((await pg.query('SELECT count(*) FROM whatsapp_thread_mensagens')).rows[0].count,3);
  await pg.close();

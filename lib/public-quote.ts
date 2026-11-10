@@ -114,8 +114,10 @@ export async function continuarPedidoLink(id:string,confirmacao?:{threadId:strin
   console.warn('[orcamento-link]',envioIniciado?'ENVIO_A_CONFERIR':'GERACAO_A_CONFERIR');throw e;
  }finally{c.release();}
 }
-export async function receberPedidoLink(texto:string,threadId:string,waId:string){
+export async function receberPedidoLink(texto:string,threadId:string,waId:string,aoRevisar?:()=>Promise<void>){
  const m=texto.trim().match(/^Gerar or[cç]amento ([a-f0-9]{48})$/i);if(!m)return false;
- try{await continuarPedidoLink(m[1],{threadId,waId});}catch(error){console.warn('[orcamento-link-entrada] solicitação precisa de conferência');}
+ try{const result=await continuarPedidoLink(m[1],{threadId,waId});if((result as any).revisar)await aoRevisar?.();}
+ catch(error){await aoRevisar?.();console.warn('[orcamento-link-entrada] solicitação precisa de conferência');}
  return true;
 }
+

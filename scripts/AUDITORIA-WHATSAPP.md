@@ -7,6 +7,8 @@ node scripts/auditar-publicado.cjs
 node scripts/auditar-executor.cjs
 node scripts/auditar-integracao.cjs
 node scripts/auditar-pdf.cjs
+node scripts/auditar-webhook.cjs
+node scripts/testar-orcamento-link-postgres.mjs
 ```
 
 O primeiro teste percorre as opções e interrupções da publicação capturada em
@@ -30,3 +32,8 @@ dados agregados da instância em transação READ ONLY. Não executa reconcilia�
 não retoma atendimentos, não envia mensagens e não expõe textos ou contatos.
 Estados antigos e últimas entradas sem saída são indícios para revisão, não
 prova automática de falha ou perda de cliente.
+
+A tela `/whatsapp/auditoria` apresenta a consulta agregada. O encaminhamento
+explícito usa POST e considera somente erro com IA ligada e última entrada
+sem saída entre 2 minutos e 24 horas. A transição repete a checagem da última
+mensagem de forma atômica e não envia mensagens.

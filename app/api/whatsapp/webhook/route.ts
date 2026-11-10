@@ -1,3 +1,4 @@
+import {encaminharFalhaFluxoParaEquipe} from "@/lib/whatsapp-flow-failure";
 import {erroDeRecibo} from "@/lib/whatsapp-reengagement";
 import {marcarConversaLidaPorRespostaExterna} from "@/lib/whatsapp-unread";
 import {textoRespostaInterativa} from "@/lib/whatsapp-interactive-buttons";
@@ -616,7 +617,12 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     return;
   }
 
-  // Solicitação expressa pelo link é independente da IA por conversa.\n  if(texto&&await receberPedidoLink(texto,String(thread.id),String(waId)))return;\n\n  // Piloto supervisionado: somente uma conversa explicitamente ligada
+  // Solicitação expressa pelo link é independente da IA por conversa.
+  if(texto&&await receberPedidoLink(texto,String(thread.id),String(waId),async()=>{
+    await encaminharFalhaFluxoParaEquipe(db,String(thread.id),String(inserted.rows[0].id),'Fluxo publicado: solicitação de orçamento pelo link precisa de conferência.');
+  }))return;
+
+  // Piloto supervisionado: somente uma conversa explicitamente ligada
   // à IA pode executar qualquer ação automática do webhook.
   // As mensagens de entrada já foram registradas acima.
   if(process.env.WHATSAPP_IA_TEST_ONLY!=="true"||contatoAutorizadoTesteIA(waId)){
@@ -752,7 +758,7 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     if((texto||anexoRecebido)&&metaWhatsappConfigured()){
       await executarRespostaPublicada({threadId:thread.id,mensagemId:String(inserted.rows[0].id),texto:texto||"[ANEXO RECEBIDO]",waId,phoneNumberId});
     }else{
-      await db.query("UPDATE whatsapp_threads SET erro_ia=$2 WHERE id=$1",[thread.id,"Fluxo publicado: mensagem sem texto interpretável ou provedor indisponível."]);
+      await encaminharFalhaFluxoParaEquipe(db,String(thread.id),String(inserted.rows[0].id),"Fluxo publicado: mensagem sem texto interpretável ou provedor indisponível.");
     }
     return;
   }
@@ -1656,3 +1662,4 @@ export async function POST(request:Request){
 
   return Response.json({ok:true});
 }
+

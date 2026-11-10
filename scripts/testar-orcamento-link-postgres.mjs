@@ -28,12 +28,19 @@ const mocks={
  '@/lib/whatsapp-label-flow':{definirEtiquetaEtapaWhatsapp:async()=>{}}
 };
 let code=stripTypeScriptTypes(fs.readFileSync('lib/public-quote.ts','utf8')).replace(/import\s+\{([^}]+)\}\s+from\s+['"]([^'"]+)['"];?/g,(_,n,p)=>'const {'+n+'}=require('+JSON.stringify(p)+');').replace(/export\s+/g,'');
-const out={};vm.runInNewContext(code+'\nObject.assign(exports,{registrarPedidoLink});',{require:p=>mocks[p]||require(p),exports:out,process:{env:{AUTH_SECRET:'isolated'}},Buffer,Date,Response,console,encodeURIComponent});
-const body={telefone:'71999999999',itens:[{produto_id:produto,quantidade:12}]};
+const out={};vm.runInNewContext(code+'\nObject.assign(exports,{registrarPedidoLink,receberPedidoLink});',{require:p=>mocks[p]||require(p),exports:out,process:{env:{AUTH_SECRET:'isolated'}},Buffer,Date,Response,console,encodeURIComponent});
+const body={telefone:'71999999999',nome:'Cliente',sobrenome:'Fictício',itens:[{produto_id:produto,quantidade:12}]};
 const r=await out.registrarPedidoLink('a'.repeat(48),body,'fixture');assert.equal(r.ok,true);assert.equal(sends,1);
 await out.registrarPedidoLink('a'.repeat(48),body,'fixture');assert.equal(sends,1);
 const p=(await pg.query('SELECT * FROM processos')).rows;assert.equal(p.length,1);assert.equal(Number(p[0].valor_total),1080);assert.equal(p[0].status,'EM_NEGOCIACAO');
 const t=(await pg.query('SELECT * FROM whatsapp_threads')).rows[0];assert.equal(t.modo_atendimento,'AGUARDANDO');
 await assert.rejects(()=>out.registrarPedidoLink('b'.repeat(48),{...body,itens:[{produto_id:produto,quantidade:11}]},'fixture'));
 assert.equal((await pg.query('SELECT count(*)::int AS n FROM processos')).rows[0].n,1);
-console.log(JSON.stringify({postgres:'isolado',emission:'pass',deduplication:'pass',minimum:'pass',iaOff:'pass',realMessages:0}));await pg.close();
+let reviews=0;
+await pg.query("INSERT INTO public_quote_requests(id,telefone,ip_hash,pedido,criado_em) VALUES($1,'5571999999999','fixture','{}',now()-interval '2 days')",['c'.repeat(48)]);
+assert.equal(await out.receberPedidoLink('Gerar orçamento '+'c'.repeat(48),thread,'5571999999999',async()=>{reviews++;}),true);
+assert.equal(reviews,1);assert.equal(sends,1);
+assert.equal(await out.receberPedidoLink('Quero um orçamento',thread,'5571999999999',async()=>{reviews++;}),false);
+assert.equal(reviews,1);assert.equal((await pg.query('SELECT count(*)::int AS n FROM processos')).rows[0].n,1);
+console.log(JSON.stringify({postgres:'isolado',emission:'pass',deduplication:'pass',minimum:'pass',iaOff:'pass',expiredHandoff:'pass',realMessages:0}));await pg.close();
+

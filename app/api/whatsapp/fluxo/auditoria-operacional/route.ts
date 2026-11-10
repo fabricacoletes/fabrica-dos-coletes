@@ -2,6 +2,7 @@ import {getSession} from "@/lib/auth";
 import {db} from "@/lib/db";
 import {auditarFluxoConversacional} from "@/lib/whatsapp-flow-audit";
 import {planejarRespostaEstrita} from "@/lib/whatsapp-published-response-plan";
+import {encaminharFalhaFluxoParaEquipe} from "@/lib/whatsapp-flow-failure";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 // Authenticated, aggregate-only audit. Never dispatch, reconcile, migrate or
@@ -56,4 +57,20 @@ export async function GET(){
    {headers:{'Cache-Control':'no-store'}});
  }catch(e){await c.query('ROLLBACK').catch(()=>{});console.error('[whatsapp-auditoria-operacional] Falha na consulta de leitura');return Response.json({ok:false,erro:'Não foi possível concluir a auditoria em leitura.'},{status:500});}
  finally{c.release();}
+}
+
+// Explicit operator action: only recent unanswered failures, never resend.
+export async function POST(request:Request){
+ if(!await getSession())return Response.json({ok:false,erro:'Não autorizado.'},{status:401});
+ const body=await request.json().catch(()=>null);
+ if(body?.acao!=='encaminhar-falhas-pendentes')return Response.json({ok:false,erro:'Ação inválida.'},{status:400});
+ const rows=await db.query(`SELECT t.id,t.erro_ia,u.id AS mensagem_id FROM whatsapp_threads t
+  JOIN LATERAL (SELECT m.id,m.direcao,m.criado_em FROM whatsapp_thread_mensagens m
+   WHERE m.thread_id=t.id AND m.excluido_em IS NULL ORDER BY m.criado_em DESC,m.id DESC LIMIT 1) u ON true
+  WHERE t.ativo=true AND t.modo_atendimento='IA' AND COALESCE(t.aguardando_humano,false)=false
+   AND NULLIF(btrim(t.erro_ia),'') IS NOT NULL AND u.direcao='ENTRADA'
+   AND u.criado_em BETWEEN now()-interval '24 hours' AND now()-interval '2 minutes' LIMIT 100`);
+ let encaminhadas=0;
+ for(const row of rows.rows)if(await encaminharFalhaFluxoParaEquipe(db,row.id,row.mensagem_id,row.erro_ia,true))encaminhadas++;
+ return Response.json({ok:true,avaliadas:rows.rows.length,encaminhadas,mensagensEnviadas:0},{headers:{'Cache-Control':'no-store'}});
 }
