@@ -1724,17 +1724,28 @@ export default function WhatsappPage(){
       </div>
       {retomadaAtendimento?<RetomarAtendimentoModal ocupado={retomandoAtendimento} erro={erroRetomada} aviso={avisoRetomada} onCancelar={()=>{if(!retomandoAtendimento)setRetomadaAtendimento(null);}} onRetomar={retomarAtendimento}/>:null}
 
-      {modalPedidos&&selecionada?<div className="modal-backdrop">
-        <div className="modal" role="dialog" aria-modal="true" aria-labelledby="pedidos-cliente-titulo" style={{maxWidth:760}}>
-          <div className="modal-head"><h2 id="pedidos-cliente-titulo">Ver pedidos</h2><button type="button" className="modal-close" disabled={trocandoPedido} onClick={()=>setModalPedidos(false)} aria-label="Fechar pedidos">✕</button></div>
-          <p>{selecionada.cliente_nome||selecionada.nome||"Cliente"}</p>
-          <div style={{maxHeight:"55vh",overflow:"auto"}}>
-            {(selecionada.pedidos||[]).length?<table><thead><tr><th>Número</th><th>Tipo</th><th>Equipe</th><th>Status</th><th>Ações</th></tr></thead><tbody>
-              {selecionada.pedidos.map((p:any)=><tr key={p.id}><td><strong>#{p.numero}</strong>{p.id===selecionada.processo_id?<small style={{display:"block"}}>Atual</small>:null}</td><td>{p.fase==="ORCAMENTO"?"Orçamento":"Pedido"}</td><td>{p.equipe_empresa||"—"}</td><td>{etapaPorStatus(p.status)?.etiqueta||(p.status==="AGUARDANDO_CLIENTE"?"AGUARDANDO PAGAMENTO":"EM NEGOCIAÇÃO")}</td><td><button type="button" className="button-secondary" disabled={trocandoPedido||gravando||enviando||anexando} onClick={()=>selecionarPedidoAtual(p.id,true)}>Abrir</button>{p.id!==selecionada.processo_id?<button type="button" className="button-secondary" disabled={trocandoPedido||gravando||enviando||anexando} onClick={()=>selecionarPedidoAtual(p.id)}>Selecionar</button>:null}</td></tr>)}
-            </tbody></table>:<p>Nenhum pedido cadastrado.</p>}
+      {modalPedidos&&selecionada?<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!trocandoPedido)setModalPedidos(false);}}>
+        <div className="modal wa-orders-modal" role="dialog" aria-modal="true" aria-labelledby="pedidos-cliente-titulo" onKeyDown={e=>{if(e.key==="Escape"&&!trocandoPedido)setModalPedidos(false);}}>
+          <div className="modal-head">
+            <div><h2 id="pedidos-cliente-titulo">Pedidos do cliente</h2><p className="muted">{selecionada.cliente_nome||selecionada.nome||"Cliente"} · {(selecionada.pedidos||[]).length} {(selecionada.pedidos||[]).length===1?"registro":"registros"}</p></div>
+            <button type="button" className="modal-close" disabled={trocandoPedido} onClick={()=>setModalPedidos(false)} aria-label="Fechar pedidos">✕</button>
           </div>
-          {erroPedido?<p role="alert" className="login-error">{erroPedido}</p>:null}
-          <p className="muted">Ao selecionar outro pedido, a IA fica desligada. Você pode ligá-la novamente em IA ON.</p>
+          <div className="wa-orders-scroll">
+            {(selecionada.pedidos||[]).length?<table className="wa-orders-table">
+              <thead><tr><th>Número</th><th>Tipo</th><th>Equipe</th><th>Status</th><th>Ações</th></tr></thead>
+              <tbody>{selecionada.pedidos.map((p:any)=><tr key={p.id} className={p.id===selecionada.processo_id?"wa-order-current":""}>
+                <td><strong>#{p.numero}</strong>{p.id===selecionada.processo_id?<small className="wa-order-current-badge">Atual</small>:null}</td>
+                <td>{p.fase==="ORCAMENTO"?"Orçamento":"Pedido"}</td>
+                <td className="wa-order-team">{p.equipe_empresa||"—"}</td>
+                <td><span className="wa-order-status">{etapaPorStatus(p.status)?.etiqueta||(p.status==="AGUARDANDO_CLIENTE"?"AGUARDANDO PAGAMENTO":"EM NEGOCIAÇÃO")}</span></td>
+                <td><div className="wa-order-actions">
+                  <button type="button" className="button-secondary" disabled={trocandoPedido||gravando||enviando||anexando} onClick={()=>selecionarPedidoAtual(p.id,true)}>Abrir</button>
+                  {p.id!==selecionada.processo_id?<button type="button" className="button-secondary" disabled={trocandoPedido||gravando||enviando||anexando} onClick={()=>selecionarPedidoAtual(p.id)}>Selecionar</button>:null}
+                </div></td>
+              </tr>)}</tbody>
+            </table>:<div className="dashboard-empty">Nenhum pedido cadastrado.</div>}
+          </div>
+          {erroPedido?<p role="alert" className="login-error wa-orders-error">{erroPedido}</p>:null}
           <div className="modal-footer"><button type="button" className="button-secondary" disabled={trocandoPedido} onClick={()=>setModalPedidos(false)}>Fechar</button><button type="button" className="primary" disabled={trocandoPedido||gravando||enviando||anexando} onClick={gerarOrcamentoDaConversa}>Novo orçamento</button></div>
         </div>
       </div>:null}
@@ -2560,6 +2571,30 @@ export default function WhatsappPage(){
         </div>
       </div>:null}
       <style jsx global>{`
+        .wa-orders-modal{width:min(880px,calc(100vw - 32px));max-width:880px;padding:0;overflow:hidden}
+        .wa-orders-modal .modal-head{padding:20px 22px;margin:0;border-bottom:1px solid #e2e8f0;align-items:flex-start}
+        .wa-orders-modal .modal-head h2{margin:0;font-size:18px}
+        .wa-orders-modal .modal-head p{margin:6px 0 0;font-size:13px}
+        .wa-orders-scroll{max-height:55vh;overflow:auto}
+        .wa-orders-table{width:100%;min-width:690px;border-collapse:collapse;table-layout:fixed;font-size:13px}
+        .wa-orders-table th{background:#f8fafc;color:#64748b;font-size:11px;text-transform:uppercase;letter-spacing:.03em;text-align:left;padding:13px 16px;border-bottom:1px solid #e2e8f0}
+        .wa-orders-table td{padding:16px;vertical-align:middle;border-bottom:1px solid #e2e8f0;line-height:1.45}
+        .wa-orders-table th:nth-child(1){width:12%}.wa-orders-table th:nth-child(2){width:13%}.wa-orders-table th:nth-child(3){width:26%}.wa-orders-table th:nth-child(4){width:25%}.wa-orders-table th:nth-child(5){width:24%}
+        .wa-order-team{overflow-wrap:anywhere}
+        .wa-order-current{background:#f0f7ff}
+        .wa-order-current-badge{display:block;width:fit-content;margin-top:5px;border-radius:4px;padding:2px 6px;background:#dbeafe;color:#1d4ed8;font-size:10px}
+        .wa-order-status{display:inline-block;max-width:100%;border:1px solid #cbd5e1;border-radius:6px;padding:4px 7px;font-size:11px;line-height:1.4}
+        .wa-order-actions{display:flex;gap:6px;flex-wrap:wrap}
+        .wa-order-actions button{min-height:32px;padding:5px 10px!important;font-size:12px}
+        .wa-orders-modal .modal-footer{margin:0;padding:16px 22px;border-top:1px solid #e2e8f0;display:flex;justify-content:flex-end;gap:10px}
+        .wa-orders-modal .modal-footer button{min-height:36px}
+        .wa-orders-error{margin:14px 22px}
+        html[data-theme="dark"] .wa-orders-table th{background:#1c2a36;color:#a3b4c3}
+        html[data-theme="dark"] .wa-orders-modal :is(.modal-head,.modal-footer),html[data-theme="dark"] .wa-orders-table :is(th,td){border-color:#344654}
+        html[data-theme="dark"] .wa-order-current{background:#20394a}
+        html[data-theme="dark"] .wa-order-current-badge{background:#244c70;color:#bfdbfe}
+        html[data-theme="dark"] .wa-order-status{border-color:#526879}
+
         .whatsapp-page .wa-msg{position:relative}
         .wa-message-menu{position:absolute;top:3px;right:3px;z-index:2}
         .wa-message-menu:has(.wa-message-menu-options){z-index:20}
