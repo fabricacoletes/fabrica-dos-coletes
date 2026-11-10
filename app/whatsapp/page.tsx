@@ -174,7 +174,7 @@ export default function WhatsappPage(){
   },[larguraLista]);
   const [config,setConfig]=useState<any>(null);
   const [conversas,setConversas]=useState<any[]>([]);
-  const [abaAtendimento,setAbaAtendimento]=useState<"ORCAMENTOS"|"ANDAMENTO">("ORCAMENTOS");
+  const [abaAtendimento,setAbaAtendimento]=useState<"ORCAMENTOS"|"ANDAMENTO"|"TODAS">("ORCAMENTOS");
   const [movendoAba,setMovendoAba]=useState(false);
   const [avisoAba,setAvisoAba]=useState("");
   const revisaoLista=useRef(0);
@@ -789,7 +789,7 @@ export default function WhatsappPage(){
   const filtradas=useMemo(()=>{
     const q=busca.trim().toLowerCase();
     return conversas.filter(c=>{
-      if((c.aba_atendimento||"ORCAMENTOS")!==abaAtendimento)return false;
+      if(abaAtendimento!=="TODAS"&&(c.aba_atendimento||"ORCAMENTOS")!==abaAtendimento)return false;
       if(filtroResponsavel==="meus"&&c.responsavel_id!==usuarioAtendimento)return false;
       if(filtroResponsavel==="sem"&&c.responsavel_id)return false;
       if(!["meus","sem","todos"].includes(filtroResponsavel)&&c.responsavel_id!==filtroResponsavel)return false;
@@ -1360,7 +1360,7 @@ export default function WhatsappPage(){
     }catch{alert("Falha de conexão. Atualize a conversa antes de tentar novamente.");}
     finally{setSalvandoResponsavel(false);}
   }
-  function mudarAba(valor:"ORCAMENTOS"|"ANDAMENTO"){
+  function mudarAba(valor:"ORCAMENTOS"|"ANDAMENTO"|"TODAS"){
     if(valor===abaAtendimento)return;
     revisaoLista.current++;
     setAbaAtendimento(valor);
@@ -1428,8 +1428,9 @@ export default function WhatsappPage(){
             <span>{filtradas.length}</span>
           </div>
           <div className="wa-inbox-tabs" role="tablist" aria-label="Organização dos atendimentos">
-            <button type="button" role="tab" aria-selected={abaAtendimento==="ORCAMENTOS"} disabled={movendoAba} onClick={()=>mudarAba("ORCAMENTOS")}>Orçamentos</button>
             <button type="button" role="tab" aria-selected={abaAtendimento==="ANDAMENTO"} disabled={movendoAba} onClick={()=>mudarAba("ANDAMENTO")}>Andamento</button>
+            <button type="button" role="tab" aria-selected={abaAtendimento==="ORCAMENTOS"} disabled={movendoAba} onClick={()=>mudarAba("ORCAMENTOS")}>Orçamentos</button>
+            <button type="button" role="tab" aria-selected={abaAtendimento==="TODAS"} disabled={movendoAba} onClick={()=>mudarAba("TODAS")}>Todos</button>
           </div>
           {avisoAba?<div role="status" className="wa-inbox-notice">{avisoAba}</div>:null}
           <div className="wa-search">
