@@ -1,3 +1,4 @@
+import {esclarecimentoPublicado} from "@/lib/whatsapp-published-clarification";
 import {encaminharFalhaFluxoParaEquipe} from "@/lib/whatsapp-flow-failure";
 import {lerJanelaColetaPublicada,mesmaJanelaColeta} from "@/lib/whatsapp-collection-window";
 import {somenteListaJogadores} from "@/lib/whatsapp-player-list-data";
@@ -377,7 +378,12 @@ export async function executarRespostaPublicada(args:{threadId:string;mensagemId
     await concluirExecucaoFluxoExperimental(chaveExecucao,estado.bloco_atual||'','CONFERENCIA_HUMANA');
     return {enviada:false,motivo:'Atendimento encaminhado à equipe sem repetir o pedido de esclarecimento.'};
    }
-   const texto="Desculpa, não entendi sua mensagem!";
+   let texto=esclarecimentoPublicado(fluxo,estado);
+   if(!texto){
+    const memoria=await db.query('SELECT dados_coletados FROM whatsapp_threads WHERE id=$1',[args.threadId]);
+    texto=esclarecimentoPublicado(fluxo,estado,memoria.rows[0]?.dados_coletados);
+   }
+   texto=texto||"Desculpa, não entendi sua mensagem!";
    const result=await enviarTextoWhatsapp(args.waId,texto,args.phoneNumberId,{automatico:true,origem:"ESCLARECIMENTO_IA"});
    if(!result?.messages?.[0]?.id)throw Error("WhatsApp não confirmou o envio do pedido de esclarecimento.");
    await db.query(`INSERT INTO whatsapp_thread_mensagens(thread_id,meta_message_id,direcao,tipo,texto,status,raw_json)

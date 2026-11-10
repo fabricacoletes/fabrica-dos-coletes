@@ -21,6 +21,7 @@ const no=flow.nodes.find(n=>n.id==='confirmar-dados-orcamento');
 const question=d=>no.text.replace('{resumo_do_orcamento}',data.resumirDadosPublicados(d).resumo)+'\n\n'+no.choices.join('\n');
 await pg.query("INSERT INTO whatsapp_threads VALUES('t','client',null,$1,now())",[dados]);
 await pg.query("INSERT INTO whatsapp_thread_mensagens VALUES('out','t','SAIDA',null,now(),$1,$2,'FALHA','meta')",[question(dados),{origem:'FLUXO_PUBLICADO_ESTRITO',bloco:no.id,publicado_em:flow.publicado_em}]);
+await pg.query("INSERT INTO whatsapp_thread_mensagens VALUES('clarify','t','SAIDA',null,now()+interval '1 second','Repetição da pergunta',$1,'ENVIADA','clarification')",[{origem:'ESCLARECIMENTO_IA'}]);
 const api=load('lib/whatsapp-published-budget-pdf.ts',{
  '@/lib/whatsapp-published-budget-data':data,'@/lib/whatsapp-published-budget-products':products,
  '@/lib/whatsapp-order-links':{ensureWhatsappOrderLinksSchema:async()=>{},registrarVinculoPedido:async()=>{links++}}

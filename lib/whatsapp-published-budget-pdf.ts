@@ -24,7 +24,7 @@ export async function prepararOrcamentoPdfPublicado(c:any,args:{threadId:string;
   let esperado=String(no?.text||"").replace(/\\n/g,"\n").trim().replace("{resumo_do_orcamento}",()=>coleta.resumo);
   const escolhas=Array.isArray(no?.choices)?no.choices.filter((v:any)=>String(v).trim()):[];
   if(escolhas.length&&!escolhas.every((v:any)=>esperado.split("\n").some(l=>normal(l)===normal(v))))esperado+="\n\n"+escolhas.join("\n");
-  const ultima=await c.query("SELECT texto,raw_json,status,meta_message_id FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND direcao='SAIDA' AND excluido_em IS NULL ORDER BY criado_em DESC,id DESC LIMIT 1",[args.threadId]);
+  const ultima=await c.query("SELECT texto,raw_json,status,meta_message_id FROM whatsapp_thread_mensagens WHERE thread_id=$1 AND direcao='SAIDA' AND excluido_em IS NULL AND COALESCE(raw_json->>'origem','')<>'ESCLARECIMENTO_IA' ORDER BY criado_em DESC,id DESC LIMIT 1",[args.threadId]);
   const m=ultima.rows[0];
   if(!no||!esperado||/\{[a-z_][a-z0-9_]*\}/i.test(esperado)||m?.texto!==esperado||!m.meta_message_id||!["ENVIADA","ENTREGUE","LIDA"].includes(m.status)||m.raw_json?.origem!=="FLUXO_PUBLICADO_ESTRITO"||m.raw_json?.bloco!==no.id||!mesmaData(m.raw_json?.publicado_em,args.fluxo.publicado_em))throw Error("Os dados atuais não correspondem à última confirmação publicada enviada.");
   const cliente=await c.query("SELECT id,nome FROM clientes WHERE id=$1 AND ativo=true FOR SHARE",[t.cliente_id]);
