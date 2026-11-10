@@ -244,6 +244,29 @@ export default function WhatsappPage(){
   const [busca,setBusca]=useState("");
   const [texto,setTexto]=useState("");
   const [respondendo,setRespondendo]=useState<any>(null);
+  const [menuMensagem,setMenuMensagem]=useState<string|null>(null);
+  useEffect(()=>{
+    setMenuMensagem(null);
+  },[selecionada?.id]);
+  useEffect(()=>{
+    if(!menuMensagem)return;
+    function fecharFora(e:globalThis.PointerEvent){
+      if(!(e.target instanceof Element)||!e.target.closest(".wa-message-menu"))setMenuMensagem(null);
+    }
+    function fecharTeclado(e:KeyboardEvent){
+      if(e.key==="Escape"){
+        const toggle=document.querySelector<HTMLButtonElement>('.wa-message-menu-toggle[aria-expanded="true"]');
+        setMenuMensagem(null);
+        toggle?.focus();
+      }
+    }
+    document.addEventListener("pointerdown",fecharFora);
+    document.addEventListener("keydown",fecharTeclado);
+    return ()=>{
+      document.removeEventListener("pointerdown",fecharFora);
+      document.removeEventListener("keydown",fecharTeclado);
+    };
+  },[menuMensagem]);
   const [enviando,setEnviando]=useState(false);
   const [anexando,setAnexando]=useState(false);
   const [gravando,setGravando]=useState(false);
@@ -1557,7 +1580,17 @@ export default function WhatsappPage(){
                         ?"WhatsApp Business"
                         :"IA / Automação";
                 return <div key={m.id} className={"wa-msg "+(m.tipo==="AUDIO"?"wa-msg-audio ":"")+(m.direcao==="SAIDA"?"out":"in")}>
-                  <small style={{display:"block",fontWeight:700,marginBottom:4,opacity:.72}}>{autor}</small>
+                  {(m.meta_message_id&&m.tipo!=="SYSTEM"&&m.tipo!=="REVOKE")||(m.direcao==="SAIDA"&&m.tipo!=="SYSTEM")?<div className="wa-message-menu">
+                    <button type="button" className="wa-message-menu-toggle" aria-label="Ações da mensagem" title="Ações da mensagem" aria-expanded={menuMensagem===m.id} aria-controls={"wa-message-options-"+m.id} onClick={()=>setMenuMensagem(atual=>atual===m.id?null:m.id)}>⋮</button>
+                    {menuMensagem===m.id?<div className="wa-message-menu-options" id={"wa-message-options-"+m.id}>
+                      {m.meta_message_id&&m.tipo!=="SYSTEM"&&m.tipo!=="REVOKE"?<button type="button" onClick={()=>{setMenuMensagem(null);setRespondendo(m);document.querySelector<HTMLTextAreaElement>('.wa-compose textarea')?.focus();}}>↩ Responder</button>:null}
+                      {m.direcao==="SAIDA"&&m.tipo!=="SYSTEM"?<>
+                        {m.tipo==="TEXT"?<button type="button" onClick={()=>{setMenuMensagem(null);setEditandoMensagem({id:m.id,texto:textoVisivel||""});}}>✎ Corrigir</button>:null}
+                        <button type="button" className="wa-message-menu-delete" title="Ocultar esta mensagem no sistema" onClick={()=>{setMenuMensagem(null);setExcluindoMensagem({id:m.id,texto:m.texto||m.nome_arquivo||"esta mensagem"});}}>⌫ Excluir</button>
+                      </>:null}
+                    </div>:null}
+                  </div>:null}
+                  <small style={{display:"block",fontWeight:700,marginBottom:4,opacity:.72,paddingRight:25}}>{autor}</small>
                   {m.tipo==="IMAGE"?<button
                     type="button"
                     className="wa-media-image-link"
@@ -1603,17 +1636,14 @@ export default function WhatsappPage(){
                   </div>:null}
                   {!m.texto&&!["TEXT","IMAGE","STICKER","VIDEO","AUDIO","DOCUMENT","SYSTEM","UNSUPPORTED","UNKNOWN","REVOKE"].includes(m.tipo)?<div>Tipo de mensagem: {m.tipo}</div>:null}
                   {m.raw_json?.reply_to?<blockquote className="wa-reply-quote">{ocultarAssinaturaVendedor(m.raw_json.reply_to.texto)}</blockquote>:m.raw_json?.context?.id?<blockquote className="wa-reply-quote">{ocultarAssinaturaVendedor(mensagens.find((x:any)=>x.meta_message_id===m.raw_json.context.id)?.texto||"Mensagem original")}</blockquote>:null}
-                  {m.meta_message_id&&m.tipo!=="SYSTEM"&&m.tipo!=="REVOKE"?<button type="button" className="wa-reply-action" onClick={()=>{setRespondendo(m);document.querySelector<HTMLTextAreaElement>('.wa-compose textarea')?.focus();}}>↩ Responder</button>:null}
+
                   <div className="wa-msg-footer">
                     <span className="wa-msg-meta">
                       <time>{new Date(m.criado_em).toLocaleString("pt-BR",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})}</time>
                       {m.editado_em?<em>editada</em>:null}
                       {m.direcao==="SAIDA" && ["ENVIADA","ENTREGUE","LIDA","FALHA"].includes(String(m.status||"").toUpperCase())?<span role={m.status==="FALHA"?"button":undefined} tabIndex={m.status==="FALHA"?0:undefined} onClick={()=>{if(m.status==="FALHA"&&selecionada?.id)void conferirFalhaRetomada(selecionada.id,m.id,true);}} onKeyDown={e=>{if(m.status==="FALHA"&&["Enter"," "].includes(e.key)){e.preventDefault();void conferirFalhaRetomada(selecionada.id,m.id,true);}}} title={m.status==="FALHA"?"Ver motivo da falha e retomar atendimento":"Status da mensagem: "+String(m.status).toUpperCase()} style={{fontSize:11,opacity:1,color:String(m.status||"").toUpperCase()==="LIDA"?"#53bdeb":String(m.status||"").toUpperCase()==="FALHA"?"#dc2626":"#667781"}}>{({ENVIADA:"✓ Enviada",ENTREGUE:"✓✓ Entregue",LIDA:"✓✓ Lida",FALHA:"⚠ Falha"} as Record<string,string>)[String(m.status).toUpperCase()]}</span>:null}
                     </span>
-                    {m.direcao==="SAIDA"&&m.tipo!=="SYSTEM"?<span className="wa-msg-actions">
-                      {m.tipo==="TEXT"?<button type="button" className="wa-msg-edit" onClick={()=>setEditandoMensagem({id:m.id,texto:textoVisivel||""})}>✎ Corrigir</button>:null}
-                      <button type="button" className="wa-msg-delete" onClick={()=>setExcluindoMensagem({id:m.id,texto:m.texto||m.nome_arquivo||"esta mensagem"})}>⌫ Ocultar</button>
-                    </span>:null}
+
                   </div>
                 </div>
               })}
@@ -2529,6 +2559,21 @@ export default function WhatsappPage(){
           </div>
         </div>
       </div>:null}
+      <style jsx global>{`
+        .whatsapp-page .wa-msg{position:relative}
+        .wa-message-menu{position:absolute;top:3px;right:3px;z-index:2}
+        .wa-message-menu:has(.wa-message-menu-options){z-index:20}
+        .wa-message-menu-toggle{display:flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:0;border-radius:5px;background:transparent;color:inherit;font-size:23px;line-height:1;cursor:pointer;opacity:0}
+        .wa-msg:hover .wa-message-menu-toggle,.wa-msg:focus-within .wa-message-menu-toggle,.wa-message-menu-toggle[aria-expanded="true"]{opacity:1}
+        .wa-message-menu-toggle:hover{background:rgba(127,127,127,.18)}
+        .wa-message-menu-options{position:absolute;right:0;top:28px;min-width:140px;padding:5px;background:var(--surface,#fff);color:var(--text,#18212b);border:1px solid rgba(127,127,127,.3);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+        .wa-message-menu-options button{display:block;width:100%;text-align:left;border:0;background:transparent;color:inherit;padding:9px 12px;border-radius:5px;font-size:13px;white-space:nowrap;cursor:pointer}
+        .wa-message-menu-options button:hover,.wa-message-menu-options button:focus-visible{background:rgba(127,127,127,.16)}
+        .wa-message-menu-options .wa-message-menu-delete{color:#dc2626}
+        html[data-theme="dark"] .wa-message-menu-options{background:#202e39;color:#e7edf3;border-color:#3b5263}
+        html[data-theme="dark"] .wa-message-menu-options .wa-message-menu-delete{color:#f87171}
+        @media(hover:none),(pointer:coarse),(max-width:767px){.wa-message-menu-toggle{opacity:1;width:30px;height:30px}.wa-message-menu-options{top:32px}}
+      `}</style>
     </main>
   </AppShell>
 }
