@@ -43,14 +43,14 @@ export async function GET(){
    const p=planejarRespostaEstrita(flow,{bloco_atual:n.id,aguardando_cliente:true},'Quero falar com uma pessoa',true,dentro);
    return {bloco:n.id,dentroHorario:dentro,ok:p.seguro&&p.passos.some((s:any)=>s.tipo==='HUMANO'),motivo:p.motivo};
   }));
-  const group=(rows:any[],key:string)=>Object.fromEntries([...new Set(rows.map(r=>String(r[key]??'SEM_ESTADO')))].map(v=>[v,rows.filter(r=>String(r[key]??'SEM_ESTADO')===v).length]));
+  const group=(rows:any[],key:string)=>Object.fromEntries([...new Set(rows.map(r=>String(r[key]??'SEM_ESTADO')))].map(v=>[v,rows.filter((r:any)=>String(r[key]??'SEM_ESTADO')===v).length]));
   return Response.json({ok:true,somenteLeitura:true,semEnvio:true,consultadoEm:new Date().toISOString(),commit:process.env.RAILWAY_GIT_COMMIT_SHA??null,
    configuracao:flags,publicadoEm:f.publicado_em,grafo:{blocos:graph.blocos,conexoes:graph.conexoes,opcoes:graph.opcoes,problemas:graph.problemas},
-   conversas:{ativas:threads.rows.length,recentes30dias:threads.rows.filter(r=>r.recente).length,porModo:group(threads.rows,'modo_atendimento'),
-    porEtapa:group(threads.rows,'bloco_atual'),comErro:threads.rows.filter(r=>r.erro).length,erros:group(threads.rows.filter(r=>r.erro),'erro'),
-    iaComErroSemFila:threads.rows.filter(r=>r.erro&&r.modo_atendimento==='IA'&&!r.aguardando_humano).length,
-    ultimaEntradaSemSaida2minA24h:threads.rows.filter(r=>r.pendente_24h).length,
-    estadosOutraPublicacao:threads.rows.filter(r=>r.versao_publicada_em&&new Date(r.versao_publicada_em).getTime()!==new Date(f.publicado_em).getTime()).length},
+   conversas:{ativas:threads.rows.length,recentes30dias:threads.rows.filter((r:any)=>r.recente).length,porModo:group(threads.rows,'modo_atendimento'),
+    porEtapa:group(threads.rows,'bloco_atual'),comErro:threads.rows.filter((r:any)=>r.erro).length,erros:group(threads.rows.filter((r:any)=>r.erro),'erro'),
+    iaComErroSemFila:threads.rows.filter((r:any)=>r.erro&&r.modo_atendimento==='IA'&&!r.aguardando_humano).length,
+    ultimaEntradaSemSaida2minA24h:threads.rows.filter((r:any)=>r.pendente_24h).length,
+    estadosOutraPublicacao:threads.rows.filter((r:any)=>r.versao_publicada_em&&new Date(r.versao_publicada_em).getTime()!==new Date(f.publicado_em).getTime()).length},
    mensagens30dias:messages.rows,midias:media.rows,atendimentoHumano:humane,
    limites:'Pendente não significa falha comprovada: pode incluir lista de jogadores ou espera intencional. Estados antigos não significam conversas ativas. Testes de caminhos não enviam mensagens nem usam OpenAI.'},
    {headers:{'Cache-Control':'no-store'}});
