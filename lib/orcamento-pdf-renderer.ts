@@ -31,6 +31,7 @@ function dataBR(v:any){
 
 export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:any,whatsapp:any,formato:"pdf"|"png"="pdf"){
   const documento=o.reposicao===true?"REPOSIÇÃO":o.fase==="VENDA"?"PEDIDO":"ORÇAMENTO";
+  const documentoProducao=documento==="PEDIDO"||documento==="REPOSIÇÃO";
   const cadastro=(empresa as any).rows?.[0]??{};
   const enderecoAnterior=String(cadastro.logradouro||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase()==="estrada da paciencia"&&String(cadastro.numero||"").trim()==="55";
   const emp=enderecoAnterior?{...cadastro,logradouro:"Rua Artênio Castro Valente",numero:"2020",complemento:null,bairro:"Canabrava",cidade:"Salvador",uf:"BA",cep:"41260-300"}:cadastro;
@@ -281,6 +282,12 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
   }
   .policy-note+.policy-note{margin-top:10px}
   .policy-title{font-weight:800;margin-bottom:3px}
+  .production-process{margin-top:8px;border:1px solid #c9c9c9;padding:9px 8px;display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;break-inside:avoid;page-break-inside:avoid}
+  .production-process-field{display:flex;align-items:baseline;gap:6px;min-height:19px}
+  .production-process-field b{white-space:nowrap;font-size:9px}
+  .production-process-field span{flex:1;border-bottom:1px solid #aaa;min-width:40px;height:15px}
+  .art-approval{break-inside:avoid;page-break-inside:avoid}
+  .art-approval p{margin:6px 0 0}
   .footer{
     margin-top:9px;
     text-align:right;
@@ -321,6 +328,13 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
     <b>NOME DA EQUIPE:</b>
     <span>${esc(equipeEmpresa)}</span>
   </div>
+
+  ${documentoProducao?`<div class="production-process">
+    <div class="production-process-field"><b>LAYOUT APROVAÇÃO:</b><span></span></div>
+    <div class="production-process-field"><b>PRENSA:</b><span></span></div>
+    <div class="production-process-field"><b>COSTURA:</b><span></span></div>
+    <div class="production-process-field"><b>PREVISÃO ENTREGA:</b><span></span></div>
+  </div>`:""}
 
   <div class="section-title">DADOS DO CLIENTE</div>
   <table class="client-table">
@@ -412,6 +426,14 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
   ${!tamanhosInformados?`<div class="policy-note"><div class="policy-title">OBSERVAÇÃO SOBRE TAMANHOS</div>${esc(observacaoTamanhos)}</div>`:""}
 
   <div class="policy-note"><div class="policy-title">FRETE / ENVIO</div>${esc(observacaoFrete)}</div>
+
+  ${documentoProducao?`<div class="policy-note art-approval">
+    <div class="policy-title">TERMOS DE APROVAÇÃO DE ARTE</div>
+    <p><strong>1. Responsabilidade do Cliente:</strong> O cliente deve assegurar a exatidão de todas as informações em seu material, seja em formato digital ou impresso, incluindo telefones, contatos, nomes, datas, textos e imagens. Não nos responsabilizamos por erros após a aprovação final da arte.</p>
+    <p><strong>2. Variação de Cores:</strong> Pode haver uma variação de até 10% nos tons das cores durante a impressão, resultando em cores até 10% mais escuras ou claras que o original.</p>
+    <p><strong>3. Direitos Autorais:</strong> Imagens enviadas são de propriedade exclusiva da FIL DO BRASIL INDÚSTRIA E COMERCIO . É proibida sua reprodução ou uso sem autorização expressa.</p>
+    <p><strong>4. Isenção de Responsabilidade:</strong> Após a aprovação da arte pelo cliente e a aceitação da produção, a Fábrica não se responsabiliza por alterações nos arquivos ou por novas conferências do material.</p>
+  </div>`:""}
 
   ${o.fase==="VENDA"?`<div class="section-title observacoes-title">HISTÓRICO DE PAGAMENTOS</div>
   <table class="payment-history">

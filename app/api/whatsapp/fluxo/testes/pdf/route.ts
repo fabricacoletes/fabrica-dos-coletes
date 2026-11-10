@@ -29,6 +29,10 @@ export async function GET(request:Request){
  const {searchParams}=new URL(request.url);
  const formato=searchParams.get("formato")||"relatorio";
  const fixture=dadosOrcamentoFicticio();
+ const documento=searchParams.get("documento");
+ if(documento==="pedido"||documento==="reposicao"){
+  Object.assign(fixture.o,{fase:"VENDA",reposicao:documento==="reposicao",pagamentos:[]});
+ }
  if(formato==="pdf"||formato==="png")return renderizarOrcamentoPdf(fixture.o,fixture.itens,fixture.empresa,fixture.whatsapp,formato);
  try{
   const r=await renderizarOrcamentoPdf(fixture.o,fixture.itens,fixture.empresa,fixture.whatsapp);
