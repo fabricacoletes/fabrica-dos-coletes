@@ -278,10 +278,11 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
     border:1px solid #c9c9c9;
     padding:7px 8px;
     line-height:1.4;
-    font-size:9px;
+    font-size:10px;
   }
   .policy-note+.policy-note{margin-top:10px}
-  .policy-title{font-weight:800;margin-bottom:3px}
+  .policy-title{font-size:10px;font-weight:800;margin-bottom:3px}
+  .policy-note p{font-size:10px;line-height:1.4}
   .production-process{margin-top:8px;break-inside:avoid;page-break-inside:avoid}
   .production-process td{height:27px}
   .production-process td:nth-child(1),.production-process td:nth-child(3){width:18%;white-space:nowrap;font-size:9px}
@@ -402,7 +403,7 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
   ${o.fase==="VENDA"||String(o.observacoes??"").trim()?`<div class="section-title observacoes-title">${o.fase==="VENDA"?"OBSERVAÇÕES PARA PRODUÇÃO":"OBSERVAÇÕES"}</div>
   <div class="observacoes-box" style="min-height:42px">${esc(String(o.observacoes).replace(/\r\n?/g,"\n"))}</div>`:""}
 
-  <div class="section-title">DADOS DO PAGAMENTO</div>
+  ${!documentoProducao?`<div class="section-title">DADOS DO PAGAMENTO</div>
   <table class="payment">
     <thead>
       <tr>
@@ -420,8 +421,8 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
     </tbody>
   </table>
 
-
-  ${!tamanhosInformados?`<div class="policy-note"><div class="policy-title">OBSERVAÇÃO SOBRE TAMANHOS</div>${esc(observacaoTamanhos)}</div>`:""}
+`:""}
+  ${!tamanhosInformados?`<div class="policy-note"><div class="policy-title">OBSERVAÇÕES SOBRE TAMANHOS</div>${esc(observacaoTamanhos)}</div>`:""}
 
   <div class="policy-note"><div class="policy-title">FRETE / ENVIO</div>${esc(observacaoFrete)}</div>
 
