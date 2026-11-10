@@ -1493,16 +1493,16 @@ export default function WhatsappPage(){
                 <span>{formatPhone(selecionada.wa_id)}{selecionada.processo_numero?" · "+(selecionada.processo_fase==="ORCAMENTO"?"Orçamento #":"Pedido #")+selecionada.processo_numero:""}</span>
               </div>
               <div className="wa-head-actions">
-                <button type="button" className="button-secondary danger-link" disabled={preparandoExclusao||excluindoConversaAgora||gravando||enviando||anexando} onClick={prepararExclusaoConversa} title="Excluir esta conversa do sistema e do WhatsApp conectado">{preparandoExclusao?"Conferindo...":"Excluir conversa"}</button>
+                <button type="button" className="button-secondary danger-link" disabled={preparandoExclusao||excluindoConversaAgora||gravando||enviando||anexando} onClick={prepararExclusaoConversa} title="Excluir esta conversa do sistema e do WhatsApp conectado">{preparandoExclusao?"Conferindo...":"Excluir"}</button>
 
                 <button type="button" className="button-secondary" disabled={movendoAba} onClick={moverConversaDeAba}
                   title="Mover esta conversa para a outra aba, sem alterar o responsável ou as etiquetas">
-                  {movendoAba?"Movendo...":selecionada.aba_atendimento==="ANDAMENTO"?"Mover para Orçamentos":"Mover para Andamento"}
+                  {movendoAba?"Movendo...":selecionada.aba_atendimento==="ANDAMENTO"?"Mover p/ Orçamentos":"Mover p/ Andamento"}
                 </button>
                 <button type="button" className="button-secondary wa-tablet-details" aria-controls="wa-client-details" aria-expanded={detalhesTablet} onClick={()=>{setDetalhesMinimizados(false);setDetalhesTablet(true);}}>Dados do cliente</button>
                 {detalhesMinimizados?<button type="button" className="button-secondary wa-desktop-details" aria-controls="wa-client-details" aria-expanded={false} onClick={()=>setDetalhesMinimizados(false)}>Dados do cliente</button>:null}
-                <button type="button" className="wa-process-link" onClick={gerarOrcamentoDaConversa} disabled={trocandoPedido||gravando||enviando||anexando}>Novo orçamento</button>
-                <button type="button" className="button-secondary" onClick={()=>{setErroPedido("");setModalPedidos(true);}} disabled={trocandoPedido}>Ver pedidos</button>
+                <button type="button" className="wa-process-link" onClick={gerarOrcamentoDaConversa} disabled={trocandoPedido||gravando||enviando||anexando} title="Criar novo orçamento">Novo</button>
+                <button type="button" className="button-secondary" onClick={()=>{setErroPedido("");setModalPedidos(true);}} disabled={trocandoPedido} title="Ver pedidos do cliente">Pedidos</button>
                 <label style={{display:"flex",gap:5,alignItems:"center",fontSize:11}}>Pedido atual
                   <select aria-label="Pedido atual" title="Ao trocar o pedido, a IA fica desligada para preservar cada atendimento." style={{maxWidth:180}} value={selecionada.processo_id||""} disabled={trocandoPedido||gravando||enviando||anexando} onChange={e=>selecionarPedidoAtual(e.target.value)}>
                     {!selecionada.processo_id?<option value="">Sem pedido</option>:null}
@@ -1510,13 +1510,6 @@ export default function WhatsappPage(){
                   </select>
                 </label>
                 {erroPedido?<span role="alert" style={{fontSize:12}}>{erroPedido}</span>:null}
-                <button
-                  type="button"
-                  className="button-secondary"
-                  style={{padding:"5px 9px",fontSize:11}}
-                  onClick={()=>abrirEventoConversa("CONTATO")}
-                  title="Criar evento na agenda vinculado a esta conversa"
-                >Evento</button>
                 <button
                   type="button"
                   className="button-secondary"
