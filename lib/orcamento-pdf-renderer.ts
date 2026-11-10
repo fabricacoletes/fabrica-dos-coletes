@@ -282,10 +282,10 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
   }
   .policy-note+.policy-note{margin-top:10px}
   .policy-title{font-weight:800;margin-bottom:3px}
-  .production-process{margin-top:8px;border:1px solid #c9c9c9;padding:9px 8px;display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;break-inside:avoid;page-break-inside:avoid}
-  .production-process-field{display:flex;align-items:baseline;gap:6px;min-height:19px}
-  .production-process-field b{white-space:nowrap;font-size:9px}
-  .production-process-field span{flex:1;border-bottom:1px solid #aaa;min-width:40px;height:15px}
+  .production-process{margin-top:8px;break-inside:avoid;page-break-inside:avoid}
+  .production-process td{height:27px}
+  .production-process td:nth-child(1),.production-process td:nth-child(3){width:18%;white-space:nowrap;font-size:9px}
+  .production-process td:nth-child(2),.production-process td:nth-child(4){width:32%}
   .art-approval{break-inside:avoid;page-break-inside:avoid}
   .art-approval p{margin:6px 0 0}
   .footer{
@@ -329,12 +329,10 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
     <span>${esc(equipeEmpresa)}</span>
   </div>
 
-  ${documentoProducao?`<div class="production-process">
-    <div class="production-process-field"><b>LAYOUT APROVAÇÃO:</b><span></span></div>
-    <div class="production-process-field"><b>PRENSA:</b><span></span></div>
-    <div class="production-process-field"><b>COSTURA:</b><span></span></div>
-    <div class="production-process-field"><b>PREVISÃO ENTREGA:</b><span></span></div>
-  </div>`:""}
+  ${documentoProducao?`<table class="client-table production-process">
+    <tr><td class="label">LAYOUT APROVAÇÃO:</td><td></td><td class="label">PRENSA:</td><td></td></tr>
+    <tr><td class="label">COSTURA:</td><td></td><td class="label">PREVISÃO ENTREGA:</td><td></td></tr>
+  </table>`:""}
 
   <div class="section-title">DADOS DO CLIENTE</div>
   <table class="client-table">
