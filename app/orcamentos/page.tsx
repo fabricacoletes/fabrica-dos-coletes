@@ -1,4 +1,5 @@
 "use client";
+import {FORMAS_PAGAMENTO} from "@/lib/payment-methods";
 import {statusOrcamentoNormalizado} from "@/lib/quote-status-sync";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
@@ -505,7 +506,7 @@ export default function OrcamentosPage(){
             <div className="quote-approval-total"><span>Total do orçamento</span><strong>{moedaProduto(selecionado.valor_total)}</strong></div>
             <p className="quote-approval-intro">O orçamento será convertido em pedido, mantendo o número, na etapa <strong>Layout em desenvolvimento</strong>.</p>
             <div className="quote-approval-grid">
-              <label>Forma de pagamento<select value={aprovacao.forma_pagamento} onChange={e=>setAprovacao({...aprovacao,forma_pagamento:e.target.value})}><option value="PIX">Pix</option><option value="CARTAO">Cartão</option></select></label>
+              <label>Forma de pagamento<select value={aprovacao.forma_pagamento} onChange={e=>setAprovacao({...aprovacao,forma_pagamento:e.target.value})}>{FORMAS_PAGAMENTO.map(forma=><option key={forma.value} value={forma.value}>{forma.label}</option>)}</select></label>
               <label>Valor recebido agora<input autoFocus inputMode="numeric" placeholder="R$ 0,00" value={aprovacao.valor_recebido} onChange={e=>{
                 const digitos=e.target.value.replace(/\D/g,"");
                 setAprovacao({...aprovacao,valor_recebido:digitos?(Number(digitos)/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"}):"",recebimento_conferido:false});

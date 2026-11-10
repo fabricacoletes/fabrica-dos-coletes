@@ -1,3 +1,4 @@
+import {formaPagamentoValida} from "@/lib/payment-methods";
 import { calcularStatusFinanceiro } from "@/lib/financeiro";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
@@ -23,8 +24,8 @@ export async function POST(
     return Response.json({ok:false,erro:"Confirme que conferiu o recebimento antes de registrar o pagamento."},{status:400});
   }
 
-  if (!["PIX","CARTAO"].includes(formaPagamento)) {
-    return Response.json({ ok:false, erro:"Selecione PIX ou cartão." }, { status:400 });
+  if (!formaPagamentoValida(formaPagamento)) {
+    return Response.json({ ok:false, erro:"Selecione uma forma de pagamento válida." }, { status:400 });
   }
 
   if (formaPagamento === "CARTAO" && (!Number.isInteger(parcelas) || parcelas < 1 || parcelas > 3)) {
@@ -46,7 +47,7 @@ export async function POST(
       if(recebido>total-pago+0.005)throw new Error("O valor recebido é maior que o saldo do orçamento.");
       const pagamento=await client.query(`INSERT INTO pagamentos(processo_id,forma,valor,parcelas,observacao,registrado_por)
         VALUES($1,$2,$3,$4,'Recebimento conferido manualmente na aprovação do orçamento.',$5) RETURNING id`,
-        [id,formaPagamento,recebido,formaPagamento==="CARTAO"?parcelas:null,session.userId]);
+        [id,formaPagamento,recebido,formaPagamento==="CARTAO"?parcelas:formaPagamento==="CARTAO_DEBITO"?1:null,session.userId]);
       const novoPago=Math.min(total,pago+recebido);
       await client.query("UPDATE processos SET valor_pago=$2,status_financeiro=$3,atualizado_em=now() WHERE id=$1",
         [id,novoPago,calcularStatusFinanceiro(total,novoPago)]);

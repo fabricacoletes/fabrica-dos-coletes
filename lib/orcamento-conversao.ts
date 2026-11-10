@@ -1,3 +1,4 @@
+import {formaPagamentoValida} from "@/lib/payment-methods";
 import {quoteTotal} from "@/lib/quote-total";
 import type { PoolClient } from "pg";
 import { calcularStatusFinanceiro } from "@/lib/financeiro";
@@ -29,7 +30,7 @@ export async function converterOrcamento(client:PoolClient,id:string,usuarioId:s
     if(!Number.isFinite(totalRecebido)||totalRecebido<0||totalRecebido>valorTotal+0.005){
       throw new Error("Pagamentos do orçamento divergentes do valor total. Revise antes da conversão.");
     }
-    if(!["PIX","CARTAO"].includes(formaPagamento)||
+    if(!formaPagamentoValida(formaPagamento)||
        (formaPagamento==="CARTAO"&&(!Number.isInteger(parcelas)||parcelas<1||parcelas>3))){
       throw new Error("Forma de pagamento ou parcelamento inválido para conversão.");
     }
@@ -56,7 +57,7 @@ export async function converterOrcamento(client:PoolClient,id:string,usuarioId:s
       [
         fechamento,
         formaPagamento,
-        formaPagamento === "CARTAO" ? parcelas : null,
+        formaPagamento === "CARTAO" ? parcelas : formaPagamento === "CARTAO_DEBITO" ? 1 : null,
         reposicao,
         totalRecebido,
         calcularStatusFinanceiro(valorTotal,totalRecebido),
