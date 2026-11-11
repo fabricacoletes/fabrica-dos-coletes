@@ -24,8 +24,9 @@ export async function ensureCompanySchema() {
       atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
     );
 
-    -- Preserva o prazo anterior para empresas que ainda não configuraram o campo.
-    ALTER TABLE empresa_configuracao ADD COLUMN IF NOT EXISTS prazo_entrega_dias_uteis INTEGER NOT NULL DEFAULT 8;
+    -- Novas configurações usam dez dias úteis; valores já configurados são preservados.
+    ALTER TABLE empresa_configuracao ADD COLUMN IF NOT EXISTS prazo_entrega_dias_uteis INTEGER NOT NULL DEFAULT 10;
+    ALTER TABLE empresa_configuracao ALTER COLUMN prazo_entrega_dias_uteis SET DEFAULT 10;
 
     INSERT INTO empresa_configuracao (
       id, razao_social, nome_fantasia, cnpj, cep, logradouro, numero,

@@ -50,7 +50,7 @@ export default function OrcamentosPage(){
   const [salvando,setSalvando]=useState(false);
   const [compartilhando,setCompartilhando]=useState(false);
   const [form,setForm]=useState<any>({
-    cliente_id:"",cliente_nome:"",vendedor_id:"",equipe_empresa:"",prazo_dias_uteis:"7",observacoes:"",desconto_tipo:"VALOR",desconto_valor:"0",itens:[]
+    cliente_id:"",cliente_nome:"",vendedor_id:"",equipe_empresa:"",prazo_dias_uteis:"10",observacoes:"",desconto_tipo:"VALOR",desconto_valor:"0",itens:[]
   });
   const [aprovacao,setAprovacao]=useState<any>({forma_pagamento:"PIX",parcelas_cartao:"1",reposicao:false,valor_recebido:"",recebimento_conferido:false});
   const [linkProcessoAberto,setLinkProcessoAberto]=useState(false);
@@ -77,7 +77,7 @@ export default function OrcamentosPage(){
 
   function novo(){
     setErro("");
-    setForm({cliente_id:"",cliente_nome:"",vendedor_id:"",equipe_empresa:"",prazo_dias_uteis:"7",observacoes:"",desconto_tipo:"VALOR",desconto_valor:"0",itens:[]});
+    setForm({cliente_id:"",cliente_nome:"",vendedor_id:"",equipe_empresa:"",prazo_dias_uteis:"10",observacoes:"",desconto_tipo:"VALOR",desconto_valor:"0",itens:[]});
     setModal("novo");
   }
 
@@ -259,7 +259,7 @@ export default function OrcamentosPage(){
           }else{
             setErro("");
             setClientes(lista=>lista.some(c=>c.id===d.cliente.id)?lista:[...lista,d.cliente]);
-            setForm({cliente_id:d.cliente.id,cliente_nome:d.cliente.nome,vendedor_id:d.vendedor_id||"",equipe_empresa:d.cliente.equipe_empresa||"",prazo_dias_uteis:"8",observacoes:"",desconto_tipo:"VALOR",desconto_valor:"0",itens:[],whatsapp_thread_id:d.whatsapp_thread_id,novo_orcamento:d.novo_orcamento,processo_anterior_id:d.processo_anterior_id||null,solicitacao_id:crypto.randomUUID()});
+            setForm({cliente_id:d.cliente.id,cliente_nome:d.cliente.nome,vendedor_id:d.vendedor_id||"",equipe_empresa:d.cliente.equipe_empresa||"",prazo_dias_uteis:"10",observacoes:"",desconto_tipo:"VALOR",desconto_valor:"0",itens:[],whatsapp_thread_id:d.whatsapp_thread_id,novo_orcamento:d.novo_orcamento,processo_anterior_id:d.processo_anterior_id||null,solicitacao_id:crypto.randomUUID()});
             setModal("novo");
           }
           window.history.replaceState({},"","/orcamentos");

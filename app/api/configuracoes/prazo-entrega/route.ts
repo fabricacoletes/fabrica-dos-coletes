@@ -7,7 +7,7 @@ export async function GET(){
  if(!session)return Response.json({ok:false,erro:"Não autorizado."},{status:401});
  await ensureCompanySchema();
  const result=await db.query("SELECT prazo_entrega_dias_uteis FROM empresa_configuracao WHERE id=1");
- return Response.json({prazo_entrega_dias_uteis:result.rows[0]?.prazo_entrega_dias_uteis??8});
+ return Response.json({prazo_entrega_dias_uteis:result.rows[0]?.prazo_entrega_dias_uteis??10});
 }
 
 export async function PUT(request:Request){

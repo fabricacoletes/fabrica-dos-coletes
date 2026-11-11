@@ -334,7 +334,7 @@ export async function criarOuAtualizarOrcamentoWhatsapp(args:{
       INSERT INTO processos
         (numero,fase,cliente_id,vendedor_id,equipe_empresa,origem,prazo_dias_uteis,status,observacoes,valor_total,desconto_total,reposicao,ativo)
       VALUES
-        (NULL,'ORCAMENTO',$1,$2,$3,$4,NULL,'EM_ABERTO',$5,0,0,$6,true)
+        (NULL,'ORCAMENTO',$1,$2,$3,$4,10,'EM_ABERTO',$5,0,0,$6,true)
       RETURNING id,numero
     `,[
       args.clienteId,

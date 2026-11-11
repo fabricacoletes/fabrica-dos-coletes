@@ -109,7 +109,7 @@ export async function POST(request: Request) {
         body.vendedor_id,
         nomeOuNull(body.equipe_empresa),
         body.whatsapp_thread_id?"WHATSAPP":body.origem || "SISTEMA",
-        Number(body.prazo_dias_uteis || 0) || null,
+        Number(body.prazo_dias_uteis || 10) || 10,
         body.observacoes || null,
         total,
         calculo.desconto,calculo.tipo,calculo.valor,
