@@ -28,6 +28,8 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
  if(!(file instanceof File))return Response.json({erro:"Selecione um arquivo."},{status:400});
  const tipo=tipos[file.type];
  if(!tipo||file.size<=0||file.size>tipo.max)return Response.json({erro:"Formato ou tamanho de arquivo não permitido."},{status:400});
+ const legenda=tipo.tipo==="IMAGE"?String(form?.get("legenda")||"").trim():"";
+ if(legenda.length>1024)return Response.json({erro:"A legenda deve ter até 1.024 caracteres."},{status:400});
  const nome=String(file.name||"anexo").replace(/[\\/\x00-\x1f]/g,"_").slice(0,140);
  const bytes=Buffer.from(await file.arrayBuffer());
  await ensureWhatsappInboxSchema();await ensureWhatsappOwnershipSchema();
@@ -41,11 +43,11 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
   const envio=tipo.tipo==="DOCUMENT"
    ?await enviarDocumentoWhatsapp({waId:thread.wa_id,bytes,filename:nome,mimeType:file.type,phoneNumberIdOverride:thread.phone_number_id})
    :await enviarMidiaWhatsapp({waId:thread.wa_id,bytes,filename:nome,mimeType:file.type,
-     tipo:tipo.tipo==="IMAGE"?"image":tipo.tipo==="VIDEO"?"video":"audio",
+     tipo:tipo.tipo==="IMAGE"?"image":tipo.tipo==="VIDEO"?"video":"audio",caption:legenda||undefined,
      phoneNumberIdOverride:thread.phone_number_id,options:{automatico:false,origem:"VENDEDOR_ANEXO"}});
   const metaId=envio?.messages?.[0]?.id;
   if(!metaId)throw Error("WhatsApp não confirmou o envio.");
-  const resumo=tipo.tipo==="IMAGE"?"[FOTO ENVIADA]":tipo.tipo==="VIDEO"?"[VÍDEO ENVIADO]":tipo.tipo==="AUDIO"?"[ÁUDIO ENVIADO]":"[DOCUMENTO ENVIADO]";
+  const resumo=legenda|| (tipo.tipo==="IMAGE"?"[FOTO ENVIADA]":tipo.tipo==="VIDEO"?"[VÍDEO ENVIADO]":tipo.tipo==="AUDIO"?"[ÁUDIO ENVIADO]":"[DOCUMENTO ENVIADO]");
   await db.query(`INSERT INTO whatsapp_thread_mensagens
     (thread_id,meta_message_id,direcao,tipo,texto,media_id,mime_type,nome_arquivo,status,enviado_por,enviado_por_nome,raw_json)
     VALUES($1,$2,'SAIDA',$3,$4,$5,$6,$7,'ENVIADA',$8,$9,$10)`,

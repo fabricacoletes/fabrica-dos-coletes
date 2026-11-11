@@ -1,6 +1,6 @@
 "use client";
 
-import { CSSProperties, FormEvent, PointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import { ClipboardEvent as ReactClipboardEvent, CSSProperties, FormEvent, PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import {etapaPorStatus,pedidoEmConcluidos} from "@/lib/order-stage-names";
 import RetomarAtendimentoModal from "@/components/whatsapp/RetomarAtendimentoModal";
 import AudioPlayer from "@/components/whatsapp/AudioPlayer";
@@ -292,6 +292,41 @@ export default function WhatsappPage(){
   },[menuMensagem]);
   const [enviando,setEnviando]=useState(false);
   const [anexando,setAnexando]=useState(false);
+  const envioArquivoRef=useRef(false);
+  const [imagemColada,setImagemColada]=useState<{arquivo:File;conversaId:string}|null>(null);
+  const [previewImagemColada,setPreviewImagemColada]=useState("");
+  const [erroImagemColada,setErroImagemColada]=useState("");
+  useEffect(()=>{
+    if(imagemColada&&imagemColada.conversaId!==selecionada?.id)setTexto("");
+    setImagemColada(null);setErroImagemColada("");
+  },[selecionada?.id]);
+  useEffect(()=>{
+    if(!imagemColada){setPreviewImagemColada("");return;}
+    const url=URL.createObjectURL(imagemColada.arquivo);
+    setPreviewImagemColada(url);
+    return ()=>URL.revokeObjectURL(url);
+  },[imagemColada]);
+  function colarImagemChat(e:ReactClipboardEvent<HTMLFormElement>){
+    const item=Array.from(e.clipboardData.items).find(item=>item.kind==="file"&&item.type.startsWith("image/"));
+    if(!item)return; // Preserve the browser's normal text paste.
+    e.preventDefault();
+    if(!selecionada||enviando||anexando||envioArquivoRef.current||gravando)return;
+    if(respondendo){setErroImagemColada("Cancele a resposta selecionada antes de colar a imagem.");return;}
+    const arquivo=item.getAsFile();
+    if(!arquivo)return;
+    if(!["image/png","image/jpeg","image/webp"].includes(arquivo.type)){
+      setErroImagemColada("Cole uma imagem PNG, JPG ou WebP.");return;
+    }
+    if(!arquivo.size||arquivo.size>5*1024*1024){
+      setErroImagemColada("A imagem deve ter até 5 MB.");return;
+    }
+    const ext=arquivo.type==="image/jpeg"?"jpg":arquivo.type==="image/webp"?"webp":"png";
+    const nome=arquivo.name||"imagem-colada-"+Date.now()+"."+ext;
+    setImagemColada({arquivo:new File([arquivo],nome,{type:arquivo.type}),conversaId:selecionada.id});
+    setErroImagemColada("");
+    e.currentTarget.querySelector<HTMLTextAreaElement>("textarea")?.focus();
+  }
+
   const [gravando,setGravando]=useState(false);
   const arquivoChatRef=useRef<HTMLInputElement|null>(null);
   const gravadorRef=useRef<MediaRecorder|null>(null);
@@ -880,7 +915,18 @@ export default function WhatsappPage(){
 
   async function enviar(e:FormEvent){
     e.preventDefault();
-    if(!selecionada||enviando||!texto.trim())return;
+    if(!selecionada||enviando||anexando||envioArquivoRef.current||gravando)return;
+    const imagem=imagemColada?.conversaId===selecionada.id?imagemColada:null;
+    if(imagem){
+      const conversaId=selecionada.id;
+      const enviada=await enviarArquivoChat(imagem.arquivo,texto.trim());
+      if(enviada){
+        setImagemColada(atual=>atual===imagem?null:atual);
+        if(conversaAtualRetomada.current===conversaId)setTexto("");
+      }
+      return;
+    }
+    if(!texto.trim())return;
     const conversaId=selecionada.id;
     setEnviando(true);
     try{
@@ -901,18 +947,23 @@ export default function WhatsappPage(){
     finally{setEnviando(false);}
   }
 
-  async function enviarArquivoChat(arquivo:File){
-    if(!selecionada||anexando)return;
-    if(respondendo){alert("Envie a resposta como texto ou cancele a seleção antes de anexar.");return;}
-    setAnexando(true);
+  async function enviarArquivoChat(arquivo:File,legenda=""):Promise<boolean>{
+    if(!selecionada||anexando||envioArquivoRef.current)return false;
+    if(respondendo){alert("Envie a resposta como texto ou cancele a seleção antes de anexar.");return false;}
+    const conversaId=selecionada.id;
+    envioArquivoRef.current=true;setAnexando(true);
     try{
       const fd=new FormData();fd.append("arquivo",arquivo);
-      const r=await fetch("/api/whatsapp/conversas/"+selecionada.id+"/anexos",{method:"POST",body:fd});
+      if(legenda)fd.append("legenda",legenda);
+      const r=await fetch("/api/whatsapp/conversas/"+conversaId+"/anexos",{method:"POST",body:fd});
       const d=await r.json().catch(()=>({}));
       if(!r.ok)throw Error(d.erro||"Não foi possível enviar o arquivo.");
-      await abrir(selecionada.id);
-    }catch(e:any){alert(e?.message||"Falha ao enviar anexo.");}
-    finally{setAnexando(false);if(arquivoChatRef.current)arquivoChatRef.current.value="";}
+      // A confirmed send must not be retried because refreshing the screen failed.
+      if(conversaAtualRetomada.current===conversaId)await abrir(conversaId).catch(()=>{});
+      else await carregarConversas().catch(()=>{});
+      return true;
+    }catch(e:any){alert(e?.message||"Falha ao enviar anexo.");return false;}
+    finally{envioArquivoRef.current=false;setAnexando(false);if(arquivoChatRef.current)arquivoChatRef.current.value="";}
   }
   async function alternarGravacao(){
     if(gravando){
@@ -1701,12 +1752,18 @@ export default function WhatsappPage(){
             </div>
 
             {respondendo?<div className="wa-reply-preview"><div><strong>Respondendo à mensagem</strong><p>{ocultarAssinaturaVendedor(respondendo.texto||respondendo.nome_arquivo||"["+respondendo.tipo+"]").slice(0,300)}</p></div><button type="button" aria-label="Cancelar resposta" onClick={()=>setRespondendo(null)}>×</button></div>:null}
-            <form className="wa-compose" onSubmit={enviar}>
+            {erroImagemColada?<div className="wa-paste-error" role="alert">{erroImagemColada}</div>:null}
+            {imagemColada?.conversaId===selecionada.id?<div className="wa-paste-preview" role="region" aria-label="Imagem pronta para enviar">
+              {previewImagemColada?<img src={previewImagemColada} alt="Prévia da imagem colada"/>:null}
+              <div><strong>Imagem pronta para enviar</strong><span>Adicione uma legenda, se quiser. Enter envia; Shift+Enter quebra a linha.</span></div>
+              <button type="button" className="button-secondary" aria-label="Remover imagem colada" disabled={anexando} onClick={()=>{setImagemColada(null);setErroImagemColada("");}}>✕</button>
+            </div>:null}
+            <form className="wa-compose" onSubmit={enviar} onPaste={colarImagemChat}>
               <input ref={arquivoChatRef} type="file" accept="image/jpeg,image/png,image/webp,video/mp4,application/pdf,.doc,.docx,.xlsx" style={{display:"none"}} onChange={e=>{const arquivo=e.target.files?.[0];if(arquivo)void enviarArquivoChat(arquivo);}}/>
-              <button type="button" className="button-secondary" title="Adicionar foto, vídeo ou documento" aria-label="Adicionar arquivo" disabled={anexando||gravando} onClick={()=>arquivoChatRef.current?.click()} style={{fontSize:22,padding:"5px 13px"}}>+</button>
-              <textarea rows={1} aria-label="Digite uma mensagem" value={texto} onChange={e=>setTexto(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();if(!enviando&&texto.trim())e.currentTarget.form?.requestSubmit();}}} placeholder="Digite uma mensagem..." />
-              <button type="button" className="button-secondary" title={gravando?"Parar e enviar áudio":"Gravar áudio"} aria-label={gravando?"Parar gravação":"Gravar áudio"} disabled={anexando} onClick={()=>void alternarGravacao()}>{gravando?"■ Parar":"🎙"}</button>
-              <button className="primary" disabled={enviando||!texto.trim()}>{enviando?"Enviando...":"Enviar"}</button>
+              <button type="button" className="button-secondary" title="Adicionar foto, vídeo ou documento" aria-label="Adicionar arquivo" disabled={anexando||gravando||enviando||Boolean(imagemColada)} onClick={()=>arquivoChatRef.current?.click()} style={{fontSize:22,padding:"5px 13px"}}>+</button>
+              <textarea rows={1} aria-label="Digite uma mensagem" value={texto} disabled={anexando||enviando} onChange={e=>setTexto(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();if(!enviando&&!anexando&&!gravando&&(texto.trim()||imagemColada?.conversaId===selecionada.id))e.currentTarget.form?.requestSubmit();}}} placeholder={imagemColada?"Adicione uma legenda (opcional)...":"Digite uma mensagem..."} />
+              <button type="button" className="button-secondary" title={gravando?"Parar e enviar áudio":"Gravar áudio"} aria-label={gravando?"Parar gravação":"Gravar áudio"} disabled={anexando||enviando||Boolean(imagemColada)} onClick={()=>void alternarGravacao()}>{gravando?"■ Parar":"🎙"}</button>
+              <button className="primary" disabled={enviando||anexando||gravando||(!texto.trim()&&imagemColada?.conversaId!==selecionada.id)}>{enviando||anexando?"Enviando...":"Enviar"}</button>
             </form>
           </>:<div className="wa-empty-chat"><strong>Selecione uma conversa</strong><span>As mensagens aparecerão aqui.</span></div>}
         </section>
@@ -2649,6 +2706,14 @@ export default function WhatsappPage(){
         </div>
       </div>:null}
       <style jsx global>{`
+        .wa-paste-preview{display:flex;flex-shrink:0;align-items:center;gap:12px;padding:10px 12px;background:var(--tone-f8fafc,#f8fafc);border-top:1px solid var(--tone-cbd5e1,#cbd5e1)}
+        .wa-paste-preview img{display:block;width:100px;height:76px;object-fit:contain;border:1px solid var(--tone-cbd5e1,#cbd5e1);border-radius:8px;background:var(--tone-ffffff,#fff)}
+        .wa-paste-preview>div{flex:1;min-width:0}
+        .wa-paste-preview strong{display:block;font-size:12px}
+        .wa-paste-preview span{display:block;margin-top:4px;font-size:11px;color:var(--tone-64748b,#64748b)}
+        .wa-paste-preview>button{flex:0 0 auto}
+        .wa-paste-error{padding:8px 12px;font-size:12px;color:var(--tone-b91c1c,#b91c1c);background:var(--tone-fef2f2,#fef2f2)}
+
         .wa-orders-modal{width:min(880px,calc(100vw - 32px));max-width:880px;padding:0;overflow:hidden}
         .wa-orders-modal .modal-head{padding:20px 22px;margin:0;border-bottom:1px solid #e2e8f0;align-items:flex-start}
         .wa-orders-modal .modal-head h2{margin:0;font-size:18px}
