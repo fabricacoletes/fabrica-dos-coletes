@@ -1790,6 +1790,7 @@ export default function WhatsappPage(){
                 <td><span className="wa-order-status">{etapaPorStatus(p.status)?.etiqueta||(p.status==="AGUARDANDO_CLIENTE"?"AGUARDANDO PAGAMENTO":"EM NEGOCIAÇÃO")}</span></td>
                 <td><div className="wa-order-actions">
                   <button type="button" className="button-secondary" disabled={trocandoPedido||gravando||enviando||anexando} onClick={()=>selecionarPedidoAtual(p.id,true)}>Abrir</button>
+                  <a className="button-secondary" href={"/api/orcamentos/"+p.id+"/pdf"} target="_blank" rel="noopener noreferrer" title={"Ver PDF #"+p.numero}>Ver PDF</a>
                   {p.id!==selecionada.processo_id?<button type="button" className="button-secondary" disabled={trocandoPedido||gravando||enviando||anexando} onClick={()=>selecionarPedidoAtual(p.id)}>Selecionar</button>:null}
                 </div></td>
               </tr>)}</tbody>
