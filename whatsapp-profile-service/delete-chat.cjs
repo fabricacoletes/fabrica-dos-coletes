@@ -23,18 +23,36 @@ async function chatAction({phone, expected}) {
   chats = [...new Map(chats.map(c => [c.id?._serialized||c.id?.$1,c])).values()];
   if (chats.length !== 1) return {ok:false,reason:chats.length?'CONVERSA_AMBIGUA':'CONVERSA_NAO_CARREGADA'};
   const chat = chats[0];
-  const chatId = String(chat.id?._serialized || chat.id?.$1 || '');
-  const lastKey = chat.lastReceivedKey?._serialized || chat.lastReceivedKey?.$1 || '';
-  const messages = chat.msgs?.getModelsArray?.() || [];
-  const last = messages.at(-1);
-  const lastId = String(last?.id?._serialized || last?.id?.$1 || '');
-  const activity = Number(chat.t);
-  if (!chatId || !Number.isFinite(activity) || activity <= 0 || (!lastKey && !lastId)) return {ok:false,reason:'HISTORICO_INDISPONIVEL'};
+  const keyOf = value => typeof value === 'string' ? value : String(value?._serialized || value?.$1 || '');
+  const chatId = keyOf(chat.id);
+  // A connected browser may have only chat headers in memory. Load one batch
+  // before signing the preview; reading does not mark the chat as read.
+  let loaded = [];
+  if (!chat.msgs?.getModelsArray?.().length) {
+    try {
+      const loader = window.require('WAWebChatLoadMessages');
+      if (typeof loader?.loadEarlierMsgs === 'function') loaded = await loader.loadEarlierMsgs({chat}) || [];
+    } catch { /* Fail closed below if WhatsApp still supplies no history. */ }
+  }
+  const messages = [...(chat.msgs?.getModelsArray?.() || []), ...loaded];
+  const last = messages.reduce((latest,m) => !latest || Number(m.t || 0) >= Number(latest.t || 0) ? m : latest, null);
+  const lastKey = keyOf(chat.lastReceivedKey);
+  const lastId = keyOf(last?.id);
+  const chatActivity = Number(chat.t);
+  const messageActivity = Number(last?.t);
+  const activity = Number.isFinite(chatActivity) && chatActivity > 0 ? chatActivity : messageActivity;
+  if (!chatId || !Number.isFinite(activity) || activity <= 0 || (!lastKey && !lastId)) return {
+    ok:false,reason:'HISTORICO_INDISPONIVEL',
+    diagnostic:{chatId:!!chatId,chatActivity:Number.isFinite(chatActivity)&&chatActivity>0,
+      messageActivity:Number.isFinite(messageActivity)&&messageActivity>0,lastKey:!!lastKey,lastId:!!lastId,messages:messages.length}
+  };
   const snapshot = {phone,account,chatId,lastKey,lastId,activity};
   const action = window.require('WAWebDeleteChatAction');
   if (typeof action?.sendDelete !== 'function') return {ok:false,reason:'EXCLUSAO_INDISPONIVEL'};
   if (!expected) return {ok:true,snapshot};
   if (Object.keys(snapshot).some(k => snapshot[k] !== expected[k])) return {ok:false,reason:'CONVERSA_ATUALIZADA'};
+  // History synchronization must not extend the signed confirmation's lifetime.
+  if (!Number.isFinite(expected.issuedAt) || Date.now()-expected.issuedAt>120000 || Date.now()<expected.issuedAt) return {ok:false,reason:'CONFIRMACAO_OU_CONEXAO_INVALIDA'};
   // Não revoga mensagens, não sai de grupos, não remove contatos e não envia texto.
   await action.sendDelete(chat);
   return {ok:true,deleted:true,phone,account,chatId};
@@ -55,3 +73,4 @@ function verifySnapshot(token,phone,secret,now=Date.now()) {
   return data;
 }
 module.exports={chatAction,signSnapshot,verifySnapshot};
+

@@ -1546,7 +1546,7 @@ async function excluirConversaWeb(phone,confirmation){
     try{
       if(rt.state!=="CONECTADO"||!rt.page)return {ok:false,reason:"SEM_SESSAO"};
       const result=await rt.page.evaluate(chatAction,{phone,expected});
-      if(!result.ok)console.info("[chat-delete-result]",JSON.stringify({reason:result.reason}));
+      if(!result.ok)console.info("[chat-delete-result]",JSON.stringify({reason:result.reason,diagnostic:result.diagnostic}));
       if(result.ok&&!expected)return {ok:true,account:result.snapshot.account,confirmation:signSnapshot(result.snapshot,secret)};
       return result;
     }finally{rt.activePhotoLookups--;}

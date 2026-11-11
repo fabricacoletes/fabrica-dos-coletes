@@ -17,6 +17,9 @@ async function worker(phone:string,confirmation?:string){
   const d=await r.json().catch(()=>({}));
   if(!r.ok||d.ok!==true){
     const messages:Record<string,string>={
+      HISTORICO_INDISPONIVEL:'O WhatsApp conectado ainda não disponibilizou o histórico desta conversa para conferência. Abra a conversa no WhatsApp Web ou no aparelho conectado, aguarde a sincronização e tente novamente. Nenhuma conversa foi excluída pelo sistema.',
+      EXCLUSAO_INDISPONIVEL:'A conexão atual do WhatsApp não disponibilizou a função de excluir conversas. O histórico do sistema foi preservado.',
+      CONFIRMACAO_OU_CONEXAO_INVALIDA:'A confirmação expirou ou a conexão do WhatsApp foi alterada. Abra a confirmação novamente. O histórico do sistema foi preservado.',
       SEM_SESSAO:'O WhatsApp conectado está indisponível. Reconecte antes de excluir.',
       CONVERSA_NAO_CARREGADA:'Esta conversa não foi localizada no WhatsApp conectado. Abra ou sincronize a conversa no WhatsApp Web e tente novamente.',
       CONVERSA_AMBIGUA:'Há mais de uma conversa para este número. A exclusão foi bloqueada.',
