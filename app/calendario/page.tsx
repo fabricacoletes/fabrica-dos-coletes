@@ -199,7 +199,7 @@ export default function CalendarioPage(){
     }
     setSalvando(true);
     const url=modal==="editar"&&selecionado?"/api/calendario/"+selecionado.id:"/api/calendario";
-    const payload={...form,...liberacao,corrigir_producao:normalizarStatusPedido(form.status_anterior)==="PRENSA"&&form.status==="DIGITACAO",titulo:modal==="editar"&&selecionado&&form.titulo===tituloCalendario(selecionado)?selecionado.titulo:form.titulo,data_inicio:new Date(form.data_inicio).toISOString(),data_fim:form.data_fim?new Date(form.data_fim).toISOString():null};
+    const payload={...form,...liberacao,corrigir_producao:normalizarStatusPedido(form.status_anterior)==="PRENSA"&&["DIGITACAO","LAYOUT_APROVACAO"].includes(form.status),titulo:modal==="editar"&&selecionado&&form.titulo===tituloCalendario(selecionado)?selecionado.titulo:form.titulo,data_inicio:new Date(form.data_inicio).toISOString(),data_fim:form.data_fim?new Date(form.data_fim).toISOString():null};
     try{
       const r=await fetch(url,{method:modal==="editar"?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
       const d=await r.json().catch(()=>({}));
