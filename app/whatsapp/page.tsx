@@ -188,7 +188,14 @@ export default function WhatsappPage(){
   const [salvandoResponsavel,setSalvandoResponsavel]=useState(false);
   const [erroConversas,setErroConversas]=useState("");
 
-  const [paginaConversas,setPaginaConversas]=useState(1);
+  const paginasCarregadas=useRef(1);
+  const [paginaConversas,definirPaginaConversas]=useState(1);
+  function setPaginaConversas(pagina:number){
+    paginasCarregadas.current=pagina;
+    definirPaginaConversas(pagina);
+  }
+  const carregandoMaisRef=useRef(false);
+  const [carregandoMaisConversas,setCarregandoMaisConversas]=useState(false);
   const [temMaisConversas,setTemMaisConversas]=useState(false);
   const [selecionada,setSelecionada]=useState<any>(null);
   const [linkInicialProcessado,setLinkInicialProcessado]=useState(false);
@@ -563,37 +570,53 @@ export default function WhatsappPage(){
 
   function urlConversas(pagina=1,atualizarTodas=false){
     const q=new URLSearchParams({pagina:String(pagina),responsavel:filtroResponsavel,aba:abaAtendimento});
-    if(atualizarTodas&&paginaConversas>1)q.set("paginas",String(paginaConversas));
+    if(atualizarTodas&&paginasCarregadas.current>1)q.set("paginas",String(paginasCarregadas.current));
     if(busca.trim())q.set("busca",busca.trim());
     if(filtroEtiqueta)q.set("etiqueta",filtroEtiqueta);
     if(somenteNaoLidas)q.set("naoLidas","1");
     return "/api/whatsapp/conversas?"+q.toString();
   }
   async function carregarConversas(){
+    if(carregandoMaisRef.current)return;
     const pedido=++pedidoLista.current;
     const revisao=revisaoLista.current;
-    const r=await fetch(urlConversas(),{cache:"no-store"});
+    const paginas=paginasCarregadas.current;
+    const r=await fetch(urlConversas(1,true),{cache:"no-store"});
     const d=await r.json();
-    if(revisao!==revisaoLista.current||pedido!==pedidoLista.current)return;
+    if(revisao!==revisaoLista.current||pedido!==pedidoLista.current||paginas!==paginasCarregadas.current)return;
     if(!r.ok){setErroConversas(d.erro||"Não foi possível carregar os atendimentos.");return;}
     setErroConversas("");
     setUsuarioAtendimento(d.usuario_id||"");
     setVendedoresAtendimento(d.vendedores||[]);
     setContagemAtendimento(d.contagem||{});
     setConversas(d.conversas??[]);
-    setPaginaConversas(1);
     setTemMaisConversas(Boolean(d.temMais));
   }
   async function carregarMaisConversas(){
+    if(carregandoMaisRef.current||!temMaisConversas)return;
+    carregandoMaisRef.current=true;
+    setCarregandoMaisConversas(true);
     const revisao=revisaoLista.current;
-    const proxima=paginaConversas+1;
-    const r=await fetch(urlConversas(proxima),{cache:"no-store"});
-    if(!r.ok)return;
-    const d=await r.json();
-    if(revisao!==revisaoLista.current)return;
-    setConversas(anteriores=>[...anteriores,...(d.conversas??[]).filter((c:any)=>!anteriores.some((a:any)=>a.id===c.id))]);
-    setPaginaConversas(proxima);
-    setTemMaisConversas(Boolean(d.temMais));
+    const pedido=++pedidoLista.current;
+    const proxima=paginasCarregadas.current+1;
+    try{
+      // Refresh the complete window so new messages cannot shift page boundaries
+      // into duplicates or missing conversations while the list is growing.
+      const url=new URL(urlConversas(),window.location.origin);
+      url.searchParams.set("paginas",String(proxima));
+      const r=await fetch(url.pathname+url.search,{cache:"no-store",signal:AbortSignal.timeout(10000)});
+      const d=await r.json();
+      if(revisao!==revisaoLista.current||pedido!==pedidoLista.current)return;
+      if(!r.ok){setErroConversas(d.erro||"Não foi possível carregar mais atendimentos.");return;}
+      setErroConversas("");
+      setUsuarioAtendimento(d.usuario_id||"");
+      setVendedoresAtendimento(d.vendedores||[]);
+      setContagemAtendimento(d.contagem||{});
+      setPaginaConversas(proxima);
+      setConversas(d.conversas??[]);
+      setTemMaisConversas(Boolean(d.temMais));
+    }catch{setErroConversas("Não foi possível carregar mais atendimentos. Tente novamente.");}
+    finally{carregandoMaisRef.current=false;setCarregandoMaisConversas(false);}
   }
 
   async function registrarTextoConferido(mensagemId:string){
@@ -712,7 +735,7 @@ export default function WhatsappPage(){
   useEffect(()=>{
     let ativo=true,atualizando=false;
     async function atualizar(){
-      if(atualizando)return;
+      if(atualizando||carregandoMaisRef.current)return;
       atualizando=true;
       const revisao=revisaoLista.current,pedido=++pedidoLista.current;
       try{
@@ -1427,6 +1450,7 @@ export default function WhatsappPage(){
     finally{setMovendoAba(false);}
   }
   function mudarFiltroResponsavel(valor:string){
+    revisaoLista.current++;
     setConversas([]);setPaginaConversas(1);setTemMaisConversas(false);
     setFiltroResponsavel(valor);
   }
@@ -1509,7 +1533,7 @@ export default function WhatsappPage(){
             </button>)}
             {erroConversas?<div role="alert" className="dashboard-empty">{erroConversas}</div>:null}
             {!erroConversas&&!filtradas.length?<div className="dashboard-empty">Nenhum atendimento nesta aba com os filtros selecionados.</div>:null}
-            {temMaisConversas?<button type="button" className="button-secondary" onClick={carregarMaisConversas} style={{width:"100%",marginTop:8}}>Carregar mais atendimentos</button>:null}
+            {temMaisConversas?<button type="button" className="button-secondary" disabled={carregandoMaisConversas} onClick={carregarMaisConversas} style={{width:"100%",marginTop:8}}>{carregandoMaisConversas?"Carregando atendimentos...":"Carregar mais atendimentos"}</button>:null}
           </div>
         </section>
 
