@@ -81,7 +81,8 @@ export async function iniciarProducaoProcesso(
 
   const agora=new Date();
   const prazo=Number(options?.prazoDiasOverride??p.prazo_dias_uteis??8);
-  const entrega=calcularDataPrevistaEntrega(agora,prazo);
+  const manterPrevisao=String(p.status||"").toUpperCase()==="DIGITACAO"&&Boolean(p.data_prevista_entrega);
+  const entrega=manterPrevisao?p.data_prevista_entrega:calcularDataPrevistaEntrega(agora,prazo);
 
   await client.query(`
     UPDATE processos
@@ -93,7 +94,9 @@ export async function iniciarProducaoProcesso(
 
   const equipeEmpresa=String(p.equipe_empresa||"").trim();
   const titulo=`ENTREGA DE MATERIAL - ${equipeEmpresa||p.cliente_nome||"Cliente"} #${p.numero}`;
-  const descricao=options?.origem==="APROVACAO_LAYOUT"
+  const descricao=manterPrevisao
+    ?`Entrega prevista do pedido #${p.numero}. Data mantida da etapa de digitação.`
+    :options?.origem==="APROVACAO_LAYOUT"
     ?`Entrega prevista do pedido #${p.numero}, calculada em ${prazo} dias úteis a partir da aprovação do layout.`
     :`Entrega prevista do pedido #${p.numero}, calculada em ${prazo} dias úteis a partir da entrada em produção.`;
 
@@ -126,11 +129,13 @@ export async function iniciarProducaoProcesso(
     VALUES($1,'INICIO_PRODUCAO',$2,$3,$4)
   `,[
     processoId,
-    options?.origem==="APROVACAO_LAYOUT"
+    manterPrevisao
+      ?"Pedido colocado em produção. Previsão de entrega mantida da digitação."
+      :options?.origem==="APROVACAO_LAYOUT"
       ?"Layout aprovado. Pedido colocado em produção e prazo de entrega iniciado."
       :"Pedido colocado em produção. Prazo de entrega iniciado.",
     usuarioId??null,
-    {data_inicio_producao:agora.toISOString(),prazo_dias_uteis:prazo,data_prevista_entrega:entrega}
+    {data_inicio_producao:agora.toISOString(),prazo_dias_uteis:prazo,data_prevista_entrega:entrega,previsao_mantida_digitacao:manterPrevisao}
   ]);
 
   return {
