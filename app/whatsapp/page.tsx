@@ -10,9 +10,7 @@ import { normalizarNomeCadastro } from "@/lib/commercial-name";
 
 function nomeConversa(c:any){
   const nome=normalizarNomeCadastro(c?.cliente_nome||c?.nome)||formatPhone(c?.wa_id)||"Cliente";
-  const equipe=normalizarNomeCadastro(c?.equipe_empresa)||"";
-  const partes=[nome,equipe||null,c?.processo_numero?"#"+c.processo_numero:null].filter(Boolean);
-  return partes.join(" - ");
+  return nome;
 }
 
 function formatarDadoColetado(valor:any){
@@ -895,6 +893,7 @@ export default function WhatsappPage(){
       if(!q)return true;
       return [
         c.nome,c.cliente_nome,c.wa_id,c.equipe_empresa,c.processo_numero,c.ultima_mensagem,
+        ...(c.pedidos_busca??[]).flatMap((p:any)=>["#"+p.numero,p.equipe_empresa]),
         ...(c.etiquetas??[]).map((e:any)=>e.nome)
       ].filter(Boolean).some(x=>String(x).toLowerCase().includes(q));
     });
@@ -1554,7 +1553,7 @@ export default function WhatsappPage(){
           </div>
           {avisoAba?<div role="status" className="wa-inbox-notice">{avisoAba}</div>:null}
           <div className="wa-search">
-            <input value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar cliente, pedido, telefone ou texto da conversa..."/>
+            <input value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar cliente, pedido, equipe, telefone ou mensagem..."/>
             <div className="wa-filters">
               <label style={{display:"block",fontSize:12,marginBottom:6}}>Atendimentos por responsável</label>
               <select aria-label="Filtrar atendimentos por responsável" value={filtroResponsavel} onChange={e=>mudarFiltroResponsavel(e.target.value)} style={{width:"100%",marginBottom:8}}>
@@ -1577,7 +1576,10 @@ export default function WhatsappPage(){
               <AvatarWhatsapp c={c} profileReady={Boolean(perfilStatus?.ready||perfilStatus?.state==="SINCRONIZANDO")}/>
               <div className="wa-thread-main">
                 <div><strong>{nomeConversa(c)}</strong><small>{c.ultima_mensagem_em?new Date(c.ultima_mensagem_em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):""}</small></div>
-                <span>{c.processo_numero?"#"+c.processo_numero+" · ":""}{c.ultima_mensagem==="[SYSTEM]"
+                {(c.pedidos_busca??[]).length?<small className="wa-thread-orders" title={c.pedidos_busca.map((p:any)=>"#"+p.numero+(p.equipe_empresa?" · "+p.equipe_empresa:"")).join("\n")}>
+                  Pedidos: {c.pedidos_busca.slice(0,3).map((p:any)=>"#"+p.numero).join(" · ")}{c.pedidos_busca.length>3?" · +"+(c.pedidos_busca.length-3):""}
+                </small>:null}
+                <span>{c.ultima_mensagem==="[SYSTEM]"
   ?"Atualização do atendimento"
   :c.ultima_mensagem==="[UNSUPPORTED]"
     ?"Mensagem não suportada"
@@ -2706,6 +2708,8 @@ export default function WhatsappPage(){
         </div>
       </div>:null}
       <style jsx global>{`
+        .wa-thread-main .wa-thread-orders{display:block;font-size:11px;color:var(--tone-555b6b,#555b6b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0}
+
         .wa-paste-preview{display:flex;flex-shrink:0;align-items:center;gap:12px;padding:10px 12px;background:var(--tone-f8fafc,#f8fafc);border-top:1px solid var(--tone-cbd5e1,#cbd5e1)}
         .wa-paste-preview img{display:block;width:100px;height:76px;object-fit:contain;border:1px solid var(--tone-cbd5e1,#cbd5e1);border-radius:8px;background:var(--tone-ffffff,#fff)}
         .wa-paste-preview>div{flex:1;min-width:0}

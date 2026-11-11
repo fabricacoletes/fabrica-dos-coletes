@@ -38,6 +38,8 @@ export async function GET(request:Request){
       vr.nome AS responsavel_nome,
       c.nome AS cliente_nome,
       c.foto_url,
+      COALESCE((SELECT json_agg(json_build_object('numero',pc.numero,'equipe_empresa',pc.equipe_empresa) ORDER BY pc.numero DESC)
+        FROM processos pc WHERE pc.cliente_id=t.cliente_id AND pc.ativo=true),'[]'::json) AS pedidos_busca,
       p.numero AS processo_numero,
       p.fase AS processo_fase,
       COALESCE(p.equipe_empresa,c.equipe_empresa) AS equipe_empresa,
@@ -54,7 +56,9 @@ export async function GET(request:Request){
     LEFT JOIN clientes c ON c.id=t.cliente_id
     LEFT JOIN processos p ON p.id=t.processo_id
     WHERE t.ativo=true AND ($8='TODAS' OR t.aba_atendimento=$8)
-      AND ($1::text='' OR t.nome ILIKE '%'||$1||'%' OR c.nome ILIKE '%'||$1||'%' OR t.wa_id ILIKE '%'||$1||'%' OR COALESCE(p.equipe_empresa,c.equipe_empresa,'') ILIKE '%'||$1||'%' OR p.numero::text ILIKE '%'||$1||'%'
+      AND ($1::text='' OR t.nome ILIKE '%'||$1||'%' OR c.nome ILIKE '%'||$1||'%' OR t.wa_id ILIKE '%'||$1||'%' OR COALESCE(p.equipe_empresa,c.equipe_empresa,'') ILIKE '%'||$1||'%' OR ('#'||p.numero::text) ILIKE '%'||$1||'%'
+        OR EXISTS(SELECT 1 FROM processos pc WHERE pc.cliente_id=t.cliente_id AND pc.ativo=true
+          AND (('#'||pc.numero::text) ILIKE '%'||$1||'%' OR pc.equipe_empresa ILIKE '%'||$1||'%'))
         OR EXISTS(SELECT 1 FROM whatsapp_thread_mensagens m WHERE m.thread_id=t.id
           AND m.excluido_em IS NULL AND split_part(COALESCE(m.texto,''),'[MÍDIA ANALISADA]',1) ILIKE '%'||$1||'%'))
       AND ($2::text='' OR EXISTS(SELECT 1 FROM whatsapp_thread_etiquetas x WHERE x.thread_id=t.id AND x.etiqueta_id::text=$2))
