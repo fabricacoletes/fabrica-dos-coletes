@@ -761,8 +761,8 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
 
         {abaVenda==="arquivos"?<div>
           <div style={{display:"flex",gap:10,flexWrap:"wrap",marginBottom:18}}>
-            <a className="button-secondary" href={"/api/orcamentos/"+selecionada.id+"/pdf"} target="_blank">Abrir PDF do orçamento/pedido</a>
-            <a className="button-secondary" href={"/api/orcamentos/"+selecionada.id+"/pdf?download=1"}>Baixar PDF</a>
+            <a className="button-secondary" style={{width:110}} href={"/api/orcamentos/"+selecionada.id+"/pdf"} target="_blank" rel="noopener noreferrer">Ver PDF</a>
+            <a className="button-secondary" style={{width:110}} href={"/api/orcamentos/"+selecionada.id+"/pdf?download=1"}>Baixar PDF</a>
           </div>
 
           {erro&&<div className="login-error" role="alert">{erro}</div>}

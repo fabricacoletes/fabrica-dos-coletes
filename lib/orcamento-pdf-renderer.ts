@@ -391,7 +391,7 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
   <div class="summary">
     <div></div>
     <div class="summary-right">
-      <div><span>PRODUTOS:</span><span>${moeda(totalBruto)}</span></div>
+      <div><span>SUBTOTAL:</span><span>${moeda(totalBruto)}</span></div>
       <div><span>DESCONTOS:</span><span>${moeda(totalDesconto)}</span></div>
       <div><span>TOTAL:</span><span>${moeda(totalLiquido)}</span></div>
     </div>
