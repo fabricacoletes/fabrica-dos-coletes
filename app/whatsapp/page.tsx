@@ -1734,7 +1734,7 @@ export default function WhatsappPage(){
             {(selecionada.pedidos||[]).length?<table className="wa-orders-table">
               <thead><tr><th>Número</th><th>Tipo</th><th>Equipe</th><th>Status</th><th>Ações</th></tr></thead>
               <tbody>{selecionada.pedidos.map((p:any)=><tr key={p.id} className={p.id===selecionada.processo_id?"wa-order-current":""}>
-                <td><strong>#{p.numero}</strong>{p.id===selecionada.processo_id?<small className="wa-order-current-badge">Atual</small>:null}</td>
+                <td><span className="wa-order-number"><strong>#{p.numero}</strong>{p.id===selecionada.processo_id?<small className="wa-order-current-badge">Atual</small>:null}</span></td>
                 <td>{p.fase==="ORCAMENTO"?"Orçamento":"Pedido"}</td>
                 <td className="wa-order-team">{p.equipe_empresa||"—"}</td>
                 <td><span className="wa-order-status">{etapaPorStatus(p.status)?.etiqueta||(p.status==="AGUARDANDO_CLIENTE"?"AGUARDANDO PAGAMENTO":"EM NEGOCIAÇÃO")}</span></td>
@@ -2579,10 +2579,11 @@ export default function WhatsappPage(){
         .wa-orders-table{width:100%;min-width:690px;border-collapse:collapse;table-layout:fixed;font-size:13px}
         .wa-orders-table th{background:#f8fafc;color:#64748b;font-size:11px;text-transform:uppercase;letter-spacing:.03em;text-align:left;padding:13px 16px;border-bottom:1px solid #e2e8f0}
         .wa-orders-table td{padding:16px;vertical-align:middle;border-bottom:1px solid #e2e8f0;line-height:1.45}
-        .wa-orders-table th:nth-child(1){width:12%}.wa-orders-table th:nth-child(2){width:13%}.wa-orders-table th:nth-child(3){width:26%}.wa-orders-table th:nth-child(4){width:25%}.wa-orders-table th:nth-child(5){width:24%}
+        .wa-orders-table th:nth-child(1){width:17%}.wa-orders-table th:nth-child(2){width:12%}.wa-orders-table th:nth-child(3){width:25%}.wa-orders-table th:nth-child(4){width:23%}.wa-orders-table th:nth-child(5){width:23%}
         .wa-order-team{overflow-wrap:anywhere}
         .wa-order-current{background:#f0f7ff}
-        .wa-order-current-badge{display:block;width:fit-content;margin-top:5px;border-radius:4px;padding:2px 6px;background:#dbeafe;color:#1d4ed8;font-size:10px}
+        .wa-order-number{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+        .wa-order-current-badge{display:inline-block;border-radius:4px;padding:2px 6px;background:#dbeafe;color:#1d4ed8;font-size:10px}
         .wa-order-status{display:inline-block;max-width:100%;border:1px solid #cbd5e1;border-radius:6px;padding:4px 7px;font-size:11px;line-height:1.4}
         .wa-order-actions{display:flex;gap:6px;flex-wrap:wrap}
         .wa-order-actions button{min-height:32px;padding:5px 10px!important;font-size:12px}
