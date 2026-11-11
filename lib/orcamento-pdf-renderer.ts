@@ -381,7 +381,7 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
       <tr class="total-row">
         <td colspan="3">TOTAL</td>
         <td class="num">${numero(totalQuantidade)}</td>
-        <td class="num">${numero(totalBruto)}</td>
+        <td class="num">—</td>
         <td class="num">${totalDesconto>0?numero(totalDesconto):"0,00"}</td>
         <td class="num">${numero(totalLiquido)}</td>
       </tr>
