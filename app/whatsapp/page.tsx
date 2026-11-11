@@ -1789,9 +1789,9 @@ export default function WhatsappPage(){
                 <td className="wa-order-team">{p.equipe_empresa||"—"}</td>
                 <td><span className="wa-order-status">{etapaPorStatus(p.status)?.etiqueta||(p.status==="AGUARDANDO_CLIENTE"?"AGUARDANDO PAGAMENTO":"EM NEGOCIAÇÃO")}</span></td>
                 <td><div className="wa-order-actions">
-                  <button type="button" className="button-secondary" disabled={trocandoPedido||gravando||enviando||anexando} onClick={()=>selecionarPedidoAtual(p.id,true)}>Abrir</button>
-                  <a className="button-secondary" href={"/api/orcamentos/"+p.id+"/pdf"} target="_blank" rel="noopener noreferrer" title={"Ver PDF #"+p.numero}>Ver PDF</a>
-                  {p.id!==selecionada.processo_id?<button type="button" className="button-secondary" disabled={trocandoPedido||gravando||enviando||anexando} onClick={()=>selecionarPedidoAtual(p.id)}>Selecionar</button>:null}
+                  <button type="button" className="button-secondary wa-order-action" disabled={trocandoPedido||gravando||enviando||anexando} onClick={()=>selecionarPedidoAtual(p.id,true)}>Abrir</button>
+                  <a className="button-secondary wa-order-action" href={"/api/orcamentos/"+p.id+"/pdf"} target="_blank" rel="noopener noreferrer" title={"Ver PDF #"+p.numero}>Ver PDF</a>
+                  {p.id!==selecionada.processo_id?<button type="button" className="button-secondary wa-order-action" disabled={trocandoPedido||gravando||enviando||anexando} onClick={()=>selecionarPedidoAtual(p.id)}>Selecionar</button>:null}
                 </div></td>
               </tr>)}</tbody>
             </table>:<div className="dashboard-empty">Nenhum pedido cadastrado.</div>}
@@ -2664,7 +2664,22 @@ export default function WhatsappPage(){
         .wa-order-current-badge{display:inline-block;border-radius:4px;padding:2px 6px;background:#dbeafe;color:#1d4ed8;font-size:10px}
         .wa-order-status{display:inline-block;max-width:100%;border:1px solid #cbd5e1;border-radius:6px;padding:4px 7px;font-size:11px;line-height:1.4}
         .wa-order-actions{display:flex;gap:6px;flex-wrap:wrap}
-        .wa-order-actions button{min-height:32px;padding:5px 10px!important;font-size:12px}
+        .wa-orders-modal .wa-order-actions .wa-order-action{
+          display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+          height:32px!important;min-height:32px;min-width:72px;margin:0;padding:0 12px!important;
+          border:1px solid var(--tone-cbd5e1,#cbd5e1);border-radius:999px;
+          background:var(--tone-ffffff,#fff);color:var(--tone-334155,#334155);
+          font-family:inherit;font-size:12px!important;font-weight:600;line-height:1;
+          text-decoration:none;white-space:nowrap;box-shadow:none;cursor:pointer;
+          transition:background .15s,border-color .15s;
+        }
+        .wa-orders-modal .wa-order-actions .wa-order-action:hover:not(:disabled){
+          background:var(--tone-f1f5f9,#f1f5f9);border-color:var(--tone-94a3b8,#94a3b8);
+        }
+        .wa-orders-modal .wa-order-actions .wa-order-action:focus-visible{
+          outline:2px solid #2563eb;outline-offset:2px;
+        }
+        .wa-orders-modal .wa-order-actions .wa-order-action:disabled{opacity:.55;cursor:not-allowed}
         .wa-orders-modal .modal-footer{margin:0;padding:16px 22px;border-top:1px solid #e2e8f0;display:flex;justify-content:flex-end;gap:10px}
         .wa-orders-modal .modal-footer button{min-height:36px}
         .wa-orders-error{margin:14px 22px}
