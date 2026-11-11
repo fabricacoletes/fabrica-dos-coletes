@@ -422,17 +422,17 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
   </table>
 
 `:""}
-  ${!tamanhosInformados?`<div class="policy-note"><div class="policy-title">OBSERVAÇÕES SOBRE TAMANHOS</div>${esc(observacaoTamanhos)}</div>`:""}
+  ${!documentoProducao&&!tamanhosInformados?`<div class="policy-note"><div class="policy-title">OBSERVAÇÕES SOBRE TAMANHOS</div>${esc(observacaoTamanhos)}</div>`:""}
 
-  <div class="policy-note"><div class="policy-title">FRETE / ENVIO</div>${esc(observacaoFrete)}</div>
+  ${!documentoProducao?`<div class="policy-note"><div class="policy-title">FRETE / ENVIO</div>${esc(observacaoFrete)}</div>`:""}
 
-  <div class="policy-note art-approval">
+  ${!documentoProducao?`<div class="policy-note art-approval">
     <div class="policy-title">TERMOS DE APROVAÇÃO DE ARTE</div>
     <p><strong>1. Responsabilidade do Cliente:</strong> O cliente deve assegurar a exatidão de todas as informações em seu material, seja em formato digital ou impresso, incluindo telefones, contatos, nomes, datas, textos e imagens. Não nos responsabilizamos por erros após a aprovação final da arte.</p>
     <p><strong>2. Variação de Cores:</strong> Pode haver uma variação de até 10% nos tons das cores durante a impressão, resultando em cores até 10% mais escuras ou claras que o original.</p>
     <p><strong>3. Direitos Autorais:</strong> Imagens enviadas são de propriedade exclusiva da FIL DO BRASIL INDÚSTRIA E COMERCIO . É proibida sua reprodução ou uso sem autorização expressa.</p>
     <p><strong>4. Isenção de Responsabilidade:</strong> Após a aprovação da arte pelo cliente e a aceitação da produção, a Fábrica não se responsabiliza por alterações nos arquivos ou por novas conferências do material.</p>
-  </div>
+  </div>`:""}
 
   ${o.fase==="VENDA"?`<div class="section-title observacoes-title">HISTÓRICO DE PAGAMENTOS</div>
   <table class="payment-history">
