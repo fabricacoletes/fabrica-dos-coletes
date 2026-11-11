@@ -278,11 +278,11 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
     border:1px solid #c9c9c9;
     padding:7px 8px;
     line-height:1.4;
-    font-size:10px;
+    font-size:6.5pt;
   }
   .policy-note+.policy-note{margin-top:10px}
-  .policy-title{font-size:10px;font-weight:800;margin-bottom:3px}
-  .policy-note p{font-size:10px;line-height:1.4}
+  .policy-title{font-size:6.5pt;font-weight:800;margin-bottom:3px}
+  .policy-note p{font-size:6.5pt;line-height:1.4}
   .production-process{margin-top:8px;break-inside:avoid;page-break-inside:avoid}
   .production-process td{height:27px}
   .production-process td:nth-child(1),.production-process td:nth-child(3){width:18%;white-space:nowrap;font-size:9px}
