@@ -582,7 +582,6 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
         <td className="actions" data-label="Ações">
           <ActionsMenu items={[
             {label:"Editar",icon:"edit",tone:"primary",onClick:()=>abrirEdicao(v)},
-            ...(!concluidos&&["PRENSA","COSTURA"].includes(v.status||"")?[{label:"Corrigir para layout",icon:"edit" as const,onClick:()=>abrirCorrecaoLayout(v)}]:[]),
             {label:"Ver PDF",icon:"view",onClick:()=>window.open("/api/orcamentos/"+v.id+"/pdf","_blank","noopener,noreferrer")},
             ...(concluidos?[{label:"Excluir",icon:"delete" as const,tone:"danger" as const,confirmTitle:"Excluir pedido",confirmMessage:"Excluir o pedido #"+v.numero+" de "+(v.cliente_nome||"cliente")+" da listagem? Os pagamentos e o histórico serão preservados.",onClick:()=>excluirPedido(v)}]:[])
           ]}/>
