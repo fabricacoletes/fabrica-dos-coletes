@@ -15,7 +15,7 @@ export function podeEntrarProducao(args: {
   reposicao: boolean;
   valorEntradaAcordado?: number | null;
 }) {
-  const { formaPagamento, valorTotal, valorPago, reposicao, valorEntradaAcordado } = args;
+  const { formaPagamento, valorTotal, valorPago, reposicao } = args;
 
   if (valorTotal <= 0) return false;
 
@@ -28,10 +28,7 @@ export function podeEntrarProducao(args: {
   }
 
   if (formaPagamento === "PIX") {
-    const entrada = valorEntradaAcordado != null && Number.isFinite(valorEntradaAcordado) && valorEntradaAcordado > 0 && valorEntradaAcordado <= valorTotal
-      ? valorEntradaAcordado
-      : valorTotal * 0.6;
-    return valorPago + 0.005 >= entrada;
+    return true;
   }
 
   return false;

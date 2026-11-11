@@ -121,25 +121,6 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
     if(status==="LAYOUT_APROVACAO"&&["PRENSA","COSTURA"].includes(v.status||"")){abrirCorrecaoLayout(v);return;}
     const payload:any={status};
 
-    if(
-      status==="PRENSA" &&
-      v.forma_pagamento==="PIX" &&
-      !v.reposicao &&
-      Number(v.valor_pago||0)>0 &&
-      Number(v.valor_pago||0)+0.005<(
-        v.valor_entrada_acordado != null && Number(v.valor_entrada_acordado)>0 && Number(v.valor_entrada_acordado)<=Number(v.valor_total||0)
-          ? Number(v.valor_entrada_acordado)
-          : Number(v.valor_total||0)*0.6
-      )
-    ){
-      const confirmar=confirm("O PIX está abaixo da entrada exigida. Deseja solicitar liberação financeira manual?");
-      if(!confirmar){await carregar();return}
-      const motivo=prompt("Informe o motivo da liberação manual:");
-      if(!motivo?.trim()){alert("A liberação manual exige um motivo.");await carregar();return}
-      payload.liberacao_financeira_manual=true;
-      payload.liberacao_financeira_motivo=motivo.trim();
-    }
-
     const r=await fetch("/api/processos/"+v.id+"/status",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
     const d=await r.json().catch(()=>({}));
     if(!r.ok){alert(d.erro??"Não foi possível alterar o status.");await carregar();return}

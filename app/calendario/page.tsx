@@ -186,20 +186,9 @@ export default function CalendarioPage(){
   async function salvar(ev:FormEvent){
     ev.preventDefault();setErro("");
     if(clienteBusca.trim()&&!form.cliente_id){setErro("Escolha o cliente nos resultados da busca.");return;}
-    const liberacao:any={};
-    if(form.status==="PRENSA"&&form.status!==form.status_anterior&&pedidoSelecionado?.forma_pagamento==="PIX"&&!pedidoSelecionado.reposicao&&Number(pedidoSelecionado.valor_pago)>0){
-      const total=Number(pedidoSelecionado.valor_total),entrada=Number(pedidoSelecionado.valor_entrada_acordado);
-      const exigida=entrada>0&&entrada<=total?entrada:total*0.6;
-      if(Number(pedidoSelecionado.valor_pago)+0.005<exigida){
-        if(!window.confirm("O PIX está abaixo da entrada exigida. Deseja solicitar liberação financeira manual?"))return;
-        const motivo=window.prompt("Informe o motivo da liberação manual:");
-        if(!motivo?.trim()){setErro("A liberação manual exige um motivo.");return;}
-        liberacao.liberacao_financeira_manual=true;liberacao.liberacao_financeira_motivo=motivo.trim();
-      }
-    }
     setSalvando(true);
     const url=modal==="editar"&&selecionado?"/api/calendario/"+selecionado.id:"/api/calendario";
-    const payload={...form,...liberacao,corrigir_producao:normalizarStatusPedido(form.status_anterior)==="PRENSA"&&["DIGITACAO","LAYOUT_APROVACAO"].includes(form.status),titulo:modal==="editar"&&selecionado&&form.titulo===tituloCalendario(selecionado)?selecionado.titulo:form.titulo,data_inicio:new Date(form.data_inicio).toISOString(),data_fim:form.data_fim?new Date(form.data_fim).toISOString():null};
+    const payload={...form,corrigir_producao:normalizarStatusPedido(form.status_anterior)==="PRENSA"&&["DIGITACAO","LAYOUT_APROVACAO"].includes(form.status),titulo:modal==="editar"&&selecionado&&form.titulo===tituloCalendario(selecionado)?selecionado.titulo:form.titulo,data_inicio:new Date(form.data_inicio).toISOString(),data_fim:form.data_fim?new Date(form.data_fim).toISOString():null};
     try{
       const r=await fetch(url,{method:modal==="editar"?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
       const d=await r.json().catch(()=>({}));
