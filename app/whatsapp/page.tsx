@@ -174,7 +174,7 @@ export default function WhatsappPage(){
   },[larguraLista]);
   const [config,setConfig]=useState<any>(null);
   const [conversas,setConversas]=useState<any[]>([]);
-  const [abaAtendimento,setAbaAtendimento]=useState<"ORCAMENTOS"|"ANDAMENTO"|"TODAS">("ORCAMENTOS");
+  const [abaAtendimento,setAbaAtendimento]=useState<"ORCAMENTOS"|"ANDAMENTO"|"TODAS">("TODAS");
   const [movendoAba,setMovendoAba]=useState(false);
   const [avisoAba,setAvisoAba]=useState("");
   const revisaoLista=useRef(0);
@@ -1430,10 +1430,10 @@ export default function WhatsappPage(){
     setSelecionada(null);setMensagens([]);setConversaMobileAberta(false);
     setErroConversas("");setContagemAtendimento({});setAvisoAba("");
   }
-  async function moverConversaDeAba(){
-    if(!selecionada?.id||movendoAba)return;
+  async function moverConversaDeAba(destino:"ANDAMENTO"|"ORCAMENTOS"){
+    if(!selecionada?.id||movendoAba||!["ANDAMENTO","ORCAMENTOS"].includes(destino))return;
     const conversa=selecionada;
-    const destino=conversa.aba_atendimento==="ANDAMENTO"?"ORCAMENTOS":"ANDAMENTO";
+    if(conversa.aba_atendimento===destino)return;
     setMovendoAba(true);
     try{
       const r=await fetch("/api/whatsapp/conversas/"+conversa.id+"/aba",{
@@ -1442,8 +1442,13 @@ export default function WhatsappPage(){
       const d=await r.json().catch(()=>({}));
       if(!r.ok){alert(d.erro||"Não foi possível mover a conversa.");return;}
       revisaoLista.current++;
-      setConversas(lista=>lista.filter(c=>c.id!==conversa.id));
-      setSelecionada(null);setMensagens([]);setConversaMobileAberta(false);
+      if(abaAtendimento==="TODAS"){
+        setConversas(lista=>lista.map(c=>c.id===conversa.id?{...c,aba_atendimento:destino}:c));
+        setSelecionada((atual:any)=>atual?.id===conversa.id?{...atual,aba_atendimento:destino}:atual);
+      }else{
+        setConversas(lista=>lista.filter(c=>c.id!==conversa.id));
+        setSelecionada(null);setMensagens([]);setConversaMobileAberta(false);
+      }
       setAvisoAba("Conversa movida para "+(destino==="ANDAMENTO"?"Andamento":"Orçamentos")+".");
       await carregarConversas();
     }catch{alert("Falha de conexão. Confira a aba da conversa antes de tentar novamente.");}
@@ -1492,9 +1497,9 @@ export default function WhatsappPage(){
             <span>{filtradas.length}</span>
           </div>
           <div className="wa-inbox-tabs" role="tablist" aria-label="Organização dos atendimentos">
+            <button type="button" role="tab" aria-selected={abaAtendimento==="TODAS"} disabled={movendoAba} onClick={()=>mudarAba("TODAS")}>Todos</button>
             <button type="button" role="tab" aria-selected={abaAtendimento==="ANDAMENTO"} disabled={movendoAba} onClick={()=>mudarAba("ANDAMENTO")}>Andamento</button>
             <button type="button" role="tab" aria-selected={abaAtendimento==="ORCAMENTOS"} disabled={movendoAba} onClick={()=>mudarAba("ORCAMENTOS")}>Orçamentos</button>
-            <button type="button" role="tab" aria-selected={abaAtendimento==="TODAS"} disabled={movendoAba} onClick={()=>mudarAba("TODAS")}>Todos</button>
           </div>
           {avisoAba?<div role="status" className="wa-inbox-notice">{avisoAba}</div>:null}
           <div className="wa-search">
@@ -1559,10 +1564,13 @@ export default function WhatsappPage(){
               <div className="wa-head-actions">
                 <button type="button" className="button-secondary danger-link" disabled={preparandoExclusao||excluindoConversaAgora||gravando||enviando||anexando} onClick={prepararExclusaoConversa} title="Excluir esta conversa do sistema e do WhatsApp conectado">{preparandoExclusao?"Conferindo...":"Excluir"}</button>
 
-                <button type="button" className="button-secondary" disabled={movendoAba} onClick={moverConversaDeAba}
-                  title="Mover esta conversa para a outra aba, sem alterar o responsável ou as etiquetas">
-                  {movendoAba?"Movendo...":selecionada.aba_atendimento==="ANDAMENTO"?"Mover p/ Orçamentos":"Mover p/ Andamento"}
-                </button>
+                <select className="button-secondary" aria-label="Mover conversa para" value="" disabled={movendoAba}
+                  title="Mover esta conversa sem alterar o responsável ou as etiquetas"
+                  onChange={e=>moverConversaDeAba(e.target.value as "ANDAMENTO"|"ORCAMENTOS")}>
+                  <option value="" disabled>{movendoAba?"Movendo...":"Mover para..."}</option>
+                  {abaAtendimento!=="ANDAMENTO"?<option value="ANDAMENTO">Andamento</option>:null}
+                  {abaAtendimento!=="ORCAMENTOS"?<option value="ORCAMENTOS">Orçamentos</option>:null}
+                </select>
                 <button type="button" className="button-secondary wa-tablet-details" aria-controls="wa-client-details" aria-expanded={detalhesTablet} onClick={()=>{setDetalhesMinimizados(false);setDetalhesTablet(true);}}>Dados do cliente</button>
                 {detalhesMinimizados?<button type="button" className="button-secondary wa-desktop-details" aria-controls="wa-client-details" aria-expanded={false} onClick={()=>setDetalhesMinimizados(false)}>Dados do cliente</button>:null}
                 <button type="button" className="wa-process-link" onClick={gerarOrcamentoDaConversa} disabled={trocandoPedido||gravando||enviando||anexando} title="Criar novo orçamento">Novo</button>
