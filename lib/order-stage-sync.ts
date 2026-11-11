@@ -1,3 +1,4 @@
+import {reiniciarPrazoEtapa} from "@/lib/order-stage-deadline";
 import {sincronizarEventoDigitacao} from "@/lib/calendar-typing-event";
 import { ETAPAS_PEDIDO, etapaPorStatus, normalizarStatusPedido } from "@/lib/order-stage-names";
 import { entrouEmProducao, validarAvancoStatus } from "@/lib/processo";
@@ -84,6 +85,7 @@ export async function alterarEtapaPedido(client:any,processoId:string,status:unk
   }
   if(produzir)await aprovarLayoutEIniciarProducao(client,processoId,usuarioId);
   else await client.query("UPDATE processos SET status=$1,atualizado_em=now() WHERE id=$2",[novoStatus,processoId]);
+  if(anterior!==novoStatus)await reiniciarPrazoEtapa(client,processoId,novoStatus,usuarioId);
   if(p.status!==novoStatus)await client.query(`INSERT INTO processo_historico(processo_id,tipo_evento,descricao,usuario_id,dados_anteriores,dados_novos)
     VALUES($1,'STATUS',$2,$3,$4,$5)`,[processoId,"Status alterado para "+etapaPorStatus(novoStatus)!.etiqueta,usuarioId,{status:p.status},{status:novoStatus}]);
   await sincronizarEtapaPedido(client,processoId,{iniciarEtapa:novoStatus==="LAYOUT_APROVACAO"&&(anterior!==novoStatus||options.iniciarLayout===true)});

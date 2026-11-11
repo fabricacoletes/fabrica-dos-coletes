@@ -1,3 +1,4 @@
+import {reiniciarPrazoEtapa} from "@/lib/order-stage-deadline";
 import {normalizarStatusPedido} from '@/lib/order-stage-names';
 import {sincronizarEtapaPedido} from '@/lib/order-stage-sync';
 
@@ -21,6 +22,7 @@ export async function corrigirProducaoIndevida(client:any,id:string,usuarioId:st
  await client.query(`INSERT INTO processo_historico(processo_id,tipo_evento,descricao,usuario_id,dados_anteriores,dados_novos) VALUES($1,'CORRECAO_ETAPA',$2,$3,$4,$5)`,[id,'Produção lançada indevidamente. Pedido devolvido para '+(destino==='DIGITACAO'?'digitação.':'layout em desenvolvimento.'),usuarioId,
   {status:p.status,data_inicio_producao:p.data_inicio_producao,data_prevista_entrega:p.data_prevista_entrega,data_aprovacao_layout:p.data_aprovacao_layout,layout_aprovado_por:p.layout_aprovado_por},
   {status:destino,data_inicio_producao:null,data_prevista_entrega:null,data_aprovacao_layout:null,layout_aprovado_por:null,motivo,evento_layout_restaurado:destino==='LAYOUT_APROVACAO'?(anterior?.id||null):null}]);
+ if(destino==="DIGITACAO")await reiniciarPrazoEtapa(client,id,destino,usuarioId);
  await sincronizarEtapaPedido(client,id,{iniciarEtapa:true});
  return {ok:true,status:destino,numero:p.numero};
 }

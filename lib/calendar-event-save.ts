@@ -69,7 +69,7 @@ export async function salvarCompromisso(body:any,usuarioId:string,id?:string){
         const novo=(await c.query(`SELECT id FROM eventos_calendario WHERE processo_id=$1 AND ativo=true
           AND origem=ANY($2::text[]) ORDER BY criado_em DESC LIMIT 1`,[pedido.id,status==='DIGITACAO'?['DIGITACAO_PEDIDO']:status==='LAYOUT_APROVACAO'?['ENTREGA_LAYOUT_ETIQUETA']:['ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA']])).rows[0];
         if(novo){
-          if(correcaoProducao)await c.query('UPDATE eventos_calendario SET data_inicio=$1,data_fim=$2 WHERE id=$3',[body.data_inicio,body.data_fim||null,novo.id]);
+          if(correcaoProducao&&status==='LAYOUT_APROVACAO')await c.query('UPDATE eventos_calendario SET data_inicio=$1,data_fim=$2 WHERE id=$3',[body.data_inicio,body.data_fim||null,novo.id]);
           await c.query(`UPDATE eventos_calendario SET titulo=CASE WHEN $2 THEN $3 ELSE titulo END,
             descricao=CASE WHEN $4 THEN $5 ELSE descricao END WHERE id=$1`,
             [novo.id,!anterior||titulo!==anterior.titulo,titulo,!anterior||descricao!==(anterior.descricao||null),descricao]);

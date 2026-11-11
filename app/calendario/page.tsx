@@ -326,12 +326,12 @@ export default function CalendarioPage(){
               <datalist id="clientes-calendario">{clientes.map(c=><option key={c.id} value={rotuloCliente(c)}/>)}</datalist>
             </label>
             <label className="span2">Processo<select value={form.processo_id} onChange={e=>selecionarProcesso(e.target.value)}><option value="">Sem processo</option>{processos.map(p=><option key={p.id} value={p.id}>#{p.numero} {p.equipe_empresa?"— "+p.equipe_empresa:""}</option>)}</select></label>
-            <label>Status<select style={{color:etapaPorStatus(form.status)?.cor,borderColor:etapaPorStatus(form.status)?.cor}} value={form.status||""} disabled={pedidoSelecionado?.fase!=="VENDA"} onChange={e=>setForm({...form,status:e.target.value,tipo:e.target.value==="LAYOUT_APROVACAO"?"ARTE":["PRENSA","MATERIAL_EM_LOJA","ENTREGUE","CANCELADA"].includes(e.target.value)?"ENTREGA":form.tipo})}>
+            <label>Status<select value={form.status||""} disabled={pedidoSelecionado?.fase!=="VENDA"} onChange={e=>setForm({...form,status:e.target.value,tipo:e.target.value==="LAYOUT_APROVACAO"?"ARTE":["PRENSA","MATERIAL_EM_LOJA","ENTREGUE","CANCELADA"].includes(e.target.value)?"ENTREGA":form.tipo})}>
               {!form.status?<option value="">Selecione um pedido de venda</option>:null}
               {ETAPAS_PEDIDO.map(etapa=><option key={etapa.status} value={etapa.status}>{etapa.status==="LAYOUT_APROVACAO"?"LAYOUT EM DESENVOL.":etapa.etiqueta}</option>)}
             </select></label>
           </div>
-          {normalizarStatusPedido(form.status_anterior)==="PRENSA"&&form.status==="DIGITACAO"?<p className="muted">Ao salvar, a produção registrada será desfeita e o pedido voltará para DIGITAÇÃO. Os produtos, pagamentos e a data deste compromisso serão preservados.</p>:null}
+          {normalizarStatusPedido(form.status_anterior)==="PRENSA"&&form.status==="DIGITACAO"?<p className="muted">Ao salvar, a produção registrada será desfeita e o pedido voltará para DIGITAÇÃO. Os produtos e pagamentos serão preservados. A previsão será recalculada para 10 dias úteis.</p>:null}
           <h3>Descrição</h3><textarea rows={4} value={form.descricao} onChange={e=>setForm({...form,descricao:e.target.value})}/>
 
           {erro&&<div className="login-error">{erro}</div>}
