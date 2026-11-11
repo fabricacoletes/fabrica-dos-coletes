@@ -749,7 +749,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
             <p>Desconto: {calculoPedido.desconto.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p>
             <strong>Total: {calculoPedido.total.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong>
           </div>:null}
-          <label className="wa-command-field" style={{marginTop:16}}>Observações
+          <label className="wa-command-field" style={{marginTop:16}}>Observações para produção
             <textarea rows={3} value={editForm.observacoes||""} onChange={e=>setEditForm({...editForm,observacoes:e.target.value})}/>
           </label>
 
