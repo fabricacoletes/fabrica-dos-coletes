@@ -245,6 +245,22 @@ export default function WhatsappPage(){
   const [texto,setTexto]=useState("");
   const [respondendo,setRespondendo]=useState<any>(null);
   const [menuMensagem,setMenuMensagem]=useState<string|null>(null);
+  const [historicoMensagem,setHistoricoMensagem]=useState<any>(null);
+  const [preservacao,setPreservacao]=useState<any>(null);
+  const [modalPreservacao,setModalPreservacao]=useState(false);
+  const [verificandoPreservacao,setVerificandoPreservacao]=useState(false);
+  async function carregarPreservacao(){
+    const r=await fetch('/api/whatsapp/preservacao',{cache:'no-store'});
+    if(r.ok)setPreservacao(await r.json());
+  }
+  useEffect(()=>{void carregarPreservacao();const timer=setInterval(()=>{void carregarPreservacao();},300000);return()=>clearInterval(timer);},[]);
+  async function abrirHistoricoMensagem(id:string){
+    setMenuMensagem(null);setHistoricoMensagem({loading:true});
+    try{const r=await fetch('/api/whatsapp/mensagens/'+id,{cache:'no-store'});const d=await r.json();
+      setHistoricoMensagem(r.ok?d:{erro:d.erro||'Não foi possível consultar o histórico.'});
+    }catch{setHistoricoMensagem({erro:'Não foi possível consultar o histórico.'});}
+  }
+
   useEffect(()=>{
     setMenuMensagem(null);
   },[selecionada?.id]);
@@ -1426,6 +1442,7 @@ export default function WhatsappPage(){
 
 
 
+          <button className="button-secondary" onClick={()=>{setModalPreservacao(true);void carregarPreservacao();}}>Histórico{preservacao?.alertas?.length?' ⚠':''}</button>
           <button className="button-secondary" onClick={()=>setModalComandos(true)}>Comandos</button>
           <button className="button-secondary" onClick={abrirEtiquetas}>Etiqueta</button>
           <button className="button-secondary" onClick={abrirCatalogo}>Catálogo</button>
@@ -1584,6 +1601,7 @@ export default function WhatsappPage(){
                     <button type="button" className="wa-message-menu-toggle" aria-label="Ações da mensagem" title="Ações da mensagem" aria-expanded={menuMensagem===m.id} aria-controls={"wa-message-options-"+m.id} onClick={()=>setMenuMensagem(atual=>atual===m.id?null:m.id)}>⋮</button>
                     {menuMensagem===m.id?<div className="wa-message-menu-options" id={"wa-message-options-"+m.id}>
                       {m.meta_message_id&&m.tipo!=="SYSTEM"&&m.tipo!=="REVOKE"?<button type="button" onClick={()=>{setMenuMensagem(null);setRespondendo(m);document.querySelector<HTMLTextAreaElement>('.wa-compose textarea')?.focus();}}>↩ Responder</button>:null}
+                      {m.tipo==="TEXT"?<button type="button" onClick={()=>abrirHistoricoMensagem(m.id)}>◷ Histórico</button>:null}
                       {m.direcao==="SAIDA"&&m.tipo!=="SYSTEM"?<>
                         {m.tipo==="TEXT"?<button type="button" onClick={()=>{setMenuMensagem(null);setEditandoMensagem({id:m.id,texto:textoVisivel||""});}}>✎ Corrigir</button>:null}
                         <button type="button" className="wa-message-menu-delete" title="Ocultar esta mensagem no sistema" onClick={()=>{setMenuMensagem(null);setExcluindoMensagem({id:m.id,texto:m.texto||m.nome_arquivo||"esta mensagem"});}}>⌫ Excluir</button>
@@ -1884,6 +1902,33 @@ export default function WhatsappPage(){
               </button>
             </div>
           </form>
+        </div>
+      </div>:null}
+
+      {historicoMensagem?<div className="modal-backdrop" onMouseDown={()=>setHistoricoMensagem(null)}>
+        <div className="modal wa-message-action-modal" role="dialog" aria-modal="true" aria-labelledby="wa-history-title" onMouseDown={e=>e.stopPropagation()}>
+          <div className="modal-head"><h2 id="wa-history-title">Histórico da mensagem</h2><button aria-label="Fechar histórico" onClick={()=>setHistoricoMensagem(null)}>✕</button></div>
+          <div style={{maxHeight:'55vh',overflowY:'auto',padding:16}}>
+            {historicoMensagem.loading?<p>Carregando...</p>:historicoMensagem.erro?<p role="alert">{historicoMensagem.erro}</p>:historicoMensagem.versoes?.map((v:any,i:number)=><div key={v.id} style={{borderBottom:'1px solid #ddd',padding:'12px 0'}}>
+              <small>{i===0?'Original':'Alteração'} · {v.criado_em?new Date(v.criado_em).toLocaleString('pt-BR'):'Data não registrada'} · {v.autor||(v.origem==='WHATSAPP'?'WhatsApp Business':v.origem==='SISTEMA'?'Sistema':'Registro anterior')}</small>
+              <p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{v.texto}</p>
+            </div>)}
+            <p className="muted">Alterações feitas antes da ativação deste registro podem ter somente o texto original e a última versão disponível.</p>
+          </div>
+        </div>
+      </div>:null}
+      {modalPreservacao?<div className="modal-backdrop" onMouseDown={()=>setModalPreservacao(false)}>
+        <div className="modal wa-message-action-modal" role="dialog" aria-modal="true" aria-labelledby="wa-preservation-title" onMouseDown={e=>e.stopPropagation()}>
+          <div className="modal-head"><h2 id="wa-preservation-title">Preservação das conversas</h2><button aria-label="Fechar preservação" onClick={()=>setModalPreservacao(false)}>✕</button></div>
+          <div style={{padding:16}}>
+            {preservacao?<>
+              <p>{preservacao.historico.mensagens.toLocaleString('pt-BR')} mensagens registradas desde {preservacao.historico.primeira_mensagem?new Date(preservacao.historico.primeira_mensagem).toLocaleDateString('pt-BR'):'—'}.</p>
+              <p>Anexos: {preservacao.midias.salvos} com cópia remota verificada; {preservacao.midias.locais} locais; {preservacao.midias.pendentes} aguardando verificação; {preservacao.midias.falhas} com falha na última tentativa.</p>
+              {preservacao.alertas.map((a:string)=><p key={a} role="status">⚠ {a}</p>)}
+              <p className="muted">{preservacao.observacao}</p>
+            </>:<p>Carregando diagnóstico...</p>}
+          </div>
+          <div className="modal-footer"><button className="button-secondary" onClick={()=>{void carregarPreservacao();}}>Atualizar</button><button className="primary" disabled={verificandoPreservacao} onClick={async()=>{setVerificandoPreservacao(true);try{await fetch('/api/whatsapp/preservacao',{method:'POST'});await carregarPreservacao();}finally{setVerificandoPreservacao(false);}}}>{verificandoPreservacao?'Verificando...':'Verificar anexos'}</button></div>
         </div>
       </div>:null}
 
@@ -2613,4 +2658,5 @@ export default function WhatsappPage(){
     </main>
   </AppShell>
 }
+
 

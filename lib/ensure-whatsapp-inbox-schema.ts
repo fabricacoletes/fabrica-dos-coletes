@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import {ensureWhatsappPreservationSchema} from "@/lib/whatsapp-preservation-schema";
 
 let ready=false;
 
@@ -147,8 +148,10 @@ export async function ensureWhatsappInboxSchema(){
     );
   `);
 
+  await ensureWhatsappPreservationSchema();
   ready=true;
 }
+
 
 
 

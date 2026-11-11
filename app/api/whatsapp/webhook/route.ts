@@ -20,6 +20,8 @@ import { planejarTransicaoReposicao } from "@/lib/whatsapp-reposicao-published-p
 import { createHmac, timingSafeEqual } from "node:crypto";
 import {readStoredFile as readFile} from "@/lib/private-file-storage";
 import { db } from "@/lib/db";
+import {after} from "next/server";
+import {preservarMidiasWhatsapp} from "@/lib/whatsapp-preservation";
 import { ensureWhatsappInboxSchema } from "@/lib/ensure-whatsapp-inbox-schema";
 import { montarRespostaAutomatica, obterRespostaSistema, perguntaSobreHorario } from "@/lib/whatsapp-auto-reply";
 import { enviarDocumentoWhatsapp, enviarMidiaWhatsapp, enviarTextoWhatsapp, metaWhatsappConfigured } from "@/lib/meta-whatsapp";
@@ -482,6 +484,8 @@ async function processMessageEcho(echo:any,phoneNumberId?:string|null){
     return;
   }
 
+  if(mediaId)after(async()=>{try{await preservarMidiasWhatsapp(1,String(inserted.rows[0].id));}catch{console.warn('[whatsapp-preservation] anexo agendado para nova tentativa');}});
+
 
   const preview=texto||("["+type+"]");
 
@@ -592,6 +596,8 @@ async function processMessage(message:any,contact:any,phoneNumberId?:string|null
     await db.query("UPDATE whatsapp_thread_mensagens SET excluido_em=now() WHERE id=$1 AND excluido_em IS NULL",[inserted.rows[0].id]);
     return;
   }
+
+  if(mediaId)after(async()=>{try{await preservarMidiasWhatsapp(1,String(inserted.rows[0].id));}catch{console.warn('[whatsapp-preservation] anexo agendado para nova tentativa');}});
 
   // Revogação não é novo conteúdo do cliente e nunca deve disparar IA, orçamento ou pagamento.
   if(type==="REVOKE")return;
@@ -1662,4 +1668,5 @@ export async function POST(request:Request){
 
   return Response.json({ok:true});
 }
+
 

@@ -30,7 +30,7 @@ async function register(file:string,bytes:Buffer){
  return {hash,key};
 }
 export async function readStoredFile(file:string):Promise<Buffer<ArrayBuffer>>{
- try{return await fs.readFile(file);}catch(e:any){if(e.code!=="ENOENT"||!managedPath(file)||!storageConfigured())throw e;}
+ try{return Buffer.from(await fs.readFile(file));}catch(e:any){if(e.code!=="ENOENT"||!managedPath(file)||!storageConfigured())throw e;}
  await ensureStorageSchema();const row=(await db.query("SELECT object_key,sha256,bytes FROM storage_files WHERE local_path=$1",[file])).rows[0];
  if(!row)throw Object.assign(Error("Arquivo não encontrado"),{code:"ENOENT"});
  const bytes=await objectBytes(row.object_key);if(bytes.length!==Number(row.bytes)||sha(bytes)!==row.sha256)throw Error("Falha de integridade ao abrir arquivo");return bytes;
@@ -81,3 +81,4 @@ export async function archiveLocalBatch(limit=100,maxBytes=64*1024*1024){
   return {busy:false,moved,freedBytes,failed,remaining:files.length>moved,eligible:files.length};
  }finally{if(locked)await client.query("SELECT pg_advisory_unlock(19051105)");client.release();}
 }
+

@@ -20,12 +20,12 @@ export async function obterConteudoMidiaWhatsapp(mediaId:string){
   if(!token||!version)throw new Error("Credenciais Meta não configuradas.");
 
   const metaResp=await fetch("https://graph.facebook.com/"+version+"/"+mediaId,{
-    headers:{Authorization:"Bearer "+token}
+    headers:{Authorization:"Bearer "+token},signal:AbortSignal.timeout(20000)
   });
   const meta=await metaResp.json().catch(()=>({}));
   if(!metaResp.ok||!meta.url)throw new Error(meta?.error?.message||"Não foi possível localizar a mídia.");
 
-  const fileResp=await fetch(meta.url,{headers:{Authorization:"Bearer "+token}});
+  const fileResp=await fetch(meta.url,{headers:{Authorization:"Bearer "+token},signal:AbortSignal.timeout(30000)});
   if(!fileResp.ok)throw new Error("Não foi possível baixar a mídia.");
 
   const mime=String(meta.mime_type||fileResp.headers.get("content-type")||"application/octet-stream");
@@ -44,4 +44,5 @@ export async function baixarMidiaWhatsapp(mediaId:string){
 
   return {path:full,mimeType:mime,size:bytes.length,filename};
 }
+
 
