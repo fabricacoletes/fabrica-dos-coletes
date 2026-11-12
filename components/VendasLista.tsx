@@ -486,7 +486,9 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
         <div><span>Número de pedidos</span><strong>{vendas.length}</strong></div>
         <div><span>Na loja para retirada</span><strong>{vendas.filter(v=>v.status==="MATERIAL_EM_LOJA").length}</strong></div>
         <div><span>Material entregue</span><strong>{vendas.filter(v=>v.status==="ENTREGUE").length}</strong></div>
-        <div><span>Valor concluído</span><strong>{vendas.reduce((s,v)=>s+(v.status==="CANCELADA"?0:Number(v.valor_total||0)),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+        <div><span>Valor pago</span><strong>{vendas.reduce((s,v)=>s+(v.status==="CANCELADA"?0:Number(v.valor_pago||0)),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+        <div><span>Valor aberto</span><strong>{vendas.reduce((s,v)=>s+(v.status==="CANCELADA"?0:Math.max(0,Number(v.valor_total||0)-Number(v.valor_pago||0))),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+        <div><span>Valor total</span><strong>{vendas.reduce((s,v)=>s+(v.status==="CANCELADA"?0:Number(v.valor_total||0)),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
       </>:<>
         <div><span>Número de vendas</span><strong>{vendas.length}</strong></div>
         <div style={{borderLeftColor:etapaPorStatus("PRENSA")!.cor}}><span>Em produção</span><strong>{vendas.filter(v=>["PRENSA","COSTURA"].includes(v.status||"")).length}</strong></div>
