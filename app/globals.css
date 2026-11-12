@@ -3710,7 +3710,7 @@ body{
 .pagamento-edicao-modal .modal-footer{position:static;margin-top:16px;padding:12px 0 0}
 @media(max-width:540px){.pagamento-edicao-modal{padding:18px!important}.pagamento-edicao-modal .form-grid{grid-template-columns:1fr}}
 
-@media(min-width:901px){.summary-strip.vendas-indicadores{grid-template-columns:repeat(5,minmax(0,1fr))!important}.summary-strip.concluidos-indicadores{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+@media(min-width:901px){.summary-strip.vendas-indicadores{grid-template-columns:repeat(5,minmax(0,1fr))!important}.summary-strip.concluidos-indicadores{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
 .summary-strip.vendas-indicadores>div:nth-child(5){border-left-color:#8b5cf6}
 
 
