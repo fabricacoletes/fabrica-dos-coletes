@@ -545,7 +545,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
         </td>
         <td data-label="Data">{v.data_criacao?new Date(v.data_criacao).toLocaleDateString("pt-BR"):"-"}</td>
         <td data-label="Status">
-          <select style={{color:etapaPorStatus(v.status)?.cor,borderColor:etapaPorStatus(v.status)?.cor}} value={v.status||"LAYOUT_APROVACAO"} onChange={e=>alterarStatus(v,e.target.value)}>
+          <select value={v.status||"LAYOUT_APROVACAO"} onChange={e=>alterarStatus(v,e.target.value)}>
             {!concluidos&&<option value="DIGITACAO">DIGITAÇÃO</option>}
             {!concluidos&&<option value="LAYOUT_APROVACAO">LAYOUT EM DESENVOL.</option>}
             {!concluidos&&<option value="PRENSA">EM PRODUÇÃO</option>}
@@ -660,7 +660,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
               </select>
             </label>
             <label>Status
-              <select style={{color:etapaPorStatus(editForm.status)?.cor,borderColor:etapaPorStatus(editForm.status)?.cor}} value={editForm.status} onChange={e=>setEditForm({...editForm,status:e.target.value})}>
+              <select value={editForm.status} onChange={e=>setEditForm({...editForm,status:e.target.value})}>
                 {!concluidos&&<option value="DIGITACAO">DIGITAÇÃO</option>}
                 {!concluidos&&<option value="LAYOUT_APROVACAO">LAYOUT EM DESENVOL.</option>}
                 {!concluidos&&<option value="PRENSA">EM PRODUÇÃO</option>}
