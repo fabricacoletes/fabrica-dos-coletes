@@ -52,7 +52,7 @@ export default function OrcamentosPage(){
   const [form,setForm]=useState<any>({
     cliente_id:"",cliente_nome:"",vendedor_id:"",equipe_empresa:"",prazo_dias_uteis:"10",observacoes:"",desconto_tipo:"VALOR",desconto_valor:"0",itens:[]
   });
-  const [aprovacao,setAprovacao]=useState<any>({forma_pagamento:"PIX",parcelas_cartao:"1",reposicao:false,valor_recebido:"",recebimento_conferido:false});
+  const [aprovacao,setAprovacao]=useState<any>({forma_pagamento:"PIX",parcelas_cartao:"1",reposicao:false,valor_recebido:"",recebimento_conferido:false,comprovante:null});
   const [linkProcessoAberto,setLinkProcessoAberto]=useState(false);
   const [carregado,setCarregado]=useState(false);
 
@@ -330,17 +330,26 @@ export default function OrcamentosPage(){
   }
 
   function abrirAprovar(o:Orcamento){
-    setSelecionado(o);setErro("");setAprovacao({forma_pagamento:"PIX",parcelas_cartao:"1",reposicao:false,valor_recebido:"",recebimento_conferido:false});setModal("aprovar");
+    setSelecionado(o);setErro("");setAprovacao({forma_pagamento:"PIX",parcelas_cartao:"1",reposicao:false,valor_recebido:"",recebimento_conferido:false,comprovante:null});setModal("aprovar");
   }
 
   async function aprovar(e:FormEvent){
     e.preventDefault();
-    if(!selecionado)return;
+    if(!selecionado||salvando)return;
+    const valor=Number(String(aprovacao.valor_recebido||"").replace(/\D/g,""))/100;
+    if(aprovacao.comprovante&&valor<=0){setErro("Informe o valor recebido para anexar o comprovante.");return;}
     setSalvando(true);setErro("");
-    const r=await fetch("/api/orcamentos/"+selecionado.id+"/aprovar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...aprovacao,valor_recebido:Number(String(aprovacao.valor_recebido||"").replace(/\D/g,""))/100})});
-    const d=await r.json().catch(()=>({}));
-    if(!r.ok){setErro(d.erro??"Não foi possível aprovar.");setSalvando(false);return}
-    setModal(null);setSalvando(false);await carregar();
+    try{
+      const {comprovante,...dados}=aprovacao;
+      const form=new FormData();
+      form.append("dados",JSON.stringify({...dados,valor_recebido:valor}));
+      if(comprovante)form.append("comprovante",comprovante);
+      const r=await fetch("/api/orcamentos/"+selecionado.id+"/aprovar",{method:"POST",body:form});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok){setErro(d.erro??"Não foi possível aprovar.");return;}
+      setModal(null);await carregar();
+    }catch{setErro("Não foi possível confirmar a aprovação. Confira o pedido e seus pagamentos antes de tentar novamente.");}
+    finally{setSalvando(false);}
   }
 
   return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
@@ -509,10 +518,18 @@ export default function OrcamentosPage(){
               <label>Forma de pagamento<select value={aprovacao.forma_pagamento} onChange={e=>setAprovacao({...aprovacao,forma_pagamento:e.target.value})}>{FORMAS_PAGAMENTO.map(forma=><option key={forma.value} value={forma.value}>{forma.label}</option>)}</select></label>
               <label>Valor recebido agora<input autoFocus inputMode="numeric" placeholder="R$ 0,00" value={aprovacao.valor_recebido} onChange={e=>{
                 const digitos=e.target.value.replace(/\D/g,"");
-                setAprovacao({...aprovacao,valor_recebido:digitos?(Number(digitos)/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"}):"",recebimento_conferido:false});
+                setAprovacao({...aprovacao,valor_recebido:digitos?(Number(digitos)/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"}):"",recebimento_conferido:false,comprovante:null});
               }}/><small className="muted">Opcional. Deixe vazio para aprovar sem registrar pagamento.</small></label>
               {aprovacao.forma_pagamento==="CARTAO"&&<label>Parcelas<select value={aprovacao.parcelas_cartao} onChange={e=>setAprovacao({...aprovacao,parcelas_cartao:e.target.value})}><option value="1">1x sem juros</option><option value="2">2x sem juros</option><option value="3">3x sem juros</option></select></label>}
             </div>
+            <label style={{display:"grid",gap:6,marginTop:14}}>Comprovante (opcional)
+              <input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" disabled={salvando} onChange={e=>{
+                const arquivo=e.target.files?.[0]||null;
+                if(arquivo&&arquivo.size>10*1024*1024){setErro("O comprovante deve ter no máximo 10 MB.");e.target.value="";setAprovacao({...aprovacao,comprovante:null});return;}
+                setErro("");setAprovacao({...aprovacao,comprovante:arquivo});
+              }}/>
+              <small className="muted">PDF, JPG ou PNG, até 10 MB. Será salvo no pagamento do pedido.</small>
+            </label>
             <label className="payment-check"><input type="checkbox" checked={aprovacao.reposicao} onChange={e=>setAprovacao({...aprovacao,reposicao:e.target.checked})}/><span>Este pedido é reposição</span></label>
             {Number(String(aprovacao.valor_recebido||"").replace(/\D/g,""))>0?<label className="payment-check payment-confirm"><input type="checkbox" checked={aprovacao.recebimento_conferido} onChange={e=>setAprovacao({...aprovacao,recebimento_conferido:e.target.checked})}/><span>Confirmo que conferi o recebimento efetivo deste valor.</span></label>:null}
             <p className="quote-approval-note">{aprovacao.reposicao?"Reposição exige pagamento integral para liberar a produção.":"A liberação da produção segue as condições de pagamento do pedido."}</p>
