@@ -494,6 +494,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
         <div style={{borderLeftColor:etapaPorStatus("PRENSA")!.cor}}><span>Em produção</span><strong>{vendas.filter(v=>["PRENSA","COSTURA"].includes(v.status||"")).length}</strong></div>
         <div style={{borderLeftColor:etapaPorStatus("LAYOUT_APROVACAO")!.cor}}><span>Layout em desen.</span><strong>{vendas.filter(v=>v.status==="LAYOUT_APROVACAO").length}</strong></div>
         <div><span>Valor pago</span><strong>{vendas.reduce((s,v)=>s+Number(v.valor_pago||0),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+        <div><span>Valor aberto</span><strong>{vendas.reduce((s,v)=>s+(v.status==="CANCELADA"?0:Math.max(0,Number(v.valor_total||0)-Number(v.valor_pago||0))),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
         <div><span>Valor total</span><strong>{vendas.reduce((s,v)=>s+(v.status==="CANCELADA"?0:Number(v.valor_total||0)),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
       </>}
     </div>
