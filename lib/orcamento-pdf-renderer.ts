@@ -46,6 +46,8 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
     dadosWhatsapp?.equipe_empresa??dadosWhatsapp?.equipe??dadosWhatsapp?.time??dadosWhatsapp?.empresa??""
   ).trim();
   const equipeEmpresa=String(o.equipe_empresa||o.cliente_equipe_empresa||equipeWhatsapp||"-").trim();
+  const prefixoEquipe=equipeEmpresa&&equipeEmpresa!=="-"?`${equipeEmpresa.toLocaleUpperCase("pt-BR")} - `:"";
+  const tituloDocumento=`${prefixoEquipe}${documento} Nº ${o.numero}`;
 
   const descricaoLinhas:string[]=[];
   const adicionarDescricao=(rotulo:string,valor:any)=>{
@@ -175,7 +177,7 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
     font-size:13px;
     text-align:center;
   }
-  .bar.title .budget-title{width:100%;text-align:center}
+  .bar.title .budget-title{width:100%;text-align:center;padding:0 88px;overflow-wrap:anywhere}
   .bar.title .budget-date{position:absolute;right:7px;top:50%;transform:translateY(-50%);font-size:10px;text-align:right}
   .delivery-bar span{font-weight:400}
   .inline-row{
@@ -319,7 +321,7 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
   </div>
 
   <div class="bar title">
-    <span class="budget-title">${documento} Nº ${esc(o.numero)}</span>
+    <span class="budget-title">${esc(tituloDocumento)}</span>
     <span class="budget-date">${dataBR(o.data_pagamento_confirmado||o.data_criacao)}</span>
   </div>
 
