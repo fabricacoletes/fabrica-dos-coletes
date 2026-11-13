@@ -78,9 +78,9 @@ export async function salvarCompromisso(body:any,usuarioId:string,id?:string){
       }
     }else if(pedido&&pedidoEmConcluidos(statusAtual)){
       await c.query('UPDATE eventos_calendario SET ativo=false,atualizado_em=now() WHERE id=$1',[eventoId]);
-    }else if(anterior&&['ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA'].includes(anterior.origem)&&new Date(anterior.data_inicio).getTime()!==new Date(body.data_inicio).getTime()){
+    }else if(anterior&&['DIGITACAO_PEDIDO','ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA'].includes(anterior.origem)&&new Date(anterior.data_inicio).getTime()!==new Date(body.data_inicio).getTime()){
       await c.query(`UPDATE processos SET data_prevista_entrega=($1::timestamptz AT TIME ZONE 'America/Bahia')::date,atualizado_em=now() WHERE id=$2`,[body.data_inicio,pedido.id]);
-      await c.query("UPDATE eventos_calendario SET origem='ENTREGA_AJUSTADA' WHERE id=$1",[eventoId]);
+      if(anterior.origem!=='DIGITACAO_PEDIDO')await c.query("UPDATE eventos_calendario SET origem='ENTREGA_AJUSTADA' WHERE id=$1",[eventoId]);
     }
     await c.query('COMMIT');
     return {ok:true,id:eventoId,processo_id:body.processo_id||null,status:status||statusAtual||null,avisoMaterial};

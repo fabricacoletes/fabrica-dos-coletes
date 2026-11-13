@@ -6,7 +6,7 @@ import {horarioEntregaCalendario} from "@/lib/calendar-delivery-date";
 export async function reiniciarPrazoEtapa(client:any,processoId:string,status:string,usuarioId:string,agora=new Date()){
   if(!["DIGITACAO","PRENSA"].includes(status))return;
   const reposicao=(await client.query("SELECT reposicao FROM processos WHERE id=$1 FOR UPDATE",[processoId])).rows[0]?.reposicao;
-  if(reposicao){await sincronizarAgendaReposicao(client,processoId);return;}
+  if(reposicao){await sincronizarAgendaReposicao(client,processoId,{preservarPrevisao:true});return;}
   const entrega=calcularDataPrevistaEntrega(agora,10);
   if(!entrega)throw Error("Não foi possível calcular os dez dias úteis.");
   const anterior=(await client.query("SELECT data_prevista_entrega,prazo_dias_uteis FROM processos WHERE id=$1 FOR UPDATE",[processoId])).rows[0];
