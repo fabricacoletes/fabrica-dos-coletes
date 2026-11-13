@@ -80,10 +80,6 @@ export function validarAvancoStatus(args: {
       valorPago > 0;
 
     if (!liberado && !excecaoPermitida) {
-      if (reposicao) {
-        throw new Error("Reposição exige pagamento integral antes de entrar em produção.");
-      }
-
       if (formaPagamento === "PIX" && valorPago > 0) {
         throw new Error("PIX abaixo de 60%. É necessária liberação financeira manual para avançar.");
       }
