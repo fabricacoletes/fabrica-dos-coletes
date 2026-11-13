@@ -534,7 +534,7 @@ export default function OrcamentosPage(){
             </label>
             <label className="payment-check"><input type="checkbox" checked={aprovacao.reposicao} onChange={e=>setAprovacao({...aprovacao,reposicao:e.target.checked})}/><span>Este pedido é reposição</span></label>
             {Number(String(aprovacao.valor_recebido||"").replace(/\D/g,""))>0?<label className="payment-check payment-confirm"><input type="checkbox" checked={aprovacao.recebimento_conferido} onChange={e=>setAprovacao({...aprovacao,recebimento_conferido:e.target.checked})}/><span>Confirmo que conferi o recebimento efetivo deste valor.</span></label>:null}
-            <p className="quote-approval-note">{aprovacao.reposicao?"Reposição exige pagamento integral para liberar a produção.":"A liberação da produção segue as condições de pagamento do pedido."}</p>
+            <p className="quote-approval-note">{aprovacao.reposicao?"Reposição pode seguir para produção sem exigência de pagamento integral.":"A liberação da produção segue as condições de pagamento do pedido."}</p>
             {erro&&<div role="alert" className="login-error">{erro}</div>}
           </div>
           <div className="modal-footer"><button type="button" className="button-secondary" disabled={salvando} onClick={()=>setModal(null)}>Cancelar</button><button className="primary" type="submit" disabled={salvando||(Number(String(aprovacao.valor_recebido||"").replace(/\D/g,""))>0&&!aprovacao.recebimento_conferido)}>{salvando?"Aprovando...":"Aprovar pedido"}</button></div>
