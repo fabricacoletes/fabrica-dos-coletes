@@ -1,3 +1,5 @@
+import {validarDataPagamento} from "@/lib/payment-date";
+import {sincronizarAgendaReposicao} from "@/lib/replacement-payment-calendar";
 export const runtime="nodejs";
 
 import { db } from "@/lib/db";
@@ -18,6 +20,8 @@ export async function POST(
   const {id}=await context.params;
   const body=await request.json().catch(()=>({}));
   if(body?.reposicao!==undefined&&typeof body.reposicao!=="boolean")return Response.json({ok:false,erro:"Informe se este pedido é reposição."},{status:400});
+  let dataPagamento:string;
+  try{dataPagamento=validarDataPagamento(body.data_pagamento);}catch(e:any){return Response.json({ok:false,erro:e.message},{status:400});}
   const valor=Number(body?.valor??0);
   const forma=String(body?.forma??"PIX").toUpperCase();
   const parcelas=forma==="CARTAO"?Number(body?.parcelas):null;
@@ -160,8 +164,8 @@ export async function POST(
 
     const ins=await client.query(`
       INSERT INTO pagamentos
-        (processo_id,forma,valor,parcelas,comprovante_nome,comprovante_path,observacao,registrado_por)
-      VALUES ($1,$2,$3,$8,$4,$5,$6,$7)
+        (processo_id,forma,valor,parcelas,comprovante_nome,comprovante_path,observacao,registrado_por,criado_em)
+      VALUES ($1,$2,$3,$8,$4,$5,$6,$7,$9)
       RETURNING id
     `,[
       row.processo_id,
@@ -171,7 +175,8 @@ export async function POST(
       arquivoPath,
       "Pagamento registrado manualmente a partir de anexo recebido no WhatsApp.",
       session.userId,
-      parcelas
+      parcelas,
+      dataPagamento
     ]);
 
     const novoPago=Math.min(total,registrado+valor);
@@ -201,6 +206,7 @@ export async function POST(
 
     if(!eraOrcamento&&reposicao&&!p.reposicao)await iniciarDigitacaoReposicao(client,row.processo_id,session.userId);
     await aplicarEtiquetaReposicaoPedido(client,row.processo_id);
+    await sincronizarAgendaReposicao(client,row.processo_id);
     await client.query("COMMIT");
 
     return Response.json({
