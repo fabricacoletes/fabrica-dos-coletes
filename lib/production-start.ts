@@ -81,7 +81,7 @@ export async function iniciarProducaoProcesso(
 
   const agora=new Date();
   const prazo=Number(options?.prazoDiasOverride??p.prazo_dias_uteis??10);
-  const manterPrevisao=String(p.status||"").toUpperCase()==="DIGITACAO"&&Boolean(p.data_prevista_entrega);
+  const manterPrevisao=(p.reposicao||String(p.status||"").toUpperCase()==="DIGITACAO")&&Boolean(p.data_prevista_entrega);
   const entrega=manterPrevisao?p.data_prevista_entrega:calcularDataPrevistaEntrega(agora,prazo);
 
   await client.query(`

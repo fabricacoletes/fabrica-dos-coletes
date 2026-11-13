@@ -1,4 +1,5 @@
 "use client";
+import {dataPagamentoHoje} from "@/lib/payment-date";
 import {FORMAS_PAGAMENTO} from "@/lib/payment-methods";
 import {statusOrcamentoNormalizado} from "@/lib/quote-status-sync";
 
@@ -52,7 +53,7 @@ export default function OrcamentosPage(){
   const [form,setForm]=useState<any>({
     cliente_id:"",cliente_nome:"",vendedor_id:"",equipe_empresa:"",prazo_dias_uteis:"10",observacoes:"",desconto_tipo:"VALOR",desconto_valor:"0",itens:[]
   });
-  const [aprovacao,setAprovacao]=useState<any>({forma_pagamento:"PIX",parcelas_cartao:"1",reposicao:false,valor_recebido:"",recebimento_conferido:false,comprovante:null});
+  const [aprovacao,setAprovacao]=useState<any>({forma_pagamento:"PIX",parcelas_cartao:"1",reposicao:false,valor_recebido:"",data_pagamento:dataPagamentoHoje(),recebimento_conferido:false,comprovante:null});
   const [linkProcessoAberto,setLinkProcessoAberto]=useState(false);
   const [carregado,setCarregado]=useState(false);
 
@@ -330,7 +331,7 @@ export default function OrcamentosPage(){
   }
 
   function abrirAprovar(o:Orcamento){
-    setSelecionado(o);setErro("");setAprovacao({forma_pagamento:"PIX",parcelas_cartao:"1",reposicao:false,valor_recebido:"",recebimento_conferido:false,comprovante:null});setModal("aprovar");
+    setSelecionado(o);setErro("");setAprovacao({forma_pagamento:"PIX",parcelas_cartao:"1",reposicao:false,valor_recebido:"",data_pagamento:dataPagamentoHoje(),recebimento_conferido:false,comprovante:null});setModal("aprovar");
   }
 
   async function aprovar(e:FormEvent){
@@ -516,7 +517,8 @@ export default function OrcamentosPage(){
             <p className="quote-approval-intro">O orçamento será convertido em pedido, mantendo o número, na etapa <strong>Layout em desenvolvimento</strong>.</p>
             <div className="quote-approval-grid">
               <label>Forma de pagamento<select value={aprovacao.forma_pagamento} onChange={e=>setAprovacao({...aprovacao,forma_pagamento:e.target.value})}>{FORMAS_PAGAMENTO.map(forma=><option key={forma.value} value={forma.value}>{forma.label}</option>)}</select></label>
-              <label>Valor recebido agora<input autoFocus inputMode="numeric" placeholder="R$ 0,00" value={aprovacao.valor_recebido} onChange={e=>{
+              <label>Data do pagamento<input required={Boolean(aprovacao.valor_recebido)} type="date" max={dataPagamentoHoje()} value={aprovacao.data_pagamento} onChange={e=>setAprovacao({...aprovacao,data_pagamento:e.target.value})}/></label>
+              <label>Valor recebido<input autoFocus inputMode="numeric" placeholder="R$ 0,00" value={aprovacao.valor_recebido} onChange={e=>{
                 const digitos=e.target.value.replace(/\D/g,"");
                 setAprovacao({...aprovacao,valor_recebido:digitos?(Number(digitos)/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"}):"",recebimento_conferido:false,comprovante:null});
               }}/><small className="muted">Opcional. Deixe vazio para aprovar sem registrar pagamento.</small></label>

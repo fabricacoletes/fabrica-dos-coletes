@@ -1,3 +1,4 @@
+import {sincronizarAgendaReposicao} from "@/lib/replacement-payment-calendar";
 import {reiniciarPrazoEtapa} from "@/lib/order-stage-deadline";
 import {sincronizarEventoDigitacao} from "@/lib/calendar-typing-event";
 import { ETAPAS_PEDIDO, etapaPorStatus, normalizarStatusPedido } from "@/lib/order-stage-names";
@@ -56,6 +57,7 @@ export async function sincronizarEtapaPedido(client:any,processoId:string,option
     if(!existente.rowCount)await client.query(`INSERT INTO eventos_calendario(titulo,tipo,data_inicio,descricao,cliente_id,processo_id,origem,concluido,ativo)
       VALUES($1,'ENTREGA',$2,$3,$4,$5,'ENTREGA_LAYOUT_ETIQUETA',false,true)`,["ENTREGA DE LAYOUT - "+tituloBase,prazoLayout(),"Prazo de dois dias úteis para entrega do layout.",p.cliente_id,processoId]);
   }
+  await sincronizarAgendaReposicao(client,processoId);
 }
 
 export async function alterarEtapaPedido(client:any,processoId:string,status:unknown,usuarioId:string,options:{iniciarLayout?:boolean;liberacao_financeira_manual?:boolean;liberacao_financeira_motivo?:string}={}){

@@ -1,6 +1,9 @@
+import {sincronizarAgendaReposicao} from "@/lib/replacement-payment-calendar";
 import {horarioEntregaCalendario} from "@/lib/calendar-delivery-date";
 // The caller holds the order lock. Prefer the deadline set on stage entry.
 export async function sincronizarEventoDigitacao(client:any,processoId:string){
+ const reposicao=(await client.query("SELECT reposicao FROM processos WHERE id=$1",[processoId])).rows[0]?.reposicao;
+ if(reposicao){await sincronizarAgendaReposicao(client,processoId);return true;}
  const p=(await client.query(`SELECT p.id,p.numero,p.cliente_id,p.equipe_empresa,p.data_fechamento,p.data_prevista_entrega,c.nome AS cliente_nome
    FROM processos p LEFT JOIN clientes c ON c.id=p.cliente_id
    WHERE p.id=$1 AND p.ativo=true AND p.fase='VENDA' AND p.status='DIGITACAO' FOR UPDATE OF p`,[processoId])).rows[0];

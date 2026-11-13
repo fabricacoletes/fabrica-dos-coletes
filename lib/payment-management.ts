@@ -1,3 +1,5 @@
+import {validarDataPagamento} from "@/lib/payment-date";
+import {sincronizarAgendaReposicao} from "@/lib/replacement-payment-calendar";
 import {cartao,formaPagamentoValida} from "@/lib/payment-methods";
 import {ensurePaymentMethodsSchema} from "@/lib/ensure-payment-methods-schema";
 import {randomUUID} from "crypto";
@@ -42,6 +44,7 @@ export async function managePayment(pool:PaymentPool, actor:Actor, processoId:st
   const input:any={operation,pagamentoId,version,reason};
   if(comprovante)input.comprovante={nome:comprovante.nome,hash:comprovante.hash};
   if(operation==="EDITAR"){
+    if(body.data_pagamento!==undefined){try{input.data_pagamento=validarDataPagamento(body.data_pagamento);}catch(e:any){throw new PaymentManagementError(e.message);}}
     input.forma=String(body?.forma??"").toUpperCase();
     if(!formaPagamentoValida(input.forma))throw new PaymentManagementError("Forma de pagamento inválida.");
     input.centavos=cents(body?.valor,true);
@@ -101,7 +104,7 @@ export async function managePayment(pool:PaymentPool, actor:Actor, processoId:st
     if(operation==="EXCLUIR"){
       await client.query("DELETE FROM pagamentos WHERE id=$1 AND processo_id=$2",[pagamentoId,processoId]);
     }else{
-      await client.query("UPDATE pagamentos SET forma=$1,valor=$2,parcelas=$3,observacao=$4 WHERE id=$5 AND processo_id=$6",[input.forma,next/100,input.parcelas,input.observacao,pagamentoId,processoId]);
+      await client.query("UPDATE pagamentos SET forma=$1,valor=$2,parcelas=$3,observacao=$4,criado_em=COALESCE($7::timestamptz,criado_em) WHERE id=$5 AND processo_id=$6",[input.forma,next/100,input.parcelas,input.observacao,pagamentoId,processoId,input.data_pagamento??null]);
     }
     const last=(await client.query("SELECT forma,parcelas FROM pagamentos WHERE processo_id=$1 ORDER BY criado_em DESC,id DESC LIMIT 1",[processoId])).rows[0];
     const status=calcularStatusFinanceiro(total/100,paid/100);
@@ -113,9 +116,10 @@ export async function managePayment(pool:PaymentPool, actor:Actor, processoId:st
         (operation==="EDITAR"?"Pagamento editado: ":"Pagamento excluído: ")+reason,actor.userId,
         {pagamento:payment,processo:proc},
         {solicitacao_id:requestId,hash,motivo:reason,pagamento_id:pagamentoId,
-          pagamento:operation==="EXCLUIR"?null:{...payment,forma:input.forma,valor:next/100,parcelas:input.parcelas,observacao:input.observacao,...(novoArquivo?{comprovante_nome:comprovante!.nome,comprovante_path:novoArquivo}:{})},
+          pagamento:operation==="EXCLUIR"?null:{...payment,criado_em:input.data_pagamento??payment.criado_em,forma:input.forma,valor:next/100,parcelas:input.parcelas,observacao:input.observacao,...(novoArquivo?{comprovante_nome:comprovante!.nome,comprovante_path:novoArquivo}:{})},
           valor_pago:paid/100,status_financeiro:status}
       ]);
+    await sincronizarAgendaReposicao(client,processoId);
     commitStarted=true;
     await client.query("COMMIT");
     return {ok:true,valor_pago:paid/100,status_financeiro:status,saldo:(total-paid)/100};

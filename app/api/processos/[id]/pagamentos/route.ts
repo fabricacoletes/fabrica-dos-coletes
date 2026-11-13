@@ -1,3 +1,5 @@
+import {validarDataPagamento} from "@/lib/payment-date";
+import {sincronizarAgendaReposicao} from "@/lib/replacement-payment-calendar";
 import {formaPagamentoValida} from "@/lib/payment-methods";
 import {ensurePaymentMethodsSchema} from "@/lib/ensure-payment-methods-schema";
 import {validarComprovante, type ComprovanteValidado} from "@/lib/payment-receipt";
@@ -78,6 +80,8 @@ export async function POST(
   const { id } = await context.params;
   const form = await request.formData();
 
+  let dataPagamento:string;
+  try{dataPagamento=validarDataPagamento(form.get("data_pagamento"));}catch(e:any){return Response.json({ok:false,erro:e.message},{status:400});}
   const forma = String(form.get("forma") ?? "").toUpperCase();
   const valorInformado = Number(form.get("valor") ?? 0);
   const parcelasInformadas = Number(form.get("parcelas") ?? 1);
@@ -122,7 +126,7 @@ export async function POST(
   let comprovantePath: string | null = null;
 
 
-  const solicitacaoHash=solicitacaoId?await paymentRequestHash(forma,valorInformado,parcelasInformadas,observacao,arquivo):null;
+  const solicitacaoHash=solicitacaoId?await paymentRequestHash(forma,valorInformado,parcelasInformadas,observacao,arquivo,dataPagamento):null;
   const client = await db.connect();
   let confirmacaoIniciada = false;
 
@@ -209,9 +213,9 @@ export async function POST(
 
     await client.query(
       `INSERT INTO pagamentos
-        (processo_id, forma, valor, parcelas, comprovante_nome, comprovante_path, observacao, registrado_por, solicitacao_id, solicitacao_hash)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-      [id, forma, valor, parcelas, comprovanteNome, comprovantePath, observacao, session.userId, solicitacaoId, solicitacaoHash]
+        (processo_id, forma, valor, parcelas, comprovante_nome, comprovante_path, observacao, registrado_por, solicitacao_id, solicitacao_hash, criado_em)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+      [id, forma, valor, parcelas, comprovanteNome, comprovantePath, observacao, session.userId, solicitacaoId, solicitacaoHash, dataPagamento]
     );
 
     const novoPago = Math.min(total, pagoAtual + valor);
@@ -228,6 +232,8 @@ export async function POST(
       [forma, parcelas, novoPago, status, id]
     );
 
+    await client.query(`INSERT INTO processo_historico(processo_id,tipo_evento,descricao,usuario_id,dados_novos) VALUES($1,'PAGAMENTO_MANUAL','Pagamento conferido manualmente',$2,$3)`,[id,session.userId,{valor,forma,data_pagamento:dataPagamento}]);
+    await sincronizarAgendaReposicao(client,id);
     confirmacaoIniciada = true;
     await client.query("COMMIT");
 

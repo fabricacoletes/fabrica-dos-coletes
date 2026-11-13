@@ -1,4 +1,5 @@
 "use client";
+import {dataPagamentoHoje,dataPagamentoInput} from "@/lib/payment-date";
 import { calcularStatusFinanceiro } from "@/lib/financeiro";
 import { calcularTotalItensVenda } from "@/lib/sale-item-total";
 
@@ -45,7 +46,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
   const [arquivoForm,setArquivoForm]=useState<any>({arquivo:null,categoria:"OUTRO",observacao:""});
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
-  const [form,setForm]=useState<any>({forma:"PIX",valor:"",parcelas:"1",observacao:"",comprovante:null});
+  const [form,setForm]=useState<any>({forma:"PIX",valor:"",parcelas:"1",observacao:"",data_pagamento:dataPagamentoHoje(),comprovante:null});
   const [editForm,setEditForm]=useState<any>({
     equipe_empresa:"",vendedor_id:"",status:"LAYOUT_APROVACAO",valor_total:"0",observacoes:"",data_prevista_entrega:"",
     cliente:{nome:"",whatsapp:"",telefone:"",email:"",cpf_cnpj:"",equipe_empresa:""},
@@ -216,7 +217,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
     }
     const total=Number(d.venda?.valor_total??v.valor_total??0);
     const pago=Number(d.venda?.valor_pago??v.valor_pago??0);
-    setForm({forma:"PIX",valor:String(Math.max(0,total-pago)||""),parcelas:"1",observacao:"",comprovante:null});
+    setForm({forma:"PIX",valor:String(Math.max(0,total-pago)||""),parcelas:"1",observacao:"",data_pagamento:dataPagamentoHoje(),comprovante:null});
   }
 
   useEffect(()=>{
@@ -345,7 +346,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
 
   function abrirAcaoPagamento(p:Pagamento,acao:"EDITAR"|"EXCLUIR"){
     setErro("");
-    setPagamentoAcao({...p,acao,valor:String(p.valor),parcelas:String(p.parcelas||1),observacao:p.observacao||"",motivo:"",comprovante:null,conferido:false,incerto:false,solicitacao_id:crypto.randomUUID()});
+    setPagamentoAcao({...p,acao,data_pagamento:dataPagamentoInput(p.criado_em),valor:String(p.valor),parcelas:String(p.parcelas||1),observacao:p.observacao||"",motivo:"",comprovante:null,conferido:false,incerto:false,solicitacao_id:crypto.randomUUID()});
   }
 
   function cancelarAcaoPagamento(){
@@ -371,7 +372,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
     e.preventDefault();
     if(!selecionada||!pagamentoAcao||salvando||!pagamentoAcao.conferido)return;
     const acao=pagamentoAcao,processoId=selecionada.id;
-    const payload={solicitacao_id:acao.solicitacao_id,versao:acao.versao,conferido:acao.conferido,motivo:acao.motivo,forma:acao.forma,valor:acao.valor,parcelas:acao.parcelas,observacao:acao.observacao};
+    const payload={solicitacao_id:acao.solicitacao_id,versao:acao.versao,conferido:acao.conferido,motivo:acao.motivo,forma:acao.forma,valor:acao.valor,parcelas:acao.parcelas,observacao:acao.observacao,data_pagamento:acao.data_pagamento};
     setSalvando(true);setErro("");
     try{
       const anexo=acao.acao==="EDITAR"&&acao.comprovante;
@@ -402,6 +403,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
     const fd=new FormData();
     fd.set("solicitacao_id",solicitacaoPagamento||crypto.randomUUID());
     fd.set("forma",form.forma);
+    fd.set("data_pagamento",form.data_pagamento);
     fd.set("recebimento_conferido",recebimentoConferido?"true":"false");
     fd.set("valor",form.valor);
     fd.set("parcelas",form.parcelas);
@@ -809,6 +811,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
 
           <form key="registrar" className="venda-pagamento-form" onSubmit={registrarPagamento}>
             <h3>Registrar pagamento</h3>
+            <label>Data do pagamento<input required type="date" max={dataPagamentoHoje()} value={form.data_pagamento} onChange={e=>setForm({...form,data_pagamento:e.target.value})}/></label>
             <div className="form-grid">
               <label>Forma<select value={form.forma} onChange={e=>setForm({...form,forma:e.target.value})}>{FORMAS_PAGAMENTO.map(f=><option key={f.value} value={f.value}>{f.label}</option>)}</select></label>
               <label>Valor recebido e conferido<MoneyInput required value={form.valor} onValueChange={valor=>setForm({...form,valor})}/></label>{form.forma==="CARTAO"&&<label>Parcelas<select value={form.parcelas} onChange={e=>setForm({...form,parcelas:e.target.value})}><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option></select></label>}
@@ -843,8 +846,9 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
           <button type="button" className="pagamento-edicao-fechar" aria-label="Fechar edição do pagamento" disabled={salvando} onClick={cancelarAcaoPagamento}>✕</button>
           <form key="editar-pagamento" ref={pagamentoEdicaoRef} tabIndex={-1} className="venda-pagamento-form pagamento-edicao-ativa" onSubmit={alterarPagamento}>
             <h3 id="pagamento-edicao-titulo">{pagamentoAcao.acao==="EDITAR"?"Editar pagamento":"Excluir pagamento"}</h3>
-            <p className="muted">{pagamentoAcao.acao==="EDITAR"?"A data original será preservada. Você pode anexar ou substituir o comprovante. O saldo será atualizado.":"O lançamento será removido e o saldo do pedido será recalculado. Isso não estorna dinheiro no banco."}</p>
+            <p className="muted">{pagamentoAcao.acao==="EDITAR"?"Você pode corrigir a data do pagamento e anexar ou substituir o comprovante. O saldo e a agenda da reposição serão atualizados.":"O lançamento será removido e o saldo do pedido será recalculado. Isso não estorna dinheiro no banco."}</p>
             {pagamentoAcao.acao==="EDITAR"?<div className="form-grid">
+              <label>Data do pagamento<input required type="date" max={dataPagamentoHoje()} disabled={salvando||pagamentoAcao.incerto} value={pagamentoAcao.data_pagamento} onChange={e=>setPagamentoAcao({...pagamentoAcao,data_pagamento:e.target.value})}/></label>
               <label>Forma<select disabled={salvando||pagamentoAcao.incerto} value={pagamentoAcao.forma} onChange={e=>setPagamentoAcao({...pagamentoAcao,forma:e.target.value})}>{FORMAS_PAGAMENTO.map(f=><option key={f.value} value={f.value}>{f.label}</option>)}</select></label>
               <label>Valor recebido<MoneyInput required disabled={salvando||pagamentoAcao.incerto} value={pagamentoAcao.valor} onValueChange={valor=>setPagamentoAcao({...pagamentoAcao,valor})}/></label>
               {pagamentoAcao.forma==="CARTAO"?<label>Parcelas<select disabled={salvando||pagamentoAcao.incerto} value={pagamentoAcao.parcelas} onChange={e=>setPagamentoAcao({...pagamentoAcao,parcelas:e.target.value})}><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option></select></label>:null}
