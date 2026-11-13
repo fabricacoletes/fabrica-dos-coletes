@@ -31,6 +31,7 @@ export function validarAvancoStatus(args: {
   valorPago: number;
   reposicao: boolean;
   liberacaoFinanceiraManual?: boolean;
+  entregaSaldoAutorizada?: boolean;
   valorEntradaAcordado?: number | null;
 }) {
   const {
@@ -44,7 +45,7 @@ export function validarAvancoStatus(args: {
     valorEntradaAcordado,
   } = args;
 
-  if (novoStatus === "ENTREGUE" && statusAtual !== "ENTREGUE" && !podeEntregar(valorTotal,valorPago)) {
+  if (novoStatus === "ENTREGUE" && statusAtual !== "ENTREGUE" && !podeEntregar(valorTotal,valorPago) && args.entregaSaldoAutorizada!==true) {
     throw new Error("Quite integralmente o pedido antes de marcar material entregue.");
   }
   if (transicaoConclusao(statusAtual, novoStatus)) {

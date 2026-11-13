@@ -1,3 +1,4 @@
+import {conferirEntregaComSaldo} from "@/lib/delivery-with-balance";
 import {sincronizarAgendaReposicao} from "@/lib/replacement-payment-calendar";
 import {reiniciarPrazoEtapa} from "@/lib/order-stage-deadline";
 import {sincronizarEventoDigitacao} from "@/lib/calendar-typing-event";
@@ -60,7 +61,7 @@ export async function sincronizarEtapaPedido(client:any,processoId:string,option
   await sincronizarAgendaReposicao(client,processoId,{preservarPrevisao:true});
 }
 
-export async function alterarEtapaPedido(client:any,processoId:string,status:unknown,usuarioId:string,options:{iniciarLayout?:boolean;liberacao_financeira_manual?:boolean;liberacao_financeira_motivo?:string}={}){
+export async function alterarEtapaPedido(client:any,processoId:string,status:unknown,usuarioId:string,options:{autorizar_entrega_saldo?:boolean;motivo_entrega_saldo?:string;data_cobranca?:string;iniciarLayout?:boolean;liberacao_financeira_manual?:boolean;liberacao_financeira_motivo?:string}={}){
   const novoStatus=normalizarStatusPedido(status);
   if(!etapaPorStatus(novoStatus))throw new Error("Status inválido.");
   const p=(await client.query(`SELECT p.*,(to_jsonb(p)->>'valor_entrada_acordado') AS entrada_acordada_lida
@@ -70,11 +71,9 @@ export async function alterarEtapaPedido(client:any,processoId:string,status:unk
   const iniciou=Boolean(p.data_inicio_producao)||["PRENSA","MATERIAL_EM_LOJA","ENTREGUE"].includes(anterior);
   // Cancelar arquiva o pedido e mantém produção e pagamentos no histórico; não gera estorno.
   if(novoStatus!==anterior&&iniciou&&anterior==="CANCELADA"&&["DIGITACAO","LAYOUT_APROVACAO"].includes(novoStatus))throw new Error("Pedido cancelado com produção iniciada exige procedimento específico de reativação.");
-  if(novoStatus==="ENTREGUE"&&anterior!=="ENTREGUE"){
-    const recebido=Number((await client.query("SELECT COALESCE(SUM(valor),0) AS total FROM pagamentos WHERE processo_id=$1",[processoId])).rows[0].total);
-    if(!Number.isFinite(recebido)||Math.abs(recebido-Number(p.valor_pago||0))>0.005||Number(p.valor_total)<=0||recebido+0.005<Number(p.valor_total))throw new Error("Confira a quitação integral e o histórico de pagamentos antes de marcar material entregue.");
-  }
-  validarAvancoStatus({statusAtual:anterior,novoStatus,formaPagamento:p.forma_pagamento,valorTotal:Number(p.valor_total||0),valorPago:Number(p.valor_pago||0),reposicao:Boolean(p.reposicao),liberacaoFinanceiraManual:Boolean(options.liberacao_financeira_manual||p.liberacao_financeira_manual),valorEntradaAcordado:p.entrada_acordada_lida==null?null:Number(p.entrada_acordada_lida)});
+  let entregaSaldoAutorizada=false;
+  if(novoStatus==="ENTREGUE"&&anterior!=="ENTREGUE")entregaSaldoAutorizada=await conferirEntregaComSaldo(client,p,usuarioId,options);
+  validarAvancoStatus({entregaSaldoAutorizada,statusAtual:anterior,novoStatus,formaPagamento:p.forma_pagamento,valorTotal:Number(p.valor_total||0),valorPago:Number(p.valor_pago||0),reposicao:Boolean(p.reposicao),liberacaoFinanceiraManual:Boolean(options.liberacao_financeira_manual||p.liberacao_financeira_manual),valorEntradaAcordado:p.entrada_acordada_lida==null?null:Number(p.entrada_acordada_lida)});
   const produzir=entrouEmProducao(anterior,novoStatus);
   const entrada=Number(p.entrada_acordada_lida),total=Number(p.valor_total||0);
   const exigida=p.entrada_acordada_lida!=null&&Number.isFinite(entrada)&&entrada>0&&entrada<=total?entrada:total*0.6;
