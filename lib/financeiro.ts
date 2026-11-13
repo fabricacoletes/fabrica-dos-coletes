@@ -20,7 +20,7 @@ export function podeEntrarProducao(args: {
   if (valorTotal <= 0) return false;
 
   if (reposicao) {
-    return valorPago + 0.005 >= valorTotal;
+    return true;
   }
 
   if (formaPagamento === "CARTAO") {
