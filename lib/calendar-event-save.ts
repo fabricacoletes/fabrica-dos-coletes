@@ -59,7 +59,10 @@ export async function salvarCompromisso(body:any,usuarioId:string,id?:string){
         confirmado:true,numero:pedido.numero,atualizado_em:pedido.atualizado_em,status_destino:status,
         motivo:'Correção de produção indevida para '+(status==='DIGITACAO'?'digitação':'layout em desenvolvimento')+' solicitada no calendário.'
       }),avisoMaterial:false}:await alterarEtapaPedido(c,pedido.id,status,usuarioId,{
-        iniciarLayout:true,
+        autorizar_entrega_saldo:body?.autorizar_entrega_saldo===true,
+      motivo_entrega_saldo:body?.motivo_entrega_saldo,
+      data_cobranca:body?.data_cobranca,
+      iniciarLayout:true,
         liberacao_financeira_manual:body.liberacao_financeira_manual===true,
         liberacao_financeira_motivo:body.liberacao_financeira_motivo
       });
