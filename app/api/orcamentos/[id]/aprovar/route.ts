@@ -1,3 +1,5 @@
+import {validarDataPagamento} from "@/lib/payment-date";
+import {sincronizarAgendaReposicao} from "@/lib/replacement-payment-calendar";
 import {validarComprovante, type ComprovanteValidado} from "@/lib/payment-receipt";
 import {writeStoredFile} from "@/lib/private-file-storage";
 import {randomUUID} from "crypto";
@@ -47,6 +49,8 @@ export async function POST(
     return Response.json({ ok:false, erro:"Cartão permite de 1 a 3 parcelas." }, { status:400 });
   }
 
+  let dataPagamento:string|undefined;
+  if(recebido>0){try{dataPagamento=validarDataPagamento(body.data_pagamento);}catch(e:any){return Response.json({ok:false,erro:e.message},{status:400});}}
   let comprovante:ComprovanteValidado|undefined;
   if(arquivo){
     if(recebido<=0)return Response.json({ok:false,erro:"Informe o valor recebido para vincular o comprovante ao pagamento."},{status:400});
@@ -75,9 +79,9 @@ export async function POST(
         comprovantePath=destino;
         await writeStoredFile(destino,comprovante.bytes);
       }
-      const pagamento=await client.query(`INSERT INTO pagamentos(processo_id,forma,valor,parcelas,observacao,registrado_por,comprovante_nome,comprovante_path)
-        VALUES($1,$2,$3,$4,'Recebimento conferido manualmente na aprovação do orçamento.',$5,$6,$7) RETURNING id`,
-        [id,formaPagamento,recebido,formaPagamento==="CARTAO"?parcelas:formaPagamento==="CARTAO_DEBITO"?1:null,session.userId,comprovante?.nome||null,comprovantePath]);
+      const pagamento=await client.query(`INSERT INTO pagamentos(processo_id,forma,valor,parcelas,observacao,registrado_por,comprovante_nome,comprovante_path,criado_em)
+        VALUES($1,$2,$3,$4,'Recebimento conferido manualmente na aprovação do orçamento.',$5,$6,$7,$8) RETURNING id`,
+        [id,formaPagamento,recebido,formaPagamento==="CARTAO"?parcelas:formaPagamento==="CARTAO_DEBITO"?1:null,session.userId,comprovante?.nome||null,comprovantePath,dataPagamento]);
       const novoPago=Math.min(total,pago+recebido);
       await client.query("UPDATE processos SET valor_pago=$2,status_financeiro=$3,atualizado_em=now() WHERE id=$1",
         [id,novoPago,calcularStatusFinanceiro(total,novoPago)]);
@@ -85,6 +89,7 @@ export async function POST(
         VALUES($1,'PAGAMENTO_APROVACAO','Pagamento registrado na aprovação do orçamento',$2,$3)`,
         [id,session.userId,{pagamento_id:pagamento.rows[0].id,valor:recebido,forma:formaPagamento,conferido_manualmente_por:session.userId}]);
     }
+    await sincronizarAgendaReposicao(client,id);
     confirmacaoIniciada=true;
     await client.query("COMMIT");
 
