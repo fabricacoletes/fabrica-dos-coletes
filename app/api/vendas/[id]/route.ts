@@ -254,7 +254,7 @@ export async function PATCH(
     await client.query(`UPDATE processos
       SET vendedor_id=$1,equipe_empresa=$2,valor_total=$3,observacoes=$4,data_prevista_entrega=$5,atualizado_em=now()
       WHERE id=$6`,[novoVendedor,novaEquipe,novoValorTotal,novasObservacoes,novaDataPrevista,id]);
-    if(temStatus)await alterarEtapaPedido(client,id,novoStatus,session.userId,{iniciarLayout:statusAtual!==novoStatus});
+    if(temStatus)await alterarEtapaPedido(client,id,novoStatus,session.userId,{iniciarLayout:statusAtual!==novoStatus,autorizar_entrega_saldo:body.autorizar_entrega_saldo===true,motivo_entrega_saldo:body.motivo_entrega_saldo,data_cobranca:body.data_cobranca});
 
     if(temDataPrevista){
       await client.query(`
