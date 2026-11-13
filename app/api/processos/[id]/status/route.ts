@@ -14,6 +14,9 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
   try{
     await client.query("BEGIN");
     const resultado=await alterarEtapaPedido(client,id,body?.status,session.userId,{
+      autorizar_entrega_saldo:body?.autorizar_entrega_saldo===true,
+      motivo_entrega_saldo:body?.motivo_entrega_saldo,
+      data_cobranca:body?.data_cobranca,
       iniciarLayout:true,
       liberacao_financeira_manual:body?.liberacao_financeira_manual===true,
       liberacao_financeira_motivo:body?.liberacao_financeira_motivo
