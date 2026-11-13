@@ -1,4 +1,5 @@
 "use client";
+import {useEntregaComSaldo} from "@/components/EntregaComSaldo";
 import {dataPagamentoHoje,dataPagamentoInput} from "@/lib/payment-date";
 import { calcularStatusFinanceiro } from "@/lib/financeiro";
 import { calcularTotalItensVenda } from "@/lib/sale-item-total";
@@ -32,6 +33,7 @@ const statusLabel:Record<string,string>=Object.fromEntries(ETAPAS_PEDIDO.map(e=>
 statusLabel.COSTURA="EM PRODUÇÃO";
 
 export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
+  const entregaComSaldo=useEntregaComSaldo();
   const [carregado,setCarregado]=useState(false);
   const [vendas,setVendas]=useState<Venda[]>([]);
   const [vendedores,setVendedores]=useState<Vendedor[]>([]);
@@ -120,7 +122,9 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
 
   async function alterarStatus(v:Venda,status:string){
     if(status==="LAYOUT_APROVACAO"&&["PRENSA","COSTURA"].includes(v.status||"")){abrirCorrecaoLayout(v);return;}
-    const payload:any={status};
+    const autorizacao=status==="ENTREGUE"&&v.status!=="ENTREGUE"?await entregaComSaldo.solicitar(v.numero,Number(v.valor_total),Number(v.valor_pago)):{};
+    if(autorizacao===null)return;
+    const payload:any={status,...autorizacao};
 
     const r=await fetch("/api/processos/"+v.id+"/status",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
     const d=await r.json().catch(()=>({}));
@@ -279,7 +283,9 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
     e.preventDefault();
     if(!selecionada || !detalheVenda?.venda || detalheVenda.venda.id!==selecionada.id)return;
     if(calculoPedido?.erro){setErro(calculoPedido.erro);return;}
-    const payload:any={...editForm,valor_total:calculoPedido?.total??editForm.valor_total,...(entradaEditada?{valor_entrada_acordado:entradaNegociada}:{})};
+    const autorizacao=editForm.status==="ENTREGUE"&&selecionada.status!=="ENTREGUE"?await entregaComSaldo.solicitar(selecionada.numero,Number(calculoPedido?.total??editForm.valor_total),Number(selecionada.valor_pago)):{};
+    if(autorizacao===null)return;
+    const payload:any={...editForm,...autorizacao,valor_total:calculoPedido?.total??editForm.valor_total,...(entradaEditada?{valor_entrada_acordado:entradaNegociada}:{})};
     const normalizarItens=(itens:any[])=>itens.map((i:any)=>({
       produto_id:i.produto_id||"",descricao:i.descricao||"",
       quantidade:Number(i.quantidade),valor_unitario:Number(i.valor_unitario),desconto:Number(i.desconto||0)
@@ -865,6 +871,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
           </form>
         </div>
       </div>,document.body)}
+    {entregaComSaldo.dialogo}
   </main></AppShell>
 }
 
