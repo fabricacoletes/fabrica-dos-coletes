@@ -1,4 +1,5 @@
 "use client";
+import {useEntregaComSaldo} from "@/components/EntregaComSaldo";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
@@ -53,6 +54,7 @@ function eventColor(evento:Evento){
 }
 
 export default function CalendarioPage(){
+  const entregaComSaldo=useEntregaComSaldo();
   const [eventos,setEventos]=useState<Evento[]>([]);
   const [sincronizando,setSincronizando]=useState(false);
   const [aviso,setAviso]=useState("");
@@ -186,9 +188,11 @@ export default function CalendarioPage(){
   async function salvar(ev:FormEvent){
     ev.preventDefault();setErro("");
     if(clienteBusca.trim()&&!form.cliente_id){setErro("Escolha o cliente nos resultados da busca.");return;}
+    const autorizacao=form.status==="ENTREGUE"&&form.status_anterior!=="ENTREGUE"&&pedidoSelecionado?await entregaComSaldo.solicitar(pedidoSelecionado.numero,Number(pedidoSelecionado.valor_total),Number(pedidoSelecionado.valor_pago)):{};
+    if(autorizacao===null)return;
     setSalvando(true);
     const url=modal==="editar"&&selecionado?"/api/calendario/"+selecionado.id:"/api/calendario";
-    const payload={...form,corrigir_producao:normalizarStatusPedido(form.status_anterior)==="PRENSA"&&["DIGITACAO","LAYOUT_APROVACAO"].includes(form.status),titulo:modal==="editar"&&selecionado&&form.titulo===tituloCalendario(selecionado)?selecionado.titulo:form.titulo,data_inicio:new Date(form.data_inicio).toISOString(),data_fim:form.data_fim?new Date(form.data_fim).toISOString():null};
+    const payload={...form,...autorizacao,corrigir_producao:normalizarStatusPedido(form.status_anterior)==="PRENSA"&&["DIGITACAO","LAYOUT_APROVACAO"].includes(form.status),titulo:modal==="editar"&&selecionado&&form.titulo===tituloCalendario(selecionado)?selecionado.titulo:form.titulo,data_inicio:new Date(form.data_inicio).toISOString(),data_fim:form.data_fim?new Date(form.data_fim).toISOString():null};
     try{
       const r=await fetch(url,{method:modal==="editar"?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
       const d=await r.json().catch(()=>({}));
@@ -367,6 +371,7 @@ export default function CalendarioPage(){
         }
       }
     `}</style>
+    {entregaComSaldo.dialogo}
   </main></AppShell>
 }
 
