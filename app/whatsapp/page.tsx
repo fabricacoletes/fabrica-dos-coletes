@@ -1,4 +1,5 @@
 "use client";
+import {dataPagamentoHoje} from "@/lib/payment-date";
 
 import { ClipboardEvent as ReactClipboardEvent, CSSProperties, FormEvent, PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import {etapaPorStatus,pedidoEmConcluidos} from "@/lib/order-stage-names";
@@ -366,7 +367,7 @@ export default function WhatsappPage(){
   const [visualizandoMidia,setVisualizandoMidia]=useState<any>(null);
   const [pagamentoMensagem,setPagamentoMensagem]=useState<any>(null);
   const [recebimentoConferido,setRecebimentoConferido]=useState(false);
-  const [pagamentoForm,setPagamentoForm]=useState({valor:"",forma:"PIX",parcelas:"1",reposicao:false});
+  const [pagamentoForm,setPagamentoForm]=useState({valor:"",forma:"PIX",parcelas:"1",data_pagamento:dataPagamentoHoje(),reposicao:false});
   const [salvandoPagamento,setSalvandoPagamento]=useState(false);
   const [modalEvento,setModalEvento]=useState(false);
   const [salvandoEvento,setSalvandoEvento]=useState(false);
@@ -1024,7 +1025,7 @@ export default function WhatsappPage(){
     setVisualizandoMidia(null);
     setPagamentoMensagem(m);
     setRecebimentoConferido(false);
-    setPagamentoForm({valor:"",forma:"PIX",parcelas:"1",reposicao:Boolean(selecionada?.reposicao)});
+    setPagamentoForm({valor:"",forma:"PIX",parcelas:"1",data_pagamento:dataPagamentoHoje(),reposicao:Boolean(selecionada?.reposicao)});
   }
 
   async function registrarPagamentoMensagem(e:FormEvent){
@@ -1035,7 +1036,7 @@ export default function WhatsappPage(){
     const r=await fetch("/api/whatsapp/mensagens/"+pagamentoMensagem.id+"/pagamento",{
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({valor,forma:pagamentoForm.forma,parcelas:pagamentoForm.forma==="CARTAO"?Number(pagamentoForm.parcelas):null,recebimento_conferido:recebimentoConferido,reposicao:pagamentoForm.reposicao})
+      body:JSON.stringify({valor,data_pagamento:pagamentoForm.data_pagamento,forma:pagamentoForm.forma,parcelas:pagamentoForm.forma==="CARTAO"?Number(pagamentoForm.parcelas):null,recebimento_conferido:recebimentoConferido,reposicao:pagamentoForm.reposicao})
     });
     const d=await r.json().catch(()=>({}));
     setSalvandoPagamento(false);
@@ -2235,6 +2236,7 @@ export default function WhatsappPage(){
           </div>
 
           <form onSubmit={registrarPagamentoMensagem}>
+            <label>Data do pagamento<input required type="date" max={dataPagamentoHoje()} value={pagamentoForm.data_pagamento} onChange={e=>setPagamentoForm({...pagamentoForm,data_pagamento:e.target.value})}/></label>
             <div style={{padding:"0 14px 14px"}}>
               <div style={{marginBottom:14,padding:10,border:"1px solid #e5e7eb",borderRadius:10,background:"#f8fafc"}}>
                 <strong style={{display:"block"}}>Comprovante recebido no WhatsApp</strong>
