@@ -1,0 +1,37 @@
+.tv {
+  position:fixed!important;
+  inset:0;
+  z-index:60;
+  width:100%!important;
+  max-width:none!important;
+  height:100vh;
+  height:100dvh;
+  margin:0!important;
+  padding:8px!important;
+  box-sizing:border-box;
+  background:var(--tone-ffffff,#fff);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+.tv > :global(.page-head) {display:none!important}
+.tv > p {margin:2px 0;flex:none}
+.tv :global(.calendar-panel) {
+  display:flex!important;flex-direction:column;
+  flex:1;min-height:0!important;overflow:hidden;padding:0!important;
+}
+.tv :global(.calendar-topline) {flex:none;min-height:44px;padding:4px 8px!important}
+.tv :global(.calendar-head) {flex:none;min-width:0!important;height:30px;align-items:center}
+.tv :global(.month-grid) {flex:1;min-height:0!important;min-width:0!important;overflow:hidden}
+.tv :global(.calendar-cell) {min-height:0!important;padding:3px!important;overflow:hidden}
+.tv :global(.calendar-day) {height:24px!important;min-height:24px!important;padding:0 5px!important;font-size:16px!important;line-height:24px!important}
+.tv :global(.calendar-events) {display:flex!important;flex-direction:column;gap:2px!important;margin-top:0!important}
+.tv :global(.calendar-event) {
+  display:block!important;flex:none;height:24px!important;min-height:24px!important;
+  max-width:100%;padding:0 5px!important;margin:0!important;
+  font-size:clamp(11px,.85vw,18px)!important;line-height:24px!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis;
+}
+.tv :global(.calendar-event)::before {display:none!important}
+.tv :global(.more-events) {flex:none;height:20px;min-height:20px!important;padding:0 4px!important;line-height:20px!important;font-size:12px!important}
+.tv :global(.calendar-period) {font-size:clamp(16px,1.4vw,26px)!important}
