@@ -265,7 +265,6 @@ export default function CalendarioPage(){
           <button className="icon-button" onClick={proximo}>›</button>
           <strong className="calendar-period">{tituloPeriodo}</strong>
         </div>
-        <span className={styles.legenda}>Sábados, domingos e feriados</span>
         {modoTv?<button className="button-secondary" onClick={alternarTv}>Sair do Modo TV</button>:<div className="segmented">
           <button className={view==="mes"?"active":""} onClick={()=>setView("mes")}>Mês</button>
           <button className={view==="lista"?"active":""} onClick={()=>setView("lista")}>Lista</button>
