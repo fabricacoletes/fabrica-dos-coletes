@@ -45,3 +45,10 @@
 .normal :global(.calendar-cell) {
   min-height:44px!important;
 }
+
+.naoUtil:not(:global(.today)) {background:#eef2f7!important}
+:global(html[data-theme="dark"]) .naoUtil:not(:global(.today)) {background:#243442!important}
+.legenda {display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--tone-64748b,#64748b);margin-left:auto;margin-right:12px}
+.legenda::before {content:"";width:12px;height:12px;border-radius:3px;background:#eef2f7;border:1px solid #cbd5e1}
+:global(html[data-theme="dark"]) .legenda::before {background:#243442;border-color:#526779}
+@media(max-width:700px) {.legenda {display:none}}
