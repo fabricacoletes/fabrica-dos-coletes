@@ -81,6 +81,12 @@ export default function CalendarioPage(){
   useEffect(()=>{
     try{if(localStorage.getItem("fdc-calendario-tv")==="1")setModoTv(true);}catch{}
   },[]);
+  useEffect(()=>{
+    if(!modoTv)return;
+    const anterior=document.body.style.overflow;
+    document.body.style.overflow="hidden";
+    return ()=>{document.body.style.overflow=anterior;};
+  },[modoTv]);
   function alternarTv(){
     const ativo=!modoTv;
     setModoTv(ativo);setView("mes");
