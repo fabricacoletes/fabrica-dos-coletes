@@ -24,12 +24,12 @@
 .tv :global(.calendar-head) {flex:none;min-width:0!important;height:30px;align-items:center}
 .tv :global(.month-grid) {flex:1;min-height:0!important;min-width:0!important;overflow:hidden}
 .tv :global(.calendar-cell) {min-height:0!important;padding:3px!important;overflow:hidden}
-.tv :global(.calendar-day) {height:24px!important;min-height:24px!important;padding:0 5px!important;font-size:16px!important;line-height:24px!important}
+.tv :global(.calendar-day) {height:24px!important;min-height:24px!important;margin-bottom:2px!important;padding:0 5px!important;font-size:16px!important;line-height:24px!important}
 .tv :global(.calendar-events) {display:flex!important;flex-direction:column;gap:2px!important;margin-top:0!important}
 .tv :global(.calendar-event) {
-  display:block!important;flex:none;height:24px!important;min-height:24px!important;
+  display:block!important;flex:none;height:var(--tv-event-height,24px)!important;min-height:var(--tv-event-height,24px)!important;
   max-width:100%;padding:0 5px!important;margin:0!important;
-  font-size:clamp(11px,.85vw,18px)!important;line-height:24px!important;
+  font-size:min(clamp(11px,.85vw,18px),calc(var(--tv-event-height,24px) - 2px))!important;line-height:var(--tv-event-height,24px)!important;
   white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis;
 }
 .tv :global(.calendar-event)::before {display:none!important}
