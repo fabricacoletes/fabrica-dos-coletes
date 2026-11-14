@@ -28,6 +28,17 @@ export async function iniciarProducaoProcesso(
 
   const p=r.rows[0];
   const jaEmProducao=STATUS_PRODUCAO.has(String(p.status||"").toUpperCase());
+  // The visible typing appointment is authoritative, including legacy orders
+  // whose process deadline is absent or differs from the calendar.
+  const agendaDigitacao=!p.data_inicio_producao?(await client.query(`
+    SELECT data_inicio FROM eventos_calendario
+    WHERE processo_id=$1 AND origem='DIGITACAO_PEDIDO' AND ativo=true AND concluido=false
+    ORDER BY atualizado_em DESC,criado_em DESC,id DESC LIMIT 1 FOR UPDATE
+  `,[processoId])).rows[0]:null;
+  const veioDaDigitacao=String(p.status||"").toUpperCase()==="DIGITACAO"||Boolean(agendaDigitacao);
+  if(veioDaDigitacao&&!agendaDigitacao&&!p.data_prevista_entrega){
+    throw new Error("Pedido em digitação sem data de entrega. Defina a data no calendário antes de iniciar a produção.");
+  }
 
   if(!jaEmProducao){
     // A linha do pedido já está bloqueada: recebimentos manuais usam a mesma
@@ -81,8 +92,10 @@ export async function iniciarProducaoProcesso(
 
   const agora=new Date();
   const prazo=Number(options?.prazoDiasOverride??p.prazo_dias_uteis??10);
-  const manterPrevisao=(p.reposicao||String(p.status||"").toUpperCase()==="DIGITACAO")&&Boolean(p.data_prevista_entrega);
-  const entrega=manterPrevisao?p.data_prevista_entrega:calcularDataPrevistaEntrega(agora,prazo);
+  const dataDigitacao=agendaDigitacao?new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bahia",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(agendaDigitacao.data_inicio)):null;
+  const manterPrevisao=Boolean(dataDigitacao)||((p.reposicao||veioDaDigitacao)&&Boolean(p.data_prevista_entrega));
+  const entrega=dataDigitacao||(manterPrevisao?p.data_prevista_entrega:calcularDataPrevistaEntrega(agora,prazo));
+  const inicioEvento=agendaDigitacao?.data_inicio||horarioEntregaCalendario(entrega!);
 
   await client.query(`
     UPDATE processos
@@ -114,13 +127,13 @@ export async function iniciarProducaoProcesso(
       SET titulo=$1,tipo='ENTREGA',data_inicio=$2,data_fim=NULL,descricao=$3,
           cliente_id=$4,concluido=false,ativo=true,atualizado_em=now()
       WHERE id=$5
-    `,[titulo,horarioEntregaCalendario(entrega!),descricao,p.cliente_id??null,evento.rows[0].id]);
+    `,[titulo,inicioEvento,descricao,p.cliente_id??null,evento.rows[0].id]);
   }else{
     await client.query(`
       INSERT INTO eventos_calendario
         (titulo,tipo,data_inicio,data_fim,descricao,cliente_id,processo_id,origem,concluido,ativo)
       VALUES($1,'ENTREGA',$2,NULL,$3,$4,$5,'ENTREGA_AUTOMATICA',false,true)
-    `,[titulo,horarioEntregaCalendario(entrega!),descricao,p.cliente_id??null,processoId]);
+    `,[titulo,inicioEvento,descricao,p.cliente_id??null,processoId]);
   }
 
   await client.query(`
