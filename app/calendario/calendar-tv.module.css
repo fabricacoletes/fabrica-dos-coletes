@@ -35,3 +35,13 @@
 .tv :global(.calendar-event)::before {display:none!important}
 .tv :global(.more-events) {flex:none;height:20px;min-height:20px!important;padding:0 4px!important;line-height:20px!important;font-size:12px!important}
 .tv :global(.calendar-period) {font-size:clamp(16px,1.4vw,26px)!important}
+
+/* Natural row height: each week follows its busiest day. */
+.normal :global(.month-grid) {
+  flex:0 0 auto!important;
+  grid-auto-rows:auto!important;
+  align-content:start!important;
+}
+.normal :global(.calendar-cell) {
+  min-height:44px!important;
+}
