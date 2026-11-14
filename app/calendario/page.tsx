@@ -6,6 +6,7 @@ import styles from "./calendar-tv.module.css";
 import AppShell from "@/components/ui/AppShell";
 import {ETAPAS_PEDIDO,normalizarStatusPedido,pedidoEmConcluidos,etapaPorStatus} from "@/lib/order-stage-names";
 import {hojeCalendario,referenciaHojeCalendario} from "@/lib/calendar-today";
+import { feriados } from "@/lib/prazo";
 import { diasGradeMensal } from "@/lib/calendar-month";
 
 type Evento = {
@@ -157,6 +158,11 @@ export default function CalendarioPage(){
     return diasGradeMensal(referencia);
   },[referencia]);
 
+  const feriadosVisiveis=useMemo(()=>{
+    const anos=[...new Set(monthDays.map(d=>d.getFullYear()))];
+    return new Set(anos.flatMap(ano=>[...feriados(ano)]));
+  },[monthDays]);
+
   const cargasSemanais=useMemo(()=>Array.from({length:monthDays.length/7},(_,semana)=>
     Math.max(0,...monthDays.slice(semana*7,semana*7+7).map(d=>(mapa[keyDate(d)]??[]).length))
   ),[monthDays,mapa]);
@@ -259,6 +265,7 @@ export default function CalendarioPage(){
           <button className="icon-button" onClick={proximo}>›</button>
           <strong className="calendar-period">{tituloPeriodo}</strong>
         </div>
+        <span className={styles.legenda}>Sábados, domingos e feriados</span>
         {modoTv?<button className="button-secondary" onClick={alternarTv}>Sair do Modo TV</button>:<div className="segmented">
           <button className={view==="mes"?"active":""} onClick={()=>setView("mes")}>Mês</button>
           <button className={view==="lista"?"active":""} onClick={()=>setView("lista")}>Lista</button>
@@ -273,10 +280,12 @@ export default function CalendarioPage(){
           {monthDays.map((d,idx)=>{
             const dia=d.getDate();
             const outroMes=d.getMonth()!==referencia.getMonth();
+            const feriado=feriadosVisiveis.has(keyDate(d));
+            const naoUtil=d.getDay()===0||d.getDay()===6||feriado;
             const lista=mapa[keyDate(d)]??[];
             const visiveis=lista;
-            return <div key={idx} aria-current={keyDate(d)===hoje?"date":undefined} className={"calendar-cell "+(keyDate(d)===hoje?"today":"")} style={outroMes?{backgroundColor:"#f3f5f7"}:undefined}>
-              <button className="calendar-day" onClick={()=>novo(d)} title={d.toLocaleDateString("pt-BR")+" — Novo compromisso"}>{outroMes?dia+"/"+pad(d.getMonth()+1):dia}</button>
+            return <div key={idx} aria-current={keyDate(d)===hoje?"date":undefined} className={"calendar-cell "+(keyDate(d)===hoje?"today ":"")+(naoUtil?styles.naoUtil:"")} style={outroMes&&!naoUtil?{backgroundColor:"#f3f5f7"}:undefined}>
+              <button className="calendar-day" onClick={()=>novo(d)} title={d.toLocaleDateString("pt-BR")+(feriado?" — Feriado":"")+" — Novo compromisso"}>{outroMes?dia+"/"+pad(d.getMonth()+1):dia}</button>
               <div className="calendar-events">
                 {visiveis.map(e=><button
                   key={e.id}
