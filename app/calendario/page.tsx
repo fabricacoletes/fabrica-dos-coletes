@@ -1,7 +1,8 @@
 "use client";
 import {useEntregaComSaldo} from "@/components/EntregaComSaldo";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import styles from "./calendar-tv.module.css";
 import AppShell from "@/components/ui/AppShell";
 import {ETAPAS_PEDIDO,normalizarStatusPedido,pedidoEmConcluidos,etapaPorStatus} from "@/lib/order-stage-names";
 import {hojeCalendario,referenciaHojeCalendario} from "@/lib/calendar-today";
@@ -74,6 +75,17 @@ export default function CalendarioPage(){
   const [erro,setErro]=useState("");
   const [salvando,setSalvando]=useState(false);
   const [maxEventos,setMaxEventos]=useState(99);
+  const [modoTv,setModoTv]=useState(false);
+  const [tvSlots,setTvSlots]=useState(3);
+  const gradeTv=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    try{if(localStorage.getItem("fdc-calendario-tv")==="1")setModoTv(true);}catch{}
+  },[]);
+  function alternarTv(){
+    const ativo=!modoTv;
+    setModoTv(ativo);setView("mes");
+    try{localStorage.setItem("fdc-calendario-tv",ativo?"1":"0");}catch{}
+  }
 
   const periodo=useMemo(()=>{
     const dias=diasGradeMensal(referencia);
@@ -150,6 +162,16 @@ export default function CalendarioPage(){
     return diasGradeMensal(referencia);
   },[referencia]);
 
+  useEffect(()=>{
+    if(!modoTv||!gradeTv.current)return;
+    const grade=gradeTv.current;
+    const ajustar=()=>setTvSlots(Math.max(0,Math.floor((grade.clientHeight/(monthDays.length/7)-52)/26)));
+    ajustar();
+    const observer=new ResizeObserver(ajustar);
+    observer.observe(grade);
+    return ()=>observer.disconnect();
+  },[modoTv,monthDays.length]);
+
   function novo(data?:Date){
     const d=data?new Date(data):new Date();
     if(data)d.setHours(9,0,0,0);
@@ -216,10 +238,11 @@ export default function CalendarioPage(){
 
   const tituloPeriodo=referencia.toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
 
-  return <AppShell title="Painel de Controle"><main className="content standalone bs-page calendar-page">
+  return <AppShell title="Painel de Controle"><main className={"content standalone bs-page calendar-page "+(modoTv?styles.tv:"")}>
     <div className="page-head bs-page-head">
       <div><h1>Agenda da Fábrica</h1><p className="muted">Entregas, pagamentos, arte, compras e compromissos da equipe.</p></div>
       <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+        <button className="button-secondary" aria-pressed={modoTv} onClick={alternarTv}>Modo TV</button>
         <button className="button-secondary" disabled={sincronizando} onClick={sincronizar}>{sincronizando?"Conferindo...":"Sincronizar pedidos"}</button>
         <button className="primary bs-primary" onClick={()=>novo()}>＋ Novo Compromisso</button>
       </div>
@@ -236,22 +259,22 @@ export default function CalendarioPage(){
           <button className="icon-button" onClick={proximo}>›</button>
           <strong className="calendar-period">{tituloPeriodo}</strong>
         </div>
-        <div className="segmented">
+        {modoTv?<button className="button-secondary" onClick={alternarTv}>Sair do Modo TV</button>:<div className="segmented">
           <button className={view==="mes"?"active":""} onClick={()=>setView("mes")}>Mês</button>
           <button className={view==="lista"?"active":""} onClick={()=>setView("lista")}>Lista</button>
-        </div>
+        </div>}
       </div>
 
       {view==="mes"&&<>
         <div className="calendar-grid calendar-head">
           {["SEG.","TER.","QUA.","QUI.","SEX.","SÁB.","DOM."].map(x=><div key={x}>{x}</div>)}
         </div>
-        <div className="calendar-grid month-grid">
+        <div ref={gradeTv} className="calendar-grid month-grid" style={modoTv?{gridTemplateRows:`repeat(${monthDays.length/7}, minmax(0, 1fr))`}:undefined}>
           {monthDays.map((d,idx)=>{
             const dia=d.getDate();
             const outroMes=d.getMonth()!==referencia.getMonth();
             const lista=mapa[keyDate(d)]??[];
-            const visiveis=lista.slice(0,maxEventos);
+            const visiveis=lista.slice(0,modoTv?tvSlots:maxEventos);
             return <div key={idx} aria-current={keyDate(d)===hoje?"date":undefined} className={"calendar-cell "+(keyDate(d)===hoje?"today":"")} style={outroMes?{backgroundColor:"#f3f5f7"}:undefined}>
               <button className="calendar-day" onClick={()=>novo(d)} title={d.toLocaleDateString("pt-BR")+" — Novo compromisso"}>{outroMes?dia+"/"+pad(d.getMonth()+1):dia}</button>
               <div className="calendar-events">
