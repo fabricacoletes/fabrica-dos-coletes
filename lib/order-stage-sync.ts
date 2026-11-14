@@ -86,8 +86,7 @@ export async function alterarEtapaPedido(client:any,processoId:string,status:unk
   }
   if(produzir)await aprovarLayoutEIniciarProducao(client,processoId,usuarioId);
   else await client.query("UPDATE processos SET status=$1,atualizado_em=now() WHERE id=$2",[novoStatus,processoId]);
-  const manterPrevisao=anterior==="DIGITACAO"&&novoStatus==="PRENSA"&&Boolean(p.data_prevista_entrega);
-  if(anterior!==novoStatus&&!manterPrevisao)await reiniciarPrazoEtapa(client,processoId,novoStatus,usuarioId);
+  if(anterior==="LAYOUT_APROVACAO"&&novoStatus==="DIGITACAO")await reiniciarPrazoEtapa(client,processoId,novoStatus,usuarioId,new Date(),anterior);
   if(p.status!==novoStatus)await client.query(`INSERT INTO processo_historico(processo_id,tipo_evento,descricao,usuario_id,dados_anteriores,dados_novos)
     VALUES($1,'STATUS',$2,$3,$4,$5)`,[processoId,"Status alterado para "+etapaPorStatus(novoStatus)!.etiqueta,usuarioId,{status:p.status},{status:novoStatus}]);
   await sincronizarEtapaPedido(client,processoId,{iniciarEtapa:novoStatus==="LAYOUT_APROVACAO"&&(anterior!==novoStatus||options.iniciarLayout===true)});

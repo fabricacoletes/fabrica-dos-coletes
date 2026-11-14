@@ -37,6 +37,9 @@ function localInputValue(iso:string|null){
   return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes());
 }
 function eventColor(evento:Evento){
+  const coresOutros:Record<string,string>={PAGAR:"#dc3545",RECEBER:"#00BCD4",COMPRA_MATERIAL:"#FF00FF",ARTE:etapaPorStatus("PRENSA")!.cor};
+  const eventoDeEtapa=["DIGITACAO_PEDIDO","ENTREGA_LAYOUT_ETIQUETA","ENTREGA_AUTOMATICA","ENTREGA_AJUSTADA"].includes(evento.origem||"");
+  if(!eventoDeEtapa&&coresOutros[evento.tipo||""])return coresOutros[evento.tipo||""];
   if(evento.processo_fase==="VENDA"){
     const status=normalizarStatusPedido(evento.processo_status);
     if(["DIGITACAO","LAYOUT_APROVACAO","PRENSA"].includes(status))return etapaPorStatus(status)!.cor;
@@ -45,9 +48,9 @@ function eventColor(evento:Evento){
   switch(evento.tipo){
     case "ENTREGA": return etapaPorStatus("PRENSA")!.cor;
     case "PAGAR": return "#dc3545";
-    case "RECEBER": return "#0d6efd";
-    case "COMPRA_MATERIAL": return "#ffc107";
-    case "ARTE": return etapaPorStatus("LAYOUT_APROVACAO")!.cor;
+    case "RECEBER": return "#00BCD4";
+    case "COMPRA_MATERIAL": return "#FF00FF";
+    case "ARTE": return etapaPorStatus("PRENSA")!.cor;
     case "FOLLOW_UP": return "#fd7e14";
     default: return "#0f7fb1";
   }
@@ -324,7 +327,7 @@ export default function CalendarioPage(){
               {ETAPAS_PEDIDO.map(etapa=><option key={etapa.status} value={etapa.status}>{etapa.status==="LAYOUT_APROVACAO"?"LAYOUT EM DESENVOL.":etapa.etiqueta}</option>)}
             </select></label>
           </div>
-          {normalizarStatusPedido(form.status_anterior)==="PRENSA"&&form.status==="DIGITACAO"?<p className="muted">Ao salvar, a produção registrada será desfeita e o pedido voltará para DIGITAÇÃO. Os produtos e pagamentos serão preservados. A previsão será recalculada para 10 dias úteis.</p>:null}
+          {normalizarStatusPedido(form.status_anterior)==="PRENSA"&&form.status==="DIGITACAO"?<p className="muted">Ao salvar, a produção registrada será desfeita e o pedido voltará para DIGITAÇÃO. Os produtos e pagamentos serão preservados. A previsão de entrega existente será mantida.</p>:null}
           <h3>Descrição</h3><textarea rows={4} value={form.descricao} onChange={e=>setForm({...form,descricao:e.target.value})}/>
 
           {erro&&<div className="login-error">{erro}</div>}
