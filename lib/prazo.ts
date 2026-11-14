@@ -53,7 +53,7 @@ function somarDiasUTC(d: Date, dias: number) {
   return copy;
 }
 
-function feriados(ano: number) {
+export function feriados(ano: number) {
   const easter = pascoa(ano);
   const moveis = [
     somarDiasUTC(easter, -2), // Sexta-feira Santa
