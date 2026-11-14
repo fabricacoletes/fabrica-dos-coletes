@@ -53,7 +53,9 @@ export async function salvarCompromisso(body:any,usuarioId:string,id?:string){
     let avisoMaterial=false;
     if(mudouStatus){
       // A rotina compartilhada substitui o evento pela etapa correta e pelo prazo do pedido.
-      await c.query('UPDATE eventos_calendario SET ativo=false,atualizado_em=now() WHERE id=$1',[eventoId]);
+      if(!(statusAtual==='DIGITACAO'&&status==='PRENSA')){
+        await c.query('UPDATE eventos_calendario SET ativo=false,atualizado_em=now() WHERE id=$1',[eventoId]);
+      }
       const correcaoProducao=body.corrigir_producao===true&&statusAtual==='PRENSA'&&['DIGITACAO','LAYOUT_APROVACAO'].includes(status);
       const resultado=correcaoProducao?{...await corrigirProducaoIndevida(c,pedido.id,usuarioId,{
         confirmado:true,numero:pedido.numero,atualizado_em:pedido.atualizado_em,status_destino:status,
