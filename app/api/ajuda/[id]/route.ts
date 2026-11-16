@@ -2,7 +2,7 @@ import {randomUUID} from "node:crypto";
 import {db} from "@/lib/db";
 import {sessaoSuporte,chamadoPermitido,respostaErroSuporte,limitarCorpoSuporte} from "@/lib/support-http";
 import {operadorSuporte,executorSuporteConfigurado} from "@/lib/support-schema";
-import {criarOuResponderSuporte,analisarSuporte,erroSuporte} from "@/lib/support-service";
+import {criarOuResponderSuporte,erroSuporte} from "@/lib/support-service";
 import {textoSuporte} from "@/lib/support-rules";
 export const runtime="nodejs";
 type Context={params:Promise<{id:string}>};
@@ -17,15 +17,11 @@ export async function POST(r:Request,ctx:Context){try{
  const s=await sessaoSuporte(),{id}=await ctx.params;await chamadoPermitido(id,s);
  limitarCorpoSuporte(r);
  const result=await criarOuResponderSuporte(s,await r.formData(),id);
- if(result.novo)await analisarSuporte(id);
  return Response.json({ok:true,id});
  }catch(e){return respostaErroSuporte(e);}}
 export async function PATCH(r:Request,ctx:Context){try{
  const s=await sessaoSuporte(),{id}=await ctx.params,p=await chamadoPermitido(id,s),b=await r.json();
- if(b.acao==="analisar"){
-  if(!["RECEBIDO","ORIENTACAO","AGUARDANDO_CONEXAO","FILA_TECNICA"].includes(p.status))throw erroSuporte("Este chamado já está em andamento.");
-  await analisarSuporte(id);return Response.json({ok:true});
- }
+ if(b.acao==="analisar")throw erroSuporte("A Ajuda agora prepara um texto fixo, sem análise por API. Copie a solicitação para o ChatGPT Work.",410);
  let status="",mensagem="";
  if(b.acao==="resolver"){status="RESOLVIDO";mensagem="Funcionário confirmou que a dificuldade foi resolvida.";}
  else if(b.acao==="reabrir"){status="RECEBIDO";mensagem="Funcionário informou que ainda precisa de ajuda.";}

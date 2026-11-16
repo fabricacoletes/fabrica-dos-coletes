@@ -6,3 +6,11 @@
 .feedback,.composerActions{display:flex;gap:10px;flex-wrap:wrap}.feedback{margin-bottom:18px}.composer{border-top:1px solid var(--tone-cbd5e1,#cbd5e1);padding-top:18px;margin-top:16px}.composer label,.approval label{display:grid;gap:7px;font-size:13px;font-weight:600}.composer textarea,.composer input,.approval textarea{width:100%;box-sizing:border-box;border:1px solid var(--tone-cbd5e1,#cbd5e1);border-radius:8px;padding:10px;font:inherit}.composer details{margin:12px 0;font-size:12px}.composer summary{cursor:pointer}.extra{display:grid;gap:12px;padding-top:12px}.subtle{font-size:12px;color:var(--tone-64748b,#64748b);line-height:1.5}.composerActions{justify-content:space-between}.fileList{padding:0;list-style:none}.fileList li{display:flex;gap:10px;align-items:center;font-size:12px}.fileList button{min-width:26px!important;padding:0!important}.error{color:#b91c1c;background:#fff1f2;border:1px solid #fecdd3;padding:12px;border-radius:8px}.notice{color:#166534;background:#f0fdf4;border:1px solid #bbf7d0;padding:12px;border-radius:8px}.empty{padding:24px 8px;color:var(--tone-64748b,#64748b);line-height:1.6}.approval{border:1px solid var(--tone-cbd5e1,#cbd5e1);padding:14px;border-radius:10px;margin-bottom:12px}.approval button{margin-top:10px}
 @media(max-width:850px){.layout{grid-template-columns:1fr}.list{max-height:250px;overflow:auto}.heading{align-items:start}.root{padding:16px!important}.detailHead{flex-direction:column}.employee{margin-left:0}.composerActions button{flex:1}.messages{max-height:none}}
 
+
+.workBox{padding:16px;border:1px solid #1680b3;border-radius:10px;margin:16px 0;background:var(--tone-f1f5f9,#f1f5f9)}
+.workBox h3{margin:0 0 8px;font-size:16px}
+.workBox p{font-size:13px;line-height:1.5}
+.workBox label{display:grid;gap:6px;margin:14px 0;font-size:12px;font-weight:600}
+.workPrompt{box-sizing:border-box;width:100%;max-height:260px;resize:vertical;padding:10px;border:1px solid var(--tone-cbd5e1,#cbd5e1);border-radius:8px;font:12px/1.5 monospace;background:var(--tone-ffffff,#fff);color:inherit}
+.info ol{padding-left:20px;margin:8px 0;line-height:1.6}
+.root button:not(:global(.primary)){font-family:inherit;cursor:pointer;border:1px solid var(--tone-cbd5e1,#cbd5e1);border-radius:8px;padding:7px 12px;background:var(--tone-ffffff,#fff);color:inherit}
