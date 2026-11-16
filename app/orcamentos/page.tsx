@@ -5,6 +5,7 @@ import {statusOrcamentoNormalizado} from "@/lib/quote-status-sync";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
+import ResumoComercial from "@/components/ui/ResumoComercial";
 import ActionsMenu from "@/components/ui/ActionsMenu";
 import {calcularDescontoOrcamento,descontoParaEdicao} from "@/lib/quote-discount";
 
@@ -361,12 +362,12 @@ export default function OrcamentosPage(){
 
     {erro&&!modal?<div className="login-error" role="alert">{erro}</div>:null}
 
-    <div className="summary-strip">
+    <ResumoComercial className="summary-strip">
       <div><span>Total de Orçamentos</span><strong>{orcamentos.length}</strong></div>
       <div><span>Em negociação</span><strong>{orcamentos.filter(o=>o.status==="EM_NEGOCIACAO").length}</strong></div>
       <div><span>Aguardando pagt.</span><strong>{orcamentos.filter(o=>o.status==="AGUARDANDO_CLIENTE").length}</strong></div>
       <div><span>Valor em Orçamentos</span><strong>{orcamentos.reduce((s,o)=>s+Number(o.valor_total||0),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-    </div>
+    </ResumoComercial>
 
     <div className="toolbar"><input className="search" placeholder="Buscar por número, cliente, equipe ou vendedor..." value={busca} onChange={e=>setBusca(e.target.value)}/>
       <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")}>Limpar</button>

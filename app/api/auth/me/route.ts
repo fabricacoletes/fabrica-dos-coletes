@@ -1,2 +1,2 @@
 import {getSession} from "@/lib/auth";
-export async function GET(){const s=await getSession();return Response.json(s?{nome:s.nome,userId:s.userId}:{ok:false},{status:s?200:401,headers:{"Cache-Control":"private, no-store"}});}
+export async function GET(){const s=await getSession();return Response.json(s?{nome:s.nome,userId:s.userId,pode_ver_resumos_comerciais:s.usuario==="taina"}:{ok:false},{status:s?200:401,headers:{"Cache-Control":"private, no-store"}});}
