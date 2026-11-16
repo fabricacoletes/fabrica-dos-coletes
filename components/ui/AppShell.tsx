@@ -21,6 +21,7 @@ const menu:{label:string;href:string;icon:IconName}[] = [
   {label:"Fiscal",href:"/fiscal",icon:"file"},
   {label:"Relatórios",href:"/relatorios",icon:"chart"},
   {label:"Vendedores",href:"/vendedores",icon:"seller"},
+  {label:"Ajuda",href:"/ajuda",icon:"chat"},
   {label:"Configurações",href:"/configuracoes",icon:"settings"},
 ];
 
@@ -96,6 +97,7 @@ export default function AppShell({children,title}:{children:ReactNode;title?:str
         </div>
 
         <div className="topbar-actions">
+          <a className="topbar-pill" href={"/ajuda?origem="+encodeURIComponent(pathname)} title="Pedir ajuda com esta tela">? Ajuda</a>
           <ThemeControl/>
           {pathname!=="/"?<button className="topbar-back bp-back-button" type="button" onClick={()=>router.back()} aria-label="Voltar"><span className="bp-back-arrow">←</span><span>Voltar</span></button>:null}
           <button className="topbar-icon" type="button" aria-label="Notificações" title="Notificações">🔔</button>
@@ -109,4 +111,5 @@ export default function AppShell({children,title}:{children:ReactNode;title?:str
     </div>
   </div>
 }
+
 
