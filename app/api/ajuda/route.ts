@@ -1,7 +1,7 @@
 import {db} from "@/lib/db";
 import {ensureSupportSchema,operadorSuporte,executorSuporteConfigurado} from "@/lib/support-schema";
 import {sessaoSuporte,respostaErroSuporte,limitarCorpoSuporte} from "@/lib/support-http";
-import {criarOuResponderSuporte,analisarSuporte} from "@/lib/support-service";
+import {criarOuResponderSuporte} from "@/lib/support-service";
 export const runtime="nodejs";
 export async function GET(request:Request){try{
  const s=await sessaoSuporte();await ensureSupportSchema();
@@ -14,7 +14,6 @@ export async function GET(request:Request){try{
 export async function POST(request:Request){try{
  const s=await sessaoSuporte();limitarCorpoSuporte(request);
  const result=await criarOuResponderSuporte(s,await request.formData());
- if(result.novo)await analisarSuporte(result.id);
  return Response.json({ok:true,id:result.id},{status:201});
  }catch(e){return respostaErroSuporte(e);}}
 
