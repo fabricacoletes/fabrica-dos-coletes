@@ -10,6 +10,7 @@ import {FORMAS_PAGAMENTO,nomeFormaPagamento} from "@/lib/payment-methods";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { dataCalendario, formatarDataCalendario } from "@/lib/data-calendario";
 import AppShell from "@/components/ui/AppShell";
+import ResumoComercial from "@/components/ui/ResumoComercial";
 import ActionsMenu from "@/components/ui/ActionsMenu";
 import { ETAPAS_PEDIDO, pedidoEmConcluidos, etapaPorStatus } from "@/lib/order-stage-names";
 
@@ -489,7 +490,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
     </div>
 
     {erro&&!modal?<div className="login-error" role="alert">{erro}</div>:null}
-    <div className={"summary-strip "+(concluidos?"concluidos-indicadores":"vendas-indicadores")}>
+    <ResumoComercial className={"summary-strip "+(concluidos?"concluidos-indicadores":"vendas-indicadores")}>
       {concluidos?<>
         <div><span>Número de pedidos</span><strong>{vendas.length}</strong></div>
         <div><span>Na loja para retirada</span><strong>{vendas.filter(v=>v.status==="MATERIAL_EM_LOJA").length}</strong></div>
@@ -505,7 +506,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
         <div><span>Valor aberto</span><strong>{vendas.reduce((s,v)=>s+(v.status==="CANCELADA"?0:Math.max(0,Number(v.valor_total||0)-Number(v.valor_pago||0))),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
         <div><span>Valor total</span><strong>{vendas.reduce((s,v)=>s+(v.status==="CANCELADA"?0:Number(v.valor_total||0)),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
       </>}
-    </div>
+    </ResumoComercial>
 
     <div className="toolbar">
       <input className="search" placeholder="Buscar por número, cliente, equipe ou vendedor..." value={busca} onChange={e=>setBusca(e.target.value)}/>
