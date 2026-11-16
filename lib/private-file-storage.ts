@@ -5,7 +5,7 @@ import {createHash} from "node:crypto";
 import {db} from "@/lib/db";
 
 const ROOT=path.resolve(process.env.UPLOAD_DIR||process.env.UPLOADS_DIR||"/data/uploads");
-const GROUPS=new Set(["whatsapp","comprovantes","processos","whatsapp-catalogo","whatsapp-comandos","clientes"]);
+const GROUPS=new Set(["whatsapp","comprovantes","processos","whatsapp-catalogo","whatsapp-comandos","clientes","suporte"]);
 const sha=(b:Buffer)=>createHash("sha256").update(b).digest("hex");
 export function storageConfigured(){return process.env.FDC_STORAGE_ENABLED==="true"&&["ENDPOINT","BUCKET","REGION","ACCESS_KEY_ID","SECRET_ACCESS_KEY"].every(k=>Boolean(process.env["FDC_STORAGE_"+k]));}
 function s3(){return new S3Client({endpoint:process.env.FDC_STORAGE_ENDPOINT,region:process.env.FDC_STORAGE_REGION||"auto",credentials:{accessKeyId:process.env.FDC_STORAGE_ACCESS_KEY_ID!,secretAccessKey:process.env.FDC_STORAGE_SECRET_ACCESS_KEY!},maxAttempts:2,requestHandler:{requestTimeout:30000,connectionTimeout:5000}});}
@@ -81,4 +81,5 @@ export async function archiveLocalBatch(limit=100,maxBytes=64*1024*1024){
   return {busy:false,moved,freedBytes,failed,remaining:files.length>moved,eligible:files.length};
  }finally{if(locked)await client.query("SELECT pg_advisory_unlock(19051105)");client.release();}
 }
+
 

@@ -1,4 +1,4 @@
-type OperacaoIA = "ATENDIMENTO" | "RETOMADA" | "TRANSCRICAO" | "MIDIA" | "COMPROVANTE";
+type OperacaoIA = "ATENDIMENTO" | "RETOMADA" | "TRANSCRICAO" | "MIDIA" | "COMPROVANTE" | "SUPORTE";
 
 /** Mensagens fixas, sem expor o corpo de erro, chave ou conteúdo do cliente. */
 export function erroLimiteIA(status:number,data:any):Error|null{
@@ -88,5 +88,6 @@ export async function consultarOpenAiMedido(
   registrarConsumoIA({operacao,modelo,data,status:response.status,duracaoMs:Date.now()-inicio,jsonValido});
   return {response,data};
 }
+
 
 

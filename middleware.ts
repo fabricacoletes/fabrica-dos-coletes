@@ -11,6 +11,7 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (
+    (pathname === "/api/ajuda/executor" || pathname.startsWith("/api/ajuda/executor/anexos/")) ||
     pathname === "/orcamento-online" ||
     pathname === "/api/orcamento-online" ||
     pathname.startsWith("/login") ||
@@ -58,3 +59,4 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: ["/((?!_next/static|_next/image).*)"],
 };
+
