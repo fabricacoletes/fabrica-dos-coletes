@@ -21,11 +21,13 @@ export default function AjudaPage(){
   const v=++requestVersion.current;
   const r=await fetch("/api/ajuda/"+id,{cache:"no-store"}),d=await r.json();if(!r.ok)throw Error(d.erro);
   if(v!==requestVersion.current)return;
+  if(new URLSearchParams(window.location.search).get("chamado")!==id)window.history.replaceState({},"","/ajuda?chamado="+encodeURIComponent(id));
   setPodeResponder(d.pode_responder);setSelected(d.chamado);setMessages(d.mensagens);setAttachments(d.anexos);setNovo(false);
  }
  useEffect(()=>{
-  const origem=new URLSearchParams(window.location.search).get("origem");
-  if(origem){setPagina(origem);setNovo(true);}
+  const params=new URLSearchParams(window.location.search),origem=params.get("origem"),chamado=params.get("chamado");
+  if(chamado)abrir(chamado).catch(e=>setError(e.message));
+  else if(origem){setPagina(origem);setNovo(true);}
   key.current=crypto.randomUUID();
  },[]);
  useEffect(()=>{setLoading(true);carregarLista().catch(e=>setError(e.message)).finally(()=>setLoading(false));},[equipe]);
@@ -34,7 +36,7 @@ export default function AjudaPage(){
   const timer=window.setInterval(()=>{if(document.hidden)return;carregarLista().catch(()=>{});if(activeId)abrir(activeId).catch(()=>{});},15000);
   return ()=>window.clearInterval(timer);
  },[activeId,novo,busy,equipe]);
- function novoChamado(){requestVersion.current++;setNovo(true);setSelected(null);setMessages([]);setAttachments([]);setTexto("");setPedido("");setEsperado("");setFiles([]);setError("");key.current=crypto.randomUUID();}
+ function novoChamado(){window.history.replaceState({},"","/ajuda");requestVersion.current++;setNovo(true);setSelected(null);setMessages([]);setAttachments([]);setTexto("");setPedido("");setEsperado("");setFiles([]);setError("");key.current=crypto.randomUUID();}
  function addFiles(incoming:File[]){
   const merged=[...files,...incoming];if(merged.length>3){setError("Envie até 3 prints por mensagem.");return;}
   if(merged.some(f=>!/^image\/(png|jpeg)$/.test(f.type)||f.size>5*1024*1024)){setError("Use PNG ou JPG com até 5 MB por print.");return;}
