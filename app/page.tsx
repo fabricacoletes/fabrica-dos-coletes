@@ -191,13 +191,13 @@ export default async function Home() {
           <div className="dashboard-welcome">Bem-vindo(a), <strong>{session.nome}</strong></div>
         </div>
 
-        <div className="bp-kpi-grid">
+        {session.usuario==="taina"&&<div className="bp-kpi-grid">
           <KpiCard label="Valor do Caixa" value={moeda(caixa)} tone="primary" icon="cash"/>
           <KpiCard label="A Receber Hoje" value={moeda(aReceberHoje)} tone="success" icon="receive"/>
           <KpiCard label="A Pagar Hoje" value={moeda(Number(pagarHoje.rows[0]?.total ?? 0))} tone="danger" icon="pay"/>
           <KpiCard label="Recebido no Mês" value={moeda(recebidoMes)} tone="accent" icon="calendar"/>
           <KpiCard label="Pago no Mês" value={moeda(Number(pagoMes.rows[0]?.total ?? 0) + Number(taxaCartaoMes.rows[0]?.total ?? 0))} tone="secondary" icon="calendar"/>
-        </div>
+        </div>}
 
         <div className="dashboard-grid">
           <section className="bp-panel">
