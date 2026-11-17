@@ -27,3 +27,8 @@ html body .bp-actions-menu [data-ui-action]{width:100%;justify-content:flex-star
 html body a.bp-whatsapp-circle[data-ui-action] svg{fill:currentColor!important;color:var(--ui-control-fg)!important}
 
 html body :is(button,a)[data-ui-action][data-ui-action][data-ui-action][data-ui-action].active{box-shadow:inset 0 0 0 2px var(--ui-control-fg)!important}
+
+/* Keep compact table actions on one line instead of wrapping the label vertically. */
+html body button.bp-actions-trigger[data-ui-action][data-ui-action][data-ui-action][data-ui-action]{width:82px!important;min-width:82px!important;max-width:none!important;height:32px!important;min-height:32px!important;padding:6px 8px!important;gap:4px!important;white-space:nowrap!important;overflow-wrap:normal;font-size:11px!important}
+html body button.bp-actions-trigger[data-ui-action] span{flex:0 0 auto;white-space:nowrap!important;overflow-wrap:normal}
+html body a.bp-whatsapp-circle[data-ui-action] svg,html body a.bp-whatsapp-circle[data-ui-action] svg path{fill:none!important;stroke:currentColor!important;stroke-width:1.5!important}
