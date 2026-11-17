@@ -25,3 +25,5 @@ html body .bp-actions-menu [data-ui-action]{width:100%;justify-content:flex-star
 @media(max-width:760px){html body :is(button,a)[data-ui-action][data-ui-action][data-ui-action][data-ui-action]{min-height:36px;padding:8px 11px!important}.toolbar>[data-ui-action]{flex:0 1 auto!important}.modal-footer>[data-ui-action]{flex:0 1 auto!important}.wa-head-actions{gap:5px!important}}
 
 html body a.bp-whatsapp-circle[data-ui-action] svg{fill:currentColor!important;color:var(--ui-control-fg)!important}
+
+html body :is(button,a)[data-ui-action][data-ui-action][data-ui-action][data-ui-action].active{box-shadow:inset 0 0 0 2px var(--ui-control-fg)!important}

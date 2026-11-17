@@ -912,9 +912,9 @@ export default function WhatsappFlowPage(){
           </div>
           <input className="flow-search" value={paletteSearch} onChange={e=>setPaletteSearch(e.target.value)} placeholder="Buscar blocos..."/>
           <div className="flow-palette-list">
-            {tiposFiltrados.map(t=><button key={t.type} onClick={()=>addNode(t.type)} >
+            {tiposFiltrados.map(t=><button key={t.type} onClick={()=>addNode(t.type)} title={t.desc} data-ui-action="add">
               <span className="flow-palette-icon" style={{background:cores[t.type]+"16",color:cores[t.type]}}>{t.icon}</span>
-              <span><b>{t.label}</b><small>{t.desc}</small></span>
+              <span><b>{t.label}</b></span>
               <em>＋</em>
             </button>)}
           </div>
@@ -1035,7 +1035,7 @@ export default function WhatsappFlowPage(){
         <aside className="flow-inspector">
           <div className="flow-inspector-head">
             <h3>Configurações</h3>
-            {selectedNode?<button onClick={duplicateNode} data-ui-action="neutral">Duplicar</button>:null}
+            {selectedNode?<button onClick={duplicateNode} data-ui-action="add">Duplicar</button>:null}
           </div>
           {selectedNode?<div className="flow-fields">
             <label>Tipo<input value={tipos.find(t=>t.type===selectedNode.type)?.label||selectedNode.type} readOnly/></label>
