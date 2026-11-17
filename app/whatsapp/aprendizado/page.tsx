@@ -33,18 +33,18 @@ export default function AprendizadoPage(){
  }
  return <AppShell title="Aprendizado da IA"><main className="content standalone bs-page">
   <div className="page-head bs-page-head"><div><h1>Aprendizado da IA</h1><p className="muted">Gatilhos de comandos são aprendidos com validação; mudanças no fluxo exigem aprovação humana.</p></div>
-  <button type="button" className="button-secondary" onClick={load} disabled={loading}>{loading?"Atualizando...":"Atualizar"}</button></div>
+  <button type="button" className="button-secondary" onClick={load} disabled={loading} data-ui-action="neutral">{loading?"Atualizando...":"Atualizar"}</button></div>
   {status?<div className="bp-panel" role="status" style={{marginBottom:16}}>{status}</div>:null}
   <div className="bp-panel" style={{marginBottom:16}}>
    <h2>Segurança do aprendizado</h2>
    <p>Um gatilho novo só é incorporado automaticamente a um comando ativo depois de três ocorrências válidas, com correspondência de alta confiança e sem conflito com outros comandos. A Chave Geral desligada impede novos aprendizados em conversas.</p>
    <p>As sugestões de alteração de fluxo não criam nem excluem blocos: ao aprovar, você autoriza a preparação da edição, que deve ser revisada no Editor Visual antes de qualquer publicação.</p>
-   <a href="/whatsapp/fluxo" className="button-secondary" style={{display:"inline-block",textDecoration:"none"}}>Abrir Editor Visual</a>
+   <a href="/whatsapp/fluxo" className="button-secondary" style={{display:"inline-block",textDecoration:"none"}} data-ui-action="neutral">Abrir Editor Visual</a>
   </div>
   <div className="bp-panel" style={{marginBottom:16}}>
    <h2>Testes de segurança do aprendizado</h2>
    <p>Valida regras de intenção, repetição, duplicidade e aprovação sem enviar WhatsApp, consultar OpenAI ou modificar comandos.</p>
-   <button type="button" className="button-secondary" disabled={testando} onClick={executarTestes}>{testando?"Executando...":"Executar simulações"}</button>
+   <button type="button" className="button-secondary" disabled={testando} onClick={executarTestes} title={"Executar simulações"} data-ui-action="neutral">{testando?"Executando...":"Simular"}</button>
    {testes?<div style={{marginTop:12}}>
     <strong>{testes.aprovados}/{testes.total} cenários aprovados · {testes.falhas} falhas</strong>
     <p className="muted">{testes.aviso}</p>
@@ -63,7 +63,7 @@ export default function AprendizadoPage(){
    <h2>Sugerir melhoria no fluxo</h2>
    <label>Mensagem ou situação identificada<input value={frase} onChange={e=>setFrase(e.target.value)} placeholder="Ex.: Quero acompanhar a produção"/></label>
    <label>Motivo da sugestão<input value={motivo} onChange={e=>setMotivo(e.target.value)} placeholder="Descreva o ajuste necessário"/></label>
-   <button type="button" className="primary" disabled={!frase.trim()||!motivo.trim()} onClick={()=>action("SUGERIR_FLUXO")}>Registrar para aprovação</button>
+   <button type="button" className="primary" disabled={!frase.trim()||!motivo.trim()} onClick={()=>action("SUGERIR_FLUXO")} title={"Registrar para aprovação"} data-ui-action="neutral">Sugerir melhoria</button>
   </div>
   <div className="bp-panel"><h2>Histórico e aprovações</h2>
    {!items.length?<p className="muted">Nenhum aprendizado registrado ainda. O sistema não altera seus comandos enquanto a automação estiver desligada.</p>:
@@ -74,10 +74,11 @@ export default function AprendizadoPage(){
     <td style={{padding:8,borderBottom:"1px solid #e2e8f0"}}>{item.frase}<div className="muted" style={{fontSize:12}}>{item.motivo}</div></td>
     <td>{item.comando||"Editor Visual"}</td><td>{item.ocorrencias}</td><td>{item.estado}</td>
     <td>{item.tipo==="FLUXO"&&item.estado==="PENDENTE_APROVACAO"?<div style={{display:"flex",gap:8}}>
-      <button className="primary" onClick={()=>action("APROVAR",item.id)}>Aprovar</button>
-      <button className="button-secondary" onClick={()=>action("DESCARTAR",item.id)}>Descartar</button>
+      <button className="primary" onClick={()=>action("APROVAR",item.id)} data-ui-action="neutral">Aprovar</button>
+      <button className="button-secondary" onClick={()=>action("DESCARTAR",item.id)} data-ui-action="neutral">Descartar</button>
     </div>:<span className="muted">—</span>}</td>
    </tr>)}</tbody></table></div>}
   </div>
  </main></AppShell>;
 }
+

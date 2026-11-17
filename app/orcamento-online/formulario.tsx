@@ -1,4 +1,5 @@
 'use client';
+import {confirmarExclusao} from "@/components/ui/confirmar-exclusao";
 import {useEffect,useRef,useState} from 'react';
 import styles from './formulario.module.css';
 type Produto={id:string;nome:string;categoria:string;minimo:number};
@@ -37,11 +38,12 @@ export default function Formulario(){
     {item.categoria&&token&&!produtos.some(p=>p.categoria===item.categoria)&&<p role="status">Nenhum modelo disponível nesta categoria no momento.</p>}
     <label>Quantidade<input aria-label={'Quantidade do produto '+(index+1)} required type="number" inputMode="numeric" min={p?.minimo||1} max={10000} step={1} value={item.quantidade} onChange={e=>editar(item.id,'quantidade',e.target.value)}/></label>
     {p&&<p className={styles.hint}>Pedido mínimo deste modelo: {p.minimo} unidades.</p>}
-    {itens.length>1&&<button className={styles.excluir} type="button" aria-label={'Excluir produto '+(index+1)} onClick={()=>setItens(xs=>xs.filter(x=>x.id!==item.id))}>Excluir produto</button>}
+    {itens.length>1&&<button className={styles.excluir} type="button" aria-label={'Excluir produto '+(index+1)} onClick={async()=>{if(await confirmarExclusao("Excluir este produto do orçamento?"))setItens(xs=>xs.filter(x=>x.id!==item.id));}} data-ui-action="delete">Excluir produto</button>}
    </fieldset>;})}
-   <button type="button" className={styles.adicionar} disabled={busy||itens.length>=20} onClick={()=>setItens(xs=>[...xs,{id:crypto.randomUUID(),categoria:'',produto_id:'',quantidade:''}])}>+ Adicionar produto</button>
+   <button type="button" className={styles.adicionar} disabled={busy||itens.length>=20} onClick={()=>setItens(xs=>[...xs,{id:crypto.randomUUID(),categoria:'',produto_id:'',quantidade:''}])} data-ui-action="add">+ Adicionar produto</button>
   </section>
-  {erro&&<div role="alert" className={styles.erro}>{erro}{!token&&<button type="button" onClick={carregar}>Tentar carregar novamente</button>}</div>}
-  <button className={styles.gerar} type="submit" disabled={busy||!token||!produtos.length}>{busy?'Gerando…':'Gerar orçamento'}</button>
+  {erro&&<div role="alert" className={styles.erro}>{erro}{!token&&<button type="button" onClick={carregar} title={"Tentar carregar novamente"} data-ui-action="neutral">Tentar novamente</button>}</div>}
+  <button className={styles.gerar} type="submit" disabled={busy||!token||!produtos.length} data-ui-action="neutral">{busy?'Gerando…':'Gerar orçamento'}</button>
  </form>;
 }
+

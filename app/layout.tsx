@@ -1,5 +1,6 @@
 import "./globals.css";
 import "./tablet.css";
+import "./ui-controls.css";
 import {getSession} from "@/lib/auth";
 import {themeBootstrapScript} from "@/lib/theme-bootstrap";
 
@@ -15,3 +16,4 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <body>{children}</body>
   </html>;
 }
+

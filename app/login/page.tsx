@@ -53,7 +53,7 @@ export default function LoginPage() {
 
           {erro ? <div className="login-error">{erro}</div> : null}
 
-          <button type="submit" disabled={carregando}>
+          <button type="submit" disabled={carregando} data-ui-action="neutral">
             {carregando ? "Entrando..." : "Entrar"}
           </button>
         </form>
@@ -61,3 +61,4 @@ export default function LoginPage() {
     </main>
   );
 }
+

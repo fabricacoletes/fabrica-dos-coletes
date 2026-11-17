@@ -1,4 +1,5 @@
 "use client";
+import {confirmarExclusao} from "@/components/ui/confirmar-exclusao";
 import {useEntregaComSaldo} from "@/components/EntregaComSaldo";
 
 import { CSSProperties, FormEvent, useEffect, useMemo, useRef, useState } from "react";
@@ -234,7 +235,7 @@ export default function CalendarioPage(){
   }
 
   async function excluir(){
-    if(!selecionado||!confirm("Excluir este compromisso?"))return;
+    if(!selecionado||!await confirmarExclusao("Excluir este compromisso?"))return;
     await fetch("/api/calendario/"+selecionado.id,{method:"DELETE"});
     setModal(null);await carregar();
   }
@@ -248,9 +249,9 @@ export default function CalendarioPage(){
     <div className="page-head bs-page-head">
       <div><h1>Agenda da Fábrica</h1><p className="muted">Entregas, pagamentos, arte, compras e compromissos da equipe.</p></div>
       <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-        <button className="button-secondary" aria-pressed={modoTv} onClick={alternarTv}>Modo TV</button>
-        <button className="button-secondary" disabled={sincronizando} onClick={sincronizar}>{sincronizando?"Conferindo...":"Sincronizar pedidos"}</button>
-        <button className="primary bs-primary" onClick={()=>novo()}>＋ Novo Compromisso</button>
+        <button className="button-secondary" aria-pressed={modoTv} onClick={alternarTv} data-ui-action="neutral">Modo TV</button>
+        <button className="button-secondary" disabled={sincronizando} onClick={sincronizar} title={"Sincronizar pedidos"} data-ui-action="neutral">{sincronizando?"Conferindo...":"Sincronizar"}</button>
+        <button className="primary bs-primary" onClick={()=>novo()} data-ui-action="add">＋ Novo Compromisso</button>
       </div>
     </div>
 
@@ -260,14 +261,14 @@ export default function CalendarioPage(){
     <div className="calendar-panel">
       <div className="calendar-topline">
         <div className="calendar-nav">
-          <button className="icon-button" onClick={anterior}>‹</button>
-          <button className="button-secondary" onClick={()=>{setHoje(hojeCalendario());setReferencia(referenciaHojeCalendario());}}>Hoje</button>
-          <button className="icon-button" onClick={proximo}>›</button>
+          <button className="icon-button" onClick={anterior} aria-label="Anterior" data-ui-icon="true" data-ui-action="neutral">‹</button>
+          <button className="button-secondary" onClick={()=>{setHoje(hojeCalendario());setReferencia(referenciaHojeCalendario());}} data-ui-action="neutral">Hoje</button>
+          <button className="icon-button" onClick={proximo} aria-label="Próximo" data-ui-icon="true" data-ui-action="neutral">›</button>
           <strong className="calendar-period">{tituloPeriodo}</strong>
         </div>
-        {modoTv?<button className="button-secondary" onClick={alternarTv}>Sair do Modo TV</button>:<div className="segmented">
-          <button className={view==="mes"?"active":""} onClick={()=>setView("mes")}>Mês</button>
-          <button className={view==="lista"?"active":""} onClick={()=>setView("lista")}>Lista</button>
+        {modoTv?<button className="button-secondary" onClick={alternarTv} title={"Sair do Modo TV"} data-ui-action="neutral">Sair do TV</button>:<div className="segmented">
+          <button className={view==="mes"?"active":""} onClick={()=>setView("mes")} data-ui-action="neutral">Mês</button>
+          <button className={view==="lista"?"active":""} onClick={()=>setView("lista")} data-ui-action="neutral">Lista</button>
         </div>}
       </div>
 
@@ -293,7 +294,7 @@ export default function CalendarioPage(){
                   onClick={()=>editar(e)}
                   title={tituloCalendario(e)}
                 >{tituloCalendario(e)}</button>)}
-                {lista.length>visiveis.length?<button className="more-events" onClick={()=>setDayModal({data:d,eventos:lista})}>+{lista.length-visiveis.length} Eventos</button>:null}
+                {lista.length>visiveis.length?<button className="more-events" onClick={()=>setDayModal({data:d,eventos:lista})} data-ui-action="neutral">+{lista.length-visiveis.length} Eventos</button>:null}
               </div>
             </div>
           })}
@@ -323,7 +324,7 @@ export default function CalendarioPage(){
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
         <div className="modal-head">
           <h2>Eventos de {dayModal.data.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}</h2>
-          <button onClick={()=>setDayModal(null)}>✕</button>
+          <button onClick={()=>setDayModal(null)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button>
         </div>
         <div style={{display:"grid",gap:10}}>
           {dayModal.eventos.map(e=><button key={e.id} className="agenda-row" onClick={()=>editar(e)}>
@@ -342,7 +343,7 @@ export default function CalendarioPage(){
 
     {modal&&<div className="modal-backdrop" onMouseDown={()=>{if(!salvando)setModal(null);}}>
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2>{modal==="novo"?"Novo Compromisso":"Editar compromisso"}</h2><button disabled={salvando} onClick={()=>setModal(null)}>✕</button></div>
+        <div className="modal-head"><h2>{modal==="novo"?"Novo Compromisso":"Editar compromisso"}</h2><button disabled={salvando} onClick={()=>setModal(null)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button></div>
         <form onSubmit={salvar}>
           <div className="form-grid">
             <label className="span2">Título *<input required value={form.titulo} onChange={e=>setForm({...form,titulo:e.target.value})}/></label>
@@ -363,10 +364,10 @@ export default function CalendarioPage(){
 
           {erro&&<div className="login-error">{erro}</div>}
           <div className="modal-footer calendar-modal-actions">
-            {modal==="editar"?<button className="danger-link" type="button" disabled={salvando} onClick={excluir}>Excluir</button>:null}
-            {linkPedido?<a className="button-secondary" href={linkPedido} target="_blank" rel="noopener noreferrer">Abrir pedido</a>:<button type="button" disabled>Abrir pedido</button>}
-            <button type="button" disabled={salvando} onClick={()=>setModal(null)}>Cancelar</button>
-            <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Salvar"}</button>
+            {modal==="editar"?<button className="danger-link" type="button" disabled={salvando} onClick={excluir} data-ui-action="delete">Excluir</button>:null}
+            {linkPedido?<a className="button-secondary" href={linkPedido} target="_blank" rel="noopener noreferrer" data-ui-action="neutral">Abrir pedido</a>:<button type="button" disabled data-ui-action="neutral">Abrir pedido</button>}
+            <button type="button" disabled={salvando} onClick={()=>setModal(null)} data-ui-action="neutral">Cancelar</button>
+            <button className="primary" type="submit" disabled={salvando} data-ui-action="neutral">{salvando?"Salvando...":"Salvar"}</button>
           </div>
         </form>
       </div>
@@ -408,6 +409,7 @@ export default function CalendarioPage(){
     {entregaComSaldo.dialogo}
   </main></AppShell>
 }
+
 
 
 

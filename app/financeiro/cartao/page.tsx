@@ -130,11 +130,11 @@ export default function CartaoPage(){
         <h1>Recebimentos de cartão</h1>
         <p className="muted">A venda fica paga para o cliente, mas o caixa só recebe quando a operadora repassa.</p>
       </div>
-      <button className="primary" onClick={()=>abrir()}>+ Registrar Repasse</button>
+      <button className="primary" onClick={()=>abrir()} title={"+ Registrar Repasse"} data-ui-action="neutral">+ Registrar Repasse</button>
     </div>
 
     {erro&&!modal&&<div role="alert" className="login-error">{erro}</div>}
-    {incerto&&tentativa.current&&!modal&&<div role="alert" className="login-error">Há uma solicitação de repasse sem confirmação. <button type="button" onClick={()=>setModal(true)}>Recuperar solicitação</button></div>}
+    {incerto&&tentativa.current&&!modal&&<div role="alert" className="login-error">Há uma solicitação de repasse sem confirmação. <button type="button" onClick={()=>setModal(true)} data-ui-action="neutral">Recuperar solicitação</button></div>}
     <div className="summary-strip">
       <div><span>A receber da operadora</span><strong>{totalPendente.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
       <div><span>Vendas aguardando repasse</span><strong>{pendentes.length}</strong></div>
@@ -142,8 +142,8 @@ export default function CartaoPage(){
 
     <div className="toolbar" style={{marginTop:24}}>
       <input className="search" placeholder="Buscar por pedido ou cliente..." value={busca} onChange={e=>setBusca(e.target.value)}/>
-      <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")}>Limpar</button>
-      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
+      <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")} data-ui-action="neutral">Limpar</button>
+      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())} data-ui-action="neutral">Buscar</button>
     </div>
 
     <h2 style={{marginTop:28}}>Aguardando repasse</h2>
@@ -157,7 +157,7 @@ export default function CartaoPage(){
         <td>{p.parcelas_cartao?String(p.parcelas_cartao)+"x":"-"}</td>
         <td>{Number(p.repassado||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
         <td><strong>{Number(p.saldo_repasse||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></td>
-        <td><button onClick={()=>abrir(p)}>Registrar Repasse</button></td>
+        <td><button onClick={()=>abrir(p)} title={"Registrar Repasse"} data-ui-action="neutral">Registrar repasse</button></td>
       </tr>)}
       {!pendentes.length&&<tr><td colSpan={7} className="empty">Nenhuma venda aguardando repasse.</td></tr>}
     </tbody></table></div>
@@ -181,7 +181,7 @@ export default function CartaoPage(){
 
     {modal&&<div className="modal-backdrop" onMouseDown={fechar}>
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2>Registrar Repasse do cartão</h2><button onClick={fechar}>✕</button></div>
+        <div className="modal-head"><h2>Registrar Repasse do cartão</h2><button onClick={fechar} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button></div>
         <form onSubmit={salvar}>
           <fieldset disabled={salvando||incerto} style={{border:0,padding:0,margin:0}}><div className="form-grid">
             <label className="span2">Venda *
@@ -232,11 +232,12 @@ export default function CartaoPage(){
           {erro&&<div className="login-error">{erro}</div>}
 
           <div className="modal-footer">
-            <button type="button" onClick={fechar}>Cancelar</button>
-            <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":incerto?"Verificar registro":"Registrar Repasse"}</button>
+            <button type="button" onClick={fechar} data-ui-action="neutral">Cancelar</button>
+            <button className="primary" type="submit" disabled={salvando} title={"Verificar registro"} data-ui-action="neutral">{salvando?"Salvando...":incerto?"Verificar registro":"Registrar repasse"}</button>
           </div>
         </form>
       </div>
     </div>}
   </main></AppShell>
 }
+

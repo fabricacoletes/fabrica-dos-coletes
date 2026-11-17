@@ -39,8 +39,8 @@ export default function FluxoCaixaPage(){
     <div className="toolbar">
       <label>De <input type="date" value={inicio} onChange={e=>setInicio(e.target.value)}/></label>
       <label>Até <input type="date" value={fim} onChange={e=>setFim(e.target.value)}/></label>
-      <button type="button" className="button-secondary filter-clear" onClick={()=>{setInicio(primeiro.toISOString().slice(0,10));setFim(new Date(ultimo.getTime()-86400000).toISOString().slice(0,10))}}>Limpar</button>
-      <button type="button" className="primary filter-search" onClick={carregar}>Buscar</button>
+      <button type="button" className="button-secondary filter-clear" onClick={()=>{setInicio(primeiro.toISOString().slice(0,10));setFim(new Date(ultimo.getTime()-86400000).toISOString().slice(0,10))}} data-ui-action="neutral">Limpar</button>
+      <button type="button" className="primary filter-search" onClick={carregar} data-ui-action="neutral">Buscar</button>
     </div>
 
     <div className="summary-strip">
@@ -66,4 +66,5 @@ export default function FluxoCaixaPage(){
     </tbody></table></div>
   </main></AppShell>
 }
+
 

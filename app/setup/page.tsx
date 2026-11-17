@@ -58,11 +58,12 @@ export default function SetupPage() {
 
           {erro ? <div className="login-error">{erro}</div> : null}
 
-          <button type="submit" disabled={salvando}>
-            {salvando ? "Criando..." : "Criar primeiro usuário"}
+          <button type="submit" disabled={salvando} title={"Criar primeiro usuário"} data-ui-action="add">
+            {salvando ? "Criando..." : "Criar usuário"}
           </button>
         </form>
       </section>
     </main>
   );
 }
+

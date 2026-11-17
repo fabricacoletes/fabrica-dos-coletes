@@ -52,8 +52,8 @@ export default function RelatoriosPage(){
       <div className="reports-filter-grid">
         <label>De <input type="date" value={inicio} onChange={e=>setInicio(e.target.value)}/></label>
         <label>Até <input type="date" value={fim} onChange={e=>setFim(e.target.value)}/></label>
-        <button type="button" className="button-secondary" onClick={()=>{const h=new Date();const p=new Date(h.getFullYear(),h.getMonth(),1);setInicio(p.toISOString().slice(0,10));setFim(h.toISOString().slice(0,10))}}>Limpar</button>
-        <button type="button" className="primary" onClick={carregar}>Buscar</button>
+        <button type="button" className="button-secondary" onClick={()=>{const h=new Date();const p=new Date(h.getFullYear(),h.getMonth(),1);setInicio(p.toISOString().slice(0,10));setFim(h.toISOString().slice(0,10))}} data-ui-action="neutral">Limpar</button>
+        <button type="button" className="primary" onClick={carregar} data-ui-action="neutral">Buscar</button>
       </div>
     </div>
 
@@ -75,7 +75,7 @@ export default function RelatoriosPage(){
         {key:"status",label:"Status"},{key:"status_financeiro",label:"Status financeiro"},
         {key:"valor_total",label:"Valor total"},{key:"valor_pago",label:"Valor pago"},
         {key:"data_fechamento",label:"Fechamento"},{key:"data_prevista_entrega",label:"Entrega prevista"}
-      ])} className="button-secondary report-export">Exportar CSV</button>
+      ])} className="button-secondary report-export" data-ui-action="neutral">Exportar CSV</button>
     </div>
     <div className="table-wrap mobile-cards-table report-table-scroll"><table className="data-table"><thead><tr>
       <th>Nº</th><th>Fase</th><th>Cliente</th><th>Equipe</th><th>Vendedor</th><th>Status</th><th>Financeiro</th><th>Valor</th>
@@ -95,7 +95,7 @@ export default function RelatoriosPage(){
       <button onClick={()=>baixarCsv("relatorio-produtos.csv",dados.produtos??[],[
         {key:"codigo",label:"Codigo"},{key:"nome",label:"Produto"},
         {key:"quantidade_vendida",label:"Quantidade"},{key:"valor_vendido",label:"Valor vendido"}
-      ])} className="button-secondary report-export">Exportar CSV</button>
+      ])} className="button-secondary report-export" data-ui-action="neutral">Exportar CSV</button>
     </div>
     <div className="table-wrap mobile-cards-table report-table-scroll"><table className="data-table"><thead><tr>
       <th>Código</th><th>Produto</th><th>Quantidade</th><th>Valor vendido</th>
@@ -112,4 +112,5 @@ export default function RelatoriosPage(){
 
   </main></AppShell>
 }
+
 

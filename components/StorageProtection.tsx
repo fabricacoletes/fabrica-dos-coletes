@@ -25,9 +25,10 @@ export default function StorageProtection(){
   </div>
   {data?.files?<p><strong>{data.files.configured?"Armazenamento privado ativo":"Armazenamento privado ainda não configurado"}</strong><br/>{data.files.files} arquivos protegidos · {size(data.files.uniqueBytes)} armazenados · {size(data.files.freedBytes)} liberados do volume local.</p>:null}
   <p>A migração confere o conteúdo antes de liberar a cópia local. Comprovantes e arquivos dos pedidos continuam disponíveis. Sessões do WhatsApp ficam preservadas.</p>
-  <button className="primary" disabled={working||!data?.files?.configured} onClick={migrate}>{working?"Migrando e verificando...":"Migrar arquivos existentes"}</button>
-  <button style={{marginLeft:10}} disabled={working} onClick={load}>Atualizar utilização</button>
+  <button className="primary" disabled={working||!data?.files?.configured} onClick={migrate} title={"Migrar arquivos existentes"} data-ui-action="neutral">{working?"Migrando e verificando...":"Migrar arquivos"}</button>
+  <button style={{marginLeft:10}} disabled={working} onClick={load} title={"Atualizar utilização"} data-ui-action="neutral">Atualizar</button>
   {message?<p role="status">{message}</p>:null}
   {data?.samples?.length?<p>Conferir anexos migrados: {data.samples.map((s:any,i:number)=><a key={s.id} href={"/api/whatsapp/midia/"+s.id} target="_blank" rel="noopener noreferrer" style={{marginRight:12}}>Abrir {s.tipo==="VIDEO"?"vídeo":s.tipo==="IMAGE"?"imagem":s.tipo==="AUDIO"?"áudio":"documento"} {i+1}</a>)}</p>:null}
  </section>;
 }
+

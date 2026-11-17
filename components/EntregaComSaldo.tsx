@@ -23,9 +23,10 @@ export function useEntregaComSaldo(){
          <p>Faltam <strong>{pedido.saldo.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong>. O pedido será marcado como Material entregue e o saldo continuará pendente para cobrança.</p>
          <label>Motivo (opcional)<textarea rows={2} maxLength={1000} value={motivo} onChange={e=>setMotivo(e.target.value)}/></label>
          <label>Data combinada para pagamento (opcional)<input type="date" value={data} onChange={e=>setData(e.target.value)}/></label>
-         <div className="modal-footer"><button type="button" onClick={()=>terminar(null)}>Cancelar</button><button type="submit" className="primary">Autorizar entrega com saldo em aberto</button></div>
+         <div className="modal-footer"><button type="button" onClick={()=>terminar(null)} data-ui-action="neutral">Cancelar</button><button type="submit" className="primary" title={"Autorizar entrega com saldo em aberto"} data-ui-action="neutral">Autorizar entrega</button></div>
        </form>
      </div>
    </div>,document.body):null;
  return {solicitar,dialogo};
 }
+

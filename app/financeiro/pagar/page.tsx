@@ -146,10 +146,10 @@ export default function ContasPagarPage(){
   return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
     <div className="page-head bs-page-head">
       <div><h1>Contas a pagar</h1><p className="muted">Controle de despesas e pagamentos parciais.</p></div>
-      <button className="primary" onClick={nova}>+ Nova Conta</button>
+      <button className="primary" onClick={nova} data-ui-action="add">+ Nova Conta</button>
     </div>
 
-    {incerto&&tentativa.current&&modal!=="pagamento"&&<div role="alert" className="login-error">Há uma solicitação de pagamento sem confirmação. <button type="button" onClick={()=>setModal("pagamento")}>Recuperar solicitação</button></div>}
+    {incerto&&tentativa.current&&modal!=="pagamento"&&<div role="alert" className="login-error">Há uma solicitação de pagamento sem confirmação. <button type="button" onClick={()=>setModal("pagamento")} data-ui-action="neutral">Recuperar solicitação</button></div>}
     <div className="summary-strip">
       <div><span>Total</span><strong>{totais.total.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
       <div><span>Pago</span><strong>{totais.pago.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
@@ -159,8 +159,8 @@ export default function ContasPagarPage(){
     <div className="toolbar" style={{marginTop:24}}>
       <input className="search" placeholder="Buscar por descrição ou status..." value={busca} onChange={e=>setBusca(e.target.value)}/>
     
-      <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")}>Limpar</button>
-      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
+      <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")} data-ui-action="neutral">Limpar</button>
+      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())} data-ui-action="neutral">Buscar</button>
     </div>
 
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
@@ -187,7 +187,7 @@ export default function ContasPagarPage(){
 
     {(modal==="nova"||modal==="editar")&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2>{modal==="nova"?"Nova conta a pagar":"Editar conta"}</h2><button onClick={()=>setModal(null)}>✕</button></div>
+        <div className="modal-head"><h2>{modal==="nova"?"Nova conta a pagar":"Editar conta"}</h2><button onClick={()=>setModal(null)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button></div>
         <form onSubmit={salvar}>
           <div className="form-grid">
             <label className="span2">Descrição *<input required value={form.descricao} onChange={e=>setForm({...form,descricao:e.target.value})}/></label>
@@ -198,8 +198,8 @@ export default function ContasPagarPage(){
           <textarea rows={3} value={form.observacoes} onChange={e=>setForm({...form,observacoes:e.target.value})}/>
           {erro&&<div className="login-error">{erro}</div>}
           <div className="modal-footer">
-            <button type="button" onClick={()=>setModal(null)}>Cancelar</button>
-            <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Salvar"}</button>
+            <button type="button" onClick={()=>setModal(null)} data-ui-action="neutral">Cancelar</button>
+            <button className="primary" type="submit" disabled={salvando} data-ui-action="neutral">{salvando?"Salvando...":"Salvar"}</button>
           </div>
         </form>
       </div>
@@ -207,7 +207,7 @@ export default function ContasPagarPage(){
 
     {modal==="pagamento"&&selecionada&&<div className="modal-backdrop" onMouseDown={()=>!salvando&&setModal(null)}>
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2>Registrar Pagamento</h2><button onClick={()=>!salvando&&setModal(null)}>✕</button></div>
+        <div className="modal-head"><h2>Registrar Pagamento</h2><button onClick={()=>!salvando&&setModal(null)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button></div>
         <form onSubmit={pagar}>
           <p><strong>{selecionada.descricao}</strong> · saldo {Number(selecionada.saldo||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p>
           <fieldset disabled={salvando||incerto} style={{border:0,padding:0,margin:0}}><label>Valor pago *<input required type="number" min="0.01" step="0.01" value={pagamento.valor} onChange={e=>setPagamento({...pagamento,valor:e.target.value})}/></label>
@@ -215,12 +215,13 @@ export default function ContasPagarPage(){
           <textarea rows={3} value={pagamento.observacao} onChange={e=>setPagamento({...pagamento,observacao:e.target.value})}/></fieldset>
           {erro&&<div className="login-error">{erro}</div>}
           <div className="modal-footer">
-            <button type="button" onClick={()=>!salvando&&setModal(null)}>Fechar</button>
-            <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":incerto?"Verificar registro":"Confirmar pagamento"}</button>
+            <button type="button" onClick={()=>!salvando&&setModal(null)} data-ui-action="neutral">Fechar</button>
+            <button className="primary" type="submit" disabled={salvando} title={"Confirmar pagamento"} data-ui-action="neutral">{salvando?"Salvando...":incerto?"Verificar registro":"Confirmar"}</button>
           </div>
         </form>
       </div>
     </div>}
   </main></AppShell>
 }
+
 

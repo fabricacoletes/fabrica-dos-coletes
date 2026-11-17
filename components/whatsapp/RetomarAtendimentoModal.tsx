@@ -12,9 +12,10 @@ export default function RetomarAtendimentoModal({ocupado,erro,aviso,onCancelar,o
    {erro?<p role="alert" style={{color:'#dc2626',lineHeight:1.5}}>{erro}</p>:null}
    {aviso?<p role="status" style={{lineHeight:1.5}}>{aviso}</p>:null}
    <div className="modal-footer" style={{display:'flex',justifyContent:'flex-end',gap:12,marginTop:24}}>
-    <button ref={cancelar} type="button" className="button-secondary" disabled={ocupado} onClick={onCancelar} style={{minWidth:110,height:38}}>Cancelar</button>
-    <button type="button" className="primary" disabled={ocupado||Boolean(aviso)} onClick={onRetomar} style={{minWidth:110,height:38}}>{ocupado?'Retomando...':'Retomar'}</button>
+    <button ref={cancelar} type="button" className="button-secondary" disabled={ocupado} onClick={onCancelar} style={{minWidth:110,height:38}} data-ui-action="neutral">Cancelar</button>
+    <button type="button" className="primary" disabled={ocupado||Boolean(aviso)} onClick={onRetomar} style={{minWidth:110,height:38}} data-ui-action="neutral">{ocupado?'Retomando...':'Retomar'}</button>
    </div>
   </div>
  </div>;
 }
+

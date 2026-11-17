@@ -29,8 +29,9 @@ export default function RetomadaPage(){
   {erro?<p role="alert" style={{color:'#dc2626'}}>{erro}</p>:null}
   {aviso?<p role="status">{aviso}</p>:null}
   <div style={{display:'flex',gap:12,flexWrap:'wrap'}}>
-   <button type="button" className="button-secondary" disabled={ocupado} onClick={()=>{setErro('');atualizar().catch(e=>setErro(e.message));}}>Atualizar status</button>
-   {!modelo&&!dados?.disponivel?<button type="button" className="primary" disabled={ocupado||!dados} onClick={cadastrar}>{ocupado?'Cadastrando...':'Cadastrar modelo na Meta'}</button>:null}
+   <button type="button" className="button-secondary" disabled={ocupado} onClick={()=>{setErro('');atualizar().catch(e=>setErro(e.message));}} data-ui-action="neutral">Atualizar status</button>
+   {!modelo&&!dados?.disponivel?<button type="button" className="primary" disabled={ocupado||!dados} onClick={cadastrar} title={"Ver detalhes"} data-ui-action="add">{ocupado?'Cadastrando...':"Cadastrar modelo"}</button>:null}
   </div>
  </main></AppShell>;
 }
+

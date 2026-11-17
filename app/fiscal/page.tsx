@@ -95,8 +95,8 @@ export default function FiscalPage(){
         <p className="muted">NF-e desacoplada do provedor. O documento é preparado e revisado antes da transmissão.</p>
       </div>
       <div className="page-head-actions">
-        <a className="button-secondary" href="/fiscal/compras">Notas de Compras / XML</a>
-        <button className="primary" onClick={()=>{setErro("");setModal(true)}}>+ Preparar NF-e</button>
+        <a className="button-secondary" href="/fiscal/compras" data-ui-action="neutral">Notas de Compras / XML</a>
+        <button className="primary" onClick={()=>{setErro("");setModal(true)}} data-ui-action="neutral">+ Preparar NF-e</button>
       </div>
     </div>
 
@@ -119,8 +119,8 @@ export default function FiscalPage(){
 
     <div className="toolbar bs-toolbar page-filter-bar">
       <div className="search-wrap"><span>⌕</span><input className="search" placeholder="Buscar por pedido, cliente, status ou chave..." value={busca} onChange={e=>setBusca(e.target.value)}/></div>
-      <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")}>Limpar</button>
-      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
+      <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")} data-ui-action="neutral">Limpar</button>
+      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())} data-ui-action="neutral">Buscar</button>
     </div>
 
     <div className="table-wrap mobile-cards-table">
@@ -150,7 +150,7 @@ export default function FiscalPage(){
 
     {modal&&<div className="modal-backdrop" onMouseDown={()=>setModal(false)}>
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2>Preparar NF-e</h2><button onClick={()=>setModal(false)}>✕</button></div>
+        <div className="modal-head"><h2>Preparar NF-e</h2><button onClick={()=>setModal(false)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button></div>
 
         <label>Venda *
           <select required value={processoId} onChange={e=>setProcessoId(e.target.value)}>
@@ -166,8 +166,8 @@ export default function FiscalPage(){
         {erro&&<div className="login-error">{erro}</div>}
 
         <div className="modal-footer">
-          <button onClick={()=>setModal(false)}>Cancelar</button>
-          <button className="primary" disabled={!processoId||salvando} onClick={criar}>
+          <button onClick={()=>setModal(false)} data-ui-action="neutral">Cancelar</button>
+          <button className="primary" disabled={!processoId||salvando} onClick={criar} data-ui-action="add">
             {salvando?"Preparando...":"Criar rascunho"}
           </button>
         </div>
@@ -175,3 +175,4 @@ export default function FiscalPage(){
     </div>}
   </main></AppShell>
 }
+

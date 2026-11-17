@@ -140,7 +140,7 @@ export default function CompraXmlDetalhe(){
         <h1 style={{marginTop:10}}>Conferência da NF-e {compra.numero_nfe||""}</h1>
         <p className="muted">{compra.fornecedor_nome||"Emitente"} · {Number(compra.valor_total||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p>
       </div>
-      {compra.status!=="CONFIRMADA"?<button className="primary" onClick={confirmar} disabled={salvando}>{salvando?"Confirmando...":"Confirmar conferência"}</button>:null}
+      {compra.status!=="CONFIRMADA"?<button className="primary" onClick={confirmar} disabled={salvando} title={"Confirmar conferência"} data-ui-action="neutral">{salvando?"Confirmando...":"Confirmar"}</button>:null}
     </div>
 
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
@@ -166,7 +166,7 @@ export default function CompraXmlDetalhe(){
                   <option value="">Selecione</option>
                   {produtos.map(p=><option key={p.id} value={p.id}>{p.codigo} — {p.nome}</option>)}
                 </select>
-                <button type="button" onClick={()=>abrirCriarProduto(i)}>+ Criar Produto</button>
+                <button type="button" onClick={()=>abrirCriarProduto(i)} data-ui-action="add">+ Criar Produto</button>
               </div>}
         </td>
       </tr>)}
@@ -178,7 +178,7 @@ export default function CompraXmlDetalhe(){
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
         <div className="modal-head">
           <h2>Criar Produto pelo XML</h2>
-          <button onClick={()=>setModalProduto(false)}>✕</button>
+          <button onClick={()=>setModalProduto(false)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button>
         </div>
 
         <form onSubmit={criarProduto}>
@@ -211,12 +211,13 @@ export default function CompraXmlDetalhe(){
           {erroProduto&&<div className="login-error">{erroProduto}</div>}
 
           <div className="modal-footer">
-            <button type="button" onClick={()=>setModalProduto(false)}>Cancelar</button>
-            <button className="primary" type="submit" disabled={salvandoProduto}>{salvandoProduto?"Criando...":"Criar e vincular"}</button>
+            <button type="button" onClick={()=>setModalProduto(false)} data-ui-action="neutral">Cancelar</button>
+            <button className="primary" type="submit" disabled={salvandoProduto} data-ui-action="add">{salvandoProduto?"Criando...":"Criar e vincular"}</button>
           </div>
         </form>
       </div>
     </div>}
   </main></AppShell>
 }
+
 

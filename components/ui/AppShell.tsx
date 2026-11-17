@@ -70,7 +70,7 @@ export default function AppShell({children,title}:{children:ReactNode;title?:str
   return <div className="app-frame">
     <aside id="app-navigation" className={"app-sidebar "+(open?"is-open":"")}>
       <div className="sidebar-close-row">
-        <button type="button" className="sidebar-close" onClick={()=>setOpen(false)} aria-label="Fechar menu">×</button>
+        <button type="button" className="sidebar-close" onClick={()=>setOpen(false)} aria-label="Fechar menu" data-ui-icon="true" data-ui-action="neutral">×</button>
       </div>
 
       <div className="sidebar-brand">
@@ -92,18 +92,18 @@ export default function AppShell({children,title}:{children:ReactNode;title?:str
     <div className="app-main">
       <header className="app-topbar">
         <div className="topbar-left">
-          <button type="button" className="mobile-menu" aria-controls="app-navigation" aria-expanded={open} aria-label="Abrir menu" onClick={()=>setOpen(true)}>☰</button>
+          <button type="button" className="mobile-menu" aria-controls="app-navigation" aria-expanded={open} aria-label="Abrir menu" onClick={()=>setOpen(true)} data-ui-icon="true" data-ui-action="neutral">☰</button>
           <span className="topbar-title">{title||"Painel de Controle"}</span>
         </div>
 
         <div className="topbar-actions">
-          <a className="topbar-pill" href={"/ajuda?origem="+encodeURIComponent(pathname)} title="Pedir ajuda com esta tela">? Ajuda</a>
+          <a className="topbar-pill" href={"/ajuda?origem="+encodeURIComponent(pathname)} title="Pedir ajuda com esta tela" data-ui-action="neutral">? Ajuda</a>
           <ThemeControl/>
-          {pathname!=="/"?<button className="topbar-back bp-back-button" type="button" onClick={()=>router.back()} aria-label="Voltar"><span className="bp-back-arrow">←</span><span>Voltar</span></button>:null}
-          <button className="topbar-icon" type="button" aria-label="Notificações" title="Notificações">🔔</button>
+          {pathname!=="/"?<button className="topbar-back bp-back-button" type="button" onClick={()=>router.back()} aria-label="Voltar" data-ui-action="neutral"><span className="bp-back-arrow">←</span><span>Voltar</span></button>:null}
+          <button className="topbar-icon" type="button" aria-label="Notificações" title="Notificações" data-ui-icon="true" data-ui-action="neutral">🔔</button>
           <span className="topbar-user">Olá{nomeUsuario?<>, <strong>{nomeUsuario}</strong></>:null}</span>
           <form action="/api/auth/logout" method="post">
-            <button className="topbar-pill danger" type="submit">Sair</button>
+            <button className="topbar-pill danger" type="submit" data-ui-action="neutral">Sair</button>
           </form>
         </div>
       </header>
@@ -111,5 +111,6 @@ export default function AppShell({children,title}:{children:ReactNode;title?:str
     </div>
   </div>
 }
+
 
 

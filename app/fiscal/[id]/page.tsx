@@ -80,7 +80,7 @@ export default function FiscalDetalhePage(){
         <p className="muted">Status: {doc.status} · Provedor: {doc.provedor}</p>
       </div>
       <div>
-        {doc.status==="RASCUNHO"?<button className="primary" onClick={transmitir}>Transmitir NF-e</button>:null}
+        {doc.status==="RASCUNHO"?<button className="primary" onClick={transmitir} data-ui-action="neutral">Transmitir NF-e</button>:null}
       </div>
     </div>
 
@@ -145,8 +145,9 @@ export default function FiscalDetalhePage(){
       {mensagem&&<div className="badge ok" style={{marginTop:14}}>{mensagem}</div>}
 
       {doc.status==="RASCUNHO"?<div className="modal-footer">
-        <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Salvar revisão"}</button>
+        <button className="primary" type="submit" disabled={salvando} data-ui-action="neutral">{salvando?"Salvando...":"Salvar revisão"}</button>
       </div>:null}
     </form>
   </main></AppShell>
 }
+

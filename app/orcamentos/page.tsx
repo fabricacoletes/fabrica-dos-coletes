@@ -1,4 +1,5 @@
 "use client";
+import {confirmarExclusao} from "@/components/ui/confirmar-exclusao";
 import {dataPagamentoHoje} from "@/lib/payment-date";
 import {FORMAS_PAGAMENTO} from "@/lib/payment-methods";
 import {statusOrcamentoNormalizado} from "@/lib/quote-status-sync";
@@ -137,7 +138,8 @@ export default function OrcamentosPage(){
     });
   }
 
-  function removerItem(index:number){
+  async function removerItem(index:number){
+    if(!await confirmarExclusao("Excluir este item do pedido? A alteração será aplicada ao salvar."))return;
     setForm((f:any)=>({...f,itens:f.itens.filter((_:any,i:number)=>i!==index)}));
   }
 
@@ -357,7 +359,7 @@ export default function OrcamentosPage(){
   return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
     <div className="page-head bs-page-head">
       <div><h1>Orçamentos</h1><p className="muted">Propostas ainda não convertidas em venda.</p></div>
-      <button className="primary" onClick={novo}>+ Novo Orçamento</button>
+      <button className="primary" onClick={novo} data-ui-action="add">+ Novo Orçamento</button>
     </div>
 
     {erro&&!modal?<div className="login-error" role="alert">{erro}</div>:null}
@@ -370,8 +372,8 @@ export default function OrcamentosPage(){
     </ResumoComercial>
 
     <div className="toolbar"><input className="search" placeholder="Buscar por número, cliente, equipe ou vendedor..." value={busca} onChange={e=>setBusca(e.target.value)}/>
-      <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")}>Limpar</button>
-      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
+      <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")} data-ui-action="neutral">Limpar</button>
+      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())} data-ui-action="neutral">Buscar</button>
     </div>
 
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
@@ -434,7 +436,7 @@ export default function OrcamentosPage(){
 
     {(modal==="novo"||modal==="editar")&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
       <div className="modal large" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2>{modal==="editar"?"Editar orçamento #"+selecionado?.numero:"Novo orçamento"}</h2><button onClick={()=>setModal(null)}>✕</button></div>
+        <div className="modal-head"><h2>{modal==="editar"?"Editar orçamento #"+selecionado?.numero:"Novo orçamento"}</h2><button onClick={()=>setModal(null)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button></div>
         <form onSubmit={salvar}>
           <div className="form-grid">
             {modal==="editar"?<label>Fase<select value={form.fase||"ORCAMENTO"} onChange={e=>setForm({...form,fase:e.target.value})}><option value="ORCAMENTO">Orçamento</option><option value="VENDA">Venda</option></select></label>:null}
@@ -452,7 +454,7 @@ export default function OrcamentosPage(){
             <label>Prazo em dias úteis<input type="number" min="1" value={form.prazo_dias_uteis} onChange={e=>setForm({...form,prazo_dias_uteis:e.target.value})}/></label>
           </div>
 
-          <div className="page-head bs-page-head" style={{marginTop:22,marginBottom:10}}><h3 style={{margin:0}}>Produtos</h3><button type="button" onClick={addItem}>+ Adicionar Produto</button></div>
+          <div className="page-head bs-page-head" style={{marginTop:22,marginBottom:10}}><h3 style={{margin:0}}>Produtos</h3><button type="button" onClick={addItem} data-ui-action="add">+ Adicionar Produto</button></div>
           {form.itens.map((i:ItemForm,index:number)=><div key={index} className="form-grid" style={{marginBottom:12}}>
             <label className="span2">Produto
               <input
@@ -473,7 +475,7 @@ export default function OrcamentosPage(){
             <label>Quantidade<input type="number" step="0.001" min="0.001" value={i.quantidade} onChange={e=>alterarItem(index,"quantidade",e.target.value)}/></label>
             <label className="span2">Descrição<input value={i.descricao} onChange={e=>alterarItem(index,"descricao",e.target.value)}/></label>
             <label>Valor unitário<input type="number" step="0.01" min="0" value={i.valor_unitario} onChange={e=>alterarItem(index,"valor_unitario",e.target.value)}/></label>
-            <div style={{display:"flex",alignItems:"end"}}><button type="button" className="danger-link" onClick={()=>removerItem(index)}>Remover</button></div>
+            <div style={{display:"flex",alignItems:"end"}}><button type="button" className="danger-link" onClick={()=>removerItem(index)} data-ui-action="delete">Remover</button></div>
           </div>)}
 
           {!form.itens.length&&<p className="muted">Adicione pelo menos um produto.</p>}
@@ -490,17 +492,17 @@ export default function OrcamentosPage(){
           <label>Observações<textarea rows={4} value={form.observacoes} onChange={e=>setForm({...form,observacoes:e.target.value})}/></label>
           {erro&&<div className="login-error">{erro}</div>}
           <div className="modal-footer">
-            <button type="button" onClick={()=>setModal(null)}>Cancelar</button>
-            {modal==="editar"&&selecionado?<a className="button-secondary" href={"/api/orcamentos/"+selecionado.id+"/pdf"} target="_blank" rel="noopener noreferrer">Abrir PDF</a>:null}
+            <button type="button" onClick={()=>setModal(null)} data-ui-action="neutral">Cancelar</button>
+            {modal==="editar"&&selecionado?<a className="button-secondary" href={"/api/orcamentos/"+selecionado.id+"/pdf"} target="_blank" rel="noopener noreferrer" data-ui-action="neutral">Abrir PDF</a>:null}
             {modal==="editar"&&(form.fase||"ORCAMENTO")==="ORCAMENTO"?<button
               type="button"
               className="button-secondary"
               disabled={salvando||compartilhando}
               onClick={compartilharWhatsapp}
-            >
-              {compartilhando?"Enviando...":"Compartilhar no Chat"}
+             title={"Compartilhar no Chat"} data-ui-action="neutral">
+              {compartilhando?"Enviando...":"Enviar no chat"}
             </button>:null}
-            <button className="primary" type="submit" disabled={salvando||compartilhando}>{salvando?"Salvando...":modal==="editar"?"Salvar alterações":"Criar orçamento"}</button>
+            <button className="primary" type="submit" disabled={salvando||compartilhando} title={"Salvar alterações"} data-ui-action="add">{salvando?"Salvando...":modal==="editar"?"Salvar":"Criar orçamento"}</button>
           </div>
         </form>
       </div>
@@ -510,7 +512,7 @@ export default function OrcamentosPage(){
       <div className="modal quote-approval" role="dialog" aria-modal="true" aria-labelledby="approval-title" onMouseDown={e=>e.stopPropagation()}>
         <div className="modal-head">
           <div><h2 id="approval-title">Aprovar orçamento #{selecionado.numero}</h2><p className="muted">{selecionado.equipe_empresa||selecionado.cliente_nome||"Confirmar pedido"}</p></div>
-          <button type="button" aria-label="Fechar aprovação" disabled={salvando} onClick={()=>setModal(null)}>✕</button>
+          <button type="button" aria-label="Fechar aprovação" disabled={salvando} onClick={()=>setModal(null)} data-ui-icon="true" data-ui-action="neutral">✕</button>
         </div>
         <form onSubmit={aprovar}>
           <div className="quote-approval-body">
@@ -538,12 +540,13 @@ export default function OrcamentosPage(){
             <p className="quote-approval-note">{aprovacao.reposicao?"Reposição pode seguir para produção sem exigência de pagamento integral.":"A liberação da produção segue as condições de pagamento do pedido."}</p>
             {erro&&<div role="alert" className="login-error">{erro}</div>}
           </div>
-          <div className="modal-footer"><button type="button" className="button-secondary" disabled={salvando} onClick={()=>setModal(null)}>Cancelar</button><button className="primary" type="submit" disabled={salvando||(Number(String(aprovacao.valor_recebido||"").replace(/\D/g,""))>0&&!aprovacao.recebimento_conferido)}>{salvando?"Aprovando...":"Aprovar pedido"}</button></div>
+          <div className="modal-footer"><button type="button" className="button-secondary" disabled={salvando} onClick={()=>setModal(null)} data-ui-action="neutral">Cancelar</button><button className="primary" type="submit" disabled={salvando||(Number(String(aprovacao.valor_recebido||"").replace(/\D/g,""))>0&&!aprovacao.recebimento_conferido)} data-ui-action="neutral">{salvando?"Aprovando...":"Aprovar pedido"}</button></div>
         </form>
       </div>
     </div>}
   </main></AppShell>
 }
+
 
 
 

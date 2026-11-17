@@ -1,4 +1,5 @@
 "use client";
+import {confirmarExclusao} from "@/components/ui/confirmar-exclusao";
 import {useState} from "react";
 import StorageProtection from "@/components/StorageProtection";
 import AppShell from "@/components/ui/AppShell";
@@ -24,7 +25,7 @@ export default function StoragePage(){
  }
  async function cleanup(){
   if(!data?.cleanupCandidates?.length)return;
-  if(!window.confirm("Limpar somente arquivos temporários (.tmp, .temp, .part e .partial) com mais de 7 dias? Sessões e pastas protegidas não serão excluídas."))return;
+  if(!await confirmarExclusao("Limpar somente arquivos temporários (.tmp, .temp, .part e .partial) com mais de 7 dias? Sessões e pastas protegidas não serão excluídas."))return;
   setWorking(true);
   try{
    const r=await fetch("/api/sistema/armazenamento",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirmacao:"LIMPAR_TEMPORARIOS_ANTIGOS"})});
@@ -39,8 +40,8 @@ export default function StoragePage(){
   <StorageProtection/>
   <p>Volume Web em /data/uploads. Sessões do WhatsApp, comprovantes, documentos e arquivos dos clientes ficam protegidos.</p>
   <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
-   <button className="primary" disabled={working} onClick={scan}>{working?"Verificando...":"Analisar volume"}</button>
-   <button disabled={working||!data?.cleanupCandidates?.length} onClick={cleanup}>Limpar temporários seguros</button>
+   <button className="primary" disabled={working} onClick={scan} data-ui-action="neutral">{working?"Verificando...":"Analisar volume"}</button>
+   <button disabled={working||!data?.cleanupCandidates?.length} onClick={cleanup} title={"Limpar temporários seguros"} data-ui-action="neutral">Limpar temporários</button>
   </div>
   {message?<p role="status">{message}</p>:null}
   {data?<section style={{marginTop:24}}>
@@ -67,3 +68,4 @@ export default function StoragePage(){
   </section>:null}
  </main></AppShell>;
 }
+
