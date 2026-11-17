@@ -1,4 +1,5 @@
 "use client";
+import {confirmarExclusao} from "@/components/ui/confirmar-exclusao";
 import {useEntregaComSaldo} from "@/components/EntregaComSaldo";
 import {dataPagamentoHoje,dataPagamentoInput} from "@/lib/payment-date";
 import { calcularStatusFinanceiro } from "@/lib/financeiro";
@@ -264,7 +265,8 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
     });
   }
 
-  function removerItemVenda(index:number){
+  async function removerItemVenda(index:number){
+    if(!await confirmarExclusao("Excluir este item do pedido? A alteração será aplicada ao salvar."))return;
     setEditForm((f:any)=>({...f,itens:(f.itens||[]).filter((_:any,i:number)=>i!==index)}));
   }
 
@@ -486,7 +488,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
   return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
     <div className="page-head bs-page-head">
       <div><h1>{concluidos?"Concluídos":"Vendas"}</h1><p className="muted">{concluidos?"Pedidos na loja para retirada, entregues ou cancelados.":"Pedidos aprovados, pagamentos e andamento da produção."}</p></div>
-      <a className="primary" href="/orcamentos">Ver Orçamentos</a>
+      <a className="primary" href="/orcamentos" data-ui-action="neutral">Ver Orçamentos</a>
     </div>
 
     {erro&&!modal?<div className="login-error" role="alert">{erro}</div>:null}
@@ -520,8 +522,8 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
         <option value="CANCELADA">CANCELADO</option>
         {!concluidos&&<option value="ATRASADOS">Atrasados</option>}
       </select>
-      <button type="button" className="button-secondary filter-clear" onClick={()=>{setBusca("");setFiltroStatus("")}}>Limpar</button>
-      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
+      <button type="button" className="button-secondary filter-clear" onClick={()=>{setBusca("");setFiltroStatus("")}} data-ui-action="neutral">Limpar</button>
+      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())} data-ui-action="neutral">Buscar</button>
     </div>
 
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
@@ -592,8 +594,8 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
           <label>Motivo da correção<textarea autoFocus required minLength={10} maxLength={1000} disabled={salvandoCorrecaoLayout} value={motivoCorrecaoLayout} onChange={e=>setMotivoCorrecaoLayout(e.target.value)}/></label>
           {erroCorrecaoLayout?<p role="alert" className="login-error">{erroCorrecaoLayout}</p>:null}
           <div className="modal-footer">
-            <button type="button" className="button-secondary" disabled={salvandoCorrecaoLayout} onClick={()=>setCorrecaoLayout(null)}>Cancelar</button>
-            <button type="submit" className="primary" disabled={salvandoCorrecaoLayout||motivoCorrecaoLayout.trim().length<10}>{salvandoCorrecaoLayout?"Corrigindo...":"Voltar para layout"}</button>
+            <button type="button" className="button-secondary" disabled={salvandoCorrecaoLayout} onClick={()=>setCorrecaoLayout(null)} data-ui-action="neutral">Cancelar</button>
+            <button type="submit" className="primary" disabled={salvandoCorrecaoLayout||motivoCorrecaoLayout.trim().length<10} data-ui-action="neutral">{salvandoCorrecaoLayout?"Corrigindo...":"Voltar para layout"}</button>
           </div>
         </form>
       </div>
@@ -606,7 +608,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
             <h2>Pedido #{selecionada.numero}</h2>
             <p className="muted" style={{margin:0}}>{selecionada.cliente_nome||"Cliente"} · {selecionada.equipe_empresa||"Sem equipe"}</p>
           </div>
-          <button disabled={salvando} onClick={()=>setModal(null)}>✕</button>
+          <button disabled={salvando} onClick={()=>setModal(null)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button>
         </div>
 
         <div style={{display:"flex",gap:24,borderBottom:"1px solid #e5e7eb",marginBottom:18,padding:"0 4px"}}>
@@ -625,7 +627,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
               background:"transparent",padding:"10px 4px",fontWeight:abaVenda===id?800:600,
               color:abaVenda===id?"#111827":"#64748b",borderRadius:0,cursor:"pointer"
             }}
-          >{label}</button>)}
+           data-ui-action="neutral">{label}</button>)}
         </div>
 
         {abaVenda==="cliente"?<form onSubmit={salvarEdicao}>
@@ -657,7 +659,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
           </div>
 
           {erro&&<div className="login-error">{erro}</div>}
-          <div className="modal-footer"><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Salvar alterações"}</button></div>
+          <div className="modal-footer"><button className="primary" type="submit" disabled={salvando} title={"Salvar alterações"} data-ui-action="neutral">{salvando?"Salvando...":"Salvar"}</button></div>
         </form>:null}
 
         {abaVenda==="pedido"?<form onSubmit={salvarEdicao}>
@@ -701,7 +703,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
 
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginTop:18,marginBottom:8}}>
             <h3 style={{margin:0}}>Itens do pedido</h3>
-            <button type="button" className="button-secondary" onClick={adicionarItemVenda}>+ Adicionar item</button>
+            <button type="button" className="button-secondary" onClick={adicionarItemVenda} data-ui-action="add">+ Adicionar item</button>
           </div>
 
           <div style={{display:"flex",flexDirection:"column",gap:10}}>
@@ -725,7 +727,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
                 <label>Desconto
                   <MoneyInput value={i.desconto} onValueChange={valor=>alterarItemVenda(index,"desconto",valor)}/>
                 </label>
-                <button type="button" className="button-secondary danger-link" onClick={()=>removerItemVenda(index)}>Excluir</button>
+                <button type="button" className="button-secondary danger-link" onClick={()=>removerItemVenda(index)} data-ui-action="delete">Excluir</button>
               </div>
               <small className="muted" style={{display:"block",marginTop:6}}>Subtotal: {subtotalItemVenda(i).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</small>
             </div>)}
@@ -747,15 +749,15 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
 
           {erro&&<div className="login-error">{erro}</div>}
           <div className="modal-footer">
-            <button type="button" onClick={()=>setModal(null)}>Cancelar</button>
-            <button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Salvar alterações"}</button>
+            <button type="button" onClick={()=>setModal(null)} data-ui-action="neutral">Cancelar</button>
+            <button className="primary" type="submit" disabled={salvando} title={"Salvar alterações"} data-ui-action="neutral">{salvando?"Salvando...":"Salvar"}</button>
           </div>
         </form>:null}
 
         {abaVenda==="arquivos"?<div>
           <div style={{display:"flex",gap:10,flexWrap:"wrap",marginBottom:18}}>
-            <a className="button-secondary" style={{width:110}} href={"/api/orcamentos/"+selecionada.id+"/pdf"} target="_blank" rel="noopener noreferrer">Ver PDF</a>
-            <a className="button-secondary" style={{width:110}} href={"/api/orcamentos/"+selecionada.id+"/pdf?download=1"}>Baixar PDF</a>
+            <a className="button-secondary" style={{width:110}} href={"/api/orcamentos/"+selecionada.id+"/pdf"} target="_blank" rel="noopener noreferrer" data-ui-action="neutral">Ver PDF</a>
+            <a className="button-secondary" style={{width:110}} href={"/api/orcamentos/"+selecionada.id+"/pdf?download=1"} data-ui-action="neutral">Baixar PDF</a>
           </div>
 
           {erro&&<div className="login-error" role="alert">{erro}</div>}
@@ -780,7 +782,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
               </label>
             </div>
             <div className="modal-footer">
-              <button className="primary" type="submit" disabled={salvando||!arquivoForm.arquivo}>{salvando?"Anexando...":"Anexar arquivo"}</button>
+              <button className="primary" type="submit" disabled={salvando||!arquivoForm.arquivo} data-ui-action="neutral">{salvando?"Anexando...":"Anexar arquivo"}</button>
             </div>
           </form>
 
@@ -827,7 +829,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
             <label><input type="checkbox" checked={recebimentoConferido} onChange={e=>setRecebimentoConferido(e.target.checked)}/> Confirmo que conferi pessoalmente o recebimento fora do sistema.</label>
             <label className="venda-pagamento-observacao">Observação<textarea rows={2} value={form.observacao} onChange={e=>setForm({...form,observacao:e.target.value})}/></label>
             {erro&&<div className="login-error">{erro}</div>}
-            <div className="modal-footer"><button className="primary" type="submit" disabled={salvando||pagamentoIncerto||!recebimentoConferido}>{pagamentoIncerto?"Conferir histórico antes de novo lançamento":salvando?"Salvando...":"Registrar Pagamento"}</button></div>
+            <div className="modal-footer"><button className="primary" type="submit" disabled={salvando||pagamentoIncerto||!recebimentoConferido} title={"Conferir histórico antes de novo lançamento"} data-ui-action="neutral">{pagamentoIncerto?"Confira o histórico":salvando?"Salvando...":"Registrar Pagamento"}</button></div>
           </form>
 
 
@@ -835,7 +837,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
           <div className="venda-pagamentos-lista">
             {pagamentos.map(p=><article className="venda-pagamento-card" key={p.id}>
               <div className="venda-pagamento-card-topo"><div><strong>{Number(p.valor).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong><span>{nomeFormaPagamento(p.forma)}{p.forma==="CARTAO"&&p.parcelas?" · "+p.parcelas+"x":""}</span></div>
-                <div className="venda-pagamento-acoes"><button type="button" className="button-secondary" disabled={salvando||Boolean(pagamentoAcao)} onClick={()=>abrirAcaoPagamento(p,"EDITAR")}>Editar</button><button type="button" className="button-secondary danger-link" disabled={salvando||Boolean(pagamentoAcao)} onClick={()=>abrirAcaoPagamento(p,"EXCLUIR")}>Excluir</button></div>
+                <div className="venda-pagamento-acoes"><button type="button" className="button-secondary" disabled={salvando||Boolean(pagamentoAcao)} onClick={()=>abrirAcaoPagamento(p,"EDITAR")} data-ui-action="neutral">Editar</button><button type="button" className="button-secondary danger-link" disabled={salvando||Boolean(pagamentoAcao)} onClick={()=>abrirAcaoPagamento(p,"EXCLUIR")} data-ui-action="delete">Excluir</button></div>
               </div>
               <div className="venda-pagamento-dados"><span>{new Date(p.criado_em).toLocaleString("pt-BR")}</span><span>Registrado por {p.registrado_por_nome||"-"}</span></div>
               {p.observacao?<p>{p.observacao}</p>:null}
@@ -850,7 +852,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
     {modal==="editar"&&selecionada&&pagamentoAcao&&createPortal(
       <div className="modal-backdrop bs-page pagamento-edicao-backdrop" onMouseDown={cancelarAcaoPagamento}>
         <div className="modal pagamento-edicao-modal" role="dialog" aria-modal="true" aria-labelledby="pagamento-edicao-titulo" onMouseDown={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key==="Escape"){e.stopPropagation();cancelarAcaoPagamento();}}}>
-          <button type="button" className="pagamento-edicao-fechar" aria-label="Fechar edição do pagamento" disabled={salvando} onClick={cancelarAcaoPagamento}>✕</button>
+          <button type="button" className="pagamento-edicao-fechar" aria-label="Fechar edição do pagamento" disabled={salvando} onClick={cancelarAcaoPagamento} data-ui-icon="true" data-ui-action="neutral">✕</button>
           <form key="editar-pagamento" ref={pagamentoEdicaoRef} tabIndex={-1} className="venda-pagamento-form pagamento-edicao-ativa" onSubmit={alterarPagamento}>
             <h3 id="pagamento-edicao-titulo">{pagamentoAcao.acao==="EDITAR"?"Editar pagamento":"Excluir pagamento"}</h3>
             <p className="muted">{pagamentoAcao.acao==="EDITAR"?"Você pode corrigir a data do pagamento e anexar ou substituir o comprovante. O saldo e a agenda da reposição serão atualizados.":"O lançamento será removido e o saldo do pedido será recalculado. Isso não estorna dinheiro no banco."}</p>
@@ -866,8 +868,8 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
             <label><input type="checkbox" disabled={salvando||pagamentoAcao.incerto} checked={pagamentoAcao.conferido} onChange={e=>setPagamentoAcao({...pagamentoAcao,conferido:e.target.checked})}/> Conferi os dados e confirmo esta {pagamentoAcao.acao==="EDITAR"?"alteração":"exclusão"}.</label>
             {erro?<div className="login-error" role="alert">{erro}</div>:null}
             <div className="modal-footer">
-              <button type="button" className="button-secondary" disabled={salvando} onClick={cancelarAcaoPagamento}>Cancelar</button>
-              <button type="submit" className={pagamentoAcao.acao==="EXCLUIR"?"button-secondary danger-link":"primary"} disabled={salvando||!pagamentoAcao.conferido||pagamentoAcao.motivo.trim().length<3}>{salvando?"Salvando...":pagamentoAcao.incerto?"Consultar resultado":pagamentoAcao.acao==="EDITAR"?"Salvar pagamento":"Confirmar exclusão"}</button>
+              <button type="button" className="button-secondary" disabled={salvando} onClick={cancelarAcaoPagamento} data-ui-action="neutral">Cancelar</button>
+              <button type="submit" className={pagamentoAcao.acao==="EXCLUIR"?"button-secondary danger-link":"primary"} disabled={salvando||!pagamentoAcao.conferido||pagamentoAcao.motivo.trim().length<3} title={"Consultar resultado"} data-ui-action={pagamentoAcao.acao==="EXCLUIR"?"delete":"neutral"}>{salvando?"Salvando...":pagamentoAcao.incerto?"Consultar resultado":pagamentoAcao.acao==="EDITAR"?"Salvar pagamento":"Excluir"}</button>
             </div>
           </form>
         </div>
@@ -875,4 +877,5 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
     {entregaComSaldo.dialogo}
   </main></AppShell>
 }
+
 

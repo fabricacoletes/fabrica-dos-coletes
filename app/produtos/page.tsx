@@ -258,7 +258,7 @@ export default function ProdutosPage(){
         <h1>Produtos</h1>
         <p className="muted">Cadastro de produtos, valores e automações do atendimento pelo WhatsApp.</p>
       </div>
-      <button className="primary" onClick={novo}>+ Novo Produto</button>
+      <button className="primary" onClick={novo} data-ui-action="add">+ Novo Produto</button>
     </div>
 
     <div className="summary-strip">
@@ -279,11 +279,11 @@ export default function ProdutosPage(){
         type="button"
         className={filtroAutomacao==="PENDENTES"?"primary":"button-secondary"}
         onClick={()=>setFiltroAutomacao(filtroAutomacao==="PENDENTES"?"TODOS":"PENDENTES")}
-      >
-        {filtroAutomacao==="PENDENTES"?"Mostrando sem automação":"Somente sem automação"}
+       title={"Mostrando sem automação"} data-ui-action="neutral">
+        {filtroAutomacao==="PENDENTES"?"Sem automação":"Sem automação"}
       </button>
-      <button type="button" className="button-secondary filter-clear" onClick={()=>{setBusca("");setFiltroAutomacao("TODOS")}}>Limpar</button>
-      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
+      <button type="button" className="button-secondary filter-clear" onClick={()=>{setBusca("");setFiltroAutomacao("TODOS")}} data-ui-action="neutral">Limpar</button>
+      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())} data-ui-action="neutral">Buscar</button>
     </div>
 
     <div className="table-wrap mobile-cards-table">
@@ -328,7 +328,7 @@ export default function ProdutosPage(){
       <div className="modal large" onMouseDown={e=>e.stopPropagation()}>
         <div className="modal-head">
           <h2>{modal==="novo"?"Cadastrar produto":"Editar produto"}</h2>
-          <button onClick={()=>setModal(null)}>✕</button>
+          <button onClick={()=>setModal(null)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button>
         </div>
 
         <form onSubmit={salvar}>
@@ -360,7 +360,7 @@ export default function ProdutosPage(){
                   type="button"
                   className={form.tamanho===tamanho?"active":""}
                   onClick={()=>setForm({...form,tamanho:form.tamanho===tamanho?"":tamanho})}
-                >{tamanho}</button>)}
+                 data-ui-action="neutral">{tamanho}</button>)}
               </div>
             </label>
 
@@ -403,8 +403,8 @@ export default function ProdutosPage(){
                 type="button"
                 className="primary"
                 onClick={()=>setForm({...form,automacao_configurar:true})}
-              >
-                Configurar automação
+               title={"Configurar automação"} data-ui-action="neutral">
+                Automação
               </button>
             </div>:<div className="form-grid">
               <label>
@@ -487,7 +487,7 @@ export default function ProdutosPage(){
               type="button"
               className={form.ativo?"button-secondary danger-link":"primary"}
               onClick={()=>setForm({...form,ativo:!form.ativo})}
-            >
+             data-ui-action="neutral">
               {form.ativo?"Desativar produto":"Ativar produto"}
             </button>
           </div>:null}
@@ -495,8 +495,8 @@ export default function ProdutosPage(){
           {erro&&<div className="login-error">{erro}</div>}
 
           <div className="modal-footer">
-            <button type="button" onClick={()=>setModal(null)}>Cancelar</button>
-            <button className="primary" type="submit" disabled={salvando}>
+            <button type="button" onClick={()=>setModal(null)} data-ui-action="neutral">Cancelar</button>
+            <button className="primary" type="submit" disabled={salvando} data-ui-action="neutral">
               {salvando?"Salvando...":"Salvar"}
             </button>
           </div>
@@ -505,3 +505,4 @@ export default function ProdutosPage(){
     </div>}
   </main></AppShell>;
 }
+

@@ -55,7 +55,7 @@ export default function VendedoresPage(){
   return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
     <div className="page-head bs-page-head">
       <div><h1>Vendedores</h1><p className="muted">Usuários com acesso ao sistema.</p></div>
-      <button className="primary" onClick={novo}>+ Novo Vendedor</button>
+      <button className="primary" onClick={novo} data-ui-action="add">+ Novo Vendedor</button>
     </div>
 
     <div className="summary-strip">
@@ -65,8 +65,8 @@ export default function VendedoresPage(){
     </div>
 
     <div className="toolbar"><input className="search" placeholder="Buscar por nome, usuário, WhatsApp ou e-mail..." value={busca} onChange={e=>setBusca(e.target.value)}/>
-      <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")}>Limpar</button>
-      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
+      <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")} data-ui-action="neutral">Limpar</button>
+      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())} data-ui-action="neutral">Buscar</button>
     </div>
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Nome</th><th>Usuário</th><th>E-mail</th><th>Situação</th><th>Ações</th>
@@ -83,7 +83,7 @@ export default function VendedoresPage(){
 
     {modal&&<div className="modal-backdrop" onMouseDown={()=>setModal(null)}>
       <div className="modal" onMouseDown={e=>e.stopPropagation()}>
-        <div className="modal-head"><h2>{modal==="novo"?"Cadastrar vendedor":"Editar vendedor"}</h2><button onClick={()=>setModal(null)}>✕</button></div>
+        <div className="modal-head"><h2>{modal==="novo"?"Cadastrar vendedor":"Editar vendedor"}</h2><button onClick={()=>setModal(null)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button></div>
         <form onSubmit={salvar} autoComplete="off">
           <div className="form-grid">
             <label className="span2">Nome *<input required value={form.nome} onChange={e=>setForm({...form,nome:e.target.value})}/></label>
@@ -97,10 +97,11 @@ export default function VendedoresPage(){
           </div>
           <div className="checks"><label><input type="checkbox" checked={form.ativo} onChange={e=>setForm({...form,ativo:e.target.checked})}/> Ativo</label></div>
           {erro&&<div className="login-error">{erro}</div>}
-          <div className="modal-footer"><button type="button" onClick={()=>setModal(null)}>Cancelar</button><button className="primary" type="submit" disabled={salvando}>{salvando?"Salvando...":"Salvar"}</button></div>
+          <div className="modal-footer"><button type="button" onClick={()=>setModal(null)} data-ui-action="neutral">Cancelar</button><button className="primary" type="submit" disabled={salvando} data-ui-action="neutral">{salvando?"Salvando...":"Salvar"}</button></div>
         </form>
       </div>
     </div>}
   </main></AppShell>
 }
+
 

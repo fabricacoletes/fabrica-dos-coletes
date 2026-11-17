@@ -10,7 +10,7 @@ export default function AuditoriaAtendimento(){
  const outgoing=(data?.mensagens30dias||[]).filter((r:any)=>r.direcao==='SAIDA');
  return <main style={{maxWidth:1080,margin:'32px auto',padding:'0 24px'}}>
   <a href="/whatsapp">← WhatsApp</a><h1>Auditoria do atendimento</h1><p>Verificação do fluxo publicado e dos registros de atendimento.</p>
-  <div style={{display:'flex',gap:12,flexWrap:'wrap',margin:'20px 0'}}><button type="button" className="btn" onClick={()=>void carregar()} disabled={busy}>Atualizar</button><button type="button" className="btn primary" onClick={()=>void encaminhar()} disabled={busy||!data}>{busy?'Encaminhando…':'Encaminhar falhas pendentes'}</button></div>
+  <div style={{display:'flex',gap:12,flexWrap:'wrap',margin:'20px 0'}}><button type="button" className="btn" onClick={()=>void carregar()} disabled={busy} data-ui-action="neutral">Atualizar</button><button type="button" className="btn primary" onClick={()=>void encaminhar()} disabled={busy||!data} title={"Ver detalhes"} data-ui-action="neutral">{busy?'Encaminhando…':"Encaminhar falhas"}</button></div>
   <p>O encaminhamento considera somente conversas com IA ligada, erro registrado e última mensagem do cliente ainda sem resposta entre 2 minutos e 24 horas. Preserva a conversa e coloca o atendimento na fila da equipe.</p>
   {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
   {!data&&!error&&<p>Consultando registros…</p>}
@@ -25,3 +25,4 @@ export default function AuditoriaAtendimento(){
   </>}
  </main>;
 }
+

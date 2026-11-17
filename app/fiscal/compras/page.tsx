@@ -67,7 +67,7 @@ export default function ComprasXmlPage(){
         {erro&&<div className="login-error" style={{marginTop:12}}>{erro}</div>}
         {mensagem&&<div className="badge ok" style={{marginTop:12}}>{mensagem}</div>}
         <div className="modal-footer">
-          <button className="primary" type="submit" disabled={!file||enviando}>{enviando?"Importando...":"Importar XML"}</button>
+          <button className="primary" type="submit" disabled={!file||enviando} data-ui-action="add">{enviando?"Importando...":"Importar XML"}</button>
         </div>
       </form>
     </div>
@@ -82,8 +82,8 @@ export default function ComprasXmlPage(){
     <h2 style={{marginTop:28}}>XMLs Importados</h2>
     <div className="toolbar">
       <input className="search" placeholder="Buscar por NF-e, emitente, CNPJ ou status..." value={busca} onChange={e=>setBusca(e.target.value)}/>
-      <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")}>Limpar</button>
-      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
+      <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")} data-ui-action="neutral">Limpar</button>
+      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())} data-ui-action="neutral">Buscar</button>
     </div>
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>NF-e</th><th>Emissão</th><th>Emitente</th><th>Valor</th><th>Status</th><th>Importado em</th><th>Ações</th>
@@ -101,4 +101,5 @@ export default function ComprasXmlPage(){
     </tbody></table></div>
   </main></AppShell>
 }
+
 

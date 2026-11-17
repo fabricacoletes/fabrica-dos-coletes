@@ -1,4 +1,5 @@
 "use client";
+import {confirmarExclusao} from "@/components/ui/confirmar-exclusao";
 import {dataPagamentoHoje} from "@/lib/payment-date";
 
 import { ClipboardEvent as ReactClipboardEvent, CSSProperties, FormEvent, PointerEvent, useEffect, useMemo, useRef, useState } from "react";
@@ -481,7 +482,7 @@ export default function WhatsappPage(){
 
 
   async function excluirMidiaCatalogo(midia:any){
-    if(!window.confirm('Excluir "'+midia.nome_arquivo+'" do catálogo?'))return;
+    if(!await confirmarExclusao('Excluir "'+midia.nome_arquivo+'" do catálogo?'))return;
     const r=await fetch("/api/whatsapp/catalogo",{
       method:"DELETE",
       headers:{"Content-Type":"application/json"},
@@ -579,7 +580,7 @@ export default function WhatsappPage(){
 
   async function removerAnexoComando(){
     if(!editandoComando?.id)return;
-    if(!window.confirm("Remover o anexo deste comando?"))return;
+    if(!await confirmarExclusao("Remover o anexo deste comando?"))return;
     const r=await fetch("/api/whatsapp/respostas/"+editandoComando.id+"/arquivo",{method:"DELETE"});
     const d=await r.json().catch(()=>({}));
     if(!r.ok){alert(d.erro??"Não foi possível remover o anexo.");return}
@@ -591,7 +592,7 @@ export default function WhatsappPage(){
   async function excluirComando(){
     if(!editandoComando)return;
     const nome=editandoComando.comando||editandoComando.nome||"este comando";
-    if(!window.confirm('Excluir definitivamente o comando "'+nome+'"?'))return;
+    if(!await confirmarExclusao('Excluir definitivamente o comando "'+nome+'"?'))return;
 
     const r=await fetch("/api/whatsapp/respostas/"+editandoComando.id,{method:"DELETE"});
     const d=await r.json().catch(()=>({}));
@@ -1263,7 +1264,7 @@ export default function WhatsappPage(){
   }
 
   async function apagarEtiqueta(etiqueta:any){
-    if(!window.confirm('Apagar a etiqueta "'+etiqueta.nome+'"? Ela será removida de todos os clientes.'))return;
+    if(!await confirmarExclusao('Apagar a etiqueta "'+etiqueta.nome+'"? Ela será removida de todos os clientes.'))return;
     const r=await fetch("/api/whatsapp/etiquetas",{
       method:"DELETE",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({id:etiqueta.id})
@@ -1522,12 +1523,12 @@ export default function WhatsappPage(){
 
 
 
-          <button className="button-secondary" onClick={()=>{setModalPreservacao(true);void carregarPreservacao();}}>Histórico{preservacao?.alertas?.length?' ⚠':''}</button>
-          <button className="button-secondary" onClick={()=>setModalComandos(true)}>Comandos</button>
-          <button className="button-secondary" onClick={abrirEtiquetas}>Etiqueta</button>
-          <button className="button-secondary" onClick={abrirCatalogo}>Catálogo</button>
+          <button className="button-secondary" onClick={()=>{setModalPreservacao(true);void carregarPreservacao();}} data-ui-action="neutral">Histórico{preservacao?.alertas?.length?' ⚠':''}</button>
+          <button className="button-secondary" onClick={()=>setModalComandos(true)} data-ui-action="neutral">Comandos</button>
+          <button className="button-secondary" onClick={abrirEtiquetas} data-ui-action="neutral">Etiqueta</button>
+          <button className="button-secondary" onClick={abrirCatalogo} data-ui-action="neutral">Catálogo</button>
 
-          <button className="button-secondary" onClick={()=>{setModalAutomacao(true);atualizarEstadoIaColetiva();}}>Automação</button>
+          <button className="button-secondary" onClick={()=>{setModalAutomacao(true);atualizarEstadoIaColetiva();}} data-ui-action="neutral">Automação</button>
         </div>
       </div>
 
@@ -1548,9 +1549,9 @@ export default function WhatsappPage(){
             <span>{filtradas.length}</span>
           </div>
           <div className="wa-inbox-tabs" role="tablist" aria-label="Organização dos atendimentos">
-            <button type="button" role="tab" aria-selected={abaAtendimento==="TODAS"} disabled={movendoAba} onClick={()=>mudarAba("TODAS")}>Todos</button>
-            <button type="button" role="tab" aria-selected={abaAtendimento==="ANDAMENTO"} disabled={movendoAba} onClick={()=>mudarAba("ANDAMENTO")}>Andamento</button>
-            <button type="button" role="tab" aria-selected={abaAtendimento==="ORCAMENTOS"} disabled={movendoAba} onClick={()=>mudarAba("ORCAMENTOS")}>Orçamentos</button>
+            <button type="button" role="tab" aria-selected={abaAtendimento==="TODAS"} disabled={movendoAba} onClick={()=>mudarAba("TODAS")} data-ui-action="neutral">Todos</button>
+            <button type="button" role="tab" aria-selected={abaAtendimento==="ANDAMENTO"} disabled={movendoAba} onClick={()=>mudarAba("ANDAMENTO")} data-ui-action="neutral">Andamento</button>
+            <button type="button" role="tab" aria-selected={abaAtendimento==="ORCAMENTOS"} disabled={movendoAba} onClick={()=>mudarAba("ORCAMENTOS")} data-ui-action="neutral">Orçamentos</button>
           </div>
           {avisoAba?<div role="status" className="wa-inbox-notice">{avisoAba}</div>:null}
           <div className="wa-search">
@@ -1564,7 +1565,7 @@ export default function WhatsappPage(){
                 <optgroup label="Por vendedor · conversas não lidas">{vendedoresAtendimento.map(v=><option key={v.id} value={v.id}>{v.nome} ({v.nao_lidas??0})</option>)}</optgroup>
               </select>
               <div className="wa-filter-row">
-                <button type="button" className={somenteNaoLidas?"active":""} onClick={()=>setSomenteNaoLidas(v=>!v)}>Não lidas ({contagemAtendimento.nao_lidas??0})</button>
+                <button type="button" className={somenteNaoLidas?"active":""} onClick={()=>setSomenteNaoLidas(v=>!v)} data-ui-action="neutral">Não lidas ({contagemAtendimento.nao_lidas??0})</button>
                 <select value={filtroEtiqueta} onChange={e=>setFiltroEtiqueta(e.target.value)}>
                   <option value="">Todas as etiquetas</option>
                   {etiquetas.map(e=><option key={e.id} value={e.id}>{e.nome}</option>)}
@@ -1592,7 +1593,7 @@ export default function WhatsappPage(){
             </button>)}
             {erroConversas?<div role="alert" className="dashboard-empty">{erroConversas}</div>:null}
             {!erroConversas&&!filtradas.length?<div className="dashboard-empty">Nenhum atendimento nesta aba com os filtros selecionados.</div>:null}
-            {temMaisConversas?<button type="button" className="button-secondary" disabled={carregandoMaisConversas} onClick={carregarMaisConversas} style={{width:"100%",marginTop:8}}>{carregandoMaisConversas?"Carregando atendimentos...":"Carregar mais atendimentos"}</button>:null}
+            {temMaisConversas?<button type="button" className="button-secondary" disabled={carregandoMaisConversas} onClick={carregarMaisConversas} style={{width:"100%",marginTop:8}} title={"Carregando atendimentos..."} data-ui-action="neutral">{carregandoMaisConversas?"Carregando...":"Carregar mais"}</button>:null}
           </div>
         </section>
 
@@ -1610,13 +1611,13 @@ export default function WhatsappPage(){
         <section className="wa-chat">
           {selecionada?<>
             <header className="wa-chat-head">
-              <button type="button" className="wa-mobile-back button-secondary" onClick={()=>{setConversaMobileAberta(false);setDetalhesTablet(false);}} aria-label="Voltar para atendimentos">← Atendimentos</button>
+              <button type="button" className="wa-mobile-back button-secondary" onClick={()=>{setConversaMobileAberta(false);setDetalhesTablet(false);}} aria-label="Voltar para atendimentos" data-ui-action="neutral">← Atendimentos</button>
               <div>
                 <strong>{nomeConversa(selecionada)}</strong>
                 <span>{formatPhone(selecionada.wa_id)}{selecionada.processo_numero?" · "+(selecionada.processo_fase==="ORCAMENTO"?"Orçamento #":"Pedido #")+selecionada.processo_numero:""}</span>
               </div>
               <div className="wa-head-actions">
-                <button type="button" className="button-secondary danger-link" disabled={preparandoExclusao||excluindoConversaAgora||gravando||enviando||anexando} onClick={prepararExclusaoConversa} title="Excluir esta conversa do sistema e do WhatsApp conectado">{preparandoExclusao?"Conferindo...":"Excluir"}</button>
+                <button type="button" className="button-secondary danger-link" disabled={preparandoExclusao||excluindoConversaAgora||gravando||enviando||anexando} onClick={prepararExclusaoConversa} title="Excluir esta conversa do sistema e do WhatsApp conectado" data-ui-action="delete">{preparandoExclusao?"Conferindo...":"Excluir"}</button>
 
                 <select className="button-secondary" aria-label="Mover conversa para" value="" disabled={movendoAba}
                   title="Mover esta conversa sem alterar o responsável ou as etiquetas"
@@ -1625,10 +1626,10 @@ export default function WhatsappPage(){
                   {abaAtendimento!=="ANDAMENTO"?<option value="ANDAMENTO">Andamento</option>:null}
                   {abaAtendimento!=="ORCAMENTOS"?<option value="ORCAMENTOS">Orçamentos</option>:null}
                 </select>
-                <button type="button" className="button-secondary wa-tablet-details" aria-controls="wa-client-details" aria-expanded={detalhesTablet} onClick={()=>{setDetalhesMinimizados(false);setDetalhesTablet(true);}}>Dados do cliente</button>
-                {detalhesMinimizados?<button type="button" className="button-secondary wa-desktop-details" aria-controls="wa-client-details" aria-expanded={false} onClick={()=>setDetalhesMinimizados(false)}>Dados do cliente</button>:null}
-                <button type="button" className="wa-process-link" onClick={gerarOrcamentoDaConversa} disabled={trocandoPedido||gravando||enviando||anexando} title="Criar novo orçamento">Novo</button>
-                <button type="button" className="button-secondary" onClick={()=>{setErroPedido("");setModalPedidos(true);}} disabled={trocandoPedido} title="Ver pedidos do cliente">Pedidos</button>
+                <button type="button" className="button-secondary wa-tablet-details" aria-controls="wa-client-details" aria-expanded={detalhesTablet} onClick={()=>{setDetalhesMinimizados(false);setDetalhesTablet(true);}} data-ui-action="neutral">Dados do cliente</button>
+                {detalhesMinimizados?<button type="button" className="button-secondary wa-desktop-details" aria-controls="wa-client-details" aria-expanded={false} onClick={()=>setDetalhesMinimizados(false)} data-ui-action="neutral">Dados do cliente</button>:null}
+                <button type="button" className="wa-process-link" onClick={gerarOrcamentoDaConversa} disabled={trocandoPedido||gravando||enviando||anexando} title="Criar novo orçamento" data-ui-action="add">Novo</button>
+                <button type="button" className="button-secondary" onClick={()=>{setErroPedido("");setModalPedidos(true);}} disabled={trocandoPedido} title="Ver pedidos do cliente" data-ui-action="neutral">Pedidos</button>
                 <label style={{display:"flex",gap:5,alignItems:"center",fontSize:11}}>Pedido atual
                   <select aria-label="Pedido atual" title="Ao trocar o pedido, a IA fica desligada para preservar cada atendimento." style={{maxWidth:180}} value={selecionada.processo_id||""} disabled={trocandoPedido||gravando||enviando||anexando} onChange={e=>selecionarPedidoAtual(e.target.value)}>
                     {!selecionada.processo_id?<option value="">Sem pedido</option>:null}
@@ -1642,13 +1643,13 @@ export default function WhatsappPage(){
                   style={{padding:"5px 9px",fontSize:11}}
                   onClick={marcarComoNaoLida}
                   title="Marcar esta conversa como não lida"
-                >Não lida</button>
+                 data-ui-action="neutral">Não lida</button>
                 
                 {avisoContexto?<span role="status" style={{fontSize:12}}>{avisoContexto}</span>:null}
                 <div className="wa-mode" role="group" aria-label="Atendimento por IA">
-                <button className={selecionada.modo_atendimento==="IA"?"active":""} onClick={()=>modo("IA")}>IA ON</button>
+                <button className={selecionada.modo_atendimento==="IA"?"active":""} onClick={()=>modo("IA")} data-ui-action="neutral">IA ON</button>
                 
-                <button className={selecionada.modo_atendimento==="AGUARDANDO"?"active":""} onClick={()=>modo("AGUARDANDO")}>IA OFF</button>
+                <button className={selecionada.modo_atendimento==="AGUARDANDO"?"active":""} onClick={()=>modo("AGUARDANDO")} data-ui-action="neutral">IA OFF</button>
                 </div>
               </div>
             </header>
@@ -1656,21 +1657,21 @@ export default function WhatsappPage(){
             <div className="wa-assignment-bar">
               <div className="wa-assignment-owner"><div className="wa-assignment-summary"><strong>{selecionada.responsavel_nome?"Em atendimento por "+selecionada.responsavel_nome:"Aguardando responsável"}</strong>{selecionada.responsavel_id&&selecionada.responsavel_id!==usuarioAtendimento?<span className="wa-assignment-hint">Para enviar mensagens, receba ou faça a transferência para você.</span>:null}</div></div>
               <div className="wa-assignment-actions">
-              {!selecionada.responsavel_id?<button type="button" className="button" disabled={salvandoResponsavel} onClick={()=>alterarResponsavel("assumir")}>Assumir atendimento</button>:null}
+              {!selecionada.responsavel_id?<button type="button" className="button" disabled={salvandoResponsavel} onClick={()=>alterarResponsavel("assumir")} title={"Assumir atendimento"} data-ui-action="neutral">Assumir</button>:null}
               {selecionada.responsavel_id===usuarioAtendimento?<>
-              <button type="button" className="button-secondary" disabled={salvandoResponsavel} onClick={()=>alterarResponsavel("liberar")}>Devolver à fila</button></>:null}
+              <button type="button" className="button-secondary" disabled={salvandoResponsavel} onClick={()=>alterarResponsavel("liberar")} data-ui-action="neutral">Devolver à fila</button></>:null}
               <div className="wa-assignment-transfer">
               <select aria-label="Transferir atendimento para vendedor" value={destinoResponsavel} onChange={e=>setDestinoResponsavel(e.target.value)} disabled={salvandoResponsavel}>
                 <option value="">Transferir para...</option>
                 {vendedoresAtendimento.filter(v=>v.id!==selecionada.responsavel_id).map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}
               </select>
-              <button type="button" className="button-secondary" disabled={!destinoResponsavel||salvandoResponsavel} onClick={()=>alterarResponsavel("transferir")}>{salvandoResponsavel?"Salvando...":"Transferir"}</button>
+              <button type="button" className="button-secondary" disabled={!destinoResponsavel||salvandoResponsavel} onClick={()=>alterarResponsavel("transferir")} data-ui-action="neutral">{salvandoResponsavel?"Salvando...":"Transferir"}</button>
               </div>
               </div>
             </div>
             {/* Os diagnósticos de IA permanecem registrados internamente. */}
             <div className="wa-messages" ref={mensagensRef}>
-              {temMensagensAnteriores?<button type="button" className="button-secondary" disabled={carregandoAnteriores} onClick={carregarMensagensAnteriores} style={{display:"block",margin:"10px auto"}}>{carregandoAnteriores?"Carregando...":"Carregar mensagens antigas"}</button>:null}
+              {temMensagensAnteriores?<button type="button" className="button-secondary" disabled={carregandoAnteriores} onClick={carregarMensagensAnteriores} style={{display:"block",margin:"10px auto"}} title={"Carregar mensagens antigas"} data-ui-action="neutral">{carregandoAnteriores?"Carregando...":"Mensagens anteriores"}</button>:null}
               {mensagens.filter(m=>m.tipo!=="EDIT").map(m=>{
                 const textoVisivel=textoVisivelMensagem(m.texto,m.tipo,m.direcao==="SAIDA");
                 const autor=m.tipo==="SYSTEM"
@@ -1684,13 +1685,13 @@ export default function WhatsappPage(){
                         :"IA / Automação";
                 return <div key={m.id} className={"wa-msg "+(m.tipo==="AUDIO"?"wa-msg-audio ":"")+(m.direcao==="SAIDA"?"out":"in")}>
                   {(m.meta_message_id&&m.tipo!=="SYSTEM"&&m.tipo!=="REVOKE")||(m.direcao==="SAIDA"&&m.tipo!=="SYSTEM")?<div className="wa-message-menu">
-                    <button type="button" className="wa-message-menu-toggle" aria-label="Ações da mensagem" title="Ações da mensagem" aria-expanded={menuMensagem===m.id} aria-controls={"wa-message-options-"+m.id} onClick={()=>setMenuMensagem(atual=>atual===m.id?null:m.id)}>⋮</button>
+                    <button type="button" className="wa-message-menu-toggle" aria-label="Ações da mensagem" title="Ações da mensagem" aria-expanded={menuMensagem===m.id} aria-controls={"wa-message-options-"+m.id} onClick={()=>setMenuMensagem(atual=>atual===m.id?null:m.id)} data-ui-icon="true" data-ui-action="neutral">⋮</button>
                     {menuMensagem===m.id?<div className="wa-message-menu-options" id={"wa-message-options-"+m.id}>
-                      {m.meta_message_id&&m.tipo!=="SYSTEM"&&m.tipo!=="REVOKE"?<button type="button" onClick={()=>{setMenuMensagem(null);setRespondendo(m);document.querySelector<HTMLTextAreaElement>('.wa-compose textarea')?.focus();}}>↩ Responder</button>:null}
-                      {m.tipo==="TEXT"?<button type="button" onClick={()=>abrirHistoricoMensagem(m.id)}>◷ Histórico</button>:null}
+                      {m.meta_message_id&&m.tipo!=="SYSTEM"&&m.tipo!=="REVOKE"?<button type="button" onClick={()=>{setMenuMensagem(null);setRespondendo(m);document.querySelector<HTMLTextAreaElement>('.wa-compose textarea')?.focus();}} data-ui-action="neutral">↩ Responder</button>:null}
+                      {m.tipo==="TEXT"?<button type="button" onClick={()=>abrirHistoricoMensagem(m.id)} data-ui-action="neutral">◷ Histórico</button>:null}
                       {m.direcao==="SAIDA"&&m.tipo!=="SYSTEM"?<>
-                        {m.tipo==="TEXT"?<button type="button" onClick={()=>{setMenuMensagem(null);setEditandoMensagem({id:m.id,texto:textoVisivel||""});}}>✎ Corrigir</button>:null}
-                        <button type="button" className="wa-message-menu-delete" title="Ocultar esta mensagem no sistema" onClick={()=>{setMenuMensagem(null);setExcluindoMensagem({id:m.id,texto:m.texto||m.nome_arquivo||"esta mensagem"});}}>⌫ Excluir</button>
+                        {m.tipo==="TEXT"?<button type="button" onClick={()=>{setMenuMensagem(null);setEditandoMensagem({id:m.id,texto:textoVisivel||""});}} data-ui-action="neutral">✎ Corrigir</button>:null}
+                        <button type="button" className="wa-message-menu-delete" title="Ocultar esta mensagem no sistema" onClick={()=>{setMenuMensagem(null);setExcluindoMensagem({id:m.id,texto:m.texto||m.nome_arquivo||"esta mensagem"});}} data-ui-action="delete">⌫ Excluir</button>
                       </>:null}
                     </div>:null}
                   </div>:null}
@@ -1701,7 +1702,7 @@ export default function WhatsappPage(){
                     onClick={()=>setVisualizandoMidia(m)}
                     title="Visualizar imagem"
                     style={{border:0,padding:0,background:"transparent",cursor:"pointer",display:"block"}}
-                  >
+                   data-ui-action="neutral">
                     <img
                       className="wa-media-image"
                       src={"/api/whatsapp/midia/"+encodeURIComponent(m.id)}
@@ -1736,7 +1737,7 @@ export default function WhatsappPage(){
                     <strong>{m.indisponibilidade?.titulo||"Conteúdo indisponível na integração"}</strong>
                     <p>{m.indisponibilidade?.explicacao||"A Meta não disponibilizou o conteúdo desta mensagem."}</p>
                     {m.indisponibilidade?.codigo?<small>Código Meta: {m.indisponibilidade.codigo}</small>:null}
-                    <div><button type="button" onClick={()=>recuperarMensagem(m.id)}>Recuperar pelo WhatsApp Web</button> <button type="button" onClick={()=>registrarTextoConferido(m.id)}>Registrar texto conferido</button></div>
+                    <div><button type="button" onClick={()=>recuperarMensagem(m.id)} title={"Recuperar pelo WhatsApp Web"} data-ui-action="neutral">Recuperar mensagem</button> <button type="button" onClick={()=>registrarTextoConferido(m.id)} title={"Registrar texto conferido"} data-ui-action="neutral">Informar texto</button></div>
                   </div>:null}
                   {!m.texto&&!["TEXT","IMAGE","STICKER","VIDEO","AUDIO","DOCUMENT","SYSTEM","UNSUPPORTED","UNKNOWN","REVOKE"].includes(m.tipo)?<div>Tipo de mensagem: {m.tipo}</div>:null}
                   {m.raw_json?.reply_to?<blockquote className="wa-reply-quote">{ocultarAssinaturaVendedor(m.raw_json.reply_to.texto)}</blockquote>:m.raw_json?.context?.id?<blockquote className="wa-reply-quote">{ocultarAssinaturaVendedor(mensagens.find((x:any)=>x.meta_message_id===m.raw_json.context.id)?.texto||"Mensagem original")}</blockquote>:null}
@@ -1754,33 +1755,33 @@ export default function WhatsappPage(){
               {!mensagens.length?<div className="dashboard-empty">Sem mensagens nesta conversa.</div>:null}
             </div>
 
-            {respondendo?<div className="wa-reply-preview"><div><strong>Respondendo à mensagem</strong><p>{ocultarAssinaturaVendedor(respondendo.texto||respondendo.nome_arquivo||"["+respondendo.tipo+"]").slice(0,300)}</p></div><button type="button" aria-label="Cancelar resposta" onClick={()=>setRespondendo(null)}>×</button></div>:null}
+            {respondendo?<div className="wa-reply-preview"><div><strong>Respondendo à mensagem</strong><p>{ocultarAssinaturaVendedor(respondendo.texto||respondendo.nome_arquivo||"["+respondendo.tipo+"]").slice(0,300)}</p></div><button type="button" aria-label="Cancelar resposta" onClick={()=>setRespondendo(null)} data-ui-icon="true" data-ui-action="neutral">×</button></div>:null}
             {erroImagemColada?<div className="wa-paste-error" role="alert">{erroImagemColada}</div>:null}
             {imagemColada?.conversaId===selecionada.id?<div className="wa-paste-preview" role="region" aria-label="Imagem pronta para enviar">
               {previewImagemColada?<img src={previewImagemColada} alt="Prévia da imagem colada"/>:null}
               <div><strong>Imagem pronta para enviar</strong><span>Adicione uma legenda, se quiser. Enter envia; Shift+Enter quebra a linha.</span></div>
-              <button type="button" className="button-secondary" aria-label="Remover imagem colada" disabled={anexando} onClick={()=>{setImagemColada(null);setErroImagemColada("");}}>✕</button>
+              <button type="button" className="button-secondary" aria-label="Remover imagem colada" disabled={anexando} onClick={()=>{setImagemColada(null);setErroImagemColada("");}} data-ui-icon="true" data-ui-action="delete">✕</button>
             </div>:null}
             <form className="wa-compose" onSubmit={enviar} onPaste={colarImagemChat}>
               <input ref={arquivoChatRef} type="file" accept="image/jpeg,image/png,image/webp,video/mp4,application/pdf,.doc,.docx,.xlsx" style={{display:"none"}} onChange={e=>{const arquivo=e.target.files?.[0];if(arquivo)void enviarArquivoChat(arquivo);}}/>
-              <button type="button" className="button-secondary" title="Adicionar foto, vídeo ou documento" aria-label="Adicionar arquivo" disabled={anexando||gravando||enviando||Boolean(imagemColada)} onClick={()=>arquivoChatRef.current?.click()} style={{fontSize:22,padding:"5px 13px"}}>+</button>
+              <button type="button" className="button-secondary" title="Adicionar foto, vídeo ou documento" aria-label="Adicionar arquivo" disabled={anexando||gravando||enviando||Boolean(imagemColada)} onClick={()=>arquivoChatRef.current?.click()} style={{fontSize:22,padding:"5px 13px"}} data-ui-icon="true" data-ui-action="neutral">+</button>
               <textarea rows={1} aria-label="Digite uma mensagem" value={texto} disabled={anexando||enviando} onChange={e=>setTexto(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();if(!enviando&&!anexando&&!gravando&&(texto.trim()||imagemColada?.conversaId===selecionada.id))e.currentTarget.form?.requestSubmit();}}} placeholder={imagemColada?"Adicione uma legenda (opcional)...":"Digite uma mensagem..."} />
-              <button type="button" className="button-secondary" title={gravando?"Parar e enviar áudio":"Gravar áudio"} aria-label={gravando?"Parar gravação":"Gravar áudio"} disabled={anexando||enviando||Boolean(imagemColada)} onClick={()=>void alternarGravacao()}>{gravando?"■ Parar":"🎙"}</button>
-              <button className="primary" disabled={enviando||anexando||gravando||(!texto.trim()&&imagemColada?.conversaId!==selecionada.id)}>{enviando||anexando?"Enviando...":"Enviar"}</button>
+              <button type="button" className="button-secondary" title={gravando?"Parar e enviar áudio":"Gravar áudio"} aria-label={gravando?"Parar gravação":"Gravar áudio"} disabled={anexando||enviando||Boolean(imagemColada)} onClick={()=>void alternarGravacao()} data-ui-action="neutral">{gravando?"■ Parar":"🎙"}</button>
+              <button className="primary" disabled={enviando||anexando||gravando||(!texto.trim()&&imagemColada?.conversaId!==selecionada.id)} data-ui-action="neutral">{enviando||anexando?"Enviando...":"Enviar"}</button>
             </form>
           </>:<div className="wa-empty-chat"><strong>Selecione uma conversa</strong><span>As mensagens aparecerão aqui.</span></div>}
         </section>
 
         {detalhesTablet?<button type="button" className="wa-tablet-backdrop" aria-label="Fechar dados do cliente" onClick={()=>setDetalhesTablet(false)}/>:null}
         <aside id="wa-client-details" className={"wa-context "+(detalhesTablet?"is-tablet-open":"")+(detalhesMinimizados?" is-minimized":"")}>
-          <div className="wa-context-heading"><h3>Cliente</h3><button type="button" className="button-secondary wa-context-minimize" aria-label="Minimizar informações do cliente" aria-controls="wa-client-details" aria-expanded={true} onClick={()=>{setDetalhesMinimizados(true);setDetalhesTablet(false);}}>Minimizar <span aria-hidden="true">−</span></button></div>
+          <div className="wa-context-heading"><h3>Cliente</h3><button type="button" className="button-secondary wa-context-minimize" aria-label="Minimizar informações do cliente" aria-controls="wa-client-details" aria-expanded={true} onClick={()=>{setDetalhesMinimizados(true);setDetalhesTablet(false);}} data-ui-action="neutral">Minimizar <span aria-hidden="true">−</span></button></div>
           {selecionada?<>
             <div className="wa-context-block">
               <div className="wa-client-card">
                 <AvatarWhatsapp c={selecionada} large profileReady={Boolean(perfilStatus?.ready||perfilStatus?.state==="SINCRONIZANDO")}/>
                 <strong>{nomeConversa(selecionada)}</strong>
               </div>
-              <button type="button" className="button-secondary wa-edit-name" onClick={editarNomeCliente}>Editar Nome</button>
+              <button type="button" className="button-secondary wa-edit-name" onClick={editarNomeCliente} data-ui-action="neutral">Editar Nome</button>
               <span>{formatPhone(selecionada.whatsapp||selecionada.wa_id)}</span>
               {selecionada.email?<span>{selecionada.email}</span>:null}
             </div>
@@ -1796,7 +1797,7 @@ export default function WhatsappPage(){
                     className={ativa?"active":""}
                     style={{"--tag-color":e.cor||"#64748B",padding:"3px 7px",fontSize:10,minHeight:24,lineHeight:1.05,flex:"0 0 auto",whiteSpace:"nowrap"} as any}
                     onClick={()=>alternarEtiqueta(e.id)}
-                  ><i/>{e.nome}</button>
+                   data-ui-action="neutral"><i/>{e.nome}</button>
                 })}
                 {!etiquetas.length?<span>Nenhuma etiqueta criada.</span>:null}
               </div>
@@ -1838,7 +1839,7 @@ export default function WhatsappPage(){
         <div className="modal wa-orders-modal" role="dialog" aria-modal="true" aria-labelledby="pedidos-cliente-titulo" onKeyDown={e=>{if(e.key==="Escape"&&!trocandoPedido)setModalPedidos(false);}}>
           <div className="modal-head">
             <div><h2 id="pedidos-cliente-titulo">Pedidos do cliente</h2><p className="muted">{selecionada.cliente_nome||selecionada.nome||"Cliente"} · {(selecionada.pedidos||[]).length} {(selecionada.pedidos||[]).length===1?"registro":"registros"}</p></div>
-            <button type="button" className="modal-close" disabled={trocandoPedido} onClick={()=>setModalPedidos(false)} aria-label="Fechar pedidos">✕</button>
+            <button type="button" className="modal-close" disabled={trocandoPedido} onClick={()=>setModalPedidos(false)} aria-label="Fechar pedidos" data-ui-icon="true" data-ui-action="neutral">✕</button>
           </div>
           <div className="wa-orders-scroll">
             {(selecionada.pedidos||[]).length?<table className="wa-orders-table">
@@ -1849,15 +1850,15 @@ export default function WhatsappPage(){
                 <td className="wa-order-team">{p.equipe_empresa||"—"}</td>
                 <td><span className="wa-order-status">{etapaPorStatus(p.status)?.etiqueta||(p.status==="AGUARDANDO_CLIENTE"?"AGUARDANDO PAGAMENTO":"EM NEGOCIAÇÃO")}</span></td>
                 <td><div className="wa-order-actions">
-                  <button type="button" className="button-secondary wa-order-action" disabled={trocandoPedido||gravando||enviando||anexando} onClick={()=>selecionarPedidoAtual(p.id,true)}>Abrir</button>
-                  <a className="button-secondary wa-order-action" href={"/api/orcamentos/"+p.id+"/pdf"} target="_blank" rel="noopener noreferrer" title={"Ver PDF #"+p.numero}>Ver PDF</a>
-                  {p.id!==selecionada.processo_id?<button type="button" className="button-secondary wa-order-action" disabled={trocandoPedido||gravando||enviando||anexando} onClick={()=>selecionarPedidoAtual(p.id)}>Selecionar</button>:null}
+                  <button type="button" className="button-secondary wa-order-action" disabled={trocandoPedido||gravando||enviando||anexando} onClick={()=>selecionarPedidoAtual(p.id,true)} data-ui-action="neutral">Abrir</button>
+                  <a className="button-secondary wa-order-action" href={"/api/orcamentos/"+p.id+"/pdf"} target="_blank" rel="noopener noreferrer" title={"Ver PDF #"+p.numero} data-ui-action="neutral">Ver PDF</a>
+                  {p.id!==selecionada.processo_id?<button type="button" className="button-secondary wa-order-action" disabled={trocandoPedido||gravando||enviando||anexando} onClick={()=>selecionarPedidoAtual(p.id)} data-ui-action="neutral">Selecionar</button>:null}
                 </div></td>
               </tr>)}</tbody>
             </table>:<div className="dashboard-empty">Nenhum pedido cadastrado.</div>}
           </div>
           {erroPedido?<p role="alert" className="login-error wa-orders-error">{erroPedido}</p>:null}
-          <div className="modal-footer"><button type="button" className="button-secondary" disabled={trocandoPedido} onClick={()=>setModalPedidos(false)}>Fechar</button><button type="button" className="primary" disabled={trocandoPedido||gravando||enviando||anexando} onClick={gerarOrcamentoDaConversa}>Novo orçamento</button></div>
+          <div className="modal-footer"><button type="button" className="button-secondary" disabled={trocandoPedido} onClick={()=>setModalPedidos(false)} data-ui-action="neutral">Fechar</button><button type="button" className="primary" disabled={trocandoPedido||gravando||enviando||anexando} onClick={gerarOrcamentoDaConversa} data-ui-action="add">Novo orçamento</button></div>
         </div>
       </div>:null}
 
@@ -1868,7 +1869,7 @@ export default function WhatsappPage(){
               <h2>Gerenciar Etiquetas</h2>
               <p className="muted">Crie, renomeie, altere as cores ou apague etiquetas usadas nos atendimentos.</p>
             </div>
-            <button onClick={()=>setModalEtiquetas(false)}>✕</button>
+            <button onClick={()=>setModalEtiquetas(false)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button>
           </div>
 
           <form className="wa-tag-create" onSubmit={criarEtiqueta}>
@@ -1892,7 +1893,7 @@ export default function WhatsappPage(){
                 <code>{novaEtiqueta.cor.toUpperCase()}</code>
               </div>
             </label>
-            <button type="submit" className="primary" disabled={salvandoEtiqueta||!novaEtiqueta.nome.trim()}>
+            <button type="submit" className="primary" disabled={salvandoEtiqueta||!novaEtiqueta.nome.trim()} data-ui-action="add">
               {salvandoEtiqueta?"Salvando...":"+ Adicionar"}
             </button>
           </form>
@@ -1918,8 +1919,8 @@ export default function WhatsappPage(){
                     </div>
                   </div>
                   <div className="wa-tag-manager-actions">
-                    <button type="button" className="button-secondary" onClick={()=>setEditandoEtiqueta(null)}>Cancelar</button>
-                    <button type="button" className="primary" disabled={salvandoEtiqueta||!editandoEtiqueta.nome.trim()} onClick={salvarEdicaoEtiqueta}>Salvar</button>
+                    <button type="button" className="button-secondary" onClick={()=>setEditandoEtiqueta(null)} data-ui-action="neutral">Cancelar</button>
+                    <button type="button" className="primary" disabled={salvandoEtiqueta||!editandoEtiqueta.nome.trim()} onClick={salvarEdicaoEtiqueta} data-ui-action="neutral">Salvar</button>
                   </div>
                 </>:<>
                   <div className="wa-tag-manager-info">
@@ -1930,8 +1931,8 @@ export default function WhatsappPage(){
                     </div>
                   </div>
                   <div className="wa-tag-manager-actions">
-                    <button type="button" className="button-secondary" onClick={()=>iniciarEdicaoEtiqueta(etiqueta)}>Editar</button>
-                    <button type="button" className="button-secondary danger-link" onClick={()=>apagarEtiqueta(etiqueta)}>Apagar</button>
+                    <button type="button" className="button-secondary" onClick={()=>iniciarEdicaoEtiqueta(etiqueta)} data-ui-action="neutral">Editar</button>
+                    <button type="button" className="button-secondary danger-link" onClick={()=>apagarEtiqueta(etiqueta)} data-ui-action="delete">Apagar</button>
                   </div>
                 </>}
               </div>
@@ -1951,7 +1952,7 @@ export default function WhatsappPage(){
                 {selecionada?.processo_numero?" · #"+selecionada.processo_numero:""}
               </p>
             </div>
-            <button type="button" disabled={salvandoEvento} onClick={()=>setModalEvento(false)}>✕</button>
+            <button type="button" disabled={salvandoEvento} onClick={()=>setModalEvento(false)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button>
           </div>
           <form onSubmit={salvarEventoConversa}>
             <div style={{padding:"0 14px 14px"}}>
@@ -1989,8 +1990,8 @@ export default function WhatsappPage(){
               </small>:null}
             </div>
             <div className="modal-footer">
-              <button type="button" className="button-secondary" disabled={salvandoEvento} onClick={()=>setModalEvento(false)}>Cancelar</button>
-              <button type="submit" className="primary" disabled={salvandoEvento||!eventoForm.titulo.trim()||!eventoForm.data_inicio}>
+              <button type="button" className="button-secondary" disabled={salvandoEvento} onClick={()=>setModalEvento(false)} data-ui-action="neutral">Cancelar</button>
+              <button type="submit" className="primary" disabled={salvandoEvento||!eventoForm.titulo.trim()||!eventoForm.data_inicio} data-ui-action="add">
                 {salvandoEvento?"Criando...":"Criar evento"}
               </button>
             </div>
@@ -2000,7 +2001,7 @@ export default function WhatsappPage(){
 
       {historicoMensagem?<div className="modal-backdrop" onMouseDown={()=>setHistoricoMensagem(null)}>
         <div className="modal wa-message-action-modal" role="dialog" aria-modal="true" aria-labelledby="wa-history-title" onMouseDown={e=>e.stopPropagation()}>
-          <div className="modal-head"><h2 id="wa-history-title">Histórico da mensagem</h2><button aria-label="Fechar histórico" onClick={()=>setHistoricoMensagem(null)}>✕</button></div>
+          <div className="modal-head"><h2 id="wa-history-title">Histórico da mensagem</h2><button aria-label="Fechar histórico" onClick={()=>setHistoricoMensagem(null)} data-ui-icon="true" data-ui-action="neutral">✕</button></div>
           <div style={{maxHeight:'55vh',overflowY:'auto',padding:16}}>
             {historicoMensagem.loading?<p>Carregando...</p>:historicoMensagem.erro?<p role="alert">{historicoMensagem.erro}</p>:historicoMensagem.versoes?.map((v:any,i:number)=><div key={v.id} style={{borderBottom:'1px solid #ddd',padding:'12px 0'}}>
               <small>{i===0?'Original':'Alteração'} · {v.criado_em?new Date(v.criado_em).toLocaleString('pt-BR'):'Data não registrada'} · {v.autor||(v.origem==='WHATSAPP'?'WhatsApp Business':v.origem==='SISTEMA'?'Sistema':'Registro anterior')}</small>
@@ -2012,7 +2013,7 @@ export default function WhatsappPage(){
       </div>:null}
       {modalPreservacao?<div className="modal-backdrop" onMouseDown={()=>setModalPreservacao(false)}>
         <div className="modal wa-message-action-modal" role="dialog" aria-modal="true" aria-labelledby="wa-preservation-title" onMouseDown={e=>e.stopPropagation()}>
-          <div className="modal-head"><h2 id="wa-preservation-title">Preservação das conversas</h2><button aria-label="Fechar preservação" onClick={()=>setModalPreservacao(false)}>✕</button></div>
+          <div className="modal-head"><h2 id="wa-preservation-title">Preservação das conversas</h2><button aria-label="Fechar preservação" onClick={()=>setModalPreservacao(false)} data-ui-icon="true" data-ui-action="neutral">✕</button></div>
           <div style={{padding:16}}>
             {preservacao?<>
               <p>{preservacao.historico.mensagens.toLocaleString('pt-BR')} mensagens registradas desde {preservacao.historico.primeira_mensagem?new Date(preservacao.historico.primeira_mensagem).toLocaleDateString('pt-BR'):'—'}.</p>
@@ -2021,7 +2022,7 @@ export default function WhatsappPage(){
               <p className="muted">{preservacao.observacao}</p>
             </>:<p>Carregando diagnóstico...</p>}
           </div>
-          <div className="modal-footer"><button className="button-secondary" onClick={()=>{void carregarPreservacao();}}>Atualizar</button><button className="primary" disabled={verificandoPreservacao} onClick={async()=>{setVerificandoPreservacao(true);try{await fetch('/api/whatsapp/preservacao',{method:'POST'});await carregarPreservacao();}finally{setVerificandoPreservacao(false);}}}>{verificandoPreservacao?'Verificando...':'Verificar anexos'}</button></div>
+          <div className="modal-footer"><button className="button-secondary" onClick={()=>{void carregarPreservacao();}} data-ui-action="neutral">Atualizar</button><button className="primary" disabled={verificandoPreservacao} onClick={async()=>{setVerificandoPreservacao(true);try{await fetch('/api/whatsapp/preservacao',{method:'POST'});await carregarPreservacao();}finally{setVerificandoPreservacao(false);}}} data-ui-action="neutral">{verificandoPreservacao?'Verificando...':'Verificar anexos'}</button></div>
         </div>
       </div>:null}
 
@@ -2029,14 +2030,14 @@ export default function WhatsappPage(){
         <div className="modal wa-message-action-modal" onMouseDown={e=>e.stopPropagation()}>
           <div className="modal-head">
             <div><h2>Preparar correção</h2><p className="muted">A mensagem original permanece no WhatsApp. Prepare uma nova mensagem de correção e revise antes de enviar.</p></div>
-            <button onClick={()=>setEditandoMensagem(null)}>✕</button>
+            <button onClick={()=>setEditandoMensagem(null)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button>
           </div>
           <label className="wa-command-field">Mensagem
             <textarea rows={6} value={editandoMensagem.texto} onChange={e=>setEditandoMensagem({...editandoMensagem,texto:e.target.value})}/>
           </label>
           <div className="modal-footer">
-            <button type="button" className="button-secondary" onClick={()=>setEditandoMensagem(null)}>Cancelar</button>
-            <button type="button" className="primary" disabled={!String(editandoMensagem.texto||"").trim()} onClick={()=>{const correcao="Correção: "+String(editandoMensagem.texto).trim();setTexto(atual=>atual.trim()?atual+"\n\n"+correcao:correcao);setEditandoMensagem(null);}}>Preparar mensagem</button>
+            <button type="button" className="button-secondary" onClick={()=>setEditandoMensagem(null)} data-ui-action="neutral">Cancelar</button>
+            <button type="button" className="primary" disabled={!String(editandoMensagem.texto||"").trim()} onClick={()=>{const correcao="Correção: "+String(editandoMensagem.texto).trim();setTexto(atual=>atual.trim()?atual+"\n\n"+correcao:correcao);setEditandoMensagem(null);}} data-ui-action="neutral">Preparar mensagem</button>
           </div>
         </div>
       </div>:null}
@@ -2045,15 +2046,15 @@ export default function WhatsappPage(){
         <div className="modal wa-message-action-modal" role="dialog" aria-modal="true" aria-labelledby="wa-delete-chat-title" onMouseDown={e=>e.stopPropagation()}>
           <div className="modal-head">
             <h2 id="wa-delete-chat-title">Excluir conversa?</h2>
-            <button disabled={excluindoConversaAgora} onClick={()=>setExcluindoConversa(null)} aria-label="Fechar confirmação">✕</button>
+            <button disabled={excluindoConversaAgora} onClick={()=>setExcluindoConversa(null)} aria-label="Fechar confirmação" data-ui-icon="true" data-ui-action="neutral">✕</button>
           </div>
           <p><strong>{nomeConversa(excluindoConversa)}</strong><br/>{formatPhone(excluindoConversa.wa_id)}</p>
           <p>A conversa será excluída do sistema e do WhatsApp conectado <strong>{formatPhone(excluindoConversa.conta)}</strong>. A exclusão no WhatsApp não pode ser desfeita. O cliente continuará com a cópia dele.</p>
           <p>Cadastro do cliente, orçamentos, pedidos, pagamentos e seus documentos serão preservados. A IA deste atendimento será desligada. Se o cliente enviar uma nova mensagem, a conversa poderá reaparecer.</p>
           {erroExclusaoConversa?<p role="alert" className="login-error">{erroExclusaoConversa}</p>:null}
           <div className="modal-footer">
-            <button type="button" className="button-secondary" disabled={excluindoConversaAgora} onClick={()=>setExcluindoConversa(null)}>Cancelar</button>
-            <button type="button" className="wa-danger-button" disabled={excluindoConversaAgora||Boolean(erroExclusaoConversa)} onClick={confirmarExclusaoConversa}>{excluindoConversaAgora?"Excluindo...":"Excluir dos dois"}</button>
+            <button type="button" className="button-secondary" disabled={excluindoConversaAgora} onClick={()=>setExcluindoConversa(null)} data-ui-action="neutral">Cancelar</button>
+            <button type="button" className="wa-danger-button" disabled={excluindoConversaAgora||Boolean(erroExclusaoConversa)} onClick={confirmarExclusaoConversa} data-ui-action="delete">{excluindoConversaAgora?"Excluindo...":"Excluir dos dois"}</button>
           </div>
         </div>
       </div>:null}
@@ -2062,12 +2063,12 @@ export default function WhatsappPage(){
         <div className="modal wa-message-action-modal" onMouseDown={e=>e.stopPropagation()}>
           <div className="modal-head">
             <div><h2>Ocultar mensagem no sistema?</h2><p className="muted">A mensagem continuará visível para o cliente no WhatsApp. Esta ação apenas a oculta no histórico do sistema.</p></div>
-            <button onClick={()=>setExcluindoMensagem(null)}>✕</button>
+            <button onClick={()=>setExcluindoMensagem(null)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button>
           </div>
           <div className="wa-message-delete-preview">{String(excluindoMensagem.texto||"").slice(0,260)}</div>
           <div className="modal-footer">
-            <button type="button" className="button-secondary" onClick={()=>setExcluindoMensagem(null)}>Não, cancelar</button>
-            <button type="button" className="wa-danger-button" disabled={salvandoMensagem} onClick={confirmarExclusaoMensagem}>{salvandoMensagem?"Ocultando...":"Sim, ocultar no sistema"}</button>
+            <button type="button" className="button-secondary" onClick={()=>setExcluindoMensagem(null)} title={"Não, cancelar"} data-ui-action="neutral">Cancelar</button>
+            <button type="button" className="wa-danger-button" disabled={salvandoMensagem} onClick={confirmarExclusaoMensagem} title={"Sim, ocultar no sistema"} data-ui-action="neutral">{salvandoMensagem?"Ocultando...":"Ocultar mensagem"}</button>
           </div>
         </div>
       </div>:null}
@@ -2079,7 +2080,7 @@ export default function WhatsappPage(){
               <h2>Conectar para Fotos</h2>
               <p className="muted">Essa conexão usa o What's App Web apenas para consultar as fotos de perfil dos contatos. As mensagens continuam pela integração oficial da Meta.</p>
             </div>
-            <button onClick={()=>setModalFotos(false)}>✕</button>
+            <button onClick={()=>setModalFotos(false)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button>
           </div>
 
           {fotoExibida?<p className="muted" style={{marginBottom:8}}>Fotos disponíveis: imagens de contatos já carregadas no ERP.</p>:null}
@@ -2125,7 +2126,7 @@ export default function WhatsappPage(){
                   <p>O navegador do servidor será vinculado como um aparelho conectado apenas para consultar as fotos dos contatos.</p>
                 </div>
 
-                <button type="button" className="primary" disabled={gerandoQr} onClick={gerarQrWhatsapp}>
+                <button type="button" className="primary" disabled={gerandoQr} onClick={gerarQrWhatsapp} data-ui-action="neutral">
                   {gerandoQr?"Abrindo What's App Web...":perfilStatus?.hasQr?"QR pronto":"Gerar QR Code"}
                 </button>
 
@@ -2138,7 +2139,7 @@ export default function WhatsappPage(){
                       alt="QR Code do What's App Web"
                       style={{width:420,maxWidth:"92%",height:"auto",imageRendering:"pixelated",background:"#fff",padding:20,borderRadius:16,border:"1px solid #d1d5db"}}
                     />
-                    <button type="button" className="button-secondary" onClick={()=>setQrNonce(Date.now())}>Atualizar QR</button>
+                    <button type="button" className="button-secondary" onClick={()=>setQrNonce(Date.now())} data-ui-action="neutral">Atualizar QR</button>
                     <small className="muted">O QR fica parado para facilitar a leitura. Atualize apenas se o What's App informar que ele expirou.</small>
                   </div>
                   :qrNonce>0
@@ -2167,7 +2168,7 @@ export default function WhatsappPage(){
                 </div>
 
                 {perfilStatus?.savedSession
-                  ?<button type="button" className="button-secondary" onClick={limparSessaoFotos}>Limpar sessão salva</button>
+                  ?<button type="button" className="button-secondary" onClick={limparSessaoFotos} data-ui-action="neutral">Limpar sessão salva</button>
                   :null}
             </div>}
         </div>
@@ -2180,7 +2181,7 @@ export default function WhatsappPage(){
               <h2>{visualizandoMidia.tipo==="IMAGE"?"Visualizar imagem":"Visualizar documento"}</h2>
               <p className="muted">Anexo recebido no WhatsApp</p>
             </div>
-            <button type="button" onClick={()=>setVisualizandoMidia(null)}>✕</button>
+            <button type="button" onClick={()=>setVisualizandoMidia(null)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button>
           </div>
 
           <div style={{padding:"0 14px 14px"}}>
@@ -2198,7 +2199,7 @@ export default function WhatsappPage(){
                 href={"/api/whatsapp/midia/"+encodeURIComponent(visualizandoMidia.id)}
                 target="_blank"
                 rel="noopener noreferrer"
-              >Abrir documento</a>
+               data-ui-action="neutral">Abrir documento</a>
             </div>}
           </div>
 
@@ -2208,14 +2209,14 @@ export default function WhatsappPage(){
               href={"/api/whatsapp/midia/"+encodeURIComponent(visualizandoMidia.id)}
               target="_blank"
               rel="noopener noreferrer"
-            >Abrir em nova aba</a>
+             data-ui-action="neutral">Abrir em nova aba</a>
             <div style={{display:"flex",gap:10}}>
-              <button type="button" className="button-secondary" onClick={()=>setVisualizandoMidia(null)}>Fechar</button>
+              <button type="button" className="button-secondary" onClick={()=>setVisualizandoMidia(null)} data-ui-action="neutral">Fechar</button>
               {visualizandoMidia.direcao==="ENTRADA"&&["IMAGE","DOCUMENT"].includes(visualizandoMidia.tipo)?<button
                 type="button"
                 className="primary"
                 onClick={()=>abrirPagamentoMensagem(visualizandoMidia)}
-              >Registrar como pagamento</button>:null}
+               title={"Registrar como pagamento"} data-ui-action="neutral">Registrar pagamento</button>:null}
             </div>
           </div>
         </div>
@@ -2232,7 +2233,7 @@ export default function WhatsappPage(){
                   :"Conversa sem processo vinculado"}
               </p>
             </div>
-            <button type="button" disabled={salvandoPagamento} onClick={()=>setPagamentoMensagem(null)}>✕</button>
+            <button type="button" disabled={salvandoPagamento} onClick={()=>setPagamentoMensagem(null)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button>
           </div>
 
           <form onSubmit={registrarPagamentoMensagem}>
@@ -2288,8 +2289,8 @@ export default function WhatsappPage(){
             </div>
 
             <div className="modal-footer">
-              <button type="button" className="button-secondary" disabled={salvandoPagamento} onClick={()=>setPagamentoMensagem(null)}>Cancelar</button>
-              <button type="submit" className="primary" disabled={salvandoPagamento||!pagamentoForm.valor||!recebimentoConferido}>
+              <button type="button" className="button-secondary" disabled={salvandoPagamento} onClick={()=>setPagamentoMensagem(null)} data-ui-action="neutral">Cancelar</button>
+              <button type="submit" className="primary" disabled={salvandoPagamento||!pagamentoForm.valor||!recebimentoConferido} data-ui-action="neutral">
                 {salvandoPagamento?"Registrando...":"Registrar pagamento"}
               </button>
             </div>
@@ -2304,14 +2305,14 @@ export default function WhatsappPage(){
               <h2>Biblioteca de Catálogo</h2>
               <p className="muted">Fotos e vídeos aprovados para apresentação dos produtos no WhatsApp.</p>
             </div>
-            <button onClick={()=>setModalCatalogo(false)}>✕</button>
+            <button onClick={()=>setModalCatalogo(false)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button>
           </div>
 
           <form onSubmit={adicionarMidiaCatalogo} style={{padding:"14px",border:"1px solid #e5e7eb",borderRadius:12,marginBottom:18}}>
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,marginBottom:12}}>
               <h3 style={{margin:0}}>Adicionar mídia</h3>
-              <button className="primary" type="submit" disabled={catalogoSalvando||!catalogoForm.arquivo}>
-                {catalogoSalvando?"Enviando...":"Adicionar ao catálogo"}
+              <button className="primary" type="submit" disabled={catalogoSalvando||!catalogoForm.arquivo} title={"Adicionar ao catálogo"} data-ui-action="add">
+                {catalogoSalvando?"Enviando...":"Adicionar mídia"}
               </button>
             </div>
             <div className="form-grid">
@@ -2356,7 +2357,7 @@ export default function WhatsappPage(){
               className={catalogoFiltro===id?"primary":"button-secondary"}
               style={{padding:"5px 9px",fontSize:11,minHeight:28}}
               onClick={()=>setCatalogoFiltro(id)}
-            >{nome}</button>)}
+             data-ui-action="neutral">{nome}</button>)}
             <div style={{marginLeft:"auto",display:"flex",gap:6,alignItems:"center"}}>
               {catalogoFiltro?<button
                 type="button"
@@ -2365,7 +2366,7 @@ export default function WhatsappPage(){
                 disabled={!selecionada?.id||catalogoEnviando!==null}
                 onClick={enviarCategoriaCatalogoChat}
                 title={selecionada?.id?"Enviar todas as mídias On desta categoria":"Selecione uma conversa"}
-              >
+               data-ui-action="neutral">
                 {catalogoEnviando==="categoria:"+catalogoFiltro?"Enviando...":"Enviar categoria"}
               </button>:null}
             </div>
@@ -2421,7 +2422,7 @@ export default function WhatsappPage(){
                       width:30,height:30,padding:0,border:"1px solid #e5e7eb",borderRadius:7,
                       background:"#fff",display:"inline-flex",alignItems:"center",justifyContent:"center"
                     }}
-                  >
+                   data-ui-icon="true" data-ui-action="neutral">
                     <span aria-hidden="true" style={{color:"#D97706",fontSize:16,lineHeight:1}}>➤</span>
                   </button>
 
@@ -2434,7 +2435,7 @@ export default function WhatsappPage(){
                       width:30,height:30,padding:0,border:"1px solid #e5e7eb",borderRadius:7,
                       background:"#fff",display:"inline-flex",alignItems:"center",justifyContent:"center"
                     }}
-                  >
+                   data-ui-action="neutral">
                     <span aria-hidden="true" style={{color:m.ativo?"#16A34A":"#9CA3AF",fontSize:14,fontWeight:800,lineHeight:1}}>
                       {m.ativo?"●":"○"}
                     </span>
@@ -2449,7 +2450,7 @@ export default function WhatsappPage(){
                       width:30,height:30,padding:0,border:"1px solid #e5e7eb",borderRadius:7,
                       background:"#fff",display:"inline-flex",alignItems:"center",justifyContent:"center"
                     }}
-                  >
+                   data-ui-icon="true" data-ui-action="neutral">
                     <span aria-hidden="true" style={{color:"#0284C7",fontSize:15,lineHeight:1}}>📝</span>
                   </button>
 
@@ -2462,7 +2463,7 @@ export default function WhatsappPage(){
                       width:30,height:30,padding:0,border:"1px solid #e5e7eb",borderRadius:7,
                       background:"#fff",display:"inline-flex",alignItems:"center",justifyContent:"center"
                     }}
-                  >
+                   data-ui-icon="true" data-ui-action="delete">
                     <span aria-hidden="true" style={{color:"#DC2626",fontSize:15,lineHeight:1}}>🗑</span>
                   </button>
                 </div>
@@ -2482,7 +2483,7 @@ export default function WhatsappPage(){
               <h2>{catalogoPreview.titulo||"Visualizar mídia"}</h2>
               <p className="muted">{rotuloCategoriaCatalogo(catalogoPreview.categoria)}</p>
             </div>
-            <button type="button" onClick={()=>setCatalogoPreview(null)}>✕</button>
+            <button type="button" onClick={()=>setCatalogoPreview(null)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button>
           </div>
           <div style={{padding:"0 14px 14px",display:"flex",justifyContent:"center",background:"#f8fafc"}}>
             {catalogoPreview.tipo==="VIDEO"
@@ -2511,7 +2512,7 @@ export default function WhatsappPage(){
               <h2>Editar mídia do catálogo</h2>
               <p className="muted">{rotuloCategoriaCatalogo(catalogoEditando.categoria)} · {catalogoEditando.nome_arquivo}</p>
             </div>
-            <button type="button" disabled={catalogoSalvando} onClick={()=>setCatalogoEditando(null)}>✕</button>
+            <button type="button" disabled={catalogoSalvando} onClick={()=>setCatalogoEditando(null)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button>
           </div>
 
           <form onSubmit={salvarLegendaCatalogo}>
@@ -2535,8 +2536,8 @@ export default function WhatsappPage(){
               </label>
             </div>
             <div className="modal-footer">
-              <button type="button" className="button-secondary" disabled={catalogoSalvando} onClick={()=>setCatalogoEditando(null)}>Cancelar</button>
-              <button type="submit" className="primary" disabled={catalogoSalvando}>
+              <button type="button" className="button-secondary" disabled={catalogoSalvando} onClick={()=>setCatalogoEditando(null)} data-ui-action="neutral">Cancelar</button>
+              <button type="submit" className="primary" disabled={catalogoSalvando} data-ui-action="neutral">
                 {catalogoSalvando?"Salvando...":"Salvar legenda"}
               </button>
             </div>
@@ -2551,7 +2552,7 @@ export default function WhatsappPage(){
               <h2>Confirmar envio</h2>
               <p className="muted">Confirme o comando e a conversa antes de enviar.</p>
             </div>
-            <button type="button" disabled={enviandoComando} onClick={()=>setConfirmarEnvioComando(false)}>✕</button>
+            <button type="button" disabled={enviandoComando} onClick={()=>setConfirmarEnvioComando(false)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button>
           </div>
 
           <div style={{padding:"0 14px 14px"}}>
@@ -2574,8 +2575,8 @@ export default function WhatsappPage(){
           </div>
 
           <div className="modal-footer">
-            <button type="button" className="button-secondary" disabled={enviandoComando} onClick={()=>setConfirmarEnvioComando(false)}>Cancelar</button>
-            <button type="button" className="primary" disabled={enviandoComando} onClick={confirmarEnvioComandoAtual}>
+            <button type="button" className="button-secondary" disabled={enviandoComando} onClick={()=>setConfirmarEnvioComando(false)} data-ui-action="neutral">Cancelar</button>
+            <button type="button" className="primary" disabled={enviandoComando} onClick={confirmarEnvioComandoAtual} data-ui-action="neutral">
               {enviandoComando?"Enviando...":"Confirmar envio"}
             </button>
           </div>
@@ -2589,17 +2590,17 @@ export default function WhatsappPage(){
               <h2>Automação do WhatsApp</h2>
               <p className="muted">Piloto supervisionado: Chave Geral, IA dinâmica e Fluxo da IA apenas autorizam o funcionamento. Cada conversa precisa estar com IA ligada individualmente.</p>
             </div>
-            <button onClick={()=>setModalAutomacao(false)}>✕</button>
+            <button onClick={()=>setModalAutomacao(false)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button>
           </div>
 
           <div style={{display:"grid",gap:12}}>
             <div style={{display:"flex",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
               <div><strong>Chave Geral</strong><p className="muted" style={{fontSize:12}}>Interrompe ou libera as funções automáticas autorizadas.</p></div>
-              <button type="button" disabled={salvandoAutomacao} className={config?.automacao_ativa?"primary":"button-secondary"} onClick={()=>atualizarControleAutomacao("automacao_ativa",config?.automacao_ativa!==true)}>{config?.automacao_ativa?"Ligada":"Desligada"}</button>
+              <button type="button" disabled={salvandoAutomacao} className={config?.automacao_ativa?"primary":"button-secondary"} onClick={()=>atualizarControleAutomacao("automacao_ativa",config?.automacao_ativa!==true)} data-ui-action="neutral">{config?.automacao_ativa?"Ligada":"Desligada"}</button>
             </div>
             <div style={{display:"flex",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
               <div><strong>Atendimento por IA</strong><p className="muted" style={{fontSize:12}}>Controla juntos a IA dinâmica e o fluxograma. Respostas automáticas antigas continuam desligadas.</p></div>
-              <button type="button" disabled={salvandoAutomacao||config?.automacao_ativa!==true} className={config?.ia_24h&&config?.fluxo_ia_ativo?"primary":"button-secondary"} onClick={()=>atualizarAtendimentoIa(!(config?.ia_24h&&config?.fluxo_ia_ativo))}>{config?.ia_24h&&config?.fluxo_ia_ativo?"Ligado":"Desligado"}</button>
+              <button type="button" disabled={salvandoAutomacao||config?.automacao_ativa!==true} className={config?.ia_24h&&config?.fluxo_ia_ativo?"primary":"button-secondary"} onClick={()=>atualizarAtendimentoIa(!(config?.ia_24h&&config?.fluxo_ia_ativo))} data-ui-action="neutral">{config?.ia_24h&&config?.fluxo_ia_ativo?"Ligado":"Desligado"}</button>
             </div>
             <div style={{padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
               <strong>Início de novas conversas</strong>
@@ -2608,22 +2609,22 @@ export default function WhatsappPage(){
             </div>
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
               <div><strong>Fluxo da IA</strong><p className="muted" style={{fontSize:12}}>Abra o editor do fluxograma publicado.</p></div>
-              <a className="button-secondary" style={{boxSizing:"border-box",width:104,height:36,padding:"0 12px",display:"inline-flex",justifyContent:"center",alignItems:"center",textDecoration:"none",borderRadius:999,border:"1px solid #d9dfe7",background:"#fff",color:"#263238",fontSize:13,fontWeight:500,flexShrink:0}} href="/whatsapp/fluxo">Editar</a>
+              <a className="button-secondary" style={{boxSizing:"border-box",width:104,height:36,padding:"0 12px",display:"inline-flex",justifyContent:"center",alignItems:"center",textDecoration:"none",borderRadius:999,border:"1px solid #d9dfe7",background:"#fff",color:"#263238",fontSize:13,fontWeight:500,flexShrink:0}} href="/whatsapp/fluxo" data-ui-action="neutral">Editar</a>
             </div>
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
               <div><strong>Conectar Fotos</strong><p className="muted" style={{fontSize:12}}>Gerencie a conexão para consultar fotos dos contatos.</p></div>
-              <button type="button" className="button-secondary" style={{boxSizing:"border-box",width:104,height:36,padding:"0 12px",display:"inline-flex",justifyContent:"center",alignItems:"center",textDecoration:"none",borderRadius:999,border:"1px solid #d9dfe7",background:"#fff",color:"#263238",fontSize:13,fontWeight:500,flexShrink:0}} onClick={()=>{setModalAutomacao(false);abrirConexaoFotos();}}>Editar</button>
+              <button type="button" className="button-secondary" style={{boxSizing:"border-box",width:104,height:36,padding:"0 12px",display:"inline-flex",justifyContent:"center",alignItems:"center",textDecoration:"none",borderRadius:999,border:"1px solid #d9dfe7",background:"#fff",color:"#263238",fontSize:13,fontWeight:500,flexShrink:0}} onClick={()=>{setModalAutomacao(false);abrirConexaoFotos();}} data-ui-action="neutral">Editar</button>
             </div>
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
               <div><strong>Aprendizado da IA</strong><p className="muted" style={{fontSize:12}}>Abra a área de validação de aprendizados e gatilhos.</p></div>
-              <a className="button-secondary" style={{boxSizing:"border-box",width:104,height:36,padding:"0 12px",display:"inline-flex",justifyContent:"center",alignItems:"center",textDecoration:"none",borderRadius:999,border:"1px solid #d9dfe7",background:"#fff",color:"#263238",fontSize:13,fontWeight:500,flexShrink:0}} href="/whatsapp/aprendizado">Editar</a>
+              <a className="button-secondary" style={{boxSizing:"border-box",width:104,height:36,padding:"0 12px",display:"inline-flex",justifyContent:"center",alignItems:"center",textDecoration:"none",borderRadius:999,border:"1px solid #d9dfe7",background:"#fff",color:"#263238",fontSize:13,fontWeight:500,flexShrink:0}} href="/whatsapp/aprendizado" data-ui-action="neutral">Editar</a>
             </div>
             <p className="muted" style={{fontSize:12}}>Mensagens automáticas antigas e follow-ups permanecem fora do piloto para evitar respostas duplicadas.</p>
           </div>
 
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:14,marginTop:12,border:"1px solid #e5e7eb",borderRadius:10}}>
             <div><strong>IA de todas as conversas existentes</strong><p className="muted" style={{fontSize:12}}>{estadoIaColetiva?"IA ligada em "+estadoIaColetiva.ligadas+" de "+estadoIaColetiva.total+" conversas.":"Consultando estado das conversas..."} Novos contatos continuam com IA desligada por padrão.</p></div>
-            <button type="button" disabled={!estadoIaColetiva||salvandoIaColetiva} className={estadoIaColetiva?.todasLigadas?"primary":"button-secondary"} onClick={alternarIaTodasConversas} style={{minWidth:104,borderRadius:999}}>{estadoIaColetiva?.todasLigadas?"Ligado":"Desligado"}</button>
+            <button type="button" disabled={!estadoIaColetiva||salvandoIaColetiva} className={estadoIaColetiva?.todasLigadas?"primary":"button-secondary"} onClick={alternarIaTodasConversas} style={{minWidth:104,borderRadius:999}} data-ui-action="neutral">{estadoIaColetiva?.todasLigadas?"Ligado":"Desligado"}</button>
           </div>
 
           <div style={{marginTop:14,padding:"10px 12px",borderRadius:9,background:"#fff8e6",border:"1px solid #fde1a7",fontSize:12,color:"#7a5a14"}}>
@@ -2636,12 +2637,12 @@ export default function WhatsappPage(){
         <div className="modal large wa-command-modal" onMouseDown={e=>e.stopPropagation()}>
           <div className="modal-head">
             <div><h2>Comandos</h2><p className="muted">Revise e edite as mensagens fixas enviadas pelo sistema. As respostas inteligentes da IA ficam separadas dos comandos.</p></div>
-            <button onClick={()=>setModalComandos(false)}>✕</button>
+            <button onClick={()=>setModalComandos(false)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button>
           </div>
 
           <div className="wa-command-layout">
             <div className="wa-command-list">
-              <div className="wa-command-list-head"><strong>Mensagens fixas</strong><button className="button-secondary" onClick={novoComando}>+ Novo Comando</button></div>
+              <div className="wa-command-list-head"><strong>Mensagens fixas</strong><button className="button-secondary" onClick={novoComando} data-ui-action="add">+ Novo Comando</button></div>
               {comandos.map(c=><button key={c.id} className={"wa-command-item "+(editandoComando?.id===c.id?"active":"")} onClick={()=>editarComando(c)}>
                 <div><strong>{c.comando||"-"}</strong><span>{c.nome}</span></div>
                 <small>{c.automatico?"Automático":"Manual"} · {c.ativo?"Ativo":"Inativo"}{c.arquivo_nome?" · 📎 Anexo":""}</small>
@@ -2676,7 +2677,7 @@ export default function WhatsappPage(){
                 <strong>Arquivo selecionado:</strong> {formComando.arquivo.name}
               </div>:formComando.arquivo_nome?<div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,padding:"8px 10px",border:"1px solid #e5e7eb",borderRadius:10,marginBottom:10}}>
                 <span><strong>Anexo atual:</strong> {formComando.arquivo_nome}</span>
-                <button type="button" className="button-secondary danger-link" onClick={removerAnexoComando}>Remover anexo</button>
+                <button type="button" className="button-secondary danger-link" onClick={removerAnexoComando} data-ui-action="delete">Remover anexo</button>
               </div>:null}
               <div className="checks">
                 <label><input type="checkbox" checked={formComando.automatico} onChange={e=>setFormComando({...formComando,automatico:e.target.checked})}/> Envio Automático</label>
@@ -2688,7 +2689,7 @@ export default function WhatsappPage(){
                   type="button"
                   onClick={excluirComando}
                   style={{minWidth:110,height:36}}
-                >Excluir</button>:null}
+                 data-ui-action="delete">Excluir</button>:null}
 
                 <button
                   className="button-secondary"
@@ -2697,13 +2698,13 @@ export default function WhatsappPage(){
                   onClick={abrirConfirmacaoEnvioComando}
                   title={!selecionada?.id?"Selecione uma conversa":!editandoComando?"Selecione um comando":"Enviar este comando para a conversa selecionada"}
                   style={{minWidth:90,height:30}}
-                >Enviar</button>
+                 data-ui-action="neutral">Enviar</button>
 
                 <button
                   className="primary"
                   type="submit"
                   style={{minWidth:110,height:36}}
-                >Salvar</button>
+                 data-ui-action="neutral">Salvar</button>
               </div>
             </form>
           </div>
@@ -2777,5 +2778,6 @@ export default function WhatsappPage(){
     </main>
   </AppShell>
 }
+
 
 

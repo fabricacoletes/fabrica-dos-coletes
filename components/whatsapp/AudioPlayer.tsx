@@ -50,7 +50,7 @@ export default function AudioPlayer({ src }: { src: string }) {
     />
     <div className="wa-audio-controls">
       <button type="button" className="wa-audio-play" onClick={alternar}
-        aria-label={tocando ? "Pausar áudio" : "Reproduzir áudio"} title={tocando ? "Pausar" : "Reproduzir"}>
+        aria-label={tocando ? "Pausar áudio" : "Reproduzir áudio"} title={tocando ? "Pausar" : "Reproduzir"} data-ui-action="neutral">
         {tocando ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zm6 0h4v14h-4z" /></svg>
           : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>}
       </button>
@@ -62,13 +62,14 @@ export default function AudioPlayer({ src }: { src: string }) {
       </div>
       <button type="button" className="wa-audio-speed" title="Alterar velocidade de reprodução"
         aria-label={`Velocidade ${velocidade} vezes. Alterar velocidade`}
-        onClick={() => { const proxima = velocidade === 1 ? 1.5 : velocidade === 1.5 ? 2 : 1; setVelocidade(proxima); if (audio.current) audio.current.playbackRate = proxima; }}>
+        onClick={() => { const proxima = velocidade === 1 ? 1.5 : velocidade === 1.5 ? 2 : 1; setVelocidade(proxima); if (audio.current) audio.current.playbackRate = proxima; }} data-ui-action="neutral">
         {String(velocidade).replace(".", ",")}×
       </button>
     </div>
     {erro && <div className="wa-audio-error" role="status">Não foi possível reproduzir o áudio.
-      <button type="button" onClick={() => { setErro(false); audio.current?.load(); }}>Tentar novamente</button>
+      <button type="button" onClick={() => { setErro(false); audio.current?.load(); }} data-ui-action="neutral">Tentar novamente</button>
       <a href={src} target="_blank" rel="noopener noreferrer">Abrir áudio</a>
     </div>}
   </div>;
 }
+

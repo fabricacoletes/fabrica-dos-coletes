@@ -1,4 +1,5 @@
 "use client";
+import {confirmarExclusao} from "@/components/ui/confirmar-exclusao";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { WheelEvent } from "react";
@@ -269,8 +270,8 @@ export default function WhatsappFlowPage(){
     setSelected(n.id);
   }
 
-  function removeNode(id:string){
-    if(!window.confirm("Excluir este bloco e suas conexões?"))return;
+  async function removeNode(id:string){
+    if(!await confirmarExclusao("Excluir este bloco e suas conexões?"))return;
     setNodes(v=>v.filter(n=>n.id!==id));
     setEdges(v=>v.filter(e=>e.from!==id&&e.to!==id));
     if(selected===id)setSelected(null);
@@ -782,16 +783,16 @@ export default function WhatsappFlowPage(){
           <p>Monte, edite, conecte e teste a jornada antes de publicar para o atendimento real.</p>
         </div>
         <div className="flow-top-actions">
-          <button className="button-secondary" onClick={alternarFluxo} disabled={!waConfig?.automacao_ativa}>
+          <button className="button-secondary" onClick={alternarFluxo} disabled={!waConfig?.automacao_ativa} data-ui-action="neutral">
             Fluxo: {waConfig?.fluxo_ia_ativo?"Ativado":"Desativado"}
           </button>
-          <button className="button-secondary" onClick={alternarFollowups} disabled={!waConfig?.automacao_ativa||!waConfig?.fluxo_ia_ativo}>
+          <button className="button-secondary" onClick={alternarFollowups} disabled={!waConfig?.automacao_ativa||!waConfig?.fluxo_ia_ativo} data-ui-action="neutral">
             Follow-ups: {waConfig?.followups_ativos?"Ativados":"Desativados"}
           </button>
-          <button className="button-secondary" onClick={()=>setModalFollowups(true)}>Editar Follow-ups</button>
-          <button className="button-secondary" onClick={startSimulator}>▶ Testar fluxo</button>
-          <button className="button-secondary" onClick={salvar} disabled={saving}>{saving?"Salvando...":"Salvar rascunho"}</button>
-          <button className="primary flow-publish" onClick={publicar}>Publicar</button>
+          <button className="button-secondary" onClick={()=>setModalFollowups(true)} title={"Editar Follow-ups"} data-ui-action="neutral">Follow-ups</button>
+          <button className="button-secondary" onClick={startSimulator} data-ui-action="neutral">▶ Testar fluxo</button>
+          <button className="button-secondary" onClick={salvar} disabled={saving} data-ui-action="neutral">{saving?"Salvando...":"Salvar rascunho"}</button>
+          <button className="primary flow-publish" onClick={publicar} data-ui-action="neutral">Publicar</button>
         </div>
       </div>
 
@@ -799,19 +800,19 @@ export default function WhatsappFlowPage(){
         <summary style={{cursor:"pointer",fontSize:13,fontWeight:600}}>Testes e manutenção</summary>
         <p style={{fontSize:12,margin:"8px 0",color:"#64748b"}}>Validações técnicas sem envio de mensagens. Os testes com IA usam a OpenAI. As ferramentas de manutenção abaixo podem alterar o rascunho; revise antes de publicar.</p>
         <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
-          <button className="button-secondary" onClick={()=>revisarConversa()} disabled={reviewingConversation}>Revisão completa da conversa</button>
-          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={executar30Testes} disabled={testing30}>{testing30?"Verificando...":"30 cenários"}</button>
-          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={homologarRoteadorDinamico}>Roteamento da IA</button>
-          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={executarTesteCatalogo} disabled={testingCatalog}>{testingCatalog?"Validando...":"Catálogo"}</button>
-          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={analisarCorrecoes} disabled={repairBusy}>{repairBusy?"Analisando...":"Conexões"}</button>
-          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={revisarPrazoEGatilhos}>Prazo e gatilhos</button>
-          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={()=>testarIntegracaoSegura("pdf")} disabled={Boolean(integratedBusy)}>{integratedBusy==="pdf"?"Gerando PDF...":"PDF fictício"}</button>
-          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={()=>testarIntegracaoSegura("followups")} disabled={Boolean(integratedBusy)}>{integratedBusy==="followups"?"Testando...":"Follow-ups 24h/72h"}</button>
-          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={()=>testarIntegracaoSegura("concorrencia")} disabled={Boolean(integratedBusy)}>{integratedBusy==="concorrencia"?"Testando conexões...":"Concorrência"}</button>
-          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={()=>testarIntegracaoSegura("integracao")} disabled={Boolean(integratedBusy)}>{integratedBusy==="integracao"?"Validando...":"IA → ERP → PDF"}</button>
-          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={testarAutorizacao} disabled={authorizationRunning}>{authorizationRunning?"Testando...":"Confirmações"}</button>
-          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={executarTesteSemantico} disabled={semanticRunning}>{semanticRunning?"Consultando OpenAI...":"30 diálogos com IA"}</button>
-          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={personalizarNomeNoRascunho}>Nome no rascunho</button>
+          <button className="button-secondary" onClick={()=>revisarConversa()} disabled={reviewingConversation} title={"Revisão completa da conversa"} data-ui-action="neutral">Revisar conversa</button>
+          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={executar30Testes} disabled={testing30} data-ui-action="neutral">{testing30?"Verificando...":"30 cenários"}</button>
+          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={homologarRoteadorDinamico} data-ui-action="neutral">Roteamento da IA</button>
+          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={executarTesteCatalogo} disabled={testingCatalog} data-ui-action="neutral">{testingCatalog?"Validando...":"Catálogo"}</button>
+          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={analisarCorrecoes} disabled={repairBusy} data-ui-action="neutral">{repairBusy?"Analisando...":"Conexões"}</button>
+          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={revisarPrazoEGatilhos} data-ui-action="neutral">Prazo e gatilhos</button>
+          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={()=>testarIntegracaoSegura("pdf")} disabled={Boolean(integratedBusy)} data-ui-action="neutral">{integratedBusy==="pdf"?"Gerando PDF...":"PDF fictício"}</button>
+          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={()=>testarIntegracaoSegura("followups")} disabled={Boolean(integratedBusy)} data-ui-action="neutral">{integratedBusy==="followups"?"Testando...":"Follow-ups 24h/72h"}</button>
+          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={()=>testarIntegracaoSegura("concorrencia")} disabled={Boolean(integratedBusy)} data-ui-action="neutral">{integratedBusy==="concorrencia"?"Testando conexões...":"Concorrência"}</button>
+          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={()=>testarIntegracaoSegura("integracao")} disabled={Boolean(integratedBusy)} data-ui-action="neutral">{integratedBusy==="integracao"?"Validando...":"IA → ERP → PDF"}</button>
+          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={testarAutorizacao} disabled={authorizationRunning} data-ui-action="neutral">{authorizationRunning?"Testando...":"Confirmações"}</button>
+          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={executarTesteSemantico} disabled={semanticRunning} data-ui-action="neutral">{semanticRunning?"Consultando OpenAI...":"30 diálogos com IA"}</button>
+          <button style={{fontSize:12,padding:"6px 10px"}} className="button-secondary" onClick={personalizarNomeNoRascunho} data-ui-action="neutral">Nome no rascunho</button>
         </div>
       </details>
 
@@ -822,7 +823,7 @@ export default function WhatsappFlowPage(){
         {conversationalReview.alteracoes.map((t:string)=><p key={t}>{t}</p>)}
         {conversationalReview.depois.problemas.map((t:string)=><p key={t}>{t}</p>)}
         <p>Blocos antigos ficam preservados em backup. Pedidos, pagamentos e mensagens permanecem no histórico. Etapas antigas sem continuação passam para conferência humana.</p>
-        <button className="primary" disabled={reviewingConversation||conversationalReview.depois.problemas.length>0} onClick={()=>revisarConversa(true)}>Aplicar revisão e publicar com backup</button>
+        <button className="primary" disabled={reviewingConversation||conversationalReview.depois.problemas.length>0} onClick={()=>revisarConversa(true)} title={"Aplicar revisão e publicar com backup"} data-ui-action="neutral">Revisar e publicar</button>
       </section>:null}
       {repairPreview?<section className="flow-status" style={{marginBottom:12,background:"#f8fafc",color:"#172554"}}>
         <strong>Prévia de correção dos 4 conectores — rascunho salvo</strong>
@@ -830,7 +831,7 @@ export default function WhatsappFlowPage(){
         {(repairPreview.diagnosticos||[]).map((m:string,i:number)=><p key={i}>✓ {m}</p>)}
         {(repairPreview.pendentes||[]).map((m:string,i:number)=><p key={i}>⚠ {m}</p>)}
         <p><small>Nenhum nó, mensagem ou versão publicada será alterado. Cópia de segurança automática antes da gravação.</small></p>
-        <button className="button-secondary" onClick={aplicarCorrecoes} disabled={!repairPreview.aplicavel||repairBusy}>Aplicar correções ao rascunho com backup</button>
+        <button className="button-secondary" onClick={aplicarCorrecoes} disabled={!repairPreview.aplicavel||repairBusy} title={"Aplicar correções ao rascunho com backup"} data-ui-action="neutral">Corrigir rascunho</button>
       </section>:null}
       {(["pdf","followups","integracao","concorrencia"] as const).map(tipo=>{
         const d=integratedReports[tipo];
@@ -911,7 +912,7 @@ export default function WhatsappFlowPage(){
           </div>
           <input className="flow-search" value={paletteSearch} onChange={e=>setPaletteSearch(e.target.value)} placeholder="Buscar blocos..."/>
           <div className="flow-palette-list">
-            {tiposFiltrados.map(t=><button key={t.type} onClick={()=>addNode(t.type)}>
+            {tiposFiltrados.map(t=><button key={t.type} onClick={()=>addNode(t.type)} >
               <span className="flow-palette-icon" style={{background:cores[t.type]+"16",color:cores[t.type]}}>{t.icon}</span>
               <span><b>{t.label}</b><small>{t.desc}</small></span>
               <em>＋</em>
@@ -919,11 +920,11 @@ export default function WhatsappFlowPage(){
           </div>
 
           <div className="flow-presets">
-            <button className="flow-presets-toggle" onClick={()=>setShowPresets(v=>!v)}>
+            <button className="flow-presets-toggle" onClick={()=>setShowPresets(v=>!v)} >
               <span>Mensagens possíveis do cliente</span><b>{showPresets?"−":"+"}</b>
             </button>
             {showPresets?<div className="flow-presets-list">
-              {customerPresets.map(msg=><button key={msg} onClick={()=>addNode("customer",msg)} title="Adicionar como bloco de cliente">＋ {msg}</button>)}
+              {customerPresets.map(msg=><button key={msg} onClick={()=>addNode("customer",msg)} title="Adicionar como bloco de cliente" data-ui-action="neutral">＋ {msg}</button>)}
             </div>:null}
           </div>
 
@@ -941,12 +942,12 @@ export default function WhatsappFlowPage(){
               <span>Scroll do mouse = zoom · Shift + scroll = mover horizontalmente</span>
             </div>
             <div className="flow-zoom-controls">
-              <button type="button" className="flow-fit" aria-pressed={areaExpandida} onClick={()=>setAreaExpandida(v=>!v)}>{areaExpandida?"Sair da área ampliada":"Ampliar área"}</button>
-              <button title="Diminuir zoom" onClick={()=>zoomAt(zoom-.1)}>−</button>
+              <button type="button" className="flow-fit" aria-pressed={areaExpandida} onClick={()=>setAreaExpandida(v=>!v)} title={"Sair da área ampliada"} data-ui-action="neutral">{areaExpandida?"Reduzir área":"Ampliar área"}</button>
+              <button title="Diminuir zoom" onClick={()=>zoomAt(zoom-.1)} data-ui-icon="true" data-ui-action="neutral">−</button>
               <b>{Math.round(zoom*100)}%</b>
-              <button title="Aumentar zoom" onClick={()=>zoomAt(zoom+.1)}>＋</button>
-              <button className="flow-fit" title="Enquadrar todo o fluxo" onClick={fitFlow}>Enquadrar</button>
-              {selectedNode?<button className="flow-fit" title="Centralizar bloco selecionado" onClick={centerSelected}>Centralizar</button>:null}
+              <button title="Aumentar zoom" onClick={()=>zoomAt(zoom+.1)} data-ui-icon="true" data-ui-action="neutral">＋</button>
+              <button className="flow-fit" title="Enquadrar todo o fluxo" onClick={fitFlow} data-ui-action="neutral">Enquadrar</button>
+              {selectedNode?<button className="flow-fit" title="Centralizar bloco selecionado" onClick={centerSelected} data-ui-action="neutral">Centralizar</button>:null}
             </div>
           </div>
 
@@ -991,7 +992,7 @@ export default function WhatsappFlowPage(){
                   <div className="flow-node-head">
                     <span style={{background:cores[n.type]+"16",color:cores[n.type]}}>{tipos.find(t=>t.type===n.type)?.icon||"▶"}</span>
                     <div><b>{n.title}</b><small>{n.type==="ai"?(n.choices?.length?"Pergunta com opções — aguarda o cliente":"Mensagem ao cliente — aguarda resposta"):n.type==="customer"?"Resposta livre — exemplos, não botões":n.type==="condition"?"Decisão interna — não enviada":tipos.find(t=>t.type===n.type)?.label||n.type}</small></div>
-                    <button onClick={e=>{e.stopPropagation();removeNode(n.id)}} title="Excluir bloco">×</button>
+                    <button onClick={e=>{e.stopPropagation();removeNode(n.id)}} title="Excluir bloco" data-ui-icon="true" data-ui-action="delete">×</button>
                   </div>
                   {flowValidation.nodeProblems[n.id]?.length?<div className="flow-node-problem">⚠ {flowValidation.nodeProblems[n.id][0]}</div>:null}
                   {n.text?<div className="flow-node-text">{n.text}</div>:null}
@@ -1034,7 +1035,7 @@ export default function WhatsappFlowPage(){
         <aside className="flow-inspector">
           <div className="flow-inspector-head">
             <h3>Configurações</h3>
-            {selectedNode?<button onClick={duplicateNode}>Duplicar</button>:null}
+            {selectedNode?<button onClick={duplicateNode} data-ui-action="neutral">Duplicar</button>:null}
           </div>
           {selectedNode?<div className="flow-fields">
             <label>Tipo<input value={tipos.find(t=>t.type===selectedNode.type)?.label||selectedNode.type} readOnly/></label>
@@ -1044,14 +1045,15 @@ export default function WhatsappFlowPage(){
             {selectedNode.type==="ai"?<label>Interpretação / Instrução da I.A. <small>Uso interno — o cliente não vê este conteúdo.</small><textarea rows={7} value={selectedNode.instruction||""} onChange={e=>patchNode({instruction:e.target.value})} placeholder="Explique o que a I.A. deve analisar, considerar e fazer antes de responder."/></label>:null}
 
             {selectedNode.type==="customer"?<div className="flow-examples-editor">
-              <div className="flow-field-title"><span>Possíveis mensagens do cliente</span><button onClick={addExample}>＋ Adicionar</button></div>
+              <div className="flow-field-title"><span>Possíveis mensagens do cliente</span><button onClick={addExample} data-ui-action="add">＋ Adicionar</button></div>
               {(selectedNode.examples||[]).map((ex,i)=><div className="flow-example-row" key={i}>
                 <textarea rows={2} value={ex} placeholder="Ex.: Quero 30 camisas" onChange={e=>{
                   const arr=[...(selectedNode.examples||[])];arr[i]=e.target.value;patchNode({examples:arr});
                 }}/>
-                <button title="Remover" onClick={()=>{
+                <button title="Remover" onClick={async()=>{
+                  if(!await confirmarExclusao("Excluir este exemplo do bloco?"))return;
                   patchNode({examples:(selectedNode.examples||[]).filter((_,idx)=>idx!==i)});
-                }}>×</button>
+                }} data-ui-icon="true" data-ui-action="delete">×</button>
               </div>)}
               <small>Cada mensagem tem seu próprio conector de saída. Você pode ligar o mesmo conector a vários blocos.</small>
               {!selectedNode.examples?.length?<small>Adicione frases reais que o cliente pode escrever. A IA usará essas frases como exemplos de intenção.</small>:null}
@@ -1071,7 +1073,7 @@ export default function WhatsappFlowPage(){
             {(selectedNode.type==="ai"||selectedNode.type==="condition"||selectedNode.type==="catalog")?<label>Botões / opções <small>Uma opção por linha. Cada opção pode ter várias conexões de saída.</small><textarea rows={5} value={(selectedNode.choices||[]).join("\n")} onChange={e=>patchNode({choices:e.target.value.split("\n").map(x=>x.trim()).filter(Boolean)})}/></label>:null}
 
             <div className="flow-position"><span>X: {Math.round(selectedNode.x)}</span><span>Y: {Math.round(selectedNode.y)}</span></div>
-            <button className="danger-link" onClick={()=>removeNode(selectedNode.id)}>Excluir bloco</button>
+            <button className="danger-link" onClick={()=>removeNode(selectedNode.id)} data-ui-action="delete">Excluir bloco</button>
           </div>:<p className="muted">Selecione um bloco no fluxo para editar mensagens, opções e caminhos.</p>}
 
           <hr/>
@@ -1080,7 +1082,7 @@ export default function WhatsappFlowPage(){
           {selectedNode?edges.filter(e=>e.from===selectedNode.id||e.to===selectedNode.id).map(e=><div key={e.id} className="flow-edge-row">
             <span>{e.from===selectedNode.id?"→ "+(byId[e.to]?.title||e.to):"← "+(byId[e.from]?.title||e.from)}</span>
             <input value={e.label||""} placeholder="Rótulo" onChange={ev=>setEdges(v=>v.map(x=>x.id===e.id?{...x,label:ev.target.value}:x))}/>
-            <button onClick={()=>setEdges(v=>v.filter(x=>x.id!==e.id))}>×</button>
+            <button onClick={async()=>{if(await confirmarExclusao("Excluir esta conexão do rascunho?"))setEdges(v=>v.filter(x=>x.id!==e.id));}} aria-label="Excluir conexão" data-ui-icon="true" data-ui-action="delete">×</button>
           </div>):null}
         </aside>
       </div>
@@ -1094,8 +1096,8 @@ export default function WhatsappFlowPage(){
               <p>Nenhuma mensagem real, etiqueta, orçamento ou pagamento será criado.</p>
             </div>
             <div>
-              <button className="button-secondary" onClick={resetSimulator}>Reiniciar</button>
-              <button className="flow-sim-close" onClick={()=>setSimOpen(false)}>×</button>
+              <button className="button-secondary" onClick={resetSimulator} data-ui-action="neutral">Reiniciar</button>
+              <button className="flow-sim-close" onClick={()=>setSimOpen(false)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">×</button>
             </div>
           </header>
 
@@ -1116,12 +1118,12 @@ export default function WhatsappFlowPage(){
                 {simNode?.type==="customer"?<div className="flow-sim-waiting">
                   <strong>Agora escreva como o cliente.</strong>
                   {simNode.examples?.length?<div className="flow-sim-suggestions">
-                    {simNode.examples.filter(Boolean).map((x,i)=><button key={i} onClick={()=>setSimInput(x)}>{x}</button>)}
+                    {simNode.examples.filter(Boolean).map((x,i)=><button key={i} onClick={()=>setSimInput(x)} data-ui-action="neutral">{x}</button>)}
                   </div>:null}
                 </div>:null}
 
                 {(simNode?.type==="ai"||simNode?.type==="condition"||simNode?.type==="catalog")&&simNode.choices?.length?<div className="flow-sim-choices">
-                  {simNode.choices.map(choice=><button key={choice} onClick={()=>chooseSim(choice)}>{choice}</button>)}
+                  {simNode.choices.map(choice=><button key={choice} onClick={()=>chooseSim(choice)} data-ui-action="neutral">{choice}</button>)}
                 </div>:null}
               </div>
 
@@ -1133,7 +1135,7 @@ export default function WhatsappFlowPage(){
                   placeholder={simNode?.type==="customer"||simNode?.type==="ai"?"Digite como o cliente responderia...":"Aguardando próxima etapa..."}
                   disabled={!(simNode?.type==="customer"||simNode?.type==="ai")}
                 />
-                <button onClick={sendSimCustomer} disabled={!(simNode?.type==="customer"||simNode?.type==="ai")||!simInput.trim()}>Enviar</button>
+                <button onClick={sendSimCustomer} disabled={!(simNode?.type==="customer"||simNode?.type==="ai")||!simInput.trim()} data-ui-action="neutral">Enviar</button>
               </div>
             </div>
 
@@ -1167,7 +1169,7 @@ export default function WhatsappFlowPage(){
               <h2>Follow-ups do Fluxo da IA</h2>
               <p className="muted">Crie lembretes de retomada por contexto. Eles só serão enviados quando Chave Geral, Fluxo da IA e Follow-ups estiverem ativados.</p>
             </div>
-            <button onClick={()=>setModalFollowups(false)}>✕</button>
+            <button onClick={()=>setModalFollowups(false)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button>
           </div>
           <div style={{display:"grid",gap:10}}>
             {followups.map((f,i)=><div key={f.id} style={{border:"1px solid #e5e7eb",borderRadius:10,padding:10,display:"grid",gridTemplateColumns:"150px 100px 1fr auto",gap:8,alignItems:"start"}}>
@@ -1181,16 +1183,16 @@ export default function WhatsappFlowPage(){
               <textarea rows={3} value={f.texto} placeholder="Mensagem do follow-up" onChange={e=>setFollowups(v=>v.map((x,idx)=>idx===i?{...x,texto:e.target.value}:x))}/>
               <div style={{display:"grid",gap:6}}>
                 <label style={{fontSize:11}}><input type="checkbox" checked={f.ativo} onChange={e=>setFollowups(v=>v.map((x,idx)=>idx===i?{...x,ativo:e.target.checked}:x))}/> Ativo</label>
-                <button className="button-secondary danger-link" type="button" onClick={()=>setFollowups(v=>v.filter((_,idx)=>idx!==i))}>Excluir</button>
+                <button className="button-secondary danger-link" type="button" onClick={async()=>{if(await confirmarExclusao("Excluir este follow-up do rascunho?"))setFollowups(v=>v.filter((_,idx)=>idx!==i));}} data-ui-action="delete">Excluir</button>
               </div>
             </div>)}
             {!followups.length?<div className="dashboard-empty">Nenhum follow-up configurado.</div>:null}
           </div>
           <div className="modal-footer" style={{display:"flex",justifyContent:"space-between",gap:8}}>
-            <button className="button-secondary" type="button" onClick={novoFollowup}>+ Novo Follow-up</button>
+            <button className="button-secondary" type="button" onClick={novoFollowup} data-ui-action="add">+ Novo Follow-up</button>
             <div style={{display:"flex",gap:8}}>
-              <button className="button-secondary" type="button" onClick={()=>setModalFollowups(false)}>Cancelar</button>
-              <button className="primary" type="button" disabled={salvandoFollowups} onClick={salvarFollowups}>{salvandoFollowups?"Salvando...":"Salvar"}</button>
+              <button className="button-secondary" type="button" onClick={()=>setModalFollowups(false)} data-ui-action="neutral">Cancelar</button>
+              <button className="primary" type="button" disabled={salvandoFollowups} onClick={salvarFollowups} data-ui-action="neutral">{salvandoFollowups?"Salvando...":"Salvar"}</button>
             </div>
           </div>
         </div>
@@ -1199,5 +1201,6 @@ export default function WhatsappFlowPage(){
     </main>
   </AppShell>
 }
+
 
 

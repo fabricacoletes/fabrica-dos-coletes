@@ -203,7 +203,7 @@ export default async function Home() {
           <section className="bp-panel">
             <div className="bp-panel-head">
               <h2>Produção</h2>
-              <a className="primary" href="/vendas">Abrir Vendas</a>
+              <a className="primary" href="/vendas" data-ui-action="neutral">Abrir Vendas</a>
             </div>
             <div className="production-status-grid">
               <div><span>Layout Aprovação</span><strong>{p.layout_aprovacao ?? 0}</strong></div>
@@ -218,7 +218,7 @@ export default async function Home() {
           <section className="bp-panel">
             <div className="bp-panel-head">
               <h2>Próximos Compromissos</h2>
-              <a className="primary" href="/calendario">+ Adicionar</a>
+              <a className="primary" href="/calendario" data-ui-action="add">+ Adicionar</a>
             </div>
             {compromissos.rows.length ? (
               <div className="dashboard-events">
@@ -245,4 +245,5 @@ export default async function Home() {
     </AppShell>
   );
 }
+
 

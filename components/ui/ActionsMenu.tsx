@@ -39,11 +39,17 @@ export default function ActionsMenu({items}:{items:ActionItem[]}){
   const [pos,setPos]=useState({top:0,left:0});
   const [confirming,setConfirming]=useState<ActionItem|null>(null);
 
+  useEffect(()=>{
+    if(!confirming)return;
+    const escape=(e:KeyboardEvent)=>{if(e.key==="Escape")setConfirming(null);};
+    document.addEventListener("keydown",escape);return ()=>document.removeEventListener("keydown",escape);
+  },[confirming]);
+
   function updatePosition(){
     const trigger=triggerRef.current;
     if(!trigger)return;
     const r=trigger.getBoundingClientRect();
-    const width=168;
+    const width=190;
     const height=Math.max(54,items.length*40+16);
     let left=Math.max(8,Math.min(r.right-width,window.innerWidth-width-8));
     let top=r.bottom+6;
@@ -62,8 +68,8 @@ export default function ActionsMenu({items}:{items:ActionItem[]}){
 
   function execute(item:ActionItem){
     setOpen(false);
-    if(item.confirmMessage){
-      setConfirming(item);
+    if(item.confirmMessage||item.icon==="delete"||item.tone==="danger"){
+      setConfirming({...item,confirmMessage:item.confirmMessage||"Deseja excluir este registro?"});
       return;
     }
     if(item.href){
@@ -99,7 +105,7 @@ export default function ActionsMenu({items}:{items:ActionItem[]}){
       aria-label="Abrir ações"
       aria-expanded={open}
       onClick={toggle}
-    >
+     data-ui-action="neutral">
       <GearIcon/><span>Ações</span><span className="bp-actions-caret">▾</span>
     </button>
 
@@ -110,14 +116,14 @@ export default function ActionsMenu({items}:{items:ActionItem[]}){
         role="menu"
         style={{"--actions-top":pos.top+"px","--actions-left":pos.left+"px"} as React.CSSProperties}
       >
-        {items.map((item,index)=>
+        {[...items].sort((a,b)=>Number(a.icon==="delete"||a.tone==="danger")-Number(b.icon==="delete"||b.tone==="danger")).map((item,index)=>
           <button
             key={index}
             type="button"
             role="menuitem"
             className={"bp-action-item "+(item.tone==="danger"?"danger":item.tone==="primary"?"primary":item.tone==="success"?"success":item.tone==="warning"?"warning":item.tone==="black"?"black":"")}
             onClick={()=>execute(item)}
-          >
+           data-ui-action={item.icon==="delete"||item.tone==="danger"?"delete":"neutral"}>
             <Icon name={item.icon||"open"}/><span>{item.label}</span>
           </button>
         )}
@@ -127,17 +133,17 @@ export default function ActionsMenu({items}:{items:ActionItem[]}){
 
     {confirming&&typeof document!=="undefined"?createPortal(
       <div className="modal-backdrop bp-confirm-backdrop" onMouseDown={()=>setConfirming(null)}>
-        <div className="modal bp-confirm-modal" onMouseDown={e=>e.stopPropagation()}>
+        <div role="dialog" aria-modal="true" aria-label="Confirmar exclusão" className="modal bp-confirm-modal" onMouseDown={e=>e.stopPropagation()}>
           <h2>{confirming.confirmTitle||"Confirmar Exclusão"}</h2>
           <p>{confirming.confirmMessage}</p>
           <small className="bp-confirm-warning">Esta ação não pode ser desfeita.</small>
           <div className="modal-footer">
-            <button type="button" onClick={()=>setConfirming(null)}>Cancelar</button>
+            <button autoFocus type="button" onClick={()=>setConfirming(null)} data-ui-action="neutral">Cancelar</button>
             <button type="button" className="bp-danger-button" onClick={()=>{
               const fn=confirming.onClick;
               setConfirming(null);
               setTimeout(()=>fn?.(),0);
-            }}>Excluir</button>
+            }} data-ui-action="delete">Excluir</button>
           </div>
         </div>
       </div>,
@@ -145,3 +151,4 @@ export default function ActionsMenu({items}:{items:ActionItem[]}){
     ):null}
   </>;
 }
+

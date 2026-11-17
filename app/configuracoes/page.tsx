@@ -96,7 +96,7 @@ export default function ConfiguracoesPage(){
       <div>
         <span>Saldo Inicial do Caixa</span>
         <strong>{Number(saldo||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong>
-        <button type="button" className="button-secondary config-kpi-edit" onClick={abrirEdicao}>Editar</button>
+        <button type="button" className="button-secondary config-kpi-edit" onClick={abrirEdicao} data-ui-action="neutral">Editar</button>
       </div>
     </div>
 
@@ -116,7 +116,7 @@ export default function ConfiguracoesPage(){
       <form onSubmit={salvarPrazo}>
         <label htmlFor="prazo-entrega">Prazo de entrega (em dias úteis):</label>
         <input id="prazo-entrega" type="number" min="1" max="365" step="1" required value={prazo} onChange={e=>setPrazo(e.target.value)} style={{display:"block",maxWidth:180,margin:"8px 0 12px"}} />
-        <button type="submit" className="primary" disabled={prazoSalvando}>{prazoSalvando?"Salvando...":"Salvar prazo"}</button>
+        <button type="submit" className="primary" disabled={prazoSalvando} data-ui-action="neutral">{prazoSalvando?"Salvando...":"Salvar prazo"}</button>
       </form>
       {prazoMensagem&&<div className="badge ok" role="status">{prazoMensagem}</div>}
       {prazoErro&&<div className="login-error" role="alert">{prazoErro}</div>}
@@ -125,7 +125,7 @@ export default function ConfiguracoesPage(){
     <div className="bp-panel config-info-panel">
       <h2>Armazenamento</h2>
       <p className="muted">Consulte a utilização do volume Web no Railway, veja quais pastas ocupam mais espaço e analise os arquivos temporários sem afetar sessões do WhatsApp ou documentos dos clientes.</p>
-      <a href="/configuracoes/armazenamento" className="button-secondary" style={{display:"inline-flex",alignItems:"center",gap:8,textDecoration:"none",marginTop:12}}>Armazenamento →</a>
+      <a href="/configuracoes/armazenamento" className="button-secondary" style={{display:"inline-flex",alignItems:"center",gap:8,textDecoration:"none",marginTop:12}} data-ui-action="neutral">Armazenamento →</a>
     </div>
 
     {modalEditar?<div className="modal-backdrop" onMouseDown={()=>setModalEditar(false)}>
@@ -135,7 +135,7 @@ export default function ConfiguracoesPage(){
             <h2>Editar Saldo Inicial do Caixa</h2>
             <p className="muted">Digite o novo valor que será usado como base do caixa.</p>
           </div>
-          <button type="button" onClick={()=>setModalEditar(false)}>✕</button>
+          <button type="button" onClick={()=>setModalEditar(false)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button>
         </div>
 
         <form onSubmit={salvar}>
@@ -152,8 +152,8 @@ export default function ConfiguracoesPage(){
           {erro&&<div className="login-error" style={{marginTop:12}}>{erro}</div>}
 
           <div className="modal-footer">
-            <button type="button" onClick={()=>setModalEditar(false)}>Cancelar</button>
-            <button className="primary" type="submit" disabled={salvando}>
+            <button type="button" onClick={()=>setModalEditar(false)} data-ui-action="neutral">Cancelar</button>
+            <button className="primary" type="submit" disabled={salvando} data-ui-action="neutral">
               {salvando?"Salvando...":"Salvar"}
             </button>
           </div>
@@ -162,3 +162,4 @@ export default function ConfiguracoesPage(){
     </div>:null}
   </main></AppShell>
 }
+

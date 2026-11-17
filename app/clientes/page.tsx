@@ -186,7 +186,7 @@ export default function ClientesPage() {
           <h1>Clientes</h1>
           <p className="muted">Cadastro e consulta de clientes.</p>
         </div>
-        <button className="primary" onClick={abrirNovo}>+ Novo Cliente</button>
+        <button className="primary" onClick={abrirNovo} data-ui-action="add">+ Novo Cliente</button>
       </div>
 
       {erro&&!modal&&<div role="alert" className="login-error">{erro}</div>}
@@ -204,8 +204,8 @@ export default function ClientesPage() {
           onChange={(e) => setBusca(e.target.value)}
         />
       
-      <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")}>Limpar</button>
-      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())}>Buscar</button>
+      <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")} data-ui-action="neutral">Limpar</button>
+      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())} data-ui-action="neutral">Buscar</button>
     </div>
 
       <div className="table-wrap mobile-cards-table">
@@ -250,7 +250,7 @@ export default function ClientesPage() {
           <div className="modal large" onMouseDown={(e) => e.stopPropagation()}>
             <div className="modal-head">
               <h2>{modal === "novo" ? "Cadastrar cliente" : "Editar cliente"}</h2>
-              <button onClick={() => setModal(null)}>✕</button>
+              <button onClick={() => setModal(null)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button>
             </div>
             <form onSubmit={salvar}>
               <h3>Dados gerais</h3>
@@ -328,8 +328,8 @@ export default function ClientesPage() {
 
               {erro && <div className="login-error">{erro}</div>}
               <div className="modal-footer">
-                <button type="button" onClick={()=>setModal(null)}>Cancelar</button>
-                <button className="primary" type="submit" disabled={salvando}>{salvando ? "Salvando..." : "Salvar"}</button>
+                <button type="button" onClick={()=>setModal(null)} data-ui-action="neutral">Cancelar</button>
+                <button className="primary" type="submit" disabled={salvando} data-ui-action="neutral">{salvando ? "Salvando..." : "Salvar"}</button>
               </div>
             </form>
           </div>
@@ -341,7 +341,7 @@ export default function ClientesPage() {
           <div className="modal" onMouseDown={(e) => e.stopPropagation()}>
             <div className="modal-head">
               <h2>{selecionado.nome}</h2>
-              <button onClick={() => setModal(null)}>✕</button>
+              <button onClick={() => setModal(null)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button>
             </div>
             <div className="detail-grid">
               <div><span>Tipo</span><strong>{selecionado.tipo_pessoa || "-"}</strong></div>
@@ -352,7 +352,7 @@ export default function ClientesPage() {
             </div>
             <p><strong>Endereço:</strong> {[selecionado.logradouro, selecionado.numero, selecionado.bairro, selecionado.cidade, selecionado.uf].filter(Boolean).join(", ") || "-"}</p>
             <p><strong>Observações:</strong> {selecionado.observacoes || "-"}</p>
-            <div className="modal-footer"><button onClick={()=>setModal(null)}>Fechar</button></div>
+            <div className="modal-footer"><button onClick={()=>setModal(null)} data-ui-action="neutral">Fechar</button></div>
           </div>
         </div>
       )}
@@ -360,3 +360,4 @@ export default function ClientesPage() {
     </AppShell>
   );
 }
+
