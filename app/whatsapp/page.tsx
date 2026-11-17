@@ -1647,9 +1647,9 @@ export default function WhatsappPage(){
                 
                 {avisoContexto?<span role="status" style={{fontSize:12}}>{avisoContexto}</span>:null}
                 <div className="wa-mode" role="group" aria-label="Atendimento por IA">
-                <button className={selecionada.modo_atendimento==="IA"?"active":""} onClick={()=>modo("IA")} data-ui-action="neutral">IA ON</button>
+                <button className={selecionada.modo_atendimento==="IA"?"active":""} aria-pressed={selecionada.modo_atendimento==="IA"} onClick={()=>modo("IA")} data-ui-action="neutral">IA ON</button>
                 
-                <button className={selecionada.modo_atendimento==="AGUARDANDO"?"active":""} onClick={()=>modo("AGUARDANDO")} data-ui-action="neutral">IA OFF</button>
+                <button className={selecionada.modo_atendimento==="AGUARDANDO"?"active":""} aria-pressed={selecionada.modo_atendimento==="AGUARDANDO"} onClick={()=>modo("AGUARDANDO")} data-ui-action="neutral">IA OFF</button>
                 </div>
               </div>
             </header>
@@ -1764,7 +1764,7 @@ export default function WhatsappPage(){
             </div>:null}
             <form className="wa-compose" onSubmit={enviar} onPaste={colarImagemChat}>
               <input ref={arquivoChatRef} type="file" accept="image/jpeg,image/png,image/webp,video/mp4,application/pdf,.doc,.docx,.xlsx" style={{display:"none"}} onChange={e=>{const arquivo=e.target.files?.[0];if(arquivo)void enviarArquivoChat(arquivo);}}/>
-              <button type="button" className="button-secondary" title="Adicionar foto, vídeo ou documento" aria-label="Adicionar arquivo" disabled={anexando||gravando||enviando||Boolean(imagemColada)} onClick={()=>arquivoChatRef.current?.click()} style={{fontSize:22,padding:"5px 13px"}} data-ui-icon="true" data-ui-action="neutral">+</button>
+              <button type="button" className="button-secondary" title="Adicionar foto, vídeo ou documento" aria-label="Adicionar arquivo" disabled={anexando||gravando||enviando||Boolean(imagemColada)} onClick={()=>arquivoChatRef.current?.click()} style={{fontSize:22,padding:"5px 13px"}} data-ui-icon="true" data-ui-action="add">+</button>
               <textarea rows={1} aria-label="Digite uma mensagem" value={texto} disabled={anexando||enviando} onChange={e=>setTexto(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();if(!enviando&&!anexando&&!gravando&&(texto.trim()||imagemColada?.conversaId===selecionada.id))e.currentTarget.form?.requestSubmit();}}} placeholder={imagemColada?"Adicione uma legenda (opcional)...":"Digite uma mensagem..."} />
               <button type="button" className="button-secondary" title={gravando?"Parar e enviar áudio":"Gravar áudio"} aria-label={gravando?"Parar gravação":"Gravar áudio"} disabled={anexando||enviando||Boolean(imagemColada)} onClick={()=>void alternarGravacao()} data-ui-action="neutral">{gravando?"■ Parar":"🎙"}</button>
               <button className="primary" disabled={enviando||anexando||gravando||(!texto.trim()&&imagemColada?.conversaId!==selecionada.id)} data-ui-action="neutral">{enviando||anexando?"Enviando...":"Enviar"}</button>
