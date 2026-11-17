@@ -502,7 +502,7 @@ export default function OrcamentosPage(){
              title={"Compartilhar no Chat"} data-ui-action="neutral">
               {compartilhando?"Enviando...":"Enviar no chat"}
             </button>:null}
-            <button className="primary" type="submit" disabled={salvando||compartilhando} title={"Salvar alterações"} data-ui-action="add">{salvando?"Salvando...":modal==="editar"?"Salvar":"Criar orçamento"}</button>
+            <button className="primary" type="submit" disabled={salvando||compartilhando} title={"Salvar alterações"} data-ui-action={modal==="novo"?"add":"neutral"}>{salvando?"Salvando...":modal==="editar"?"Salvar":"Criar orçamento"}</button>
           </div>
         </form>
       </div>

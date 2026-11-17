@@ -96,7 +96,7 @@ export default function FiscalPage(){
       </div>
       <div className="page-head-actions">
         <a className="button-secondary" href="/fiscal/compras" data-ui-action="neutral">Notas de Compras / XML</a>
-        <button className="primary" onClick={()=>{setErro("");setModal(true)}} data-ui-action="neutral">+ Preparar NF-e</button>
+        <button className="primary" onClick={()=>{setErro("");setModal(true)}} data-ui-action="add">+ Preparar NF-e</button>
       </div>
     </div>
 

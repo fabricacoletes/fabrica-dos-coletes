@@ -130,7 +130,7 @@ export default function CartaoPage(){
         <h1>Recebimentos de cartão</h1>
         <p className="muted">A venda fica paga para o cliente, mas o caixa só recebe quando a operadora repassa.</p>
       </div>
-      <button className="primary" onClick={()=>abrir()} title={"+ Registrar Repasse"} data-ui-action="neutral">+ Registrar Repasse</button>
+      <button className="primary" onClick={()=>abrir()} title={"+ Registrar Repasse"} data-ui-action="add">+ Registrar Repasse</button>
     </div>
 
     {erro&&!modal&&<div role="alert" className="login-error">{erro}</div>}
