@@ -1,4 +1,5 @@
 "use client";
+import {confirmarExclusao} from "@/components/ui/confirmar-exclusao";
 import {FormEvent,useEffect,useRef,useState} from "react";
 import AppShell from "@/components/ui/AppShell";
 import {STATUS_SUPORTE,promptParaChatGPTWork} from "@/lib/support-rules";
@@ -90,7 +91,7 @@ export default function AjudaPage(){
      <label htmlFor="support-message">{novo?"O que aconteceu ou em que você precisa de ajuda?":"Acrescente uma informação"}<textarea id="support-message" required minLength={5} maxLength={8000} rows={4} value={texto} onChange={e=>setTexto(e.target.value)} placeholder="Ex.: Ao mudar o pedido para Em Produção, a data mudou no calendário…" disabled={busy}/></label>
      {novo&&<details><summary>Informações adicionais (opcional)</summary><div className={styles.extra}><label>Número do pedido<input value={pedido} onChange={e=>setPedido(e.target.value)} maxLength={30} placeholder="Ex.: 3085"/></label><label>O que você esperava que acontecesse?<textarea value={esperado} onChange={e=>setEsperado(e.target.value)} maxLength={2000} rows={2}/></label></div></details>}
      <input ref={input} hidden type="file" accept="image/png,image/jpeg" multiple onChange={e=>{addFiles(Array.from(e.target.files||[]));e.target.value="";}}/>
-     {!!files.length&&<ul className={styles.fileList}>{files.map((f,i)=><li key={i}>{f.name}<button type="button" disabled={busy} onClick={()=>setFiles(files.filter((_,n)=>n!==i))} aria-label={"Remover "+f.name} data-ui-icon="true" data-ui-action="delete">×</button></li>)}</ul>}
+     {!!files.length&&<ul className={styles.fileList}>{files.map((f,i)=><li key={i}>{f.name}<button type="button" disabled={busy} onClick={async()=>{if(await confirmarExclusao("Remover este print da solicitação?"))setFiles(files.filter((_,n)=>n!==i));}} aria-label={"Remover "+f.name} data-ui-icon="true" data-ui-action="delete">×</button></li>)}</ul>}
      <p className={styles.subtle}>Você pode colar prints aqui (Ctrl+V) ou anexar até 3 imagens PNG/JPG de 5 MB. Depois de copiar o prompt, anexe os prints também no ChatGPT Work. Evite enviar senhas e dados pessoais desnecessários.</p>
      <div className={styles.composerActions}><button type="button" disabled={busy} onClick={()=>input.current?.click()} data-ui-action="neutral">📎 Anexar print</button><button className="primary" type="submit" disabled={busy||texto.trim().length<5} title={"Salvar informações e atualizar prompt"} data-ui-action="neutral">{busy?"Preparando…":novo?"Preparar solicitação":"Atualizar prompt"}</button></div>
     </form>}

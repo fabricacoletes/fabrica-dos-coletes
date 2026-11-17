@@ -1760,7 +1760,7 @@ export default function WhatsappPage(){
             {imagemColada?.conversaId===selecionada.id?<div className="wa-paste-preview" role="region" aria-label="Imagem pronta para enviar">
               {previewImagemColada?<img src={previewImagemColada} alt="Prévia da imagem colada"/>:null}
               <div><strong>Imagem pronta para enviar</strong><span>Adicione uma legenda, se quiser. Enter envia; Shift+Enter quebra a linha.</span></div>
-              <button type="button" className="button-secondary" aria-label="Remover imagem colada" disabled={anexando} onClick={()=>{setImagemColada(null);setErroImagemColada("");}} data-ui-icon="true" data-ui-action="delete">✕</button>
+              <button type="button" className="button-secondary" aria-label="Remover imagem colada" disabled={anexando} onClick={async()=>{if(await confirmarExclusao("Remover a imagem anexada antes do envio?")){setImagemColada(null);setErroImagemColada("");}}} data-ui-icon="true" data-ui-action="delete">✕</button>
             </div>:null}
             <form className="wa-compose" onSubmit={enviar} onPaste={colarImagemChat}>
               <input ref={arquivoChatRef} type="file" accept="image/jpeg,image/png,image/webp,video/mp4,application/pdf,.doc,.docx,.xlsx" style={{display:"none"}} onChange={e=>{const arquivo=e.target.files?.[0];if(arquivo)void enviarArquivoChat(arquivo);}}/>

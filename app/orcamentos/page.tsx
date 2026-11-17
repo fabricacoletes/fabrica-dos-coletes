@@ -395,7 +395,7 @@ export default function OrcamentosPage(){
         </td>
         <td data-label="Contato">
           {o.cliente_whatsapp?<a
-            className="bp-whatsapp-circle"
+            className="bp-whatsapp-circle" data-ui-action="neutral" data-ui-icon="true"
             href={"/whatsapp?wa="+encodeURIComponent(String(o.cliente_whatsapp).replace(/\D/g,""))}
             aria-label={"Abrir conversa de "+(o.cliente_nome||"cliente")}
             title="Abrir conversa no What's App do sistema"

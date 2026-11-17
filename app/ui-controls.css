@@ -2,8 +2,8 @@
 :root{--ui-control-bg:#eef0f2;--ui-control-fg:#374151;--ui-control-border:#cbd0d6;--ui-control-hover:#e0e4e8;--ui-add:#65d633;--ui-add-fg:#17330c;--ui-delete:#c62828}
 html[data-theme="dark"]{--ui-control-bg:#293642;--ui-control-fg:#edf1f5;--ui-control-border:#526170;--ui-control-hover:#354554;--ui-add:#65d633;--ui-add-fg:#17330c;--ui-delete:#e05555}
 html body :is(button,a)[data-ui-action][data-ui-action][data-ui-action][data-ui-action]{box-sizing:border-box!important;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;border-radius:999px!important;background:var(--ui-control-bg)!important;color:var(--ui-control-fg)!important;border:1px solid var(--ui-control-border)!important;box-shadow:none!important;font-size:12px!important;font-weight:600!important;line-height:1.25!important;min-width:0!important;max-width:100%;min-height:32px!important;height:auto!important;padding:7px 12px!important;white-space:normal!important;overflow-wrap:anywhere;text-align:center;cursor:pointer;vertical-align:middle;transform:none!important}
-html body :is(button,a)[data-ui-action="add"]{background:var(--ui-add)!important;border-color:var(--ui-add)!important;color:var(--ui-add-fg)!important}
-html body :is(button,a)[data-ui-action="delete"]{background:var(--ui-delete)!important;border-color:var(--ui-delete)!important;color:#fff!important}
+html body :is(button,a)[data-ui-action="add"][data-ui-action][data-ui-action][data-ui-action]{background:var(--ui-add)!important;border-color:var(--ui-add)!important;color:var(--ui-add-fg)!important}
+html body :is(button,a)[data-ui-action="delete"][data-ui-action][data-ui-action][data-ui-action]{background:var(--ui-delete)!important;border-color:var(--ui-delete)!important;color:#fff!important}
 html body :is(button,a)[data-ui-action][data-ui-action][data-ui-action][data-ui-action]:hover:not(:disabled){filter:brightness(.95);transform:none!important}
 html body :is(button,a)[data-ui-action][data-ui-action][data-ui-action][data-ui-action]:disabled{opacity:.5!important;cursor:not-allowed;filter:none}
 html body :is(button,a)[data-ui-action][data-ui-action][data-ui-action][data-ui-action]:focus-visible{outline:3px solid var(--ui-control-fg);outline-offset:2px}
@@ -23,3 +23,5 @@ html body .bp-actions-menu [data-ui-action]{width:100%;justify-content:flex-star
 .ui-delete-dialog::backdrop{background:#0007}
 .ui-delete-dialog h2{font-size:18px;margin:0 0 12px}.ui-delete-dialog p{font-size:14px;line-height:1.5;overflow-wrap:anywhere}.ui-delete-dialog .modal-footer{margin-top:18px}
 @media(max-width:760px){html body :is(button,a)[data-ui-action][data-ui-action][data-ui-action][data-ui-action]{min-height:36px;padding:8px 11px!important}.toolbar>[data-ui-action]{flex:0 1 auto!important}.modal-footer>[data-ui-action]{flex:0 1 auto!important}.wa-head-actions{gap:5px!important}}
+
+html body a.bp-whatsapp-circle[data-ui-action] svg{fill:currentColor!important;color:var(--ui-control-fg)!important}

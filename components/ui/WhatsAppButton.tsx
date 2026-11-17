@@ -15,7 +15,7 @@ export default function WhatsAppButton({numero}:{numero?:string|null}){
   if(!raw)return null;
   const wa=raw.startsWith("55")?raw:"55"+raw;
   return <a
-    className="bp-whatsapp-circle"
+    className="bp-whatsapp-circle" data-ui-action="neutral" data-ui-icon="true"
     href={"https://wa.me/"+wa}
     target="_blank"
     rel="noopener noreferrer"
@@ -28,3 +28,4 @@ export default function WhatsAppButton({numero}:{numero?:string|null}){
     </svg>
   </a>;
 }
+
