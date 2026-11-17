@@ -34,3 +34,7 @@ html body button.bp-actions-trigger[data-ui-action] span{flex:0 0 auto;white-spa
 html body a.bp-whatsapp-circle[data-ui-action] svg,html body a.bp-whatsapp-circle[data-ui-action] svg path{fill:none!important;stroke:currentColor!important;stroke-width:1.5!important}
 
 html body .toolbar>:is(button,a)[data-ui-action][data-ui-action][data-ui-action][data-ui-action]{flex:0 0 auto!important;width:auto!important;min-width:72px!important}
+
+/* Replace fixed 150px filter columns with content-sized actions. */
+html body .toolbar.toolbar.toolbar.toolbar{display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:8px!important}
+html body .toolbar.toolbar.toolbar.toolbar>input.search{flex:1 1 260px!important;width:auto!important;min-width:160px!important}
