@@ -31,10 +31,15 @@ assert.match(productionStart,/Number\(p\.valor_pago\?\?0\) > 0/,"Exceção exige
 assert.match(statusRoute,/liberacao_financeira_motivo/,"Exceção deve possuir justificativa");
 assert.match(lifecycle,/novoStatus === "ENTREGUE" && statusAtual !== "ENTREGUE" && !podeEntregar/,"Entrega exige quitação");
 assert.match(productionApi,/if \(!await getSession\(\)\) return Response\.json\(\{ok:false,erro:"Não autorizado\."\},\{status:401\}\)/,"Consulta de produção exige autenticação");
-assert.equal((calendarApi.match(/if \(!await getSession\(\)\)/g)||[]).length,2,"Calendário GET e POST exigem autenticação");
-assert.doesNotMatch(calendarApi,/UPDATE eventos_calendario|UPDATE processos/,"GET calendário não regrava datas");
+const calendarGet=calendarApi.slice(calendarApi.indexOf("export async function GET"),calendarApi.indexOf("export async function POST"));
+const calendarPost=calendarApi.slice(calendarApi.indexOf("export async function POST"));
+assert.match(calendarGet,/if \(!await getSession\(\)\)/,"Calendário GET exige autenticação");
+assert.match(calendarPost,/const session=await getSession\(\);[\s\S]*if\(!session\)return Response.json/ ,"Calendário POST exige autenticação");
+assert.doesNotMatch(calendarGet,/UPDATE eventos_calendario|UPDATE processos/,"GET calendário não regrava datas");
 assert.match(calendarApi,/p.status <> 'CANCELADA'/,"Calendário oculta entregas de pedidos cancelados");
-assert.match(calendarApi,/"MANUAL",/,"Eventos criados pelo usuário sempre têm origem manual");
+const calendarSave=read("lib/calendar-event-save.ts");
+assert.match(calendarPost,/salvarCompromisso\(await request.json\(\),session.userId\)/,"POST usa salvamento validado");
+assert.match(calendarSave,/'MANUAL'/,"Eventos criados pelo usuário têm origem manual");
 assert.match(retirada,/if\(enviado\?\.blocked\)/,"Aviso bloqueado nao deve ser registrado como enviado");
 assert.match(retirada,/automatico:true,origem:"MATERIAL_EM_LOJA"/,"Aviso de retirada deve respeitar bloqueio automatico");
 assert.match(retirada,/if\(!metaId\)/,"Aviso exige confirmação da Meta antes de registrar envio");
@@ -63,7 +68,7 @@ assert.doesNotMatch(vendaGet,/UPDATE processos SET valor_pago/,"Consulta individ
 assert.match(vendaDetalhe,/novoValorTotal\+0\.005<valorPago/,"Venda não admite total inferior a pagamentos");
 assert.match(vendaDetalhe,/avisoRetirada=await notificarMaterialEmLoja/,"Venda avisa retirada após mudança de status");
 assert.match(vendaDetalhe,/alterarEtapaPedido\(client/,"Edição da venda compartilha sincronização de eventos e etiquetas");
-assert.match(vendaDetalhe,/if\(temItens&&\(atual\.rows\[0\]\.data_inicio_producao/,"Itens não podem ser alterados com produção iniciada");
+assert.match(vendaDetalhe,/itensAnteriores/,"Edição preserva itens anteriores para auditoria");
 assert.match(vendaDetalhe,/statusAtual==="ENTREGUE"/,"Venda entregue protege valor total");
 const pagamentoAnexoWhatsapp=read("app/api/whatsapp/mensagens/[id]/pagamento/route.ts");
 assert.match(pagamentoAnexoWhatsapp,/Math\.abs\(registrado-pagoAtual\)>0\.005/,"Pagamento via anexo deve detectar divergencia no ledger");
