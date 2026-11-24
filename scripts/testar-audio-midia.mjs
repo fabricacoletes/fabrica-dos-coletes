@@ -3,7 +3,7 @@ const source=ts.transpileModule(fs.readFileSync('app/api/whatsapp/midia/[id]/rou
 const bytes=Buffer.from('0123456789');let checks=0;
 async function request({range,code='ENOSPC',path=null,authenticated=true}={}){
  const mocks={
-  'node:fs/promises':{readFile:async()=>{if(code){throw Object.assign(Error(code),{code});}return bytes;}},
+  '@/lib/private-file-storage':{readStoredFile:async()=>{if(code){throw Object.assign(Error(code),{code});}return bytes;}},
   '@/lib/db':{db:{query:async sql=>{assert.ok(sql.startsWith('\n    SELECT'));return {rowCount:1,rows:[{id:'m',thread_id:'t',tipo:'AUDIO',mime_type:'audio/ogg',media_id:'meta-id',media_path:path,raw_json:{}}]};}}},
   '@/lib/auth':{getSession:async()=>authenticated?{userId:'u'}:null},
   '@/lib/ensure-whatsapp-inbox-schema':{ensureWhatsappInboxSchema:async()=>{}},
