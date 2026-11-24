@@ -10,7 +10,7 @@ export async function GET(request: Request) {
   const fim = url.searchParams.get("fim");
 
   const params:any[] = [];
-  const filtros = ["e.ativo=true", "(e.processo_id IS NULL OR p.status IS NULL OR p.status NOT IN ('MATERIAL_EM_LOJA','ENTREGUE','CANCELADA'))", "(e.origem NOT IN ('DIGITACAO_PEDIDO','ENTREGA_LAYOUT_ETIQUETA','ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA') OR (p.ativo=true AND p.status <> 'CANCELADA'))"];
+  const filtros = ["e.ativo=true", "(e.processo_id IS NULL OR p.status IS NULL OR p.status NOT IN ('MATERIAL_EM_LOJA','ENTREGUE','CANCELADA'))", "(e.origem IS NULL OR e.origem NOT IN ('DIGITACAO_PEDIDO','ENTREGA_LAYOUT_ETIQUETA','ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA') OR (p.ativo=true AND p.status <> 'CANCELADA'))"];
 
   if (inicio) {
     params.push(inicio);
@@ -75,4 +75,3 @@ export async function POST(request: Request) {
     return Response.json({...resultado,aviso_retirada:aviso},{status:201});
   }catch(e:any){return Response.json({ok:false,erro:e.message||"Não foi possível criar o compromisso."},{status:e.status||400});}
 }
-
