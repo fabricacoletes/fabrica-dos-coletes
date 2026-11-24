@@ -11,11 +11,11 @@ const legacy={itens:[{quantidade:10,valor_unitario:30,desconto:25},{quantidade:5
 const edit=calc.descontoParaEdicao(legacy);assert.equal(edit.desconto_valor,'50');assert.equal(calc.calcularDescontoOrcamento(legacy.itens.map(i=>({...i,desconto:0})),edit.desconto_tipo,edit.desconto_valor).total,350);checks++;
 assert.equal(calc.descontoParaEdicao({itens,desconto_tipo:'PERCENTUAL',desconto_valor:12.5,desconto_total:50}).desconto_tipo,'PERCENTUAL');checks++;
 assert.equal(calc.descontoParaEdicao({itens,desconto_total:50}).desconto_valor,'50');checks++;
-async function route(method,tipo,valor){
+async function route(method,tipo,valor,produtos=itens){
  const queries=[];const db={query:async(sql,args=[])=>{queries.push({sql,args});if(sql.includes('SELECT id FROM vendedores'))return {rows:[{id:'seller'}],rowCount:1};if(sql.includes('SELECT id FROM whatsapp_threads'))return {rows:[],rowCount:0};if(sql.includes('FOR UPDATE'))return {rows:[{fase:'ORCAMENTO',status:'EM_ABERTO',numero:1}],rowCount:1};if(sql.includes('INSERT INTO processos'))return {rows:[{id:'quote',numero:1}],rowCount:1};return {rows:[],rowCount:0};},connect:async()=>({query:db.query,release(){}})};
  const mocks={'node:crypto':crypto,'@/lib/quote-status-sync':load('lib/quote-status-sync.ts'),'@/lib/whatsapp-order-links':{ensureWhatsappOrderLinksSchema:()=>{throw Error('Unexpected WhatsApp link in discount fixture');},selecionarPedidoConversa:()=>{throw Error('Unexpected WhatsApp selection in discount fixture');}},'@/lib/quote-discount':calc,'@/lib/ensure-quote-discount-schema':{ensureQuoteDiscountSchema:async()=>{}},'@/lib/db':{db},'@/lib/auth':{getSession:async()=>({userId:'seller'})},'@/lib/commercial-name':{nomeOuNull:v=>v},'@/lib/vendedor-comercial':{vendedorComercialSql:()=>"true"},'@/lib/ensure-commercial-names':{},'@/lib/whatsapp-label-flow':{}};
  const api=load(method==='POST'?'app/api/orcamentos/route.ts':'app/api/orcamentos/[id]/route.ts',mocks);
- const response=await api[method]({json:async()=>({cliente_id:'client',vendedor_id:'seller',itens,desconto_tipo:tipo,desconto_valor:valor})},{params:Promise.resolve({id:'quote'})});
+ const response=await api[method]({json:async()=>({cliente_id:'client',vendedor_id:'seller',itens:produtos,desconto_tipo:tipo,desconto_valor:valor})},{params:Promise.resolve({id:'quote'})});
  return {response,queries};
 }
 for(const method of ['POST','PUT']){
@@ -26,4 +26,24 @@ for(const method of ['POST','PUT']){
  }
  const {response,queries}=await route(method,'PERCENTUAL',101);assert.equal(response.status,400);assert.ok(queries.some(q=>q.sql==='ROLLBACK'));assert.ok(!queries.some(q=>q.sql.includes('INSERT INTO processos')||q.sql.includes('UPDATE processos SET')));checks++;
 }
+
+for(const item of [
+ {quantidade:3,valor_unitario:0.335},
+ {quantidade:1,valor_unitario:10,desconto:0.005},
+ {quantidade:1,valor_unitario:1.001},
+ {quantidade:1,valor_unitario:10,desconto:1.001}
+]){
+ assert.throws(()=>calc.calcularDescontoOrcamento([item],'VALOR',0),/duas casas decimais/);checks++;
+ for(const method of ['POST','PUT']){
+  const {response,queries}=await route(method,'VALOR',0,[item]);
+  assert.equal(response.status,400);assert.ok(queries.some(q=>q.sql==='ROLLBACK'));
+  assert.ok(!queries.some(q=>q.sql.includes('INSERT INTO processos')||q.sql.includes('UPDATE processos SET')));
+  checks++;
+ }
+}
+for(const [quantidade,valor_unitario,total] of [[3,0.34,1.02],[3,19.99,59.97],[0.25,200,50],[1.5,60,90]]){
+ const r=calc.calcularDescontoOrcamento([{quantidade,valor_unitario}],'VALOR',0);
+ assert.equal(r.total,total);assert.equal(quote.quoteTotal(r.total,r.subtotal,r.desconto).liquido,total);checks++;
+}
+
 console.log(JSON.stringify({result:'SUCCESS',checks,productionWrites:0}));

@@ -8,8 +8,8 @@ export function calcularDescontoOrcamento(itens:any[],tipo:unknown="VALOR",valor
  const normalizados=itens.map(item=>{
   const quantidade=Number(item.quantidade),unitario=Number(item.valor_unitario),desconto=Number(item.desconto||0);
   if(!Number.isFinite(quantidade)||quantidade<=0)throw Error("Quantidade inválida.");
-  if(!Number.isFinite(unitario)||unitario<0)throw Error("Valor unitário inválido.");
-  if(!Number.isFinite(desconto)||desconto<0)throw Error("Desconto do produto inválido.");
+  if(!Number.isFinite(unitario)||unitario<0||unitario!==arredondar(unitario))throw Error("Informe um valor unitário válido, com até duas casas decimais.");
+  if(!Number.isFinite(desconto)||desconto<0||desconto!==arredondar(desconto))throw Error("Informe um desconto do produto válido, com até duas casas decimais.");
   const subtotal=arredondar(Math.max(0,quantidade*unitario-desconto));
   if(!Number.isSafeInteger(Math.round(subtotal*100)))throw Error("Valor do produto inválido.");
   somaCentavos+=Math.round(subtotal*100);
