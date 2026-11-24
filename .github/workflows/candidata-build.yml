@@ -45,6 +45,7 @@ jobs:
         run: npx tsc --noEmit
       - name: Validar todos os menus e transicoes do fluxograma
         run: |
+          node scripts/testar-retomada-saudacao-business.mjs
           node scripts/testar-fluxograma-completo.mjs
           node scripts/testar-menu-orcamento-catalogo.mjs
           node scripts/testar-leitura-whatsapp.mjs
@@ -135,6 +136,7 @@ jobs:
             END IF;
           END $$;
           SQL
+
 
 
 
