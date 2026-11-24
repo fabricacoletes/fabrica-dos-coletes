@@ -21,6 +21,8 @@ export function inferirEtapaRetomada(fluxo:any,estado:any,mensagens:any[],dados:
  const base=entradas.at(-1);
  const saidas=mensagens.filter(m=>m.direcao==="SAIDA"&&m.raw_json?.origem!=="ESCLARECIMENTO_IA");
  const ultima=saidas.at(-1);
+ // Saudações automáticas não respondem à solicitação do cliente, inclusive
+ // quando a etapa é reconstruída pelos metadados ou pelo texto publicado.
  const pendente=base&&(!ultima||mensagens.indexOf(base)>mensagens.indexOf(ultima));
  const pendenteSemBusiness=base&&saidas.filter(m=>mensagens.indexOf(m)>mensagens.indexOf(base)).every(saudacaoBusiness);
  if(validado)return {estado,pendente:Boolean(pendente||pendenteSemBusiness),base};
@@ -50,7 +52,7 @@ export function inferirEtapaRetomada(fluxo:any,estado:any,mensagens:any[],dados:
     new Date(meta.publicado_em).getTime()===new Date(estado.versao_publicada_em).getTime();
    const dinamico=/\{[a-z_][a-z0-9_]*\}/i.test(String(no.text||""))||no.id==="confirmar-dados-orcamento";
    if(mesmaVersao(meta.publicado_em)||(!dinamico&&(mesmaEstrutura||legadoInformativo)))
-    return {estado:{bloco_atual:no.id,aguardando_cliente:true},pendente:Boolean(pendente),base};
+    return {estado:{bloco_atual:no.id,aguardando_cliente:true},pendente:Boolean(pendente||pendenteSemBusiness),base};
    // Não contornar uma mudança estrutural conhecida por coincidência de texto.
    if(meta.estrutura_bloco)return {erro:"A estrutura da etapa publicada mudou; revisar retomada."};
   }
@@ -70,7 +72,7 @@ export function inferirEtapaRetomada(fluxo:any,estado:any,mensagens:any[],dados:
    }
    return {erro:"Retomada sem correspondência única no fluxo publicado; encaminhar para revisão."};
   }
-  return {estado:{bloco_atual:candidatos[0].id,aguardando_cliente:true},pendente:Boolean(pendente),base};
+  return {estado:{bloco_atual:candidatos[0].id,aguardando_cliente:true},pendente:Boolean(pendente||pendenteSemBusiness),base};
  }
  // Saudação automática não equivale a uma etapa concluída do fluxograma.
  const complemento=(v:any)=>/^(tudo bem|tudo bom|como vai|como voce esta)$/.test(norm(v));
