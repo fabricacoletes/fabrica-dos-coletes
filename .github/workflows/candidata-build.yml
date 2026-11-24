@@ -91,6 +91,8 @@ jobs:
         run: node scripts/testar-fluxo-caixa-postgres.mjs
       - name: Validar edicao e exclusao de pagamentos com PostgreSQL isolado
         run: node scripts/testar-edicao-pagamentos.mjs
+      - name: Verificar diagnostico de preservacao sem alterar anexos
+        run: node scripts/testar-diagnostico-preservacao.mjs
       - name: Validar sincronizacao entre etiquetas, pedidos e calendario
         run: node scripts/testar-etapas-sincronizadas.mjs
       - name: Validar publicacao e backup atomicos do fluxograma

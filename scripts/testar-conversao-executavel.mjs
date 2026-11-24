@@ -6,16 +6,22 @@ import ts from "typescript";
 // Exercita a funcao real de conversao com cliente SQL simulado; sem banco externo.
 const source=readFileSync("lib/orcamento-conversao.ts","utf8");
 const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+const syncRequests=[];
 const sandbox={exports:{},require(name){
   if(name==="@/lib/quote-total")return {quoteTotal:()=>({legado:false})};
   if(name==="@/lib/financeiro")return {calcularStatusFinanceiro:(total,pago)=>pago===0?"PENDENTE":pago>=total?"PAGO":"PARCIAL"};
+  if(name==="@/lib/payment-methods"){
+    const exports={};vm.runInNewContext(ts.transpileModule(readFileSync("lib/payment-methods.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports});return exports;
+  }
+  if(name==="@/lib/order-stage-sync")return {sincronizarEtapaPedido:async(...args)=>{syncRequests.push(['etapa',...args.slice(1)]);}};
+  if(name==="@/lib/order-reposicao-label")return {aplicarEtiquetaReposicaoPedido:async(...args)=>{syncRequests.push(['reposicao',...args.slice(1)]);}};
   throw Error("Import inesperado: "+name);
 },Date};
 vm.runInNewContext(compiled,sandbox,{filename:"orcamento-conversao.js"});
 const {converterOrcamento}=sandbox.exports;
 let testes=0;
 async function caso(nome,{fase="ORCAMENTO",status="LAYOUT_APROVACAO",ativo=true,total=100,pago=0,ledger=0,forma="PIX",parcelas=1,desconto=0,erro=null}={}){
-  const writes=[];
+  syncRequests.length=0;const writes=[];
   const client={async query(sql,args=[]){
     if(sql.includes("FROM processos WHERE id=$1"))return {rowCount:ativo?1:0,rows:ativo?[{fase,status,numero:3000,valor_total:total,valor_pago:pago,desconto_total:desconto}]:[]};
     if(sql.includes("FROM pagamentos WHERE processo_id=$1"))return {rows:[{total:ledger}]};
@@ -25,6 +31,7 @@ async function caso(nome,{fase="ORCAMENTO",status="LAYOUT_APROVACAO",ativo=true,
   }};
   if(erro){await assert.rejects(()=>converterOrcamento(client,"pedido-ficticio","usuario-ficticio",forma,parcelas,false),new RegExp(erro));assert.equal(writes.length,0,nome+" não deve gravar");}
   else {const resultado=await converterOrcamento(client,"pedido-ficticio","usuario-ficticio",forma,parcelas,false);assert.equal(resultado.numero,3000);assert.equal(writes.length,2,nome+" registra conversão e histórico");assert.equal(writes[0].args[4],ledger);assert.equal(writes[0].args[5],ledger===0?"PENDENTE":ledger>=total?"PAGO":"PARCIAL");}
+  assert.equal(syncRequests.length,erro?0:2,"Sincronização ocorre somente após conversão válida");
   console.log("OK:",nome);testes++;
 }
 await caso("Sem pagamento");
