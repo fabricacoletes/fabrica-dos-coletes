@@ -49,6 +49,9 @@ jobs:
           node scripts/testar-fluxograma-completo.mjs
           node scripts/testar-menu-orcamento-catalogo.mjs
           node scripts/testar-leitura-whatsapp.mjs
+          node scripts/testar-audio-midia.mjs
+          node scripts/testar-gravacao-chat.mjs
+          node scripts/testar-envio-anexo-chat.mjs
           node scripts/testar-desconto-orcamento.mjs
           node scripts/testar-recuperacao-mensagem.mjs
       - name: Compilar aplicacao sem credenciais de producao

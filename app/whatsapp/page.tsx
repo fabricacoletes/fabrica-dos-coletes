@@ -346,6 +346,12 @@ export default function WhatsappPage(){
   const arquivoChatRef=useRef<HTMLInputElement|null>(null);
   const gravadorRef=useRef<MediaRecorder|null>(null);
   const capturaRef=useRef<MediaStream|null>(null);
+  const sessaoGravacaoRef=useRef(0);
+  const iniciandoGravacaoRef=useRef(false);
+  useEffect(()=>{
+    cancelarGravacao();
+    return cancelarGravacao;
+  },[selecionada?.id]);
   const [diagnostico,setDiagnostico]=useState<any>(null);
   const [testando,setTestando]=useState(false);
   const [alterandoAutomacao,setAlterandoAutomacao]=useState(false);
@@ -981,33 +987,66 @@ export default function WhatsappPage(){
     }catch(e:any){alert(e?.message||"Falha ao enviar anexo.");return false;}
     finally{envioArquivoRef.current=false;setAnexando(false);if(arquivoChatRef.current)arquivoChatRef.current.value="";}
   }
+  function cancelarGravacao(){
+    sessaoGravacaoRef.current++;
+    iniciandoGravacaoRef.current=false;
+    const recorder=gravadorRef.current;
+    if(recorder){
+      recorder.onstop=null;recorder.ondataavailable=null;recorder.onerror=null;
+      if(recorder.state!=="inactive")try{recorder.stop();}catch{}
+    }
+    capturaRef.current?.getTracks().forEach(t=>t.stop());
+    capturaRef.current=null;gravadorRef.current=null;setGravando(false);
+  }
+
   async function alternarGravacao(){
     if(gravando){
-      gravadorRef.current?.stop();setGravando(false);return;
+      if(gravadorRef.current?.state!=="inactive")gravadorRef.current?.stop();
+      return;
     }
+    if(!selecionada||enviando||anexando||envioArquivoRef.current||iniciandoGravacaoRef.current)return;
     if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==="undefined"){
       alert("Este navegador não oferece gravação de áudio.");return;
     }
+    const sessao=++sessaoGravacaoRef.current;
+    const conversaId=selecionada.id;
+    iniciandoGravacaoRef.current=true;
     try{
       const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      if(sessao!==sessaoGravacaoRef.current||conversaAtualRetomada.current!==conversaId){
+        stream.getTracks().forEach(t=>t.stop());return;
+      }
       capturaRef.current=stream;
-      const tipos=["audio/ogg;codecs=opus","audio/mp4","audio/webm;codecs=opus"];
-      const mime=tipos.find(t=>MediaRecorder.isTypeSupported(t))||"";
-      if(!mime||mime.startsWith("audio/webm")){
-        stream.getTracks().forEach(t=>t.stop());
+      const mime=["audio/ogg;codecs=opus","audio/mp4"].find(t=>MediaRecorder.isTypeSupported(t))||"";
+      if(!mime){
+        cancelarGravacao();
         alert("Este navegador grava em um formato ainda não aceito pelo WhatsApp. Use um navegador compatível.");return;
       }
       const recorder=new MediaRecorder(stream,{mimeType:mime});
       const partes:BlobPart[]=[];
       recorder.ondataavailable=e=>{if(e.data.size)partes.push(e.data);};
+      recorder.onerror=()=>{
+        if(sessao!==sessaoGravacaoRef.current)return;
+        cancelarGravacao();alert("Não foi possível concluir a gravação. Grave o áudio novamente.");
+      };
       recorder.onstop=()=>{
+        if(sessao!==sessaoGravacaoRef.current)return;
         stream.getTracks().forEach(t=>t.stop());capturaRef.current=null;gravadorRef.current=null;
+        setGravando(false);
+        if(conversaAtualRetomada.current!==conversaId)return;
         const tipo=mime.split(";")[0],ext=tipo==="audio/ogg"?"ogg":"m4a";
         const arquivo=new File(partes,"audio-"+Date.now()+"."+ext,{type:tipo});
         if(arquivo.size)void enviarArquivoChat(arquivo);
       };
       gravadorRef.current=recorder;recorder.start();setGravando(true);
-    }catch{alert("Não foi possível acessar o microfone. Verifique a permissão do navegador.");}
+    }catch{
+      if(sessao===sessaoGravacaoRef.current){
+        cancelarGravacao();
+        alert("Não foi possível iniciar a gravação. Verifique a permissão do microfone e tente novamente.");
+      }
+    }finally{
+      if(sessao===sessaoGravacaoRef.current)iniciandoGravacaoRef.current=false;
+    }
   }
 
   async function salvarEdicaoMensagem(){
