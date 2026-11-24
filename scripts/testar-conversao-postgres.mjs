@@ -24,7 +24,7 @@ const compile=(path,deps={})=>{
 const common={
  '@/lib/payment-methods':compile('lib/payment-methods.ts'),
  '@/lib/payment-date':compile('lib/payment-date.ts'),
- '@/lib/payment-receipt':compile('lib/payment-receipt.ts'),
+ '@/lib/payment-receipt':compile('lib/payment-receipt.ts',{crypto:{createHash},path:{default:nodePath}}),
  '@/lib/order-stage-sync':{sincronizarEtapaPedido:async()=>{}},
  '@/lib/order-reposicao-label':{aplicarEtiquetaReposicaoPedido:async()=>{}},
  '@/lib/order-reposicao-stage':{iniciarDigitacaoReposicao:async()=>{throw Error('Replacement outside financial fixture');}},
