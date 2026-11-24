@@ -8,6 +8,14 @@ on:
       - 'app/whatsapp/page.tsx'
       - 'scripts/testar-whatsapp-responsavel.mjs'
       - '.github/workflows/whatsapp-responsaveis.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'lib/whatsapp-ownership.ts'
+      - 'app/api/whatsapp/conversas/**'
+      - 'app/whatsapp/page.tsx'
+      - 'scripts/testar-whatsapp-responsavel.mjs'
+      - '.github/workflows/whatsapp-responsaveis.yml'
   workflow_dispatch:
 permissions:
   contents: read
