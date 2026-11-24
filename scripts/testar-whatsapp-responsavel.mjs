@@ -16,9 +16,10 @@ if(process.env.OWNERSHIP_TEST_DATABASE_URL){
  const {Pool}=require("pg");pool=new Pool({connectionString:url.href,max:6});db=pool;
  await db.query(`CREATE TABLE vendedores(id uuid PRIMARY KEY,nome text,ativo boolean);
   CREATE TABLE whatsapp_threads(id uuid PRIMARY KEY,ativo boolean DEFAULT true,ultima_mensagem_em timestamptz,criado_em timestamptz DEFAULT now(),atualizado_em timestamptz DEFAULT now(),
-    cliente_id uuid,processo_id uuid,nome text,wa_id text,nao_lidas integer DEFAULT 0);
+    aba_atendimento text DEFAULT 'ORCAMENTOS',cliente_id uuid,processo_id uuid,nome text,wa_id text,nao_lidas integer DEFAULT 0);
   CREATE TABLE clientes(id uuid PRIMARY KEY,nome text,foto_url text,equipe_empresa text);
-  CREATE TABLE processos(id uuid PRIMARY KEY,numero integer,fase text,equipe_empresa text,status text,status_financeiro text);
+  CREATE TABLE whatsapp_thread_mensagens(thread_id uuid,texto text,excluido_em timestamptz);
+  CREATE TABLE processos(id uuid PRIMARY KEY,ativo boolean DEFAULT true,cliente_id uuid,vendedor_id uuid,atualizado_em timestamptz,numero integer,fase text,equipe_empresa text,status text,status_financeiro text);
   CREATE TABLE whatsapp_etiquetas(id uuid PRIMARY KEY,nome text,cor text,ativo boolean);
   CREATE TABLE whatsapp_thread_etiquetas(thread_id uuid,etiqueta_id uuid);`);
  await db.query("INSERT INTO vendedores VALUES($1,'Fixture A',true),($2,'Fixture B',true),($3,'Fixture inactive',false)",[A,B,I]);
@@ -75,6 +76,7 @@ try{
   let session={userId:A};
   const noop=async()=>{};
   const listing=load("app/api/whatsapp/conversas/route.ts",{
+   "next/server":{after:()=>{}},"@/lib/whatsapp-unread":{reconciliarConversasRespondidas:noop},"@/lib/whatsapp-external-read-sync":{sincronizarLeiturasExternas:noop,estadoSincronizacaoLeitura:()=>({})},
    "@/lib/vendedor-comercial":commercial,"@/lib/db":{db},"@/lib/auth":{getSession:async()=>session},
    "@/lib/whatsapp-ownership":own,"@/lib/ensure-client-photo-schema":{ensureClientPhotoSchema:noop},
    "@/lib/ensure-whatsapp-inbox-schema":{ensureWhatsappInboxSchema:noop},
