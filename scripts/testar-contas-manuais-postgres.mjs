@@ -11,7 +11,8 @@ try{
  await pool.query('CREATE SCHEMA '+q);created=true;
  await db.query('CREATE TABLE processos(id uuid PRIMARY KEY);CREATE TABLE vendedores(id uuid PRIMARY KEY);CREATE TABLE contas_pagar(id uuid PRIMARY KEY,fornecedor_id uuid,descricao text,valor numeric(12,2),vencimento date,status text,observacoes text);CREATE TABLE contas_receber(id uuid PRIMARY KEY,cliente_id uuid,cliente_nome_manual text,descricao text,valor numeric(12,2),vencimento date,status text,observacoes text,origem text)');
  await db.query('INSERT INTO vendedores VALUES($1),($2)',[actor,otherActor]);
- const init=compile('lib/ensure-finance-schema.ts',{'@/lib/db':{db}});await init.ensureFinanceSchema();
+ const methods=compile('lib/ensure-payment-methods-schema.ts',{'@/lib/db':{db}});
+ const init=compile('lib/ensure-finance-schema.ts',{'@/lib/db':{db},'@/lib/ensure-payment-methods-schema':methods});await init.ensureFinanceSchema();
  const migration=readFileSync('docs/migrations/20261016-contas-manuais-idempotencia.sql','utf8');await db.query(migration);await db.query(migration);
  const authDep={getSession:async()=>auth?{userId:currentActor}:null};
  const helper=compile('lib/financeiro-baixa-manual.ts',{'crypto':{createHash},'@/lib/db':{db},'@/lib/auth':authDep,'@/lib/ensure-finance-schema':init});

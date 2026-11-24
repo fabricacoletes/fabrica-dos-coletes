@@ -81,6 +81,11 @@ export async function diagnosticoPreservacaoWhatsapp(){
   count(*) FILTER(WHERE q.estado='LOCAL')::int AS locais,
   count(*) FILTER(WHERE q.estado='FALHA')::int AS falhas,
   count(*) FILTER(WHERE q.message_id IS NULL OR q.estado='PENDENTE')::int AS pendentes,
+  count(*) FILTER(WHERE q.estado<>'SALVO' AND q.proxima_tentativa<=now())::int AS verificacoes_disponiveis,
+  min(q.proxima_tentativa) FILTER(WHERE q.estado<>'SALVO') AS proxima_tentativa,
+  count(*) FILTER(WHERE q.estado='FALHA' AND NULLIF(m.media_path,'') IS NULL
+   AND COALESCE(NULLIF(m.media_id,''),NULLIF(m.raw_json->>'media_id',''),NULLIF(m.raw_json->lower(m.tipo)->>'id','')) IS NULL
+   AND NULLIF(m.raw_json->>'pdf_base64','') IS NULL)::int AS falhas_sem_origem_vinculada,
   min(q.verificado_em) AS primeira_verificacao,max(q.verificado_em) AS ultima_verificacao
   FROM whatsapp_thread_mensagens m JOIN whatsapp_threads t ON t.id=m.thread_id
   LEFT JOIN whatsapp_media_preservation q ON q.message_id=m.id

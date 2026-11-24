@@ -19,7 +19,19 @@ const compile=(path,deps={})=>{
  const code=ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
  vm.runInNewContext(code,{exports,Date,Request,Response,File,FormData,Buffer,process:{env:{UPLOAD_DIR:'/ci-sem-arquivos'}},require(name){if(Object.hasOwn(deps,name))return deps[name];throw Error('Dependência inesperada: '+name)}},{filename:path});return exports;
 };
-const {converterOrcamento}=compile('lib/orcamento-conversao.ts',{'@/lib/quote-total':compile('lib/quote-total.ts'),'@/lib/financeiro':compile('lib/financeiro.ts')});
+// Calendar/label synchronization has a separate integration suite. This fixture
+// exercises conversion, ledger locks and rollback without external side effects.
+const common={
+ '@/lib/payment-methods':compile('lib/payment-methods.ts'),
+ '@/lib/payment-date':compile('lib/payment-date.ts'),
+ '@/lib/payment-receipt':compile('lib/payment-receipt.ts',{crypto:{createHash},path:{default:nodePath}}),
+ '@/lib/order-stage-sync':{sincronizarEtapaPedido:async()=>{}},
+ '@/lib/order-reposicao-label':{aplicarEtiquetaReposicaoPedido:async()=>{}},
+ '@/lib/order-reposicao-stage':{iniciarDigitacaoReposicao:async()=>{throw Error('Replacement outside financial fixture');}},
+ '@/lib/replacement-payment-calendar':{sincronizarAgendaReposicao:async(c,id)=>{const p=(await c.query('SELECT reposicao FROM processos WHERE id=$1',[id])).rows[0];assert.ok(!p?.reposicao,'Replacement outside financial fixture');}},
+ '@/lib/private-file-storage':{writeStoredFile:async()=>{throw Error('Receipt write outside metadata-only fixture');}},
+};
+const {converterOrcamento}=compile('lib/orcamento-conversao.ts',{...common,'@/lib/quote-total':compile('lib/quote-total.ts'),'@/lib/financeiro':compile('lib/financeiro.ts')});
 let created=false,numero=3000,passed=0;
 const connection=async()=>{const c=await pool.connect();try{await c.query('BEGIN');await c.query(`SET LOCAL search_path TO ${quoted},pg_catalog`);await c.query("SET LOCAL lock_timeout='3s'");await c.query("SET LOCAL statement_timeout='10s'");return c}catch(e){c.release(true);throw e}};
 const transaction=async(fn)=>{const c=await connection();let discard=false;try{const value=await fn(c);await c.query('COMMIT');return value}catch(e){try{await c.query('ROLLBACK')}catch{discard=true}throw e}finally{c.release(discard)}};
@@ -50,7 +62,7 @@ try{
  await transaction(async c=>{await c.query(`
  CREATE TABLE processos(id uuid PRIMARY KEY,numero integer UNIQUE NOT NULL,fase text NOT NULL,status text NOT NULL,ativo boolean NOT NULL,valor_total numeric(12,2) NOT NULL,valor_pago numeric(12,2) NOT NULL,desconto_total numeric(12,2),prazo_dias_uteis integer,data_fechamento timestamptz,data_prevista_entrega timestamptz,forma_pagamento text,parcelas_cartao integer,reposicao boolean,status_financeiro text,atualizado_em timestamptz);
  CREATE TABLE processo_itens(id uuid PRIMARY KEY,processo_id uuid NOT NULL REFERENCES processos(id),subtotal numeric(12,2) NOT NULL);
- CREATE TABLE pagamentos(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),processo_id uuid NOT NULL REFERENCES processos(id),valor numeric(12,2) NOT NULL,usuario_id uuid,forma text,parcelas integer,comprovante_nome text,comprovante_path text,observacao text,registrado_por uuid,solicitacao_id uuid,solicitacao_hash text);
+ CREATE TABLE pagamentos(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),processo_id uuid NOT NULL REFERENCES processos(id),valor numeric(12,2) NOT NULL,usuario_id uuid,forma text,parcelas integer,comprovante_nome text,comprovante_path text,observacao text,registrado_por uuid,solicitacao_id uuid,solicitacao_hash text,criado_em timestamptz DEFAULT now());
  CREATE TABLE processo_historico(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,processo_id uuid NOT NULL REFERENCES processos(id),tipo_evento text NOT NULL,descricao text NOT NULL,usuario_id uuid NOT NULL,dados_anteriores jsonb,dados_novos jsonb);
  CREATE TABLE whatsapp_threads(id uuid PRIMARY KEY,processo_id uuid REFERENCES processos(id));
  CREATE TABLE whatsapp_thread_mensagens(id uuid PRIMARY KEY,thread_id uuid REFERENCES whatsapp_threads(id),direcao text,tipo text,media_id text,media_path text,mime_type text,nome_arquivo text,texto text,excluido_em timestamptz);
@@ -103,7 +115,7 @@ try{
   }
  };
  const {POST}=compile('app/api/whatsapp/mensagens/[id]/pagamento/route.ts',{
-  '@/lib/db':{db},'@/lib/auth':{getSession:async()=>({userId:actor})},
+  ...common,'@/lib/db':{db},'@/lib/auth':{getSession:async()=>({userId:actor})},
   '@/lib/financeiro':compile('lib/financeiro.ts'),'@/lib/orcamento-conversao':{converterOrcamento},
   '@/lib/meta-whatsapp-media':{baixarMidiaWhatsapp:async()=>{throw Error('Download externo proibido neste teste')}}
  });
@@ -111,7 +123,7 @@ try{
   await c.query('INSERT INTO whatsapp_threads(id,processo_id) VALUES($1,$2)',[thread,f.id]);
   await c.query("INSERT INTO whatsapp_thread_mensagens(id,thread_id,direcao,tipo,media_path,nome_arquivo) VALUES($1,$2,'ENTRADA','IMAGE',$3,'fixture-ci.png')",[id,thread,'/ci-ficticio/'+id+'.png']);
  });return {id,thread};}
- const send=async(m,valor,extra={})=>{const r=await POST(new Request('http://ci.invalid/pagamento',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({valor,forma:'PIX',recebimento_conferido:true,...extra})}),{params:Promise.resolve({id:m.id})});return {status:r.status,body:await r.json()}};
+ const send=async(m,valor,extra={})=>{const r=await POST(new Request('http://ci.invalid/pagamento',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({valor,forma:'PIX',data_pagamento:'2000-01-01',recebimento_conferido:true,...extra})}),{params:Promise.resolve({id:m.id})});return {status:r.status,body:await r.json()}};
  const ok=nome=>{passed++;console.log('OK_HANDLER_POSTGRES:',nome)};
  const partial=await fixture(),m1=await mensagem(partial),initial=await snapshot(partial.id),calls=dbCalls;
  assert.equal((await send(m1,60,{recebimento_conferido:false})).status,400);assert.equal(dbCalls,calls);assert.deepEqual(await snapshot(partial.id),initial);ok('Sem conferência manual não consulta nem altera o banco');
@@ -148,12 +160,13 @@ try{
  const cryptoDeps={randomUUID,createHash};
  const idempotency=compile('lib/payment-idempotency.ts',{'@/lib/db':{db},crypto:cryptoDeps});
  const noFile=async()=>{throw Error('Acesso a arquivos proibido nesta bateria')};
+ const paymentMethodsSchema=compile('lib/ensure-payment-methods-schema.ts',{'@/lib/db':{db}});
  const {POST:manualPOST}=compile('app/api/processos/[id]/pagamentos/route.ts',{
-  '@/lib/payment-idempotency':idempotency,crypto:cryptoDeps,'fs/promises':{mkdir:noFile,writeFile:noFile,unlink:noFile},path:{default:nodePath},
-  '@/lib/db':{db},'@/lib/auth':{getSession:async()=>({userId:actor})},'@/lib/financeiro':compile('lib/financeiro.ts')
+  '@/lib/ensure-payment-methods-schema':paymentMethodsSchema,'@/lib/payment-idempotency':idempotency,crypto:cryptoDeps,'fs/promises':{mkdir:noFile,writeFile:noFile,unlink:noFile},path:{default:nodePath},
+  ...common,'@/lib/db':{db},'@/lib/auth':{getSession:async()=>({userId:actor})},'@/lib/financeiro':compile('lib/financeiro.ts')
  });
  const manualSale=async()=>{const f=await fixture();await transaction(c=>converterOrcamento(c,f.id,actor,'PIX',1,false));return f};
- const manualSend=async(f,key,valor,extras={})=>{const data=new FormData();for(const [k,v] of Object.entries({forma:'PIX',valor,parcelas:1,recebimento_conferido:'true',solicitacao_id:key,...extras}))data.set(k,String(v));const r=await manualPOST(new Request('http://ci.invalid/pagamentos',{method:'POST',body:data}),{params:Promise.resolve({id:f.id})});return{status:r.status,body:await r.json()}};
+ const manualSend=async(f,key,valor,extras={})=>{const data=new FormData();for(const [k,v] of Object.entries({forma:'PIX',valor,parcelas:1,data_pagamento:'2000-01-01',recebimento_conferido:'true',solicitacao_id:key,...extras}))data.set(k,String(v));const r=await manualPOST(new Request('http://ci.invalid/pagamentos',{method:'POST',body:data}),{params:Promise.resolve({id:f.id})});return{status:r.status,body:await r.json()}};
  const manual=await manualSale(),manualKey=randomUUID(),manualBefore=await snapshot(manual.id);
  assert.equal((await manualSend(manual,manualKey,30,{recebimento_conferido:'false'})).status,400);assert.deepEqual(await snapshot(manual.id),manualBefore);ok('Pagamento manual exige conferência no handler real');
  assert.equal((await manualSend(manual,manualKey,30)).status,200);let manualAfter=await snapshot(manual.id);assert.equal(manualAfter.pagamentos.length,1);assert.equal(Number(manualAfter.processo.valor_pago),30);ok('Pagamento manual grava ledger e saldo transacional');

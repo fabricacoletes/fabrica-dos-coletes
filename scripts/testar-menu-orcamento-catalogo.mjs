@@ -56,6 +56,10 @@ async function run(id,text,options={}){
  const db={query,connect:async()=>({query,release(){}})};
  const imports=Object.fromEntries([...fs.readFileSync(root+'/lib/whatsapp-published-response.ts','utf8').matchAll(/from "([^"]+)"/g)].map(m=>[m[1],{}]));
  Object.assign(imports,{
+  '@/lib/whatsapp-catalog-auto-start':load('lib/whatsapp-catalog-auto-start.ts'),
+  '@/lib/whatsapp-collection-window':load('lib/whatsapp-collection-window.ts'),
+  '@/lib/whatsapp-published-clarification':load('lib/whatsapp-published-clarification.ts',{'@/lib/whatsapp-published-budget-data':data}),
+  '@/lib/whatsapp-flow-failure':load('lib/whatsapp-flow-failure.ts'),
   '@/lib/db':{db},'@/lib/whatsapp-explicit-input':explicit,'@/lib/whatsapp-menu-choice':menu,'@/lib/whatsapp-question-context':question,'@/lib/whatsapp-published-response-plan':plan,'@/lib/whatsapp-published-budget-data':data,
   '@/lib/whatsapp-published-step-identity':identity,
   '@/lib/whatsapp-published-budget-extract':{coletaInicialParaEsclarecer:extract.coletaInicialParaEsclarecer,extrairDadosOrcamentoPublicado:async()=>{extracted++;if(options.collection)return options.collection;throw Error(options.techError||'Dados do orçamento sem interpretação segura.')}},
@@ -109,7 +113,7 @@ r=await run('pos-catalogo','1',{renew:true});assert.equal(r.sent[0],'Como deseja
 r=await run('pos-catalogo','1',{renew:true,disabled:true});assert.equal(r.sent.length,0);checks++;
 r=await run('boas-vindas','9',{lastClarification:true});
 assert.equal(r.sent.length,0);assert.equal(r.human,1);checks++;
-r=await run('boas-vindas','9');assert.equal(r.sent[0],'Desculpa, não entendi sua mensagem!');assert.equal(r.human,0);checks++;
+r=await run('boas-vindas','9');assert.equal(r.sent[0],'Como deseja continuar?\n\n1️⃣ Ver produtos\n2️⃣ Quero um orçamento');assert.equal(r.human,0);checks++;
 const memory={nome_cliente:'Valeson Barbosa de sena',equipe_empresa:'',itens_orcamento:[{categoria:'CAMISA',descricao:'Camisas',quantidade:12,modelo:'',tamanhos:''}],__coleta_publicada:{versao:version,fontes:['Presiso de 12 camisa']}};
 r=await run('perguntar-dados-faltantes','3',{memory});assert.equal(r.extracted,0);assert.equal(r.sent[0],'• Modelo (face única ou dupla face)');assert.equal(r.saved[0].itens_orcamento[0].quantidade,12);checks++;
 const guiado={nome_cliente:'',equipe_empresa:'',itens_orcamento:[{categoria:'COLETE',descricao:'Coletes',modelo:'',quantidade:null,tamanhos:''}],__coleta_publicada:{versao:version,fontes:[]}};

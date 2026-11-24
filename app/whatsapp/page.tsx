@@ -256,6 +256,21 @@ export default function WhatsappPage(){
   const [preservacao,setPreservacao]=useState<any>(null);
   const [modalPreservacao,setModalPreservacao]=useState(false);
   const [verificandoPreservacao,setVerificandoPreservacao]=useState(false);
+  const [resultadoPreservacao,setResultadoPreservacao]=useState<string|null>(null);
+  async function verificarAnexos(){
+    setVerificandoPreservacao(true);setResultadoPreservacao(null);
+    try{
+      const r=await fetch('/api/whatsapp/preservacao',{method:'POST'});
+      if(!r.ok)throw Error('Falha na verificação.');
+      const d=await r.json();
+      if(!d.ok)throw Error('Falha na verificação.');
+      setResultadoPreservacao(d.busy?'Já existe uma verificação em andamento. Tente atualizar em instantes.':
+        d.saved||d.failed?`${d.saved} anexos com cópia conferida neste lote; ${d.failed} falhas com nova tentativa agendada.`:
+        'Nenhum anexo disponível para tentativa neste momento. As falhas seguem a agenda de recuperação.');
+      await carregarPreservacao();
+    }catch{setResultadoPreservacao('Não foi possível concluir a verificação. Os anexos existentes foram preservados.');}
+    finally{setVerificandoPreservacao(false);}
+  }
   async function carregarPreservacao(){
     const r=await fetch('/api/whatsapp/preservacao',{cache:'no-store'});
     if(r.ok)setPreservacao(await r.json());
@@ -2018,11 +2033,15 @@ export default function WhatsappPage(){
             {preservacao?<>
               <p>{preservacao.historico.mensagens.toLocaleString('pt-BR')} mensagens registradas desde {preservacao.historico.primeira_mensagem?new Date(preservacao.historico.primeira_mensagem).toLocaleDateString('pt-BR'):'—'}.</p>
               <p>Anexos: {preservacao.midias.salvos} com cópia remota verificada; {preservacao.midias.locais} locais; {preservacao.midias.pendentes} aguardando verificação; {preservacao.midias.falhas} com falha na última tentativa.</p>
+              <p className="muted">{preservacao.midias.verificacoes_disponiveis??0} anexos disponíveis para nova tentativa agora.
+                {!preservacao.midias.verificacoes_disponiveis&&preservacao.midias.proxima_tentativa?' Próxima tentativa prevista: '+new Date(preservacao.midias.proxima_tentativa).toLocaleString('pt-BR',{timeZone:'America/Bahia'})+'.':''}</p>
+              {preservacao.midias.falhas_sem_origem_vinculada>0?<p>{preservacao.midias.falhas_sem_origem_vinculada} falhas sem arquivo vinculado nem identificador original. Esses anexos exigem conferência do histórico original.</p>:null}
+              {resultadoPreservacao?<p role="status">{resultadoPreservacao}</p>:null}
               {preservacao.alertas.map((a:string)=><p key={a} role="status">⚠ {a}</p>)}
               <p className="muted">{preservacao.observacao}</p>
             </>:<p>Carregando diagnóstico...</p>}
           </div>
-          <div className="modal-footer"><button className="button-secondary" onClick={()=>{void carregarPreservacao();}} data-ui-action="neutral">Atualizar</button><button className="primary" disabled={verificandoPreservacao} onClick={async()=>{setVerificandoPreservacao(true);try{await fetch('/api/whatsapp/preservacao',{method:'POST'});await carregarPreservacao();}finally{setVerificandoPreservacao(false);}}} data-ui-action="neutral">{verificandoPreservacao?'Verificando...':'Verificar anexos'}</button></div>
+          <div className="modal-footer"><button className="button-secondary" onClick={()=>{void carregarPreservacao();}} data-ui-action="neutral">Atualizar</button><button className="primary" disabled={verificandoPreservacao} onClick={verificarAnexos} data-ui-action="neutral">{verificandoPreservacao?'Verificando...':'Verificar anexos'}</button></div>
         </div>
       </div>:null}
 

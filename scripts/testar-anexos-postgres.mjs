@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,createHash} from 'node:crypto';
 import path from 'node:path';
 import {tmpdir} from 'node:os';
 import {readFileSync} from 'node:fs';
@@ -13,7 +13,9 @@ const schema='ci_anexos_'+randomUUID().replaceAll('-',''),q='"'+schema+'"',root=
 const actor=randomUUID(),pedido=randomUUID(),outro=randomUUID();let created=false,session={userId:actor},passed=0,failInsert=false,failCommit=false,failPhoto=false,calls=0;
 const db={async query(sql,args){calls++;const c=await pool.connect();try{await c.query('BEGIN');await c.query(`SET LOCAL search_path TO ${q},pg_catalog`);await c.query("SET LOCAL statement_timeout='10s'");if(failInsert&&/INSERT INTO processo_anexos/.test(sql))throw Error('CI falha ao gravar anexo');if(failPhoto&&/UPDATE clientes/.test(sql))throw Error('CI falha ao gravar foto');const r=await c.query(sql,args);await c.query('COMMIT');return r}catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}}};
 db.connect=async()=>{const c=await pool.connect();return {async query(sql,args){calls++;if(sql==='BEGIN'){await c.query('BEGIN');await c.query(`SET LOCAL search_path TO ${q},pg_catalog`);return c.query("SET LOCAL statement_timeout='10s'")}if(failInsert&&/INSERT INTO processo_anexos/.test(sql))throw Error('CI falha ao gravar anexo');if(failPhoto&&/UPDATE clientes/.test(sql))throw Error('CI falha ao gravar foto');const result=await c.query(sql,args);if(sql==='COMMIT'&&failCommit)throw Error('CI resposta de commit perdida');return result},release(){c.release()}}};
-const compile=(file)=>{const exports={};const deps={crypto:{randomUUID},'fs/promises':{...fs,default:fs},path:{default:path},'@/lib/db':{db},'@/lib/auth':{getSession:async()=>session},'@/lib/ensure-client-photo-schema':{ensureClientPhotoSchema:async()=>{}}};vm.runInNewContext(ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{exports,File,FormData,Request,Response,Buffer,process:{env:{UPLOAD_DIR:root}},require(name){assert.ok(Object.hasOwn(deps,name),name);return deps[name]}},{filename:file});return exports};
+let receiptValidation;
+const compile=(file)=>{const exports={};const deps={'@/lib/private-file-storage':{readStoredFile:fs.readFile,writeStoredFile:fs.writeFile},'@/lib/payment-receipt':receiptValidation,crypto:{randomUUID,createHash},'fs/promises':{...fs,default:fs},path:{default:path},'@/lib/db':{db},'@/lib/auth':{getSession:async()=>session},'@/lib/ensure-client-photo-schema':{ensureClientPhotoSchema:async()=>{}}};vm.runInNewContext(ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{exports,File,FormData,Request,Response,Buffer,process:{env:{UPLOAD_DIR:root}},require(name){assert.ok(Object.hasOwn(deps,name),name);return deps[name]}},{filename:file});return exports};
+receiptValidation=compile('lib/payment-receipt.ts');
 const files=compile('app/api/processos/[id]/arquivos/route.ts'),download=compile('app/api/processos/[id]/arquivos/[arquivoId]/route.ts'),receipt=compile('app/api/processos/[id]/pagamentos/[pagamentoId]/comprovante/route.ts');
 const params=id=>({params:Promise.resolve({id})}),req=new Request('http://ci.invalid/arquivo');
 const upload=async(file,id=pedido)=>{const form=new FormData();form.set('arquivo',file);form.set('categoria','LAYOUT');return files.POST(new Request('http://ci.invalid/arquivo',{method:'POST',body:form}),params(id))};
