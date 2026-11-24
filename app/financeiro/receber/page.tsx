@@ -4,6 +4,8 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {formatarDataCalendario} from "@/lib/data-calendario";
 import AppShell from "@/components/ui/AppShell";
 import ActionsMenu from "@/components/ui/ActionsMenu";
+import {diaReceber,filtrarContasReceber,totaisContasReceber,FiltrosReceber} from "@/lib/receivable-filters";
+import styles from "./filters.module.css";
 
 type Conta = {
   origem:"VENDA"|"MANUAL"; id:string; processo_numero:number|null; cliente_nome:string|null;
@@ -18,6 +20,10 @@ export default function ContasReceberPage(){
   const [contas,setContas]=useState<Conta[]>([]);
   const [clientes,setClientes]=useState<Cliente[]>([]);
   const [busca,setBusca]=useState("");
+  const hoje=diaReceber(new Date().toISOString(),"criado_em")!;
+  const [filtros,setFiltros]=useState<Omit<FiltrosReceber,"busca">>({origem:"",situacao:"",base:"vencimento",periodo:"TODOS",mes:hoje.slice(5,7),ano:hoje.slice(0,4),inicio:"",fim:""});
+  function limparFiltros(){setBusca("");setFiltros({origem:"",situacao:"",base:"vencimento",periodo:"TODOS",mes:hoje.slice(5,7),ano:hoje.slice(0,4),inicio:"",fim:""});}
+  const meses=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
   const [modal,setModal]=useState<"nova"|"pagamento"|null>(null);
   const [selecionada,setSelecionada]=useState<Conta|null>(null);
   const [form,setForm]=useState<any>(vazio);
@@ -48,22 +54,18 @@ export default function ContasReceberPage(){
       }catch{localStorage.removeItem(chave(d.usuario_id));}
     }
   }
-  useEffect(()=>{carregar()},[]);
+  useEffect(()=>{carregar().catch(e=>setErro(e.message));},[]);
 
-  const filtradas=useMemo(()=>{
-    const q=busca.trim().toLowerCase();
-    if(!q)return contas;
-    return contas.filter(c=>[c.processo_numero,c.cliente_nome,c.status,c.origem]
-      .filter(Boolean).some(v=>String(v).toLowerCase().includes(q)));
-  },[contas,busca]);
-
-  const totais=useMemo(()=>{
-    let total=0,pago=0,saldo=0;
-    for(const c of contas){
-      total+=Number(c.valor||0);pago+=Number(c.valor_pago||0);saldo+=Number(c.saldo||0);
-    }
-    return {total,pago,saldo};
-  },[contas]);
+  const filtradas=useMemo(()=>filtrarContasReceber(contas,{...filtros,busca},hoje),[contas,filtros,busca,hoje]);
+  const totais=useMemo(()=>totaisContasReceber(filtradas),[filtradas]);
+  const anos=useMemo(()=>{
+    const valores=new Set<string>([filtros.ano]);
+    for(let a=Number(hoje.slice(0,4))-5;a<=Number(hoje.slice(0,4))+2;a++)valores.add(String(a));
+    for(const c of contas){const d=diaReceber(c[filtros.base],filtros.base);if(d)valores.add(d.slice(0,4));}
+    return [...valores].sort((a,b)=>Number(b)-Number(a));
+  },[contas,filtros.base,filtros.ano,hoje]);
+  const intervaloInvalido=filtros.periodo==="INTERVALO"&&filtros.inicio&&filtros.fim&&filtros.inicio>filtros.fim;
+  const periodoAtivo=filtros.periodo==="MES"||filtros.periodo==="ANO"||filtros.periodo==="INTERVALO"&&Boolean(filtros.inicio||filtros.fim);
 
   function abrirNova(){setErro("");setForm(vazio);setModal("nova")}
   function abrirPagamento(c:Conta){
@@ -109,7 +111,7 @@ export default function ContasReceberPage(){
   return <AppShell title="Painel de Controle"><main className="content standalone bs-page">
     <div className="page-head bs-page-head">
       <div><h1>Contas a receber</h1><p className="muted">Vendas entram automaticamente e também é possível lançar recebimentos manuais.</p></div>
-      <button className="primary" onClick={abrirNova} title={"+ Nova Conta Manual"} data-ui-action="neutral">+ Conta manual</button>
+      <button className="primary" onClick={abrirNova} title={"+ Nova Conta Manual"} data-ui-action="add">+ Conta manual</button>
     </div>
 
     {incerto&&tentativa.current&&modal!=="pagamento"&&<div role="alert" className="login-error">Há uma solicitação de recebimento sem confirmação. <button type="button" onClick={()=>setModal("pagamento")} data-ui-action="neutral">Recuperar solicitação</button></div>}
@@ -119,13 +121,29 @@ export default function ContasReceberPage(){
       <div><span>Em aberto</span><strong>{totais.saldo.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
     </div>
 
-    <div className="toolbar" style={{marginTop:24}}>
+    <section className={styles.filters} aria-label="Filtros de contas a receber">
+      <div className={styles.grid}>
+        <label>Filtrar por<select value={filtros.base} onChange={e=>setFiltros({...filtros,base:e.target.value as FiltrosReceber["base"]})}><option value="vencimento">Vencimento</option><option value="criado_em">Venda / cadastro</option></select></label>
+        <label>Período<select value={filtros.periodo} onChange={e=>setFiltros({...filtros,periodo:e.target.value as FiltrosReceber["periodo"]})}><option value="TODOS">Todos os períodos</option><option value="MES">Mês e ano</option><option value="ANO">Ano completo</option><option value="INTERVALO">Personalizado</option></select></label>
+        {filtros.periodo==="MES"&&<label>Mês<select value={filtros.mes} onChange={e=>setFiltros({...filtros,mes:e.target.value})}>{meses.map((m,i)=><option key={m} value={String(i+1).padStart(2,"0")}>{m}</option>)}</select></label>}
+        {(filtros.periodo==="MES"||filtros.periodo==="ANO")&&<label>Ano<select value={filtros.ano} onChange={e=>setFiltros({...filtros,ano:e.target.value})}>{anos.map(a=><option key={a} value={a}>{a}</option>)}</select></label>}
+        {filtros.periodo==="INTERVALO"&&<><label>De<input type="date" value={filtros.inicio} onChange={e=>setFiltros({...filtros,inicio:e.target.value})}/></label><label>Até<input type="date" value={filtros.fim} onChange={e=>setFiltros({...filtros,fim:e.target.value})}/></label></>}
+        <label>Situação<select value={filtros.situacao} onChange={e=>setFiltros({...filtros,situacao:e.target.value})}><option value="">Todas</option><option value="ABERTO">Em aberto</option><option value="VENCIDO">Vencidas</option><option value="PARCIAL">Parcialmente recebidas</option><option value="PENDENTE">Sem recebimento</option><option value="PAGO">Quitadas</option></select></label>
+        <label>Origem<select value={filtros.origem} onChange={e=>setFiltros({...filtros,origem:e.target.value})}><option value="">Todas</option><option value="VENDA">Vendas</option><option value="MANUAL">Manuais</option></select></label>
+      </div>
+      <p className={styles.note}>Os totais acompanham os filtros e mostram os valores acumulados dessas contas. “Recebido” não representa apenas os pagamentos realizados no período. {periodoAtivo&&"Contas sem a data escolhida ficam fora deste período. Para vê-las, selecione Todos os períodos."}</p>
+      {intervaloInvalido&&<p role="alert" className={styles.error}>A data inicial deve ser anterior ou igual à data final.</p>}
+    </section>
+    <div className="toolbar">
+
       <input className="search" placeholder="Buscar por cliente, pedido ou status..." value={busca} onChange={e=>setBusca(e.target.value)}/>
     
-      <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")} data-ui-action="neutral">Limpar</button>
+      <button type="button" className="button-secondary filter-clear" onClick={limparFiltros} data-ui-action="neutral">Limpar</button>
       <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())} data-ui-action="neutral">Buscar</button>
     </div>
 
+    <p className={styles.count} role="status">{filtradas.length} de {contas.length} contas · {filtros.base==="vencimento"?"Período por vencimento":"Período por venda/cadastro"}</p>
+    {erro&&!modal&&<p role="alert" className="login-error">{erro}</p>}
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Origem</th><th>Pedido</th><th>Cliente</th><th>Valor</th><th>Recebido</th><th>Saldo</th><th>Vencimento</th><th>Status</th><th>Ações</th>
     </tr></thead><tbody>
