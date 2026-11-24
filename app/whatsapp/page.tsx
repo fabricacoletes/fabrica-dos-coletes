@@ -2036,6 +2036,7 @@ export default function WhatsappPage(){
               <p className="muted">{preservacao.midias.verificacoes_disponiveis??0} anexos disponíveis para nova tentativa agora.
                 {!preservacao.midias.verificacoes_disponiveis&&preservacao.midias.proxima_tentativa?' Próxima tentativa prevista: '+new Date(preservacao.midias.proxima_tentativa).toLocaleString('pt-BR',{timeZone:'America/Bahia'})+'.':''}</p>
               {preservacao.midias.falhas_sem_origem_vinculada>0?<p>{preservacao.midias.falhas_sem_origem_vinculada} falhas sem arquivo vinculado nem identificador original. Esses anexos exigem conferência do histórico original.</p>:null}
+              {preservacao.falhas_por_causa?.length?<ul>{preservacao.falhas_por_causa.map((causa:{codigo:string;descricao:string;quantidade:number})=><li key={causa.codigo}>{causa.quantidade} — {causa.descricao}</li>)}</ul>:null}
               {resultadoPreservacao?<p role="status">{resultadoPreservacao}</p>:null}
               {preservacao.alertas.map((a:string)=><p key={a} role="status">⚠ {a}</p>)}
               <p className="muted">{preservacao.observacao}</p>
