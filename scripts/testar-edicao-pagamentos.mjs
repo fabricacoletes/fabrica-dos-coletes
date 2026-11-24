@@ -46,6 +46,8 @@ function load(file,extras={}){
   if(n==='@/lib/db')return {db};
   if(n==='@/lib/auth')return {getSession:async()=>session};
   if(n in extras)return extras[n];
+  if(n==='@/lib/private-file-storage')return {writeStoredFile:()=>{throw Error('Unexpected receipt write in metadata-only fixture');}};
+  if(['payment-date','replacement-payment-calendar','payment-methods','ensure-payment-methods-schema','payment-receipt','prazo','calendar-delivery-date'].some(p=>n==='@/lib/'+p))return load(n.replace('@/', '')+'.ts');
   throw Error('Unknown dependency '+n);
  }});
  return exports;
@@ -119,7 +121,7 @@ assert.equal(Number((await proc()).valor_pago),0);assert.equal((await proc()).st
 const archived=(await audit()).find(x=>x.tipo_evento==='PAGAMENTO_EXCLUIDO');assert.equal(archived.dados_anteriores.pagamento.comprovante_path,'/ficticio.png');
 assert.equal(archived.dados_anteriores.pagamento.solicitacao_id,originalRequest);ok('exclusão recalcula saldo e arquiva comprovante/identificador');
 assert.equal((await call('DELETE',del)).data.ja_registrado,true);ok('exclusão repetida é idempotente');
-const fd=new FormData();for(const [k,v] of Object.entries({forma:'PIX',valor:'100',parcelas:'1',recebimento_conferido:'true',solicitacao_id:originalRequest}))fd.set(k,v);
+const fd=new FormData();for(const [k,v] of Object.entries({forma:'PIX',valor:'100',parcelas:'1',data_pagamento:'2000-01-01',recebimento_conferido:'true',solicitacao_id:originalRequest}))fd.set(k,v);
 const replay=await post.POST(new Request('http://isolado.invalid/',{method:'POST',body:fd}),{params:Promise.resolve({id})});
 assert.equal(replay.status,400);assert.match((await replay.json()).erro,/pagamento excluído/);assert.equal((await query('SELECT * FROM pagamentos')).rows.length,0);ok('POST atrasado não recria pagamento excluído');
 assert.equal((await (await cash.GET(new Request('http://isolado.invalid/'))).json()).resumo.entradas,0);
