@@ -70,9 +70,9 @@ export default function FiscalDetalhePage(){
     await carregar();
   }
 
-  if(!doc)return <AppShell title="Painel de Controle"><main className="content standalone bs-page"><p>{erro||"Carregando..."}</p></main>;
+  if(!doc)return <AppShell title="Painel de Controle"><main className="content standalone bs-page"><p>{erro||"Carregando..."}</p></main></AppShell>;
 
-  return <main className="content standalone">
+  return <AppShell title="Painel de Controle"><main className="content standalone">
     <div className="page-head bs-page-head">
       <div>
         <a href="/fiscal">← Voltar ao Fiscal</a>
@@ -80,13 +80,13 @@ export default function FiscalDetalhePage(){
         <p className="muted">Status: {doc.status} · Provedor: {doc.provedor}</p>
       </div>
       <div>
-        {doc.status==="RASCUNHO"?<button className="primary" onClick={transmitir} data-ui-action="neutral">Transmitir NF-e</button>:null}
+        {doc.status==="RASCUNHO"?<button className="primary" disabled={!config.conectado} onClick={transmitir} data-ui-action="neutral">Transmitir NF-e</button>:null}
       </div>
     </div>
 
     {!config.conectado&&<div className="card" style={{marginBottom:20}}>
       <strong>Transmissão bloqueada.</strong>
-      <p className="muted">A camada fiscal está pronta, mas nenhum provedor está conectado ainda.</p>
+      <p className="muted">Este documento é um rascunho. A integração de emissão ainda precisa ser implementada e testada antes de emitir notas pelo ERP. Continue emitindo pelo sistema atual.</p>
     </div>}
 
     <form onSubmit={salvar}>
@@ -150,4 +150,5 @@ export default function FiscalDetalhePage(){
     </form>
   </main></AppShell>
 }
+
 

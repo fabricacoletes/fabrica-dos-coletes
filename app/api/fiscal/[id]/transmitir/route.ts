@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureFiscalSchema } from "@/lib/ensure-fiscal-schema";
 import { ensureCompanySchema } from "@/lib/ensure-company-schema";
-import { getFiscalProvider } from "@/lib/fiscal/provider";
+import { fiscalConnectionStatus, getFiscalProvider } from "@/lib/fiscal/provider";
 
 export async function POST(
   _request: Request,
@@ -26,7 +26,7 @@ export async function POST(
     return Response.json({ ok:false, erro:"Documento fiscal não encontrado." }, { status:404 });
   }
 
-  if (!config.rows[0]?.conectado) {
+  if (!fiscalConnectionStatus(config.rows[0]).conectado) {
     return Response.json(
       { ok:false, erro:"Nenhum provedor fiscal está conectado. O rascunho pode ser revisado, mas ainda não pode ser transmitido." },
       { status:409 }
@@ -34,6 +34,9 @@ export async function POST(
   }
 
   const doc = documento.rows[0];
+  if (doc.status !== "RASCUNHO") {
+    return Response.json({ ok:false, erro:"Somente rascunhos podem iniciar uma transmissão." }, { status:409 });
+  }
   const emitente = empresa.rows[0] ?? {};
   const destinatario = doc.dados_destinatario ?? {};
 
@@ -107,3 +110,4 @@ export async function POST(
     );
   }
 }
+

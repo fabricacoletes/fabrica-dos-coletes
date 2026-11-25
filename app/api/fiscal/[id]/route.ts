@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ensureFiscalSchema } from "@/lib/ensure-fiscal-schema";
+import { fiscalConnectionStatus } from "@/lib/fiscal/provider";
 
 export async function GET(
   _request: Request,
@@ -39,7 +40,7 @@ export async function GET(
   return Response.json({
     documento:documento.rows[0],
     itens:itens.rows,
-    configuracao:config.rows[0],
+    configuracao:fiscalConnectionStatus(config.rows[0]),
   });
 }
 
@@ -126,3 +127,4 @@ export async function PUT(
     client.release();
   }
 }
+

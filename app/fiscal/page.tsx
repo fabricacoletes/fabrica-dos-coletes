@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/ui/AppShell";
 import KpiCard from "@/components/ui/KpiCard";
 import ActionsMenu from "@/components/ui/ActionsMenu";
+import FiscalPreparacao from "@/components/fiscal/FiscalPreparacao";
 type Documento = {
   id:string; processo_id:string; tipo:string; status:string; provedor:string;
   numero_externo:string|null; chave_acesso:string|null; protocolo:string|null;
@@ -92,7 +93,7 @@ export default function FiscalPage(){
     <div className="page-head bs-page-head">
       <div>
         <h1>Fiscal</h1>
-        <p className="muted">NF-e desacoplada do provedor. O documento é preparado e revisado antes da transmissão.</p>
+        <p className="muted">Prepare os dados das notas e acompanhe o que falta para emitir pelo sistema.</p>
       </div>
       <div className="page-head-actions">
         <a className="button-secondary" href="/fiscal/compras" data-ui-action="neutral">Notas de Compras / XML</a>
@@ -112,10 +113,12 @@ export default function FiscalPage(){
         <span>Integração Fiscal</span>
         <strong>{config.conectado?"Conectada":"Não conectada"}</strong>
       </div>
-      <div><span>Provedor</span><strong>{config.provedor||"GENERIC"}</strong></div>
-      <div><span>Ambiente</span><strong>{config.ambiente==="PRODUCAO"?"Produção":"Homologação"}</strong></div>
+      <div><span>Integração de emissão</span><strong>{config.integracao_disponivel?config.provedor:"Pendente de implementação"}</strong></div>
+      <div><span>Ambiente</span><strong>{config.ambiente==="PRODUCAO"?"Produção":"Homologação (testes)"}</strong></div>
       {!config.conectado?<p>Você pode preparar rascunhos, mas a transmissão fica bloqueada até a conexão de um provedor.</p>:null}
     </div>
+
+    <FiscalPreparacao />
 
     <div className="toolbar bs-toolbar page-filter-bar">
       <div className="search-wrap"><span>⌕</span><input className="search" placeholder="Buscar por pedido, cliente, status ou chave..." value={busca} onChange={e=>setBusca(e.target.value)}/></div>
@@ -140,11 +143,11 @@ export default function FiscalPage(){
           <td className="actions">
             <ActionsMenu items={[
               {label:"Revisar",icon:"edit",tone:"primary",href:"/fiscal/"+d.id},
-              ...(d.status==="RASCUNHO"?[{label:"Transmitir",icon:"approve" as const,onClick:()=>transmitir(d)}]:[])
+              ...(d.status==="RASCUNHO"&&config.conectado?[{label:"Transmitir",icon:"approve" as const,onClick:()=>transmitir(d)}]:[])
             ]}/>
           </td>
         </tr>)}
-        {!documentos.length&&<tr><td colSpan={9} className="empty">Nenhum documento fiscal preparado.</td></tr>}
+        {!documentosFiltrados.length&&<tr><td colSpan={9} className="empty">{busca?"Nenhum documento encontrado para esta busca.":"Nenhum documento fiscal preparado."}</td></tr>}
       </tbody></table>
     </div>
 
@@ -175,4 +178,5 @@ export default function FiscalPage(){
     </div>}
   </main></AppShell>
 }
+
 
