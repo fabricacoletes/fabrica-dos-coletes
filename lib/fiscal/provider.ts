@@ -52,3 +52,10 @@ export function getFiscalProvider(provedor: string): FiscalProvider {
       return new GenericFiscalProvider();
   }
 }
+
+// A saved flag alone is not evidence that an emission adapter exists.
+export function fiscalConnectionStatus(config: { provedor?: string | null; conectado?: boolean } = {}) {
+  const integracao_disponivel = getFiscalProvider(config.provedor ?? "GENERIC").name !== "GENERIC";
+  return { ...config, integracao_disponivel, conectado: config.conectado === true && integracao_disponivel };
+}
+

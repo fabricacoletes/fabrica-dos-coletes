@@ -41,6 +41,8 @@ jobs:
         run: node scripts/testar-conversao-executavel.mjs
       - name: Verificar relatorios e acesso ao fluxo de caixa
         run: node scripts/testar-relatorios-seguranca.mjs
+      - name: Verificar preparacao fiscal sem emissao ou credenciais
+        run: node scripts/testar-preparacao-fiscal.mjs
       - name: Verificar tipos
         run: npx tsc --noEmit
       - name: Validar todos os menus e transicoes do fluxograma
@@ -141,6 +143,7 @@ jobs:
             END IF;
           END $$;
           SQL
+
 
 
 
