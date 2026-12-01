@@ -5,6 +5,27 @@ import puppeteer from "puppeteer-core";
 import { formatPhone } from "@/lib/phone";
 import { nomeArquivoOrcamento } from "@/lib/orcamento-filename";
 
+// Limit concurrent Chromium launches in each Node process. The container init
+// reaps orphaned children; this queue also bounds bursts of PDF requests.
+let filaPdf: Promise<void> = Promise.resolve();
+let pendentesPdf = 0;
+const LIMITE_PDF_PENDENTES = 4;
+
+export async function fecharNavegadorPdf(browser:any, limiteMs=5000) {
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  try {
+    await Promise.race([
+      browser.close(),
+      new Promise<never>((_resolve,reject)=>{timer=setTimeout(()=>reject(new Error("PDF browser close timeout")),limiteMs);}),
+    ]);
+  } catch {
+    // Only the Chromium process created for this render may be terminated.
+    try { browser.process?.()?.kill("SIGKILL"); } catch {}
+  } finally {
+    if(timer)clearTimeout(timer);
+  }
+}
+
 function esc(v:any){
   return String(v??"")
     .replace(/&/g,"&amp;")
@@ -454,12 +475,21 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
 </body>
 </html>`;
 
+  if (pendentesPdf >= LIMITE_PDF_PENDENTES) {
+    return Response.json({ok:false,erro:"O gerador de PDF está ocupado. Aguarde alguns segundos e tente novamente."},{status:503,headers:{"Retry-After":"5"}});
+  }
+  pendentesPdf++;
+  let liberarFila!: () => void;
+  const anterior = filaPdf;
+  filaPdf = new Promise<void>(resolve => { liberarFila = resolve; });
+  await anterior;
+
   let browser:any=null;
   try{
     browser=await puppeteer.launch({
       executablePath:process.env.CHROME_PATH||"/usr/bin/chromium",
       headless:true,
-      args:["--no-sandbox","--disable-setuid-sandbox","--disable-dev-shm-usage"]
+      args:["--no-sandbox","--disable-setuid-sandbox","--disable-dev-shm-usage","--renderer-process-limit=2"]
     });
     const page=await browser.newPage();
     await page.setContent(html,{waitUntil:"networkidle0"});
@@ -479,8 +509,16 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
         "Cache-Control":"no-store"
       }
     });
+  }catch(error){
+    console.error("[orcamento-pdf] Falha na renderização",error);
+    return Response.json({ok:false,erro:"Não foi possível iniciar ou concluir a geração do PDF. Tente novamente em alguns segundos."},{status:503,headers:{"Retry-After":"5"}});
   }finally{
-    if(browser)await browser.close().catch(()=>{});
+    try {
+      if(browser)await fecharNavegadorPdf(browser);
+    } finally {
+      pendentesPdf--;
+      liberarFila();
+    }
   }
 }
 

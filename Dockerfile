@@ -7,6 +7,7 @@ ENV CHROME_PATH=/usr/bin/chromium
 ENV WWEBJS_AUTH_PATH=/data/uploads/.wwebjs_auth
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    tini \
     git \
     chromium \
     ca-certificates \
@@ -33,4 +34,5 @@ RUN node -e "const fs=require('fs');const p=require('./tsconfig.json');console.l
 RUN npm run build
 
 EXPOSE 3000
+ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["sh","-c","node scripts/storage-volume-probe.mjs; exec npm start"]
