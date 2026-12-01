@@ -43,6 +43,8 @@ jobs:
         run: node scripts/testar-relatorios-seguranca.mjs
       - name: Verificar preparacao fiscal sem emissao ou credenciais
         run: node scripts/testar-preparacao-fiscal.mjs
+      - name: Verificar concorrencia e recursos do gerador PDF
+        run: node scripts/testar-recursos-pdf.mjs
       - name: Verificar tipos
         run: npx tsc --noEmit
       - name: Validar todos os menus e transicoes do fluxograma
