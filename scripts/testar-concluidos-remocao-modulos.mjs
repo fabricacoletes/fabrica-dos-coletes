@@ -9,7 +9,7 @@ let pool,sqls=[];
 const fixture=[{id:'a',status:'PRENSA'},{id:'b',status:'ENTREGUE'},{id:'c',status:null},{id:'d',status:'CANCELADA'},{id:'g',status:'MATERIAL_EM_LOJA'}];
 let db={query:async(sql,args)=>{sqls.push(sql);return {rows:fixture.filter(p=>args[0]?['MATERIAL_EM_LOJA','ENTREGUE','CANCELADA'].includes(p.status):!['MATERIAL_EM_LOJA','ENTREGUE','CANCELADA'].includes(p.status))}}};
 if(process.env.CLEANUP_TEST_DATABASE_URL){const u=new URL(process.env.CLEANUP_TEST_DATABASE_URL);assert.ok(['localhost','127.0.0.1'].includes(u.hostname)&&u.pathname==='/concluidos_ci');const {Pool}=require('pg');pool=new Pool({connectionString:u.href});db=pool;await db.query(`
- CREATE TABLE clientes(id text PRIMARY KEY,nome text,whatsapp text);
+ CREATE TABLE clientes(id text PRIMARY KEY,nome text,whatsapp text,cpf_cnpj text);
  CREATE TABLE vendedores(id text PRIMARY KEY,nome text);
  CREATE TABLE processos(id text PRIMARY KEY,numero int,data_criacao timestamptz,data_fechamento timestamptz,data_prevista_entrega timestamptz,data_aprovacao_layout timestamptz,status text,valor_total numeric,valor_pago numeric,status_financeiro text,forma_pagamento text,parcelas_cartao int,reposicao boolean,equipe_empresa text,vendedor_id text,liberacao_financeira_manual boolean,liberacao_financeira_motivo text,atualizado_em timestamptz,cliente_id text,fase text,ativo boolean);
  CREATE TABLE pagamentos(processo_id text,valor numeric);
