@@ -1,4 +1,7 @@
 "use client";
+import CommercialFilters from "@/components/CommercialFilters";
+import { FILTROS_COMERCIAIS_INICIAIS, FiltrosComerciais, filtrarRegistrosComerciais, formatarDiaComercial } from "@/lib/commercial-filters";
+
 import {confirmarExclusao} from "@/components/ui/confirmar-exclusao";
 import {useEntregaComSaldo} from "@/components/EntregaComSaldo";
 import {dataPagamentoHoje,dataPagamentoInput} from "@/lib/payment-date";
@@ -40,8 +43,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
   const [vendas,setVendas]=useState<Venda[]>([]);
   const [vendedores,setVendedores]=useState<Vendedor[]>([]);
   const [produtos,setProdutos]=useState<Produto[]>([]);
-  const [busca,setBusca]=useState("");
-  const [filtroStatus,setFiltroStatus]=useState("");
+  const [filtros,setFiltros]=useState<FiltrosComerciais>({...FILTROS_COMERCIAIS_INICIAIS});
   const [selecionada,setSelecionada]=useState<Venda|null>(null);
   const [pagamentos,setPagamentos]=useState<Pagamento[]>([]);
   const [modal,setModal]=useState<"editar"|null>(null);
@@ -85,19 +87,8 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
 
   useEffect(()=>{carregar()},[]);
 
-  const filtradas=useMemo(()=>{
-    const normalizar=(v:unknown)=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-    const q=normalizar(busca.trim());
-    return vendas.filter(v=>{
-      if(filtroStatus==="ATRASADOS"){
-        if(!dataCalendario(v.data_prevista_entrega)||pedidoEmConcluidos(v.status))return false;
-        if(new Date(dataCalendario(v.data_prevista_entrega)+"T12:00:00").getTime()>=new Date().setHours(0,0,0,0))return false;
-      }else if(filtroStatus && v.status!==filtroStatus)return false;
-      if(!q)return true;
-      return [v.numero,v.cliente_nome,v.equipe_empresa,v.vendedor_nome,statusLabel[v.status||""],v.status_financeiro]
-        .filter(Boolean).some(x=>normalizar(x).includes(q));
-    });
-  },[vendas,busca,filtroStatus]);
+  const filtradas=useMemo(()=>filtrarRegistrosComerciais(vendas,filtros,statusLabel),[vendas,filtros]);
+  const statusDisponiveis=Object.fromEntries(ETAPAS_PEDIDO.filter(e=>pedidoEmConcluidos(e.status)===concluidos).map(e=>[e.status,e.etiqueta]));
 
   const [correcaoLayout,setCorrecaoLayout]=useState<Venda|null>(null);
   const [motivoCorrecaoLayout,setMotivoCorrecaoLayout]=useState("");
@@ -494,37 +485,23 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
     {erro&&!modal?<div className="login-error" role="alert">{erro}</div>:null}
     <ResumoComercial className={"summary-strip "+(concluidos?"concluidos-indicadores":"vendas-indicadores")}>
       {concluidos?<>
-        <div><span>Número de pedidos</span><strong>{vendas.length}</strong></div>
-        <div><span>Na loja para retirada</span><strong>{vendas.filter(v=>v.status==="MATERIAL_EM_LOJA").length}</strong></div>
-        <div><span>Material entregue</span><strong>{vendas.filter(v=>v.status==="ENTREGUE").length}</strong></div>
-        <div><span>Valor pago</span><strong>{vendas.reduce((s,v)=>s+(v.status==="CANCELADA"?0:Number(v.valor_pago||0)),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-        <div><span>Valor aberto</span><strong>{vendas.reduce((s,v)=>s+(v.status==="CANCELADA"?0:Math.max(0,Number(v.valor_total||0)-Number(v.valor_pago||0))),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-        <div><span>Valor total</span><strong>{vendas.reduce((s,v)=>s+(v.status==="CANCELADA"?0:Number(v.valor_total||0)),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+        <div><span>Número de pedidos</span><strong>{filtradas.length}</strong></div>
+        <div><span>Na loja para retirada</span><strong>{filtradas.filter(v=>v.status==="MATERIAL_EM_LOJA").length}</strong></div>
+        <div><span>Material entregue</span><strong>{filtradas.filter(v=>v.status==="ENTREGUE").length}</strong></div>
+        <div><span>Valor pago</span><strong>{filtradas.reduce((s,v)=>s+(v.status==="CANCELADA"?0:Number(v.valor_pago||0)),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+        <div><span>Valor aberto</span><strong>{filtradas.reduce((s,v)=>s+(v.status==="CANCELADA"?0:Math.max(0,Number(v.valor_total||0)-Number(v.valor_pago||0))),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+        <div><span>Valor total</span><strong>{filtradas.reduce((s,v)=>s+(v.status==="CANCELADA"?0:Number(v.valor_total||0)),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
       </>:<>
-        <div><span>Número de vendas</span><strong>{vendas.length}</strong></div>
-        <div style={{borderLeftColor:etapaPorStatus("PRENSA")!.cor}}><span>Em produção</span><strong>{vendas.filter(v=>["PRENSA","COSTURA"].includes(v.status||"")).length}</strong></div>
-        <div style={{borderLeftColor:etapaPorStatus("LAYOUT_APROVACAO")!.cor}}><span>Layout em desen.</span><strong>{vendas.filter(v=>v.status==="LAYOUT_APROVACAO").length}</strong></div>
-        <div><span>Valor pago</span><strong>{vendas.reduce((s,v)=>s+Number(v.valor_pago||0),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-        <div><span>Valor aberto</span><strong>{vendas.reduce((s,v)=>s+(v.status==="CANCELADA"?0:Math.max(0,Number(v.valor_total||0)-Number(v.valor_pago||0))),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
-        <div><span>Valor total</span><strong>{vendas.reduce((s,v)=>s+(v.status==="CANCELADA"?0:Number(v.valor_total||0)),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+        <div><span>Número de vendas</span><strong>{filtradas.length}</strong></div>
+        <div style={{borderLeftColor:etapaPorStatus("PRENSA")!.cor}}><span>Em produção</span><strong>{filtradas.filter(v=>["PRENSA","COSTURA"].includes(v.status||"")).length}</strong></div>
+        <div style={{borderLeftColor:etapaPorStatus("LAYOUT_APROVACAO")!.cor}}><span>Layout em desen.</span><strong>{filtradas.filter(v=>v.status==="LAYOUT_APROVACAO").length}</strong></div>
+        <div><span>Valor pago</span><strong>{filtradas.reduce((s,v)=>s+Number(v.valor_pago||0),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+        <div><span>Valor aberto</span><strong>{filtradas.reduce((s,v)=>s+(v.status==="CANCELADA"?0:Math.max(0,Number(v.valor_total||0)-Number(v.valor_pago||0))),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+        <div><span>Valor total</span><strong>{filtradas.reduce((s,v)=>s+(v.status==="CANCELADA"?0:Number(v.valor_total||0)),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
       </>}
     </ResumoComercial>
 
-    <div className="toolbar">
-      <input className="search" placeholder="Buscar por número, cliente, equipe ou vendedor..." value={busca} onChange={e=>setBusca(e.target.value)}/>
-      <select value={filtroStatus} onChange={e=>setFiltroStatus(e.target.value)} aria-label="Filtrar vendas por status">
-        <option value="">Todos os status</option>
-        {!concluidos&&<option value="DIGITACAO">DIGITAÇÃO</option>}
-        {!concluidos&&<option value="LAYOUT_APROVACAO">LAYOUT EM DESENVOL.</option>}
-        {!concluidos&&<option value="PRENSA">EM PRODUÇÃO</option>}
-        {concluidos&&<option value="MATERIAL_EM_LOJA">NA LOJA PARA RETIRADA</option>}
-        {concluidos&&<option value="ENTREGUE">MATERIAL ENTREGUE</option>}
-        <option value="CANCELADA">CANCELADO</option>
-        {!concluidos&&<option value="ATRASADOS">Atrasados</option>}
-      </select>
-      <button type="button" className="button-secondary filter-clear" onClick={()=>{setBusca("");setFiltroStatus("")}} data-ui-action="neutral">Limpar</button>
-      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())} data-ui-action="neutral">Buscar</button>
-    </div>
+    <CommercialFilters value={filtros} onChange={setFiltros} status={statusDisponiveis} vendedores={vendedores} registros={vendas} total={vendas.length} encontrados={filtradas.length} vendas concluidos={concluidos}/>
 
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Equipe/Empresa</th><th>Nº</th><th>Cliente</th>
@@ -557,7 +534,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
             </svg>
           </a>:"-"}
         </td>
-        <td data-label="Data">{v.data_criacao?new Date(v.data_criacao).toLocaleDateString("pt-BR"):"-"}</td>
+        <td data-label="Data">{formatarDiaComercial(v.data_criacao)}</td>
         <td data-label="Status">
           <select value={v.status||"LAYOUT_APROVACAO"} onChange={e=>alterarStatus(v,e.target.value)}>
             {!concluidos&&<option value="DIGITACAO">DIGITAÇÃO</option>}

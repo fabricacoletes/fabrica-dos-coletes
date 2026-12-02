@@ -1,4 +1,7 @@
 "use client";
+import CommercialFilters from "@/components/CommercialFilters";
+import { FILTROS_COMERCIAIS_INICIAIS, FiltrosComerciais, filtrarRegistrosComerciais, formatarDiaComercial } from "@/lib/commercial-filters";
+
 import {confirmarExclusao} from "@/components/ui/confirmar-exclusao";
 import {dataPagamentoHoje} from "@/lib/payment-date";
 import {FORMAS_PAGAMENTO} from "@/lib/payment-methods";
@@ -12,7 +15,7 @@ import {calcularDescontoOrcamento,descontoParaEdicao} from "@/lib/quote-discount
 
 type Orcamento = {
   id:string; numero:number; quantidade_pecas:string|number; data_criacao:string; prazo_dias_uteis:number|null; status:string|null;
-  valor_total:string|number; desconto_total:string|number; equipe_empresa:string|null;
+  reposicao:boolean; valor_pago:string|number; valor_total:string|number; desconto_total:string|number; equipe_empresa:string|null;
   cliente_nome:string|null; cliente_whatsapp:string|null; cliente_cpf_cnpj:string|null; vendedor_id:string|null; vendedor_nome:string|null;
 };
 type Cliente = { id:string; nome:string; equipe_empresa:string|null; cpf_cnpj:string|null };
@@ -46,7 +49,7 @@ export default function OrcamentosPage(){
   const [clientes,setClientes]=useState<Cliente[]>([]);
   const [vendedores,setVendedores]=useState<Vendedor[]>([]);
   const [produtos,setProdutos]=useState<Produto[]>([]);
-  const [busca,setBusca]=useState("");
+  const [filtros,setFiltros]=useState<FiltrosComerciais>({...FILTROS_COMERCIAIS_INICIAIS});
   const [modal,setModal]=useState<"novo"|"editar"|"aprovar"|null>(null);
   const [selecionado,setSelecionado]=useState<Orcamento|null>(null);
   const [erro,setErro]=useState("");
@@ -70,13 +73,7 @@ export default function OrcamentosPage(){
   }
   useEffect(()=>{carregar()},[]);
 
-  const filtrados=useMemo(()=>{
-    const normalizar=(valor:unknown)=>String(valor??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-    const q=normalizar(busca.trim());
-    if(!q)return orcamentos;
-    return orcamentos.filter(o=>[o.numero,o.cliente_nome,o.equipe_empresa,o.vendedor_nome,statusLabel[o.status||""]]
-      .filter(Boolean).some(v=>normalizar(v).includes(q)));
-  },[orcamentos,busca]);
+  const filtrados=useMemo(()=>filtrarRegistrosComerciais(orcamentos,filtros,statusLabel),[orcamentos,filtros]);
 
   function novo(){
     setErro("");
@@ -365,16 +362,13 @@ export default function OrcamentosPage(){
     {erro&&!modal?<div className="login-error" role="alert">{erro}</div>:null}
 
     <ResumoComercial className="summary-strip">
-      <div><span>Total de Orçamentos</span><strong>{orcamentos.length}</strong></div>
-      <div><span>Em negociação</span><strong>{orcamentos.filter(o=>o.status==="EM_NEGOCIACAO").length}</strong></div>
-      <div><span>Aguardando pagt.</span><strong>{orcamentos.filter(o=>o.status==="AGUARDANDO_CLIENTE").length}</strong></div>
-      <div><span>Valor em Orçamentos</span><strong>{orcamentos.reduce((s,o)=>s+Number(o.valor_total||0),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
+      <div><span>Total de Orçamentos</span><strong>{filtrados.length}</strong></div>
+      <div><span>Em negociação</span><strong>{filtrados.filter(o=>o.status==="EM_NEGOCIACAO").length}</strong></div>
+      <div><span>Aguardando pagt.</span><strong>{filtrados.filter(o=>o.status==="AGUARDANDO_CLIENTE").length}</strong></div>
+      <div><span>Valor em Orçamentos</span><strong>{filtrados.reduce((s,o)=>s+Number(o.valor_total||0),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></div>
     </ResumoComercial>
 
-    <div className="toolbar"><input className="search" placeholder="Buscar por número, cliente, equipe ou vendedor..." value={busca} onChange={e=>setBusca(e.target.value)}/>
-      <button type="button" className="button-secondary filter-clear" onClick={()=>setBusca("")} data-ui-action="neutral">Limpar</button>
-      <button type="button" className="primary filter-search" onClick={()=>setBusca(busca.trim())} data-ui-action="neutral">Buscar</button>
-    </div>
+    <CommercialFilters value={filtros} onChange={setFiltros} status={statusLabel} vendedores={vendedores} registros={orcamentos} total={orcamentos.length} encontrados={filtrados.length}/>
 
     <div className="table-wrap mobile-cards-table"><table className="data-table"><thead><tr>
       <th>Equipe/Empresa</th><th>Nº</th><th>Cliente</th><th>Vendedor</th><th>Contato</th><th>Data</th><th>Status</th><th>Peças</th><th>Prazo</th><th>Total</th><th>Ações</th>
@@ -406,7 +400,7 @@ export default function OrcamentosPage(){
             </svg>
           </a>:"-"}
         </td>
-        <td data-label="Data">{new Date(o.data_criacao).toLocaleDateString("pt-BR")}</td>
+        <td data-label="Data">{formatarDiaComercial(o.data_criacao)}</td>
         <td data-label="Status">
           <select
             value={o.status||"EM_NEGOCIACAO"}

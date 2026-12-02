@@ -15,7 +15,8 @@ export async function GET() {
     db.query(`
       SELECT
         p.id, p.numero, p.data_criacao, p.prazo_dias_uteis, CASE WHEN EXISTS(SELECT 1 FROM whatsapp_threads wt JOIN whatsapp_thread_etiquetas wte ON wte.thread_id=wt.id JOIN whatsapp_etiquetas we ON we.id=wte.etiqueta_id WHERE wt.processo_id=p.id AND we.nome='AGUARDANDO PAGAMENTO' AND we.ativo=true) THEN 'AGUARDANDO_CLIENTE' WHEN p.status IN ('AGUARDANDO_CLIENTE','AGUARDANDO_PAGAMENTO') THEN 'AGUARDANDO_CLIENTE' ELSE 'EM_NEGOCIACAO' END AS status,
-        p.valor_total, p.desconto_total, p.equipe_empresa, p.vendedor_id,
+        p.valor_total, p.desconto_total, p.equipe_empresa, p.vendedor_id, p.reposicao,
+        COALESCE((SELECT SUM(pg.valor) FROM pagamentos pg WHERE pg.processo_id=p.id),0) AS valor_pago,
         c.nome AS cliente_nome, c.whatsapp AS cliente_whatsapp, c.cpf_cnpj AS cliente_cpf_cnpj,
         v.nome AS vendedor_nome,
         (SELECT COALESCE(SUM(pi.quantidade),0) FROM processo_itens pi WHERE pi.processo_id=p.id) AS quantidade_pecas
