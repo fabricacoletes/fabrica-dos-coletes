@@ -24,7 +24,7 @@ export async function GET(request:Request) {
       (to_jsonb(p)->>'valor_entrada_acordado') AS valor_entrada_acordado,
       p.parcelas_cartao, p.reposicao, p.equipe_empresa, p.vendedor_id,
       p.liberacao_financeira_manual, p.liberacao_financeira_motivo, p.atualizado_em,
-      c.nome AS cliente_nome, c.whatsapp AS cliente_whatsapp,
+      c.nome AS cliente_nome, c.whatsapp AS cliente_whatsapp, c.cpf_cnpj AS cliente_cpf_cnpj,
       v.nome AS vendedor_nome,
       COALESCE(SUM(pi.quantidade),0) AS quantidade_pecas
     FROM processos p
@@ -33,7 +33,7 @@ export async function GET(request:Request) {
     LEFT JOIN processo_itens pi ON pi.processo_id=p.id
     WHERE p.fase='VENDA' AND p.ativo=true
       AND (CASE WHEN $1::boolean THEN p.status IN ('MATERIAL_EM_LOJA','ENTREGUE','CANCELADA') ELSE p.status IS NULL OR p.status NOT IN ('MATERIAL_EM_LOJA','ENTREGUE','CANCELADA') END)
-    GROUP BY p.id, c.nome, c.whatsapp, v.nome
+    GROUP BY p.id, c.nome, c.whatsapp, c.cpf_cnpj, v.nome
     ORDER BY p.numero DESC
   `,[situacao==="concluidos"]);
 
