@@ -284,7 +284,7 @@ export default function CalendarioPage(){
             const naoUtil=d.getDay()===0||d.getDay()===6||feriado;
             const lista=mapa[keyDate(d)]??[];
             const visiveis=lista;
-            return <div key={idx} aria-current={keyDate(d)===hoje?"date":undefined} className={"calendar-cell "+(keyDate(d)===hoje?"today ":"")+(naoUtil?styles.naoUtil:"")} style={outroMes&&!naoUtil?{backgroundColor:"#f3f5f7"}:undefined}>
+            return <div key={idx} aria-current={keyDate(d)===hoje?"date":undefined} className={"calendar-cell "+(keyDate(d)===hoje?"today "+styles.hoje+" ":"")+(naoUtil?styles.naoUtil:"")} style={outroMes&&!naoUtil?{backgroundColor:"#f3f5f7"}:undefined}>
               <button className="calendar-day" onClick={()=>novo(d)} title={d.toLocaleDateString("pt-BR")+(feriado?" — Feriado":"")+" — Novo compromisso"}>{outroMes?dia+"/"+pad(d.getMonth()+1):dia}</button>
               <div className="calendar-events">
                 {visiveis.map(e=><button
