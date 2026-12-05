@@ -206,7 +206,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
           id:i.id,
           produto_id:i.produto_id||"",
           descricao:i.descricao||"",
-          quantidade:String(i.quantidade??1),
+          quantidade:String(Number(i.quantidade??1)),
           valor_unitario:String(i.valor_unitario??0),
           desconto:String(i.desconto??0)
         }))
@@ -332,7 +332,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
             id:i.id,
             produto_id:i.produto_id||"",
             descricao:i.descricao||"",
-            quantidade:String(i.quantidade??1),
+            quantidade:String(Number(i.quantidade??1)),
             valor_unitario:String(i.valor_unitario??0),
             desconto:String(i.desconto??0)
           }))
@@ -696,7 +696,7 @@ export default function VendasLista({concluidos=false}:{concluidos?:boolean}){
                   <input value={i.descricao||""} onChange={e=>alterarItemVenda(index,"descricao",e.target.value)}/>
                 </label>
                 <label>Qtd.
-                  <input type="number" min="0.001" step="0.001" value={i.quantidade} onChange={e=>alterarItemVenda(index,"quantidade",e.target.value)}/>
+                  <input type="number" min={/BANDEIRA/i.test(produtos.find(p=>p.id===i.produto_id)?.nome||i.descricao||"")?"0.001":"1"} step={/BANDEIRA/i.test(produtos.find(p=>p.id===i.produto_id)?.nome||i.descricao||"")?"0.001":"1"} value={i.quantidade} onChange={e=>alterarItemVenda(index,"quantidade",e.target.value)}/>
                 </label>
                 <label>Unitário
                   <MoneyInput value={i.valor_unitario} onValueChange={valor=>alterarItemVenda(index,"valor_unitario",valor)}/>
