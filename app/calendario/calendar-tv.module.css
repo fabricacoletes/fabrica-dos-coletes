@@ -52,3 +52,23 @@
 .legenda::before {content:"";width:12px;height:12px;border-radius:3px;background:#eef2f7;border:1px solid #cbd5e1}
 :global(html[data-theme="dark"]) .legenda::before {background:#243442;border-color:#526779}
 @media(max-width:700px) {.legenda {display:none}}
+
+/* Dia atual: cor e contorno próprios, inclusive em fins de semana. */
+.hoje:global(.calendar-cell.today) {
+  background:#ede9fe!important;
+  box-shadow:inset 0 0 0 2px #7c3aed!important;
+}
+.hoje:global(.calendar-cell.today) :global(.calendar-day) {
+  background:#6d28d9!important;
+  color:#fff!important;
+  border-radius:5px!important;
+  font-weight:800!important;
+}
+:global(html[data-theme="dark"]) .hoje:global(.calendar-cell.today) {
+  background:#352557!important;
+  box-shadow:inset 0 0 0 2px #a78bfa!important;
+}
+:global(html[data-theme="dark"]) .hoje:global(.calendar-cell.today) :global(.calendar-day) {
+  background:#c4b5fd!important;
+  color:#221536!important;
+}
