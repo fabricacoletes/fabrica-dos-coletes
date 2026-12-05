@@ -31,6 +31,18 @@ r=await patch({desconto_tipo:'VALOR',desconto_valor:30,valor_total:1});assert.eq
 r=await patch({desconto_tipo:'PERCENTUAL',desconto_valor:20});assert.equal(r.status,200,await r.text());p=(await pg.query("SELECT * FROM processos WHERE id='3099'")).rows[0];assert.equal(Number(p.valor_total),208);assert.equal(Number(p.desconto_total),52);
 r=await patch({desconto_tipo:'VALOR',desconto_valor:200});assert.equal(r.status,400);p=(await pg.query("SELECT * FROM processos WHERE id='3099'")).rows[0];assert.equal(Number(p.valor_total),208);
 await pg.exec("UPDATE processos SET status='PRENSA',data_inicio_producao=now()");r=await patch({desconto_tipo:'VALOR',desconto_valor:10});assert.equal(r.status,200,await r.text());p=(await pg.query("SELECT * FROM processos WHERE id='3099'")).rows[0];assert.equal(Number(p.valor_total),250);
+
+// Correção de quantidade em entregue preserva pagamentos e histórico.
+await pg.exec("UPDATE processos SET status='ENTREGUE',valor_total=3504.82,desconto_tipo='VALOR',desconto_valor=365,desconto_total=365; UPDATE pagamentos SET valor=3504.82");
+const corrigidos=[{descricao:'CAMISA dupla face',quantidade:24,valor_unitario:90},{descricao:'COLETE',quantidade:6,valor_unitario:65},{descricao:'SHORT',quantidade:24,valor_unitario:55}];
+r=await patch({itens:corrigidos,valor_total:3505});assert.equal(r.status,200,await r.text());
+p=(await pg.query("SELECT * FROM processos WHERE id='3099'")).rows[0];assert.equal(Number(p.valor_total),3505);assert.equal(Number(p.valor_pago),3504.82);assert.equal(p.status_financeiro,'PARCIAL');assert.equal(p.status,'ENTREGUE');
+const hist=(await pg.query('SELECT dados_anteriores,dados_novos FROM processo_historico ORDER BY ctid DESC LIMIT 1')).rows[0];assert.ok(hist.dados_anteriores.itens);assert.equal(hist.dados_novos.itens[0].quantidade,24);
+r=await patch({valor_total:4000});assert.equal(r.status,400);
+r=await patch({itens:[{descricao:'CAMISA',quantidade:23.998,valor_unitario:90}]});assert.equal(r.status,400);assert.match((await r.json()).erro,/quantidade inteira/);
+assert.equal(helper.calcularTotalItensVenda([{descricao:'BANDEIRA m²',quantidade:1.5,valor_unitario:200}],{}).total,300);
+assert.equal(Number((await pg.query('SELECT valor FROM pagamentos')).rows[0].valor),3504.82);
+
 const ui=ts.transpileModule(fs.readFileSync('components/VendasLista.tsx','utf8'),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX},reportDiagnostics:true});assert.equal(ui.diagnostics.length,0);
 await pg.close();console.log('OK: API recalcula 2→4 sem aceitar total antigo; preserva pagamento, atualiza saldo, mantém desconto e reverte redução abaixo do pago.');
 })().catch(e=>{console.error(e);process.exitCode=1});

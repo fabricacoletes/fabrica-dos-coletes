@@ -170,7 +170,7 @@ export async function PATCH(
     const statusAtual=normalizarStatusPedido(atual.rows[0].status);
     // Alterações comerciais são transacionais e preservam os itens anteriores no histórico.
     const itensAnteriores=temItens?(await client.query("SELECT id,produto_id,descricao,quantidade,valor_unitario,desconto,subtotal FROM processo_itens WHERE processo_id=$1 ORDER BY id",[id])).rows:null;
-    if(temValorTotal && !temDesconto && statusAtual==="ENTREGUE" &&
+    if(temValorTotal && !temItens && !temDesconto && statusAtual==="ENTREGUE" &&
        Math.abs(Number(valorTotal)-Number(atual.rows[0].valor_total??0))>0.005){
       throw new Error("Valor total de pedido entregue não pode ser alterado nesta tela.");
     }
