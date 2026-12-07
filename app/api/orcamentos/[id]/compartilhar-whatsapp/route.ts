@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { enviarDocumentoWhatsapp } from "@/lib/meta-whatsapp";
+import { localizarConversaOrcamento } from "@/lib/whatsapp-quote-thread";
 import { GET as gerarPdfOrcamento } from "@/app/api/orcamentos/[id]/pdf/route";
 
 export async function POST(
@@ -24,26 +25,10 @@ export async function POST(
   const o=processo.rows[0];
   if(!o)return Response.json({ok:false,erro:"Orçamento não encontrado."},{status:404});
 
-  const conversa=await db.query(`
-    SELECT t.id,t.wa_id,t.phone_number_id
-    FROM whatsapp_threads t
-    WHERE t.ativo=true
-      AND (
-        t.processo_id=$1
-        OR (
-          t.cliente_id=$2
-          AND RIGHT(regexp_replace(COALESCE(t.wa_id,''),'\\D','','g'),11)=
-              RIGHT(regexp_replace(COALESCE($3,''),'\\D','','g'),11)
-        )
-      )
-    ORDER BY
-      CASE WHEN t.processo_id=$1 THEN 0 ELSE 1 END,
-      t.ultima_mensagem_em DESC NULLS LAST,
-      t.atualizado_em DESC
-    LIMIT 1
-  `,[id,o.cliente_id,o.cliente_whatsapp||""]);
+  // Reutiliza a conversa do cliente em todos os seus orçamentos,
+  // mesmo quando a thread aponta diretamente para apenas um processo.
+  const thread=await localizarConversaOrcamento(db,id,o.cliente_id,o.cliente_whatsapp);
 
-  const thread=conversa.rows[0];
   if(!thread){
     return Response.json({
       ok:false,
