@@ -226,7 +226,7 @@ export default function OrcamentosPage(){
       cliente_nome:x.cliente_nome||"",
       vendedor_id:x.vendedor_id||"",
       equipe_empresa:x.equipe_empresa||"",
-      prazo_dias_uteis:String(x.prazo_dias_uteis||""),
+      prazo_dias_uteis:String(x.prazo_dias_uteis||10),
       observacoes:x.observacoes||"",
       ...descontoParaEdicao(x),
       itens:(x.itens||[]).map((i:any)=>({
@@ -445,7 +445,7 @@ export default function OrcamentosPage(){
             </label>:null}
             <label>Vendedor *<select required value={form.vendedor_id} onChange={e=>setForm({...form,vendedor_id:e.target.value})}><option value="">Selecione</option>{vendedores.map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}</select></label>
             <label>Equipe / Empresa<input value={form.equipe_empresa} onChange={e=>setForm({...form,equipe_empresa:e.target.value})}/></label>
-            <label>Prazo em dias úteis<input type="number" min="1" value={form.prazo_dias_uteis} onChange={e=>setForm({...form,prazo_dias_uteis:e.target.value})}/></label>
+            <label>Prazo em dias úteis<input type="number" min="1" max="365" step="1" value={form.prazo_dias_uteis} onChange={e=>setForm({...form,prazo_dias_uteis:e.target.value})}/></label>
           </div>
 
           <div className="page-head bs-page-head" style={{marginTop:22,marginBottom:10}}><h3 style={{margin:0}}>Produtos</h3><button type="button" onClick={addItem} data-ui-action="add">+ Adicionar Produto</button></div>

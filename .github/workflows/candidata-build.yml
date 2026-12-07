@@ -47,6 +47,8 @@ jobs:
         run: node scripts/testar-recursos-pdf.mjs
       - name: Verificar filtros comerciais e datas no fuso da Bahia
         run: node scripts/testar-filtros-comerciais.mjs
+      - name: Verificar prazo do orçamento no PDF e calendário
+        run: node scripts/testar-prazo-orcamento.cjs
       - name: Verificar tipos
         run: npx tsc --noEmit
       - name: Validar todos os menus e transicoes do fluxograma

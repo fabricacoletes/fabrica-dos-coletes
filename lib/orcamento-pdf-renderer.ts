@@ -59,7 +59,7 @@ export async function renderizarOrcamentoPdf(o:any,itens:{rows:any[]},empresa:an
   const empresaEndereco=enderecoAnterior?"Rua Artênio Castro Valente, 2020 - Canabrava":[emp.logradouro,emp.numero,emp.complemento,emp.bairro].filter(Boolean).join(", ");
   const empresaCidade=[emp.cidade,emp.uf].filter(Boolean).join("/");
   const clienteEndereco=[o.cliente_logradouro,o.cliente_numero,o.cliente_complemento,o.cliente_bairro].filter(Boolean).join(", ");
-  const prazoConfigurado=Number(emp.prazo_entrega_dias_uteis);
+  const prazoConfigurado=Number(o.prazo_dias_uteis);
   const prazo=Number.isInteger(prazoConfigurado)&&prazoConfigurado>=1&&prazoConfigurado<=365?prazoConfigurado:10;
   const previsao=`${prazo} ${prazo===1?"dia útil":"dias úteis"} a partir da aprovação do layout.`;
   const dadosWhatsapp=(whatsapp as any).rows?.[0]?.dados_coletados??{};
