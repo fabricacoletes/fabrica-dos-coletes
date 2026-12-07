@@ -6,6 +6,7 @@ ENV CHROME_PATH=/usr/bin/chromium
 ENV WHATSAPP_WEB_PROFILE_PATH=/data/profile
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    tini \
     chromium \
     ca-certificates \
     fonts-liberation \
@@ -23,5 +24,6 @@ RUN npm install --omit=dev
 COPY server.js recover-message.cjs delete-chat.cjs ./
 
 EXPOSE 8080
-CMD ["npm","start"]
+ENTRYPOINT ["/usr/bin/tini","--"]
+CMD ["node","server.js"]
 
