@@ -88,6 +88,8 @@ jobs:
         run: node scripts/testar-contas-manuais-postgres.mjs
       - name: Verificar concorrencia real de mensagens no PostgreSQL de CI
         run: node scripts/testar-concorrencia-whatsapp-postgres.mjs
+      - name: Validar envio de PDF em quatro orcamentos do mesmo cliente
+        run: node scripts/testar-whatsapp-pdf-cliente-postgres.mjs
       - name: Verificar conversao real, concorrencia e rollback no PostgreSQL de CI
         run: node scripts/testar-conversao-postgres.mjs
       - name: Verificar bloqueios financeiros e estoque de producao no PostgreSQL real
