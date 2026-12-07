@@ -13,6 +13,10 @@ const PERSIST_LINKED_MARKER=process.env.WHATSAPP_WEB_LINKED_MARKER_PATH||"/data/
 const PROFILE=process.env.WHATSAPP_WEB_WORK_PROFILE_PATH||"/tmp/waweb-profile";
 const CHROME=process.env.CHROME_PATH||"/usr/bin/chromium";
 const CACHE_MS=6*60*60*1000;
+const PHOTO_MEMORY_MAX_BYTES=16*1024*1024;
+const PHOTO_MEMORY_MAX_ENTRIES=256;
+const PHOTO_MISS_MAX_ENTRIES=1024;
+const API_PAGE_IDLE_MS=2*60*1000;
 const MISS_CACHE_MS=30*60*1000;
 const PHOTO_CACHE_DIR=process.env.WHATSAPP_PROFILE_PHOTO_CACHE_PATH||"/data/profile-photo-cache";
 const PHOTO_ATTEMPTS_FILE=process.env.WHATSAPP_PROFILE_ATTEMPTS_PATH||"/data/profile-photo-attempts.json";
@@ -145,7 +149,7 @@ function cleanupPersistentStorage(reason="manual"){
   }));
 }
 
-const rt={browser:null,page:null,apiPage:null,state:"INATIVO",error:null,qrData:null,sawQr:false,starting:false,recovering:false,launchPromise:null,recoveryPromise:null,heartbeatFailures:0,syncSince:0,connectedCandidateSince:0,lastInboxAt:0,activePhotoLookups:0,warmed:false,cache:new Map(),missCache:new Map(),photoQueue:Promise.resolve(),photoPending:new Map()};
+const rt={browser:null,page:null,apiPage:null,apiLastUsedAt:0,state:"INATIVO",error:null,qrData:null,sawQr:false,starting:false,recovering:false,launchPromise:null,recoveryPromise:null,heartbeatFailures:0,syncSince:0,connectedCandidateSince:0,lastInboxAt:0,activePhotoLookups:0,warmed:false,cache:new Map(),missCache:new Map(),photoQueue:Promise.resolve(),photoPending:new Map()};
 
 function marker(dir=PROFILE){return path.join(dir,".fabrica-linked")}
 function hasLinked(){
@@ -282,17 +286,38 @@ function rememberPhotoAliases(requested,matched,item){
   return item;
 }
 
+// Disk cache and linked session are preserved; only RAM entries expire here.
+function pruneMemoryCaches(now=Date.now()){
+  for(const [key,item] of rt.cache){
+    if(!item?.body?.length||now-Number(item.at)>=CACHE_MS)rt.cache.delete(key);
+  }
+  let bytes=0;
+  for(const item of rt.cache.values())bytes+=item.body.length;
+  for(const [key,item] of rt.cache){
+    if(bytes<=PHOTO_MEMORY_MAX_BYTES&&rt.cache.size<=PHOTO_MEMORY_MAX_ENTRIES)break;
+    rt.cache.delete(key);bytes-=item.body.length;
+  }
+  for(const [key,at] of rt.missCache){
+    if(now-at>=MISS_CACHE_MS)rt.missCache.delete(key);
+  }
+  while(rt.missCache.size>PHOTO_MISS_MAX_ENTRIES)rt.missCache.delete(rt.missCache.keys().next().value);
+  return {entries:rt.cache.size,bytes,misses:rt.missCache.size};
+}
+function cachePhotoInMemory(key,item){
+  rt.cache.delete(key);rt.cache.set(key,item);pruneMemoryCaches();
+}
+
 function findCachedPhoto(value){
   for(const key of phoneCandidates(value)){
     const memory=rt.cache.get(key);
     if(memory&&Date.now()-memory.at<CACHE_MS){
-      for(const alias of phoneCandidates(value))rt.cache.set(alias,memory);
+      for(const alias of phoneCandidates(value))cachePhotoInMemory(alias,memory);
       return memory;
     }
     const disk=readDiskPhoto(key);
     if(disk){
       for(const alias of phoneCandidates(value)){
-        rt.cache.set(alias,disk);
+        cachePhotoInMemory(alias,disk);
         if(alias!==key)writeDiskPhoto(alias,disk);
       }
       return disk;
@@ -333,7 +358,7 @@ function writeDiskPhoto(phone,item){
 }
 
 function rememberPhoto(phone,item){
-  rt.cache.set(phone,item);
+  cachePhotoInMemory(phone,item);
   writeDiskPhoto(phone,item);
   rt.missCache.delete(phone);
   return item;
@@ -346,6 +371,7 @@ function photoMissedRecently(phone){
 
 function rememberPhotoMiss(phone){
   rt.missCache.set(phone,Date.now());
+  pruneMemoryCaches();
 }
 
 
@@ -956,7 +982,20 @@ async function closeInternalApiPage(){
   }
 }
 
+// Runs on the same queue as photo and message lookups; never closes the main tab.
+async function releaseIdleApiPage(now=Date.now()){
+  if(!rt.apiPage||rt.activePhotoLookups>0||rt.starting||rt.recovering||now-rt.apiLastUsedAt<API_PAGE_IDLE_MS)return false;
+  const page=rt.apiPage;
+  if(!page.isClosed()){
+    try{await page.close({runBeforeUnload:false})}catch{return false;}
+  }
+  if(rt.apiPage===page)rt.apiPage=null;
+  console.log("[profile-worker-memory] aba auxiliar ociosa liberada");
+  return true;
+}
+
 async function getInternalApiPage(){
+  rt.apiLastUsedAt=Date.now();
   await ensureBrowser();
   if(!rt.browser)return null;
   if(rt.apiPage&&!rt.apiPage.isClosed())return rt.apiPage;
@@ -1446,6 +1485,13 @@ setInterval(async()=>{
     await recoverBrowser("sincronizacao sem interface pronta por 10 minutos");
   }
 },5000);
+
+setInterval(()=>{
+  pruneMemoryCaches();
+  rt.photoQueue=rt.photoQueue.catch(()=>null).then(()=>releaseIdleApiPage()).catch(error=>{
+    console.warn("[profile-worker-memory] limpeza adiada",String(error?.message||error));
+  });
+},60000);
 
 // O perfil é salvo após fechar o navegador, não a cada 45 segundos
 // com IndexedDB e outros arquivos do Chromium em escrita.

@@ -49,6 +49,8 @@ jobs:
         run: node scripts/testar-filtros-comerciais.mjs
       - name: Verificar prazo do orçamento no PDF e calendário
         run: node scripts/testar-prazo-orcamento.cjs
+      - name: Verificar economia de memória do auxiliar WhatsApp
+        run: node scripts/testar-economia-worker.cjs
       - name: Verificar tipos
         run: npx tsc --noEmit
       - name: Validar todos os menus e transicoes do fluxograma
