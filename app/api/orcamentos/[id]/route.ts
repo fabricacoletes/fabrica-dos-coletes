@@ -63,6 +63,10 @@ export async function PUT(
   if(!body?.vendedor_id)return Response.json({ok:false,erro:"Selecione o vendedor."},{status:400});
   if(!itens.length)return Response.json({ok:false,erro:"Adicione pelo menos um produto."},{status:400});
 
+  const prazoInformado=body.prazo_dias_uteis;
+  const prazoDias=prazoInformado==null||prazoInformado===""?10:Number(prazoInformado);
+  if(!Number.isInteger(prazoDias)||prazoDias<1||prazoDias>365)return Response.json({ok:false,erro:"Informe um prazo de 1 a 365 dias úteis."},{status:400});
+
   const client=await db.connect();
   try{
     await client.query("BEGIN");
@@ -103,7 +107,7 @@ export async function PUT(
       body.cliente_id,
       body.vendedor_id,
       nomeOuNull(body.equipe_empresa),
-      Number(body.prazo_dias_uteis||0)||null,
+      prazoDias,
       status,
       body.observacoes||null,
       total,

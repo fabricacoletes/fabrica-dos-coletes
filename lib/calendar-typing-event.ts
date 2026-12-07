@@ -4,7 +4,7 @@ import {horarioEntregaCalendario} from "@/lib/calendar-delivery-date";
 export async function sincronizarEventoDigitacao(client:any,processoId:string){
  const reposicao=(await client.query("SELECT reposicao FROM processos WHERE id=$1",[processoId])).rows[0]?.reposicao;
  if(reposicao){await sincronizarAgendaReposicao(client,processoId,{preservarPrevisao:true});return true;}
- const p=(await client.query(`SELECT p.id,p.numero,p.cliente_id,p.equipe_empresa,p.data_fechamento,p.data_prevista_entrega,c.nome AS cliente_nome
+ const p=(await client.query(`SELECT p.id,p.numero,p.cliente_id,p.equipe_empresa,p.data_fechamento,p.data_prevista_entrega,p.prazo_dias_uteis,c.nome AS cliente_nome
    FROM processos p LEFT JOIN clientes c ON c.id=p.cliente_id
    WHERE p.id=$1 AND p.ativo=true AND p.fase='VENDA' AND p.status='DIGITACAO' FOR UPDATE OF p`,[processoId])).rows[0];
  if(!p)return false;
@@ -19,6 +19,6 @@ export async function sincronizarEventoDigitacao(client:any,processoId:string){
  if(!data)throw Error('Pedido em digitação sem data registrada para o calendário.');
  const titulo='DIGITAÇÃO - '+(String(p.equipe_empresa||'').trim()||p.cliente_nome||'Cliente')+' #'+p.numero;
  await client.query(`INSERT INTO eventos_calendario(titulo,tipo,data_inicio,data_fim,descricao,cliente_id,processo_id,origem,concluido,ativo)
-   VALUES($1,'ENTREGA',$2,$3,$4,$5,$6,'DIGITACAO_PEDIDO',false,true)`,[titulo,data,p.data_prevista_entrega?null:anterior?.data_fim||null,p.data_prevista_entrega?'Prazo de 10 dias úteis a partir da mudança para digitação.':'Pedido em digitação.',p.cliente_id,p.id]);
+   VALUES($1,'ENTREGA',$2,$3,$4,$5,$6,'DIGITACAO_PEDIDO',false,true)`,[titulo,data,p.data_prevista_entrega?null:anterior?.data_fim||null,p.data_prevista_entrega?`Prazo de ${p.prazo_dias_uteis||10} dias úteis a partir da mudança para digitação.`:'Pedido em digitação.',p.cliente_id,p.id]);
  return true;
 }

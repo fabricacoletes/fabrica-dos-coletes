@@ -68,6 +68,10 @@ export async function POST(request: Request) {
   if(body.whatsapp_thread_id&&novo&&(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(solicitacaoId)||!Object.prototype.hasOwnProperty.call(body,'processo_anterior_id')))
     return Response.json({erro:'Atualize o formulário para iniciar um novo orçamento.'},{status:400});
   const hash=createHash('sha256').update(JSON.stringify({cliente:body.cliente_id,vendedor:body.vendedor_id,equipe:body.equipe_empresa,prazo:body.prazo_dias_uteis,observacoes:body.observacoes,itens,desconto_tipo:body.desconto_tipo,desconto_valor:body.desconto_valor})).digest('hex');
+  const prazoInformado=body.prazo_dias_uteis;
+  const prazoDias=prazoInformado==null||prazoInformado===""?10:Number(prazoInformado);
+  if(!Number.isInteger(prazoDias)||prazoDias<1||prazoDias>365)return Response.json({ok:false,erro:"Informe um prazo de 1 a 365 dias úteis."},{status:400});
+
   const client = await db.connect();
 
   try {
@@ -110,7 +114,7 @@ export async function POST(request: Request) {
         body.vendedor_id,
         nomeOuNull(body.equipe_empresa),
         body.whatsapp_thread_id?"WHATSAPP":body.origem || "SISTEMA",
-        Number(body.prazo_dias_uteis || 10) || 10,
+        prazoDias,
         body.observacoes || null,
         total,
         calculo.desconto,calculo.tipo,calculo.valor,
