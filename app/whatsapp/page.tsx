@@ -6,6 +6,7 @@ import { ClipboardEvent as ReactClipboardEvent, CSSProperties, FormEvent, Pointe
 import {etapaPorStatus,pedidoEmConcluidos} from "@/lib/order-stage-names";
 import RetomarAtendimentoModal from "@/components/whatsapp/RetomarAtendimentoModal";
 import AudioPlayer from "@/components/whatsapp/AudioPlayer";
+import NovoOrcamentoModal from "@/components/whatsapp/NovoOrcamentoModal";
 import AppShell from "@/components/ui/AppShell";
 import { formatPhone } from "@/lib/phone";
 import { normalizarNomeCadastro } from "@/lib/commercial-name";
@@ -174,9 +175,6 @@ export default function WhatsappPage(){
   },[larguraLista]);
   const [config,setConfig]=useState<any>(null);
   const [conversas,setConversas]=useState<any[]>([]);
-  const [abaAtendimento,setAbaAtendimento]=useState<"ORCAMENTOS"|"ANDAMENTO"|"TODAS">("TODAS");
-  const [movendoAba,setMovendoAba]=useState(false);
-  const [avisoAba,setAvisoAba]=useState("");
   const revisaoLista=useRef(0);
   const pedidoLista=useRef(0);
   const [filtroResponsavel,setFiltroResponsavel]=useState("todos");
@@ -625,7 +623,7 @@ export default function WhatsappPage(){
 
 
   function urlConversas(pagina=1,atualizarTodas=false){
-    const q=new URLSearchParams({pagina:String(pagina),responsavel:filtroResponsavel,aba:abaAtendimento});
+    const q=new URLSearchParams({pagina:String(pagina),responsavel:filtroResponsavel,aba:"TODAS"});
     if(atualizarTodas&&paginasCarregadas.current>1)q.set("paginas",String(paginasCarregadas.current));
     if(busca.trim())q.set("busca",busca.trim());
     if(filtroEtiqueta)q.set("etiqueta",filtroEtiqueta);
@@ -770,7 +768,6 @@ export default function WhatsappPage(){
         setLinkInicialProcessado(true);
         if(encontrada){
           revisaoLista.current++;
-          setAbaAtendimento(encontrada.aba_atendimento==="ANDAMENTO"?"ANDAMENTO":"ORCAMENTOS");
           setConversas([]);setPaginaConversas(1);
           setConversaDoLink(encontrada.id);
           window.history.replaceState({},"","/whatsapp");
@@ -785,7 +782,7 @@ export default function WhatsappPage(){
     if(!conversaDoLink)return;
     setConversaDoLink(null);setConversaMobileAberta(true);
     abrir(conversaDoLink);
-  },[conversaDoLink,abaAtendimento]);
+  },[conversaDoLink]);
 
   // Inbox polling must never wait for settings, commands or read receipts.
   useEffect(()=>{
@@ -814,7 +811,7 @@ export default function WhatsappPage(){
     window.addEventListener("focus",aoVoltar);
     document.addEventListener("visibilitychange",aoVoltar);
     return ()=>{ativo=false;clearInterval(timer);window.removeEventListener("focus",aoVoltar);document.removeEventListener("visibilitychange",aoVoltar);};
-  },[busca,filtroEtiqueta,somenteNaoLidas,filtroResponsavel,paginaConversas,abaAtendimento]);
+  },[busca,filtroEtiqueta,somenteNaoLidas,filtroResponsavel,paginaConversas]);
 
   useEffect(()=>{
     let ativo=true,atualizando=false;
@@ -907,7 +904,6 @@ export default function WhatsappPage(){
   const filtradas=useMemo(()=>{
     const q=busca.trim().toLowerCase();
     return conversas.filter(c=>{
-      if(abaAtendimento!=="TODAS"&&(c.aba_atendimento||"ORCAMENTOS")!==abaAtendimento)return false;
       if(filtroResponsavel==="meus"&&c.responsavel_id!==usuarioAtendimento)return false;
       if(filtroResponsavel==="sem"&&c.responsavel_id)return false;
       if(!["meus","sem","todos"].includes(filtroResponsavel)&&c.responsavel_id!==filtroResponsavel)return false;
@@ -920,7 +916,7 @@ export default function WhatsappPage(){
         ...(c.etiquetas??[]).map((e:any)=>e.nome)
       ].filter(Boolean).some(x=>String(x).toLowerCase().includes(q));
     });
-  },[busca,conversas,somenteNaoLidas,filtroEtiqueta,filtroResponsavel,usuarioAtendimento,abaAtendimento]);
+  },[busca,conversas,somenteNaoLidas,filtroEtiqueta,filtroResponsavel,usuarioAtendimento]);
 
   async function marcarComoNaoLida(){
     if(!selecionada?.id)return;
@@ -1368,6 +1364,7 @@ export default function WhatsappPage(){
   }
 
   const [modalPedidos,setModalPedidos]=useState(false);
+  const [novoOrcamentoConversa,setNovoOrcamentoConversa]=useState<{id:string;nome:string}|null>(null);
   const [trocandoPedido,setTrocandoPedido]=useState(false);
   const [erroPedido,setErroPedido]=useState("");
   async function selecionarPedidoAtual(processoId:string,abrirPagina=false){
@@ -1389,7 +1386,8 @@ export default function WhatsappPage(){
   }
   function gerarOrcamentoDaConversa(){
     if(!selecionada)return;
-    window.location.href="/orcamentos?conversa="+encodeURIComponent(selecionada.id)+"&novo=1";
+    setModalPedidos(false);
+    setNovoOrcamentoConversa({id:selecionada.id,nome:nomeConversa(selecionada)});
   }
 
   async function editarNomeCliente(){
@@ -1528,38 +1526,6 @@ export default function WhatsappPage(){
     }catch{alert("Falha de conexão. Atualize a conversa antes de tentar novamente.");}
     finally{setSalvandoResponsavel(false);}
   }
-  function mudarAba(valor:"ORCAMENTOS"|"ANDAMENTO"|"TODAS"){
-    if(valor===abaAtendimento)return;
-    revisaoLista.current++;
-    setAbaAtendimento(valor);
-    setConversas([]);setPaginaConversas(1);setTemMaisConversas(false);
-    setSelecionada(null);setMensagens([]);setConversaMobileAberta(false);
-    setErroConversas("");setContagemAtendimento({});setAvisoAba("");
-  }
-  async function moverConversaDeAba(destino:"ANDAMENTO"|"ORCAMENTOS"){
-    if(!selecionada?.id||movendoAba||!["ANDAMENTO","ORCAMENTOS"].includes(destino))return;
-    const conversa=selecionada;
-    if(conversa.aba_atendimento===destino)return;
-    setMovendoAba(true);
-    try{
-      const r=await fetch("/api/whatsapp/conversas/"+conversa.id+"/aba",{
-        method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({aba_atendimento:destino})
-      });
-      const d=await r.json().catch(()=>({}));
-      if(!r.ok){alert(d.erro||"Não foi possível mover a conversa.");return;}
-      revisaoLista.current++;
-      if(abaAtendimento==="TODAS"){
-        setConversas(lista=>lista.map(c=>c.id===conversa.id?{...c,aba_atendimento:destino}:c));
-        setSelecionada((atual:any)=>atual?.id===conversa.id?{...atual,aba_atendimento:destino}:atual);
-      }else{
-        setConversas(lista=>lista.filter(c=>c.id!==conversa.id));
-        setSelecionada(null);setMensagens([]);setConversaMobileAberta(false);
-      }
-      setAvisoAba("Conversa movida para "+(destino==="ANDAMENTO"?"Andamento":"Orçamentos")+".");
-      await carregarConversas();
-    }catch{alert("Falha de conexão. Confira a aba da conversa antes de tentar novamente.");}
-    finally{setMovendoAba(false);}
-  }
   function mudarFiltroResponsavel(valor:string){
     revisaoLista.current++;
     setConversas([]);setPaginaConversas(1);setTemMaisConversas(false);
@@ -1602,12 +1568,6 @@ export default function WhatsappPage(){
             <strong>Atendimentos</strong>
             <span>{filtradas.length}</span>
           </div>
-          <div className="wa-inbox-tabs" role="tablist" aria-label="Organização dos atendimentos">
-            <button type="button" role="tab" aria-selected={abaAtendimento==="TODAS"} disabled={movendoAba} onClick={()=>mudarAba("TODAS")} data-ui-action="neutral">Todos</button>
-            <button type="button" role="tab" aria-selected={abaAtendimento==="ANDAMENTO"} disabled={movendoAba} onClick={()=>mudarAba("ANDAMENTO")} data-ui-action="neutral">Andamento</button>
-            <button type="button" role="tab" aria-selected={abaAtendimento==="ORCAMENTOS"} disabled={movendoAba} onClick={()=>mudarAba("ORCAMENTOS")} data-ui-action="neutral">Orçamentos</button>
-          </div>
-          {avisoAba?<div role="status" className="wa-inbox-notice">{avisoAba}</div>:null}
           <div className="wa-search">
             <input value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar cliente, pedido, equipe, telefone ou mensagem..."/>
             <div className="wa-filters">
@@ -1646,7 +1606,7 @@ export default function WhatsappPage(){
               {Number(c.nao_lidas||0)>0?<b className="wa-unread">{c.nao_lidas}</b>:null}
             </button>)}
             {erroConversas?<div role="alert" className="dashboard-empty">{erroConversas}</div>:null}
-            {!erroConversas&&!filtradas.length?<div className="dashboard-empty">Nenhum atendimento nesta aba com os filtros selecionados.</div>:null}
+            {!erroConversas&&!filtradas.length?<div className="dashboard-empty">Nenhum atendimento com os filtros selecionados.</div>:null}
             {temMaisConversas?<button type="button" className="button-secondary" disabled={carregandoMaisConversas} onClick={carregarMaisConversas} style={{width:"100%",marginTop:8}} title={"Carregando atendimentos..."} data-ui-action="neutral">{carregandoMaisConversas?"Carregando...":"Carregar mais"}</button>:null}
           </div>
         </section>
@@ -1666,20 +1626,13 @@ export default function WhatsappPage(){
           {selecionada?<>
             <header className="wa-chat-head">
               <button type="button" className="wa-mobile-back button-secondary" onClick={()=>{setConversaMobileAberta(false);setDetalhesTablet(false);}} aria-label="Voltar para atendimentos" data-ui-action="neutral">← Atendimentos</button>
-              <div>
+              <div className="wa-chat-identity">
                 <strong>{nomeConversa(selecionada)}</strong>
                 <span>{formatPhone(selecionada.wa_id)}{selecionada.processo_numero?" · "+(selecionada.processo_fase==="ORCAMENTO"?"Orçamento #":"Pedido #")+selecionada.processo_numero:""}</span>
               </div>
               <div className="wa-head-actions">
                 <button type="button" className="button-secondary danger-link" disabled={preparandoExclusao||excluindoConversaAgora||gravando||enviando||anexando} onClick={prepararExclusaoConversa} title="Excluir esta conversa do sistema e do WhatsApp conectado" data-ui-action="delete">{preparandoExclusao?"Conferindo...":"Excluir"}</button>
 
-                <select className="button-secondary" aria-label="Mover conversa para" value="" disabled={movendoAba}
-                  title="Mover esta conversa sem alterar o responsável ou as etiquetas"
-                  onChange={e=>moverConversaDeAba(e.target.value as "ANDAMENTO"|"ORCAMENTOS")}>
-                  <option value="" disabled>{movendoAba?"Movendo...":"Mover para..."}</option>
-                  {abaAtendimento!=="ANDAMENTO"?<option value="ANDAMENTO">Andamento</option>:null}
-                  {abaAtendimento!=="ORCAMENTOS"?<option value="ORCAMENTOS">Orçamentos</option>:null}
-                </select>
                 <button type="button" className="button-secondary wa-tablet-details" aria-controls="wa-client-details" aria-expanded={detalhesTablet} onClick={()=>{setDetalhesMinimizados(false);setDetalhesTablet(true);}} data-ui-action="neutral">Dados do cliente</button>
                 {detalhesMinimizados?<button type="button" className="button-secondary wa-desktop-details" aria-controls="wa-client-details" aria-expanded={false} onClick={()=>setDetalhesMinimizados(false)} data-ui-action="neutral">Dados do cliente</button>:null}
                 <button type="button" className="wa-process-link" onClick={gerarOrcamentoDaConversa} disabled={trocandoPedido||gravando||enviando||anexando} title="Criar novo orçamento" data-ui-action="add">Novo</button>
@@ -1888,6 +1841,20 @@ export default function WhatsappPage(){
         </aside>
       </div>
       {retomadaAtendimento?<RetomarAtendimentoModal ocupado={retomandoAtendimento} erro={erroRetomada} aviso={avisoRetomada} onCancelar={()=>{if(!retomandoAtendimento)setRetomadaAtendimento(null);}} onRetomar={retomarAtendimento}/>:null}
+
+      {novoOrcamentoConversa?<NovoOrcamentoModal key={novoOrcamentoConversa.id}
+        conversaId={novoOrcamentoConversa.id} nome={novoOrcamentoConversa.nome}
+        onClose={()=>setNovoOrcamentoConversa(null)}
+        onCreated={async()=>{
+          const conversaId=novoOrcamentoConversa.id;
+          setNovoOrcamentoConversa(null);
+          try{
+            if(conversaAtualRetomada.current===conversaId)await abrir(conversaId);
+            await carregarConversas();
+            setAvisoContexto("Novo orçamento salvo e vinculado à conversa.");
+          }catch{setAvisoContexto("Orçamento salvo. Atualize a conversa para conferir o pedido atual.");}
+        }}
+      />:null}
 
       {modalPedidos&&selecionada?<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!trocandoPedido)setModalPedidos(false);}}>
         <div className="modal wa-orders-modal" role="dialog" aria-modal="true" aria-labelledby="pedidos-cliente-titulo" onKeyDown={e=>{if(e.key==="Escape"&&!trocandoPedido)setModalPedidos(false);}}>
@@ -2642,53 +2609,36 @@ export default function WhatsappPage(){
         </div>
       </div>:null}
 
-      {modalAutomacao?<div className="modal-backdrop" onMouseDown={()=>setModalAutomacao(false)}>
-        <div className="modal" onMouseDown={e=>e.stopPropagation()} style={{width:"min(680px,100%)"}}>
+      {modalAutomacao?<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setModalAutomacao(false);}}>
+        <div className="modal wa-automation-modal" role="dialog" aria-modal="true" aria-labelledby="wa-automation-title" onKeyDown={e=>{if(e.key==="Escape")setModalAutomacao(false);}}>
           <div className="modal-head">
-            <div>
-              <h2>Automação do WhatsApp</h2>
-              <p className="muted">Piloto supervisionado: Chave Geral, IA dinâmica e Fluxo da IA apenas autorizam o funcionamento. Cada conversa precisa estar com IA ligada individualmente.</p>
-            </div>
-            <button onClick={()=>setModalAutomacao(false)} aria-label="Fechar" data-ui-icon="true" data-ui-action="neutral">✕</button>
+            <div><h2 id="wa-automation-title">Automação do WhatsApp</h2><p className="muted">Controle o atendimento automático e as conexões.</p></div>
+            <button type="button" onClick={()=>setModalAutomacao(false)} aria-label="Fechar automação" data-ui-icon="true" data-ui-action="neutral">✕</button>
           </div>
-
-          <div style={{display:"grid",gap:12}}>
-            <div style={{display:"flex",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
-              <div><strong>Chave Geral</strong><p className="muted" style={{fontSize:12}}>Interrompe ou libera as funções automáticas autorizadas.</p></div>
-              <button type="button" disabled={salvandoAutomacao} className={config?.automacao_ativa?"primary":"button-secondary"} onClick={()=>atualizarControleAutomacao("automacao_ativa",config?.automacao_ativa!==true)} data-ui-action="neutral">{config?.automacao_ativa?"Ligada":"Desligada"}</button>
+          <div className="wa-automation-settings">
+            <div className="wa-automation-row">
+              <div><strong>Chave Geral</strong><p>Libera ou interrompe todas as funções automáticas autorizadas.</p></div>
+              <button type="button" role="switch" aria-label="Chave Geral" aria-checked={config?.automacao_ativa===true} disabled={salvandoAutomacao} className="button-secondary wa-automation-action" onClick={()=>atualizarControleAutomacao("automacao_ativa",config?.automacao_ativa!==true)} data-ui-action="neutral">{config?.automacao_ativa?"Ligada":"Desligada"}</button>
             </div>
-            <div style={{display:"flex",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
-              <div><strong>Atendimento por IA</strong><p className="muted" style={{fontSize:12}}>Controla juntos a IA dinâmica e o fluxograma. Respostas automáticas antigas continuam desligadas.</p></div>
-              <button type="button" disabled={salvandoAutomacao||config?.automacao_ativa!==true} className={config?.ia_24h&&config?.fluxo_ia_ativo?"primary":"button-secondary"} onClick={()=>atualizarAtendimentoIa(!(config?.ia_24h&&config?.fluxo_ia_ativo))} data-ui-action="neutral">{config?.ia_24h&&config?.fluxo_ia_ativo?"Ligado":"Desligado"}</button>
+            <div className="wa-automation-row">
+              <div><strong>Atendimento por IA</strong><p>Habilita a IA e o fluxograma publicado.</p></div>
+              <button type="button" role="switch" aria-label="Atendimento por IA" aria-checked={Boolean(config?.ia_24h&&config?.fluxo_ia_ativo)} disabled={salvandoAutomacao||config?.automacao_ativa!==true} className="button-secondary wa-automation-action" onClick={()=>atualizarAtendimentoIa(!(config?.ia_24h&&config?.fluxo_ia_ativo))} data-ui-action="neutral">{config?.ia_24h&&config?.fluxo_ia_ativo?"Ligado":"Desligado"}</button>
             </div>
-            <div style={{padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
-              <strong>Início de novas conversas</strong>
-              <p style={{margin:"8px 0 4px"}}>● Supervisionado — IA desligada por padrão</p>
-              <p className="muted" style={{fontSize:12}}>Você liga a IA individualmente em cada cliente. O modo autônomo ficará disponível somente após a homologação integral do fluxograma.</p>
-            </div>
-            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
-              <div><strong>Fluxo da IA</strong><p className="muted" style={{fontSize:12}}>Abra o editor do fluxograma publicado.</p></div>
-              <a className="button-secondary" style={{boxSizing:"border-box",width:104,height:36,padding:"0 12px",display:"inline-flex",justifyContent:"center",alignItems:"center",textDecoration:"none",borderRadius:999,border:"1px solid #d9dfe7",background:"#fff",color:"#263238",fontSize:13,fontWeight:500,flexShrink:0}} href="/whatsapp/fluxo" data-ui-action="neutral">Editar</a>
-            </div>
-            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
-              <div><strong>Conectar Fotos</strong><p className="muted" style={{fontSize:12}}>Gerencie a conexão para consultar fotos dos contatos.</p></div>
-              <button type="button" className="button-secondary" style={{boxSizing:"border-box",width:104,height:36,padding:"0 12px",display:"inline-flex",justifyContent:"center",alignItems:"center",textDecoration:"none",borderRadius:999,border:"1px solid #d9dfe7",background:"#fff",color:"#263238",fontSize:13,fontWeight:500,flexShrink:0}} onClick={()=>{setModalAutomacao(false);abrirConexaoFotos();}} data-ui-action="neutral">Editar</button>
-            </div>
-            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:14,border:"1px solid #e5e7eb",borderRadius:10}}>
-              <div><strong>Aprendizado da IA</strong><p className="muted" style={{fontSize:12}}>Abra a área de validação de aprendizados e gatilhos.</p></div>
-              <a className="button-secondary" style={{boxSizing:"border-box",width:104,height:36,padding:"0 12px",display:"inline-flex",justifyContent:"center",alignItems:"center",textDecoration:"none",borderRadius:999,border:"1px solid #d9dfe7",background:"#fff",color:"#263238",fontSize:13,fontWeight:500,flexShrink:0}} href="/whatsapp/aprendizado" data-ui-action="neutral">Editar</a>
-            </div>
-            <p className="muted" style={{fontSize:12}}>Mensagens automáticas antigas e follow-ups permanecem fora do piloto para evitar respostas duplicadas.</p>
           </div>
-
-          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:14,marginTop:12,border:"1px solid #e5e7eb",borderRadius:10}}>
-            <div><strong>IA de todas as conversas existentes</strong><p className="muted" style={{fontSize:12}}>{estadoIaColetiva?"IA ligada em "+estadoIaColetiva.ligadas+" de "+estadoIaColetiva.total+" conversas.":"Consultando estado das conversas..."} Novos contatos continuam com IA desligada por padrão.</p></div>
-            <button type="button" disabled={!estadoIaColetiva||salvandoIaColetiva} className={estadoIaColetiva?.todasLigadas?"primary":"button-secondary"} onClick={alternarIaTodasConversas} style={{minWidth:104,borderRadius:999}} data-ui-action="neutral">{estadoIaColetiva?.todasLigadas?"Ligado":"Desligado"}</button>
+          <p className="wa-automation-note">Para receber respostas automáticas, o cliente também precisa estar com <strong>IA ON</strong> na conversa. Novas conversas começam com a IA desligada.</p>
+          <div className="wa-automation-settings">
+            <div className="wa-automation-row"><div><strong>Fluxo da IA</strong><p>Mensagens e caminhos do atendimento.</p></div><a className="button-secondary wa-automation-action" href="/whatsapp/fluxo" data-ui-action="neutral">Editar</a></div>
+            <div className="wa-automation-row"><div><strong>Fotos dos contatos</strong><p>Conexão do navegador auxiliar.</p></div><button type="button" className="button-secondary wa-automation-action" onClick={()=>{setModalAutomacao(false);abrirConexaoFotos();}} data-ui-action="neutral">Abrir</button></div>
+            <div className="wa-automation-row"><div><strong>Aprendizado da IA</strong><p>Revise aprendizados e gatilhos.</p></div><a className="button-secondary wa-automation-action" href="/whatsapp/aprendizado" data-ui-action="neutral">Abrir</a></div>
           </div>
-
-          <div style={{marginTop:14,padding:"10px 12px",borderRadius:9,background:"#fff8e6",border:"1px solid #fde1a7",fontSize:12,color:"#7a5a14"}}>
-            Modo supervisionado: deixe a IA desligada nas conversas até autorizar cada cliente. O botão coletivo também permite ligar todas, mas exige confirmação e não altera o padrão das novas conversas. Nenhum dado será apagado.
-          </div>
+          <details className="wa-automation-advanced">
+            <summary>Controle de todas as conversas</summary>
+            <div className="wa-automation-row">
+              <div><strong>IA nas conversas existentes</strong><p>{estadoIaColetiva?"Ligada em "+estadoIaColetiva.ligadas+" de "+estadoIaColetiva.total+" conversas.":"Consultando conversas..."}</p></div>
+              <button type="button" disabled={!estadoIaColetiva||salvandoIaColetiva} className="button-secondary wa-automation-action" onClick={alternarIaTodasConversas} data-ui-action="neutral">{salvandoIaColetiva?"Aguarde...":estadoIaColetiva?.todasLigadas?"Desligar todas":"Ligar todas"}</button>
+            </div>
+            <p className="wa-automation-note">A alteração coletiva pede confirmação e mantém a IA desligada para novos contatos.</p>
+          </details>
         </div>
       </div>:null}
 

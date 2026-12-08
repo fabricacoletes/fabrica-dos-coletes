@@ -22,7 +22,11 @@ export async function GET(request:Request,context:{params:Promise<{id:string}>})
  const cliente=thread.cliente_id?{id:thread.cliente_id}:await garantirClienteWhatsapp({waId:thread.wa_id,nome:thread.nome,threadId:thread.id});
  const cadastro=cliente?.id?(await db.query('SELECT id,nome,equipe_empresa FROM clientes WHERE id=$1 AND ativo=true',[cliente.id])).rows[0]:null;
  if(!cadastro)return Response.json({ok:false,erro:"Cliente da conversa indisponível. Confira o cadastro."},{status:400});
- return Response.json({ok:true,cliente:cadastro,vendedor_id:thread.vendedor_id||'',whatsapp_thread_id:thread.id,novo_orcamento:novo,processo_anterior_id:thread.processo_id||null});
+ const [vendedores,produtos]=novo?await Promise.all([
+   db.query(`SELECT id,nome FROM vendedores WHERE ativo=true AND ${vendedorComercialSql()} ORDER BY nome`),
+   db.query("SELECT id,codigo,nome,preco,tamanho FROM produtos WHERE ativo=true ORDER BY nome,codigo")
+ ]):[{rows:[]},{rows:[]}];
+ return Response.json({ok:true,...(novo?{vendedores:vendedores.rows,produtos:produtos.rows}:{}),cliente:cadastro,vendedor_id:thread.vendedor_id||'',whatsapp_thread_id:thread.id,novo_orcamento:novo,processo_anterior_id:thread.processo_id||null});
 }
 
 export async function POST(

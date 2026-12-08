@@ -3662,6 +3662,47 @@ body{
 }
 .whatsapp-page .wa-head-actions>.wa-mode button.active{background:#0d6efd;color:#fff}
 
+/* Cabeçalho compacto: identificação à esquerda, sem abas de atendimento. */
+.whatsapp-page .wa-chat-head{justify-content:flex-start;gap:8px 12px;padding:10px 12px}
+.whatsapp-page .wa-chat-head>.wa-chat-identity{display:grid;gap:3px;flex:1 1 180px;min-width:0;text-align:left}
+.whatsapp-page .wa-chat-identity :is(strong,span){overflow-wrap:anywhere}
+.whatsapp-page .wa-head-actions{margin-left:0;justify-content:flex-start;flex:0 1 auto}
+.whatsapp-page .wa-mobile-back{display:none}
+.whatsapp-page .wa-automation-modal{width:min(660px,100%);padding:20px}
+.wa-automation-modal .modal-head{gap:14px;align-items:flex-start;margin-bottom:16px}
+.wa-automation-modal .modal-head h2{font-size:20px;line-height:1.25}
+.wa-automation-modal .modal-head p{font-size:13px;margin:6px 0 0;line-height:1.4}
+.wa-automation-settings{border:1px solid var(--tone-e2e8f0,#e2e8f0);border-radius:10px;overflow:hidden}
+.wa-automation-row{display:grid;grid-template-columns:minmax(0,1fr) 112px;align-items:center;gap:12px;padding:12px}
+.wa-automation-settings>.wa-automation-row+.wa-automation-row{border-top:1px solid var(--tone-e2e8f0,#e2e8f0)}
+.wa-automation-row>div{min-width:0}
+.wa-automation-row strong{font-size:14px;line-height:1.35}
+.wa-automation-row p{margin:4px 0 0;font-size:12px;line-height:1.45;color:var(--tone-64748b,#64748b)}
+.wa-automation-modal .wa-automation-action{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:112px!important;min-width:112px!important;max-width:112px!important;height:34px!important;min-height:34px!important;margin:0!important;padding:0 10px!important;white-space:nowrap!important;word-break:normal;overflow-wrap:normal;line-height:1!important;font-size:12px!important;border:1px solid var(--tone-cbd5e1,#cbd5e1);border-radius:8px;flex-shrink:0}
+.wa-automation-modal [role="switch"][aria-checked="true"]{background:var(--tone-eff6ff,#eff6ff)!important;border-color:#93c5fd!important;color:var(--tone-1e293b,#1e293b)!important}
+.wa-automation-note{font-size:12px;line-height:1.5;color:var(--tone-64748b,#64748b);margin:12px 0}
+.wa-automation-advanced{margin-top:14px;border-top:1px solid var(--tone-e2e8f0,#e2e8f0);padding-top:12px}
+.wa-automation-advanced>summary{cursor:pointer;font-size:13px;font-weight:600}
+.wa-automation-advanced .wa-automation-note{margin:0 12px}
+.wa-automation-modal .modal-head>button,.wa-new-quote-modal .modal-head>button{flex:0 0 32px;width:32px!important;min-width:32px!important;height:32px!important;padding:0!important;margin:0!important}
+.wa-new-quote-modal .modal-head{align-items:flex-start;gap:16px}
+.wa-new-quote-modal .modal-head p{font-size:13px;margin:6px 0 0}
+.wa-quote-fields{border:0;min-width:0;padding:0;margin:0}
+.wa-quote-products-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 12px}
+.wa-quote-products-head h3{margin:0!important}
+.wa-quote-item{border:1px solid var(--tone-e2e8f0,#e2e8f0);border-radius:10px;padding:12px;margin-bottom:12px}
+.wa-quote-item>button{justify-self:start}
+.wa-quote-summary{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin:16px 0;font-size:13px}
+.wa-quote-summary strong{font-size:18px}
+.wa-quote-observations{display:grid;gap:6px;font-size:13px;font-weight:600}
+@media(max-width:900px){.whatsapp-page .wa-mobile-back{display:inline-flex}}
+@media(max-width:480px){
+ .whatsapp-page .wa-automation-modal{padding:16px}
+ .wa-automation-row{padding:10px;gap:10px;grid-template-columns:minmax(0,1fr) 104px}
+ .wa-automation-modal .wa-automation-action{width:104px!important;min-width:104px!important;max-width:104px!important;padding:0 6px!important}
+ .wa-quote-products-head{align-items:flex-start;flex-wrap:wrap}
+}
+
 /* Aprovação e conferência de pagamentos: campos e checkboxes compactos. */
 .quote-approval{width:600px;max-width:calc(100vw - 24px)!important;padding:0!important;overflow:auto;max-height:calc(100dvh - 32px)}
 .quote-approval .modal-head{padding:20px;border-bottom:1px solid var(--tone-e2e8f0,#e2e8f0);align-items:flex-start}
