@@ -977,14 +977,14 @@ async function openChat(phone){
 async function closeInternalApiPage(){
   const p=rt.apiPage;
   rt.apiPage=null;
-  if(p&&!p.isClosed()){
+  if(p&&p!==rt.page&&!p.isClosed()){
     try{await p.close({runBeforeUnload:false})}catch{}
   }
 }
 
 // Runs on the same queue as photo and message lookups; never closes the main tab.
 async function releaseIdleApiPage(now=Date.now()){
-  if(!rt.apiPage||rt.activePhotoLookups>0||rt.starting||rt.recovering||now-rt.apiLastUsedAt<API_PAGE_IDLE_MS)return false;
+  if(!rt.apiPage||rt.apiPage===rt.page||rt.activePhotoLookups>0||rt.starting||rt.recovering||now-rt.apiLastUsedAt<API_PAGE_IDLE_MS)return false;
   const page=rt.apiPage;
   if(!page.isClosed()){
     try{await page.close({runBeforeUnload:false})}catch{return false;}
@@ -995,32 +995,16 @@ async function releaseIdleApiPage(now=Date.now()){
 }
 
 async function getInternalApiPage(){
-  rt.apiLastUsedAt=Date.now();
   await ensureBrowser();
-  if(!rt.browser)return null;
-  if(rt.apiPage&&!rt.apiPage.isClosed())return rt.apiPage;
-
-  const p=await rt.browser.newPage();
-  rt.apiPage=p;
-  p.on("close",()=>{if(rt.apiPage===p)rt.apiPage=null});
-  await p.setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36");
-  await p.setExtraHTTPHeaders({"accept-language":"pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7"});
-  await p.evaluateOnNewDocument(()=>{
-    try{Object.defineProperty(navigator,"webdriver",{get:()=>undefined})}catch{}
-    try{Object.defineProperty(navigator,"platform",{get:()=>"Win32"})}catch{}
-    try{Object.defineProperty(navigator,"languages",{get:()=>["pt-BR","pt","en-US","en"]})}catch{}
-  });
-
+  // O WhatsApp Web permite apenas uma aba ativa por perfil. Abrir outra aqui
+  // desativa a caixa principal com "Usar nesta janela" e impede a sincronização.
+  // Fotos e recuperação já usam photoQueue; compartilham a sessão principal.
+  const page=rt.page;
+  if(!page||page.isClosed())return null;
   try{
-    await p.goto("https://web.whatsapp.com/",{waitUntil:"domcontentloaded",timeout:15000});
+    await page.waitForFunction(()=>typeof window.require==="function",{timeout:7000});
   }catch{}
-
-  try{
-    await p.waitForFunction(()=>typeof window.require==="function",{timeout:7000});
-  }catch{}
-
-  console.log("[profile-worker] aba API interna pronta",typeof await p.evaluate(()=>typeof window.require).catch(()=>"erro"));
-  return p;
+  return page;
 }
 
 async function fetchProfileViaResync(phone){

@@ -32,6 +32,7 @@
   "overrides": {
     "postcss": "8.5.30",
     "basic-ftp": "6.2.1",
-    "puppeteer": "25.14.0"
+    "puppeteer": "25.14.0",
+    "unzipper": "0.12.4"
   }
 }
