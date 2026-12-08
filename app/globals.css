@@ -3667,7 +3667,6 @@ body{
 .whatsapp-page .wa-chat-head>.wa-chat-identity{display:grid;gap:3px;flex:1 1 180px;min-width:0;text-align:left}
 .whatsapp-page .wa-chat-identity :is(strong,span){overflow-wrap:anywhere}
 .whatsapp-page .wa-head-actions{margin-left:0;justify-content:flex-start;flex:0 1 auto}
-.whatsapp-page .wa-mobile-back{display:none}
 .whatsapp-page .wa-automation-modal{width:min(660px,100%);padding:20px}
 .wa-automation-modal .modal-head{gap:14px;align-items:flex-start;margin-bottom:16px}
 .wa-automation-modal .modal-head h2{font-size:20px;line-height:1.25}
@@ -3695,7 +3694,6 @@ body{
 .wa-quote-summary{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin:16px 0;font-size:13px}
 .wa-quote-summary strong{font-size:18px}
 .wa-quote-observations{display:grid;gap:6px;font-size:13px;font-weight:600}
-@media(max-width:900px){.whatsapp-page .wa-mobile-back{display:inline-flex}}
 @media(max-width:480px){
  .whatsapp-page .wa-automation-modal{padding:16px}
  .wa-automation-row{padding:10px;gap:10px;grid-template-columns:minmax(0,1fr) 104px}
