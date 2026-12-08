@@ -92,7 +92,7 @@ export default function AppShell({children,title}:{children:ReactNode;title?:str
     <div className="app-main">
       <header className="app-topbar">
         <div className="topbar-left">
-          <button type="button" className="mobile-menu" aria-controls="app-navigation" aria-expanded={open} aria-label="Abrir menu" onClick={()=>setOpen(true)} data-ui-icon="true" data-ui-action="neutral">☰</button>
+          <button type="button" className="mobile-menu" aria-controls="app-navigation" aria-expanded={open} aria-label={open?"Recolher menu":"Expandir menu"} title={open?"Recolher menu lateral":"Expandir menu lateral"} onClick={()=>setOpen(v=>!v)} data-ui-icon="true" data-ui-action="neutral">☰</button>
           <span className="topbar-title">{title||"Painel de Controle"}</span>
         </div>
 
