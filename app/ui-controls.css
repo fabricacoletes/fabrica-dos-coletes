@@ -38,3 +38,15 @@ html body .toolbar>:is(button,a)[data-ui-action][data-ui-action][data-ui-action]
 /* Replace fixed 150px filter columns with content-sized actions. */
 html body .toolbar.toolbar.toolbar.toolbar{display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:8px!important}
 html body .toolbar.toolbar.toolbar.toolbar>input.search{flex:1 1 260px!important;width:auto!important;min-width:160px!important}
+
+/* Controles responsivos do WhatsApp preservam a visibilidade definida pelo layout. */
+html body .whatsapp-page :is(.wa-mobile-back,.wa-tablet-details)[data-ui-action][data-ui-action][data-ui-action][data-ui-action]{display:none!important}
+@media (min-width:761px) and (max-width:1100px), (min-width:761px) and (max-width:1400px) and (hover:none){
+ html body .whatsapp-page .wa-tablet-details[data-ui-action][data-ui-action][data-ui-action][data-ui-action]{display:inline-flex!important}
+}
+@media(max-width:760px){
+ html body .whatsapp-page :is(.wa-mobile-back,.wa-tablet-details)[data-ui-action][data-ui-action][data-ui-action][data-ui-action]{display:inline-flex!important}
+}
+@media(max-width:1100px), (min-width:1101px) and (max-width:1400px) and (hover:none){
+ html body .whatsapp-page .wa-desktop-details[data-ui-action][data-ui-action][data-ui-action][data-ui-action]{display:none!important}
+}
