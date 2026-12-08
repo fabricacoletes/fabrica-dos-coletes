@@ -119,6 +119,8 @@ html body .whatsapp-page .wa-assignment-transfer select{width:160px!important;fo
 }
 /* O botão do menu também expande a navegação em computadores. */
 @media(min-width:1101px) and (hover:hover){
+ html body .app-sidebar.is-open ~ .app-main>.app-topbar{z-index:95!important}
+ html body .app-sidebar .sidebar-brand::after{display:none!important}
  html body .app-sidebar.is-open .sidebar-nav{width:240px!important;box-shadow:10px 12px 28px rgba(0,0,0,.18)!important}
  html body .app-sidebar.is-open .sidebar-nav a span{opacity:1!important}
  html body .app-sidebar.is-open .sidebar-brand{width:240px!important;background:var(--tone-ffffff,#fff)!important;box-shadow:10px 0 28px rgba(0,0,0,.12)!important}
