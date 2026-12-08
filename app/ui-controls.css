@@ -50,3 +50,76 @@ html body .whatsapp-page :is(.wa-mobile-back,.wa-tablet-details)[data-ui-action]
 @media(max-width:1100px), (min-width:1101px) and (max-width:1400px) and (hover:none){
  html body .whatsapp-page .wa-desktop-details[data-ui-action][data-ui-action][data-ui-action][data-ui-action]{display:none!important}
 }
+
+/* WhatsApp compacto: lista, etiquetas, mensagens e transferência. */
+html body .whatsapp-page>.page-head{margin-bottom:10px!important}
+html body .whatsapp-page>.page-head h1{font-size:21px!important}
+html body .whatsapp-page .wa-list-head{min-height:40px!important;padding:8px 10px!important}
+html body .whatsapp-page .wa-search{padding:8px!important}
+html body .whatsapp-page .wa-search input{height:31px!important;min-height:31px!important;font-size:12px!important}
+html body .whatsapp-page .wa-filters>label{font-size:10px!important;margin-bottom:4px!important}
+html body .whatsapp-page .wa-filters>select{height:30px!important;min-height:30px!important;margin-bottom:6px!important;font-size:11px!important}
+html body .whatsapp-page .wa-thread{padding:7px 9px!important;min-height:0!important;grid-template-columns:30px minmax(0,1fr) auto!important;gap:7px!important}
+html body .whatsapp-page .wa-thread .wa-avatar{width:30px!important;height:30px!important;font-size:13px!important}
+html body .whatsapp-page .wa-thread-main strong{font-size:13px!important;line-height:1.25!important}
+html body .whatsapp-page .wa-thread-main>span{font-size:11.5px!important;line-height:1.2!important;margin-top:2px!important}
+html body .whatsapp-page .wa-thread-main small{font-size:10px!important;line-height:1.2!important}
+html body .whatsapp-page .wa-thread-main .wa-thread-meta{display:flex!important;gap:6px!important;margin-top:2px!important;min-width:0!important}
+html body .whatsapp-page .wa-thread-meta .wa-thread-orders{flex:1 1 auto;min-width:0;margin:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body .whatsapp-page .wa-thread-owner{margin-left:auto;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tone-64748b,#64748b)}
+html body .whatsapp-page .wa-thread-main .wa-tag-row{gap:3px!important;margin-top:3px!important;max-height:18px!important}
+html body .whatsapp-page .wa-thread .wa-tag{font-size:9px!important;line-height:1.15!important;padding:2px 5px!important}
+html body .whatsapp-page .wa-tag i{width:6px!important;height:6px!important;flex-basis:6px!important}
+html body .whatsapp-page .wa-unread{min-width:17px!important;height:17px!important;font-size:9px!important}
+html body .whatsapp-page .wa-context-heading{padding-top:8px!important}
+html body .whatsapp-page .wa-context-block{padding:9px 0!important;gap:4px!important}
+html body .whatsapp-page .wa-client-card{gap:8px!important;margin-bottom:4px!important}
+html body .whatsapp-page .wa-client-card strong{font-size:13px!important}
+html body .whatsapp-page .wa-client-card .wa-avatar{width:34px!important;height:34px!important;min-width:34px!important;font-size:14px!important}
+html body .whatsapp-page .wa-tag-picker{gap:3px!important}
+html body .whatsapp-page .wa-tag-picker button[data-ui-action][data-ui-action][data-ui-action][data-ui-action]{min-height:22px!important;height:22px!important;font-size:10px!important;padding:2px 6px!important;line-height:1.1!important;white-space:nowrap!important;gap:4px!important;overflow-wrap:normal!important}
+html body .whatsapp-page .wa-tag-picker button i{width:6px!important;height:6px!important;flex:0 0 6px!important}
+html body .whatsapp-page .wa-messages{padding:10px 12px!important;gap:5px!important}
+html body .whatsapp-page .wa-msg{padding:6px 8px!important;gap:2px!important;font-size:13px!important;line-height:1.35!important}
+html body .whatsapp-page .wa-message-text{font-size:13px!important;line-height:1.35!important}
+html body .whatsapp-page .wa-msg>small{font-size:10px!important;margin-bottom:1px!important;line-height:1.2!important}
+html body .whatsapp-page .wa-msg-footer{margin-top:2px!important;gap:6px!important}
+html body .whatsapp-page .wa-msg time,html body .whatsapp-page .wa-msg-meta>span{font-size:9px!important;line-height:1.2!important}
+html body .whatsapp-page .wa-msg.wa-msg-audio{width:280px!important}
+html body .whatsapp-page .wa-audio-player{padding:1px 0!important}
+html body .whatsapp-page .wa-audio-controls{gap:6px!important}
+html body .whatsapp-page .wa-audio-track input[type=range]{height:20px!important}
+html body .whatsapp-page .wa-audio-times{font-size:9px!important}
+html body .whatsapp-page .wa-assignment-bar{padding:5px 10px!important;gap:5px 8px!important;min-height:0!important}
+html body .whatsapp-page .wa-assignment-summary{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;line-height:1.2}
+html body .whatsapp-page .wa-assignment-summary strong{font-size:11px!important;margin-right:0!important}
+html body .whatsapp-page .wa-assignment-hint{font-size:10px!important}
+html body .whatsapp-page .wa-assignment-transfer{padding-left:8px!important;gap:5px!important}
+html body .whatsapp-page .wa-assignment-transfer select{width:160px!important;font-size:11px!important}
+@media(min-width:761px){
+ html body .whatsapp-page .wa-assignment-bar .wa-assignment-owner{flex:1 1 150px!important}
+ html body .whatsapp-page .wa-assignment-bar .wa-assignment-actions{width:auto!important;flex:0 1 auto!important}
+}
+@media(hover:hover) and (pointer:fine){
+ html body .whatsapp-page .wa-filter-row button[data-ui-action][data-ui-action][data-ui-action][data-ui-action],
+ html body .whatsapp-page :is(.wa-edit-name,.wa-context-minimize,.wa-head-actions>button,.wa-mode button,.wa-assignment-actions button)[data-ui-action][data-ui-action][data-ui-action][data-ui-action]{min-height:27px!important;height:27px!important;padding:3px 8px!important;font-size:11px!important;line-height:1.2!important;white-space:nowrap!important}
+ html body .whatsapp-page .wa-filter-row select{height:28px!important;min-height:28px!important;font-size:11px!important}
+ html body .whatsapp-page .wa-chat-head{padding:7px 10px!important;gap:6px 10px!important}
+ html body .whatsapp-page .wa-head-actions{gap:5px!important}
+ html body .whatsapp-page .wa-head-actions>.wa-mode{height:29px!important;padding:1px!important}
+ html body .whatsapp-page .wa-head-actions>.wa-mode button{height:25px!important;min-height:25px!important}
+ html body .whatsapp-page .wa-assignment-transfer select{height:27px!important;min-height:27px!important}
+ html body .whatsapp-page .wa-audio-player button[data-ui-action][data-ui-action][data-ui-action][data-ui-action]{height:28px!important;min-height:28px!important;min-width:28px!important;width:28px!important;flex:0 0 28px!important;padding:3px!important;font-size:10px!important}
+ html body .whatsapp-page .wa-audio-play svg{width:18px!important;height:18px!important}
+}
+@media(pointer:coarse){
+ html body .whatsapp-page .wa-thread{padding:9px!important}
+ html body .whatsapp-page .wa-msg,html body .whatsapp-page .wa-message-text{font-size:14px!important}
+ html body .whatsapp-page .wa-tag-picker button[data-ui-action][data-ui-action][data-ui-action][data-ui-action]{min-height:30px!important;height:auto!important;font-size:11px!important;padding:5px 7px!important}
+}
+/* O botão do menu também expande a navegação em computadores. */
+@media(min-width:1101px) and (hover:hover){
+ html body .app-sidebar.is-open .sidebar-nav{width:240px!important;box-shadow:10px 12px 28px rgba(0,0,0,.18)!important}
+ html body .app-sidebar.is-open .sidebar-nav a span{opacity:1!important}
+ html body .app-sidebar.is-open .sidebar-brand{width:240px!important;background:var(--tone-ffffff,#fff)!important;box-shadow:10px 0 28px rgba(0,0,0,.12)!important}
+}

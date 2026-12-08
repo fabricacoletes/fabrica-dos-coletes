@@ -1591,16 +1591,18 @@ export default function WhatsappPage(){
             {filtradas.map(c=><button key={c.id} className={"wa-thread "+(selecionada?.id===c.id?"active":"")} onClick={()=>{setConversaMobileAberta(true);abrir(c.id)}}>
               <AvatarWhatsapp c={c} profileReady={Boolean(perfilStatus?.ready||perfilStatus?.state==="SINCRONIZANDO")}/>
               <div className="wa-thread-main">
-                <div><strong>{nomeConversa(c)}</strong><small>{c.ultima_mensagem_em?new Date(c.ultima_mensagem_em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):""}</small></div>
-                {(c.pedidos_busca??[]).length?<small className="wa-thread-orders" title={c.pedidos_busca.map((p:any)=>"#"+p.numero+(p.equipe_empresa?" · "+p.equipe_empresa:"")).join("\n")}>
-                  Pedidos: {c.pedidos_busca.slice(0,3).map((p:any)=>"#"+p.numero).join(" · ")}{c.pedidos_busca.length>3?" · +"+(c.pedidos_busca.length-3):""}
-                </small>:null}
+                <div><strong title={nomeConversa(c)}>{nomeConversa(c)}</strong><small>{c.ultima_mensagem_em?new Date(c.ultima_mensagem_em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):""}</small></div>
                 <span>{c.ultima_mensagem==="[SYSTEM]"
   ?"Atualização do atendimento"
   :c.ultima_mensagem==="[UNSUPPORTED]"
     ?"Mensagem não suportada"
     :ocultarAssinaturaVendedor(c.ultima_mensagem)||"Sem mensagens"}</span>
-                <small style={{display:"block",color:"#475569"}}>{c.responsavel_nome?"Responsável: "+c.responsavel_nome:"Aguardando responsável"}</small>
+                <div className="wa-thread-meta">
+                  {(c.pedidos_busca??[]).length?<small className="wa-thread-orders" title={c.pedidos_busca.map((p:any)=>"#"+p.numero+(p.equipe_empresa?" · "+p.equipe_empresa:"")).join("\n")}>
+                    {c.pedidos_busca.slice(0,3).map((p:any)=>"#"+p.numero).join(" · ")}{c.pedidos_busca.length>3?" · +"+(c.pedidos_busca.length-3):""}
+                  </small>:null}
+                  <small className="wa-thread-owner" title={c.responsavel_nome?"Responsável: "+c.responsavel_nome:"Aguardando responsável"}>{c.responsavel_nome||"Sem responsável"}</small>
+                </div>
                 {(c.etiquetas??[]).length?<div className="wa-tag-row">{c.etiquetas.map((e:any)=><b key={e.id} className="wa-tag" style={{"--tag-color":e.cor||"#64748B"} as any}><i/>{e.nome}</b>)}</div>:null}
               </div>
               {Number(c.nao_lidas||0)>0?<b className="wa-unread">{c.nao_lidas}</b>:null}
@@ -1634,7 +1636,7 @@ export default function WhatsappPage(){
                 <button type="button" className="button-secondary danger-link" disabled={preparandoExclusao||excluindoConversaAgora||gravando||enviando||anexando} onClick={prepararExclusaoConversa} title="Excluir esta conversa do sistema e do WhatsApp conectado" data-ui-action="delete">{preparandoExclusao?"Conferindo...":"Excluir"}</button>
 
                 <button type="button" className="button-secondary wa-tablet-details" aria-controls="wa-client-details" aria-expanded={detalhesTablet} onClick={()=>{setDetalhesMinimizados(false);setDetalhesTablet(true);}} data-ui-action="neutral">Dados do cliente</button>
-                {detalhesMinimizados?<button type="button" className="button-secondary wa-desktop-details" aria-controls="wa-client-details" aria-expanded={false} onClick={()=>setDetalhesMinimizados(false)} data-ui-action="neutral">Dados do cliente</button>:null}
+                {detalhesMinimizados?<button type="button" className="button-secondary wa-desktop-details" aria-label="Maximizar painel do cliente" title="Reabrir informações do cliente" aria-controls="wa-client-details" aria-expanded={false} onClick={()=>setDetalhesMinimizados(false)} data-ui-action="neutral">↗ Maximizar cliente</button>:null}
                 <button type="button" className="wa-process-link" onClick={gerarOrcamentoDaConversa} disabled={trocandoPedido||gravando||enviando||anexando} title="Criar novo orçamento" data-ui-action="add">Novo</button>
                 <button type="button" className="button-secondary" onClick={()=>{setErroPedido("");setModalPedidos(true);}} disabled={trocandoPedido} title="Ver pedidos do cliente" data-ui-action="neutral">Pedidos</button>
                 <label style={{display:"flex",gap:5,alignItems:"center",fontSize:11}}>Pedido atual
@@ -1662,7 +1664,7 @@ export default function WhatsappPage(){
             </header>
 
             <div className="wa-assignment-bar">
-              <div className="wa-assignment-owner"><div className="wa-assignment-summary"><strong>{selecionada.responsavel_nome?"Em atendimento por "+selecionada.responsavel_nome:"Aguardando responsável"}</strong>{selecionada.responsavel_id&&selecionada.responsavel_id!==usuarioAtendimento?<span className="wa-assignment-hint">Para enviar mensagens, receba ou faça a transferência para você.</span>:null}</div></div>
+              <div className="wa-assignment-owner"><div className="wa-assignment-summary"><strong>{selecionada.responsavel_nome?"Em atendimento por "+selecionada.responsavel_nome:"Aguardando responsável"}</strong>{selecionada.responsavel_id&&selecionada.responsavel_id!==usuarioAtendimento?<span className="wa-assignment-hint" title="Para enviar mensagens, receba ou faça a transferência para você.">Receba o atendimento para responder.</span>:null}</div></div>
               <div className="wa-assignment-actions">
               {!selecionada.responsavel_id?<button type="button" className="button" disabled={salvandoResponsavel} onClick={()=>alterarResponsavel("assumir")} title={"Assumir atendimento"} data-ui-action="neutral">Assumir</button>:null}
               {selecionada.responsavel_id===usuarioAtendimento?<>
