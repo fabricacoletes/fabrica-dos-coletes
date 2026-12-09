@@ -105,6 +105,8 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Verificar compromissos legados no calendario
         run: node scripts/testar-calendario-origem-legada.mjs
+      - name: Verificar evento único da reposição com PostgreSQL isolado
+        run: node scripts/testar-evento-unico-reposicao.cjs
       - name: Validar repasses de cartao com PostgreSQL isolado
         run: node scripts/testar-cartao-postgres.mjs
       - name: Validar dia do repasse e totais do fluxo de caixa
