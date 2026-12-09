@@ -43,10 +43,11 @@ function tela(fetch,extra={}){
   '@/lib/whatsapp-unread':{ultimaEntradaParaLeitura:async()=>null,marcarConversaLidaAte:async()=>{}},
   '@/lib/private-file-storage':{readStoredFile:async()=>Buffer.from('')},'@/lib/whatsapp-auto-reply':{montarRespostaPorComando:async()=>null},
   '@/lib/db':{db:{query:async sql=>{if(sql.includes('SELECT t.wa_id'))return {rowCount:1,rows:[{wa_id:'fixture',cliente_ativo:true}]};writes++;throw Error('database write failed')}}},
-  '@/lib/meta-whatsapp':{enviarTextoWhatsapp:async()=>{sends++;if(mode==='network')throw Object.assign(Error('Conexão indisponível'),{status:503,envio_incerto:true});return {messages:[{id:'wamid.fixture'}]}}}
+  '@/lib/meta-whatsapp':{enviarTextoWhatsapp:async()=>{sends++;if(mode==='network')throw Object.assign(Error('Conexão indisponível'),{status:503,envio_incerto:true});if(mode==='no-id')return {messages:[]};return {messages:[{id:'wamid.fixture'}]}}}
  },{console:{warn(){}},Response});
  const request=()=>({json:async()=>({texto:'Mensagem fictícia'})}),ctx={params:Promise.resolve({id:'conversa'})};
  let response=await route.POST(request(),ctx),data=await response.json();assert.equal(response.status,503);assert.equal(data.envio_incerto,true);assert.equal(writes,0);assert.equal(sends,1);
- mode='confirmed';response=await route.POST(request(),ctx);data=await response.json();assert.equal(response.status,503);assert.equal(data.envio_confirmado,true);assert.equal(writes,1);assert.equal(sends,2);
+ mode='no-id';response=await route.POST(request(),ctx);data=await response.json();assert.equal(response.status,503);assert.equal(data.envio_incerto,true);assert.equal(writes,0);assert.equal(sends,2);
+ mode='confirmed';response=await route.POST(request(),ctx);data=await response.json();assert.equal(response.status,503);assert.equal(data.envio_confirmado,true);assert.equal(writes,1);assert.equal(sends,3);
  console.log('PASS: transporte IPv4, timeout e logs sem segredos; sem repetição automática; clique duplo bloqueado; rascunho preservado; erro inline libera botão; confirmação não vira falha por refresh/DB; troca de conversa preservada. Nenhuma rede, mensagem ou banco real.');
 })().catch(e=>{console.error(e);process.exitCode=1});
