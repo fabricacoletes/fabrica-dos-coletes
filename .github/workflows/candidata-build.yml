@@ -53,8 +53,6 @@ jobs:
         run: node scripts/testar-economia-worker.cjs
       - name: Verificar falha de rede no envio WhatsApp sem mensagens reais
         run: node scripts/testar-falha-envio-whatsapp.cjs
-      - name: Verificar evento único da reposição sem banco real
-        run: node scripts/testar-evento-unico-reposicao.cjs
       - name: Verificar tipos
         run: npx tsc --noEmit
       - name: Validar todos os menus e transicoes do fluxograma
@@ -107,6 +105,8 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Verificar compromissos legados no calendario
         run: node scripts/testar-calendario-origem-legada.mjs
+      - name: Verificar evento único da reposição com PostgreSQL isolado
+        run: node scripts/testar-evento-unico-reposicao.cjs
       - name: Validar repasses de cartao com PostgreSQL isolado
         run: node scripts/testar-cartao-postgres.mjs
       - name: Validar dia do repasse e totais do fluxo de caixa

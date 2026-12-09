@@ -1,8 +1,16 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),ts=require('typescript');
-const {PGlite}=require('@electric-sql/pglite');
 function load(path,mocks={}){const result=ts.transpileModule(fs.readFileSync(path,'utf8'),{fileName:path,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});assert.equal(result.diagnostics.length,0);const exports={};vm.runInNewContext(result.outputText,{exports,require:name=>{assert.ok(name in mocks,name);return mocks[name]},Date,Intl,console});return exports;}
 (async()=>{
- const pg=new PGlite();
+ let pg;
+ if(process.env.REPLACEMENT_TEST_PGLITE==='1'){
+  const {PGlite}=require('@electric-sql/pglite');pg=new PGlite();
+ }else{
+  assert.equal(process.env.PGDATABASE,'homologacao_ci','Use somente o banco isolado do CI.');
+  const {Client}=require('pg');const c=new Client();await c.connect();
+  await c.query('BEGIN');await c.query('CREATE SCHEMA replacement_calendar_test');
+  await c.query('SET LOCAL search_path TO replacement_calendar_test');
+  pg={query:(...args)=>c.query(...args),exec:sql=>c.query(sql),close:async()=>{await c.query('ROLLBACK');await c.end();}};
+ }
  const prazo=load('lib/prazo.ts'),horario=load('lib/calendar-delivery-date.ts');
  const repo=load('lib/replacement-payment-calendar.ts',{'@/lib/prazo':prazo,'@/lib/calendar-delivery-date':horario});
  let typingCalls=0,layoutCalls=0;
