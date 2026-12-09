@@ -21,6 +21,7 @@ const query=async(sql,args)=>{queries.push(sql);if(failAudit&&sql.includes('INSE
 let queue=Promise.resolve();
 const db={query,connect:async()=>{const previous=queue;let release;queue=new Promise(r=>release=r);await previous;return {query,release}}};
 const mods={
+ '@/lib/meta-whatsapp-http':{metaGraphFetch:async()=>{throw Error('Rede desativada no teste de etapas');}},
  'next/server':{after:()=>{throw Error('Unexpected background task in stage fixture');}},
  '@/lib/db':{db},'@/lib/auth':{getSession:async()=>({userId:user,nome:'Vendedor fictício'})},
  '@/lib/ensure-process-lifecycle-schema':{ensureProcessLifecycleSchema:async()=>{}},

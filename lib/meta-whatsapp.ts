@@ -1,5 +1,6 @@
 import {montarBotoesWhatsapp} from "@/lib/whatsapp-interactive-buttons";
 import { db } from "@/lib/db";
+import {metaGraphFetch} from "@/lib/meta-whatsapp-http";
 
 export function metaWhatsappConfigured(){
   return Boolean(
@@ -66,7 +67,7 @@ export async function enviarTextoWhatsapp(
   }
 
   const interactive=montarBotoesWhatsapp(texto,options?.opcoes);
-  const r=await fetch(
+  const r=await metaGraphFetch(
     "https://graph.facebook.com/"+version+"/"+phoneNumberId+"/messages",
     {
       method:"POST",
@@ -112,7 +113,7 @@ export async function marcarMensagemLidaWhatsapp(messageId:string,phoneNumberIdO
   if(!messageId?.startsWith("wamid."))throw new Error("Mensagem sem identificador de recebimento da Meta.");
   const {phoneNumberId,token,version}=metaCredenciais(phoneNumberIdOverride);
   if(!token||!phoneNumberId||!version)throw new Error("Confirmação de leitura indisponível: Meta não configurada.");
-  const response=await fetch("https://graph.facebook.com/"+version+"/"+phoneNumberId+"/messages",{
+  const response=await metaGraphFetch("https://graph.facebook.com/"+version+"/"+phoneNumberId+"/messages",{
     method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
     body:JSON.stringify({messaging_product:"whatsapp",status:"read",message_id:messageId}),
     signal:AbortSignal.timeout(5000)
@@ -167,7 +168,7 @@ export async function enviarDocumentoWhatsapp(args:{
   );
 
   await args.validarAntesEnvio?.();
-  const upload=await fetch(
+  const upload=await metaGraphFetch(
     "https://graph.facebook.com/"+version+"/"+phoneNumberId+"/media",
     {
       method:"POST",
@@ -193,7 +194,7 @@ export async function enviarDocumentoWhatsapp(args:{
   };
   if(args.caption)payload.document.caption=args.caption;
 
-  const envio=await fetch(
+  const envio=await metaGraphFetch(
     "https://graph.facebook.com/"+version+"/"+phoneNumberId+"/messages",
     {
       method:"POST",
@@ -257,7 +258,7 @@ export async function enviarMidiaWhatsapp(args:{
     args.filename
   );
 
-  const upload=await fetch(
+  const upload=await metaGraphFetch(
     "https://graph.facebook.com/"+version+"/"+phoneNumberId+"/media",
     {
       method:"POST",
@@ -279,7 +280,7 @@ export async function enviarMidiaWhatsapp(args:{
   };
   if(args.caption&&args.tipo!=="audio")payload[args.tipo].caption=args.caption;
 
-  const envio=await fetch(
+  const envio=await metaGraphFetch(
     "https://graph.facebook.com/"+version+"/"+phoneNumberId+"/messages",
     {
       method:"POST",

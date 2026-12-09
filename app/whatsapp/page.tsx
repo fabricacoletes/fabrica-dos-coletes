@@ -304,6 +304,8 @@ export default function WhatsappPage(){
     };
   },[menuMensagem]);
   const [enviando,setEnviando]=useState(false);
+  const envioTextoRef=useRef(false);
+  const [erroEnvio,setErroEnvio]=useState<{conversaId:string;texto:string}|null>(null);
   const [anexando,setAnexando]=useState(false);
   const envioArquivoRef=useRef(false);
   const [imagemColada,setImagemColada]=useState<{arquivo:File;conversaId:string}|null>(null);
@@ -933,7 +935,7 @@ export default function WhatsappPage(){
 
   async function enviar(e:FormEvent){
     e.preventDefault();
-    if(!selecionada||enviando||anexando||envioArquivoRef.current||gravando)return;
+    if(!selecionada||enviando||envioTextoRef.current||anexando||envioArquivoRef.current||gravando)return;
     const imagem=imagemColada?.conversaId===selecionada.id?imagemColada:null;
     if(imagem){
       const conversaId=selecionada.id;
@@ -944,25 +946,39 @@ export default function WhatsappPage(){
       }
       return;
     }
-    if(!texto.trim())return;
+    const textoEnviado=texto.trim();
+    if(!textoEnviado)return;
     const conversaId=selecionada.id;
-    setEnviando(true);
+    const respostaEnviada=respondendo?.id||null;
+    const limparRascunhoConfirmado=()=>{
+      if(conversaAtualRetomada.current!==conversaId)return;
+      setTexto(atual=>atual.trim()===textoEnviado?"":atual);
+      setRespondendo((atual:any)=>atual?.id===respostaEnviada?null:atual);
+    };
+    envioTextoRef.current=true;setEnviando(true);setErroEnvio(null);
     try{
-    const r=await fetch("/api/whatsapp/conversas/"+conversaId+"/mensagens",{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({texto:texto.trim(),reply_to:respondendo?.id||null})
-    });
-    const d=await r.json().catch(()=>({}));
-    if(!r.ok){
-      if(Number(d.codigo)===131047&&d.mensagem_id)abrirModalRetomada(conversaId,d.mensagem_id);
-      else alert(d.erro??"Não foi possível enviar.");
-      return;
-    }
-    if(d.mensagem?.id)enviosAguardandoStatus.current.set(d.mensagem.id,conversaId);
-    setTexto("");setRespondendo(null);await abrir(conversaId);
-    }catch{alert("Não foi possível confirmar o envio. Confira a conversa antes de tentar novamente.");}
-    finally{setEnviando(false);}
+      const r=await fetch("/api/whatsapp/conversas/"+conversaId+"/mensagens",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        signal:AbortSignal.timeout(textoEnviado.startsWith("/")?125000:35000),
+        body:JSON.stringify({texto:textoEnviado,reply_to:respostaEnviada})
+      });
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok||d.ok!==true){
+        if(d.envio_confirmado===true)limparRascunhoConfirmado();
+        if(Number(d.codigo)===131047&&d.mensagem_id)abrirModalRetomada(conversaId,d.mensagem_id);
+        else setErroEnvio({conversaId,texto:d.erro||"Não foi possível confirmar o envio. Confira a conversa antes de tentar novamente."});
+        return;
+      }
+      if(d.mensagem?.id)enviosAguardandoStatus.current.set(d.mensagem.id,conversaId);
+      limparRascunhoConfirmado();
+      // A confirmação da Meta não depende de conseguir recarregar a interface.
+      try{
+        if(conversaAtualRetomada.current===conversaId)await abrir(conversaId);
+        else await carregarConversas();
+      }catch{setErroEnvio({conversaId,texto:"Mensagem enviada. Não foi possível atualizar a conversa agora."});}
+    }catch{setErroEnvio({conversaId,texto:"Não foi possível confirmar o envio. Seu texto foi mantido. Confira a conversa antes de tentar novamente."});}
+    finally{envioTextoRef.current=false;setEnviando(false);}
   }
 
   async function enviarArquivoChat(arquivo:File,legenda=""):Promise<boolean>{
@@ -1765,6 +1781,11 @@ export default function WhatsappPage(){
             </div>
 
             {respondendo?<div className="wa-reply-preview"><div><strong>Respondendo à mensagem</strong><p>{ocultarAssinaturaVendedor(respondendo.texto||respondendo.nome_arquivo||"["+respondendo.tipo+"]").slice(0,300)}</p></div><button type="button" aria-label="Cancelar resposta" onClick={()=>setRespondendo(null)} data-ui-icon="true" data-ui-action="neutral">×</button></div>:null}
+            {erroEnvio&&erroEnvio.conversaId===selecionada.id?<div className="wa-send-status" role="alert">
+              <span>{erroEnvio.texto}</span>
+              <button type="button" disabled={enviando} onClick={()=>{void abrir(erroEnvio.conversaId).catch(()=>setErroEnvio(atual=>atual?{...atual,texto:"Não foi possível atualizar a conversa. Seu rascunho foi mantido."}:null));}} data-ui-action="neutral">Conferir conversa</button>
+              <button type="button" aria-label="Fechar aviso de envio" onClick={()=>setErroEnvio(null)} data-ui-icon="true" data-ui-action="neutral">×</button>
+            </div>:null}
             {erroImagemColada?<div className="wa-paste-error" role="alert">{erroImagemColada}</div>:null}
             {imagemColada?.conversaId===selecionada.id?<div className="wa-paste-preview" role="region" aria-label="Imagem pronta para enviar">
               {previewImagemColada?<img src={previewImagemColada} alt="Prévia da imagem colada"/>:null}
@@ -2730,6 +2751,8 @@ export default function WhatsappPage(){
         .wa-paste-preview strong{display:block;font-size:12px}
         .wa-paste-preview span{display:block;margin-top:4px;font-size:11px;color:var(--tone-64748b,#64748b)}
         .wa-paste-preview>button{flex:0 0 auto}
+        .wa-send-status{display:flex;flex-shrink:0;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:8px 12px;font-size:12px;line-height:1.4;color:var(--tone-334155,#334155);background:var(--tone-fffbeb,#fffbeb);border-top:1px solid #f5d88d}
+        .wa-send-status>span{flex:1 1 240px}
         .wa-paste-error{padding:8px 12px;font-size:12px;color:var(--tone-b91c1c,#b91c1c);background:var(--tone-fef2f2,#fef2f2)}
 
         .wa-orders-modal{width:min(880px,calc(100vw - 32px));max-width:880px;padding:0;overflow:hidden}

@@ -53,7 +53,7 @@ assert.match(retirada,/threadEncontrada\.wa_id/,"Atendimento associado deve corr
 assert.match(webhookStatus,/Array\.isArray\(value\.statuses\)/,"Webhook processa recibos Meta");
 assert.match(webhookStatus,/delivered:"ENTREGUE",read:"LIDA",failed:"FALHA"/,"Mapeia entrega leitura e falha");
 assert.match(webhookStatus,/WHERE meta_message_id=\$1 AND direcao='SAIDA'/,"Recibo modifica apenas mensagem de saída correspondente");
-assert.match(envioManual,/if\(!metaId\)throw new Error/,"Envio manual exige confirmação da Meta");
+assert.match(envioManual,/if\(!metaId\)throw /,"Envio manual exige confirmação da Meta");
 assert.match(envioManual,/if\(!midiaEnviada\?\.messages\?\.\[0\]\?\.id\)/,"Anexos exigem confirmação da Meta");
 assert.match(retirada,/entrega_confirmada:false/,"Aceite da Meta nao equivale a entrega confirmada");
 assert.match(retirada,/p\.cliente_ativo!==true/,"Aviso de retirada bloqueia cliente inativo");

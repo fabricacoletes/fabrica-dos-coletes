@@ -51,6 +51,8 @@ jobs:
         run: node scripts/testar-prazo-orcamento.cjs
       - name: Verificar economia de memória do auxiliar WhatsApp
         run: node scripts/testar-economia-worker.cjs
+      - name: Verificar falha de rede no envio WhatsApp sem mensagens reais
+        run: node scripts/testar-falha-envio-whatsapp.cjs
       - name: Verificar tipos
         run: npx tsc --noEmit
       - name: Validar todos os menus e transicoes do fluxograma

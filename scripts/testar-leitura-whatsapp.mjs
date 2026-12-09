@@ -5,7 +5,7 @@ import ts from 'typescript';
 function load(file,imports,globals={}){
  const exports={};
  const source=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- vm.runInNewContext(source,{exports,require:id=>imports[id],console,Map,AbortSignal,...globals});return exports;
+ vm.runInNewContext(source,{exports,require:id=>id==='@/lib/meta-whatsapp-http'?{metaGraphFetch:globals.fetch}:imports[id],console,Map,AbortSignal,...globals});return exports;
 }
 const env={META_ACCESS_TOKEN:'production-fixture',META_PHONE_NUMBER_ID:'prod-phone',META_GRAPH_VERSION:'v-test',META_TEST_PHONE_NUMBER_ID:'test-phone',META_TEST_ACCESS_TOKEN:'test-fixture'};
 let calls=[],success=true,httpOk=true;
