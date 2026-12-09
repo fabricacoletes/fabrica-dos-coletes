@@ -1781,7 +1781,7 @@ export default function WhatsappPage(){
             </div>
 
             {respondendo?<div className="wa-reply-preview"><div><strong>Respondendo à mensagem</strong><p>{ocultarAssinaturaVendedor(respondendo.texto||respondendo.nome_arquivo||"["+respondendo.tipo+"]").slice(0,300)}</p></div><button type="button" aria-label="Cancelar resposta" onClick={()=>setRespondendo(null)} data-ui-icon="true" data-ui-action="neutral">×</button></div>:null}
-            {erroEnvio?.conversaId===selecionada.id?<div className="wa-send-status" role="alert">
+            {erroEnvio&&erroEnvio.conversaId===selecionada.id?<div className="wa-send-status" role="alert">
               <span>{erroEnvio.texto}</span>
               <button type="button" disabled={enviando} onClick={()=>{void abrir(erroEnvio.conversaId).catch(()=>setErroEnvio(atual=>atual?{...atual,texto:"Não foi possível atualizar a conversa. Seu rascunho foi mantido."}:null));}} data-ui-action="neutral">Conferir conversa</button>
               <button type="button" aria-label="Fechar aviso de envio" onClick={()=>setErroEnvio(null)} data-ui-icon="true" data-ui-action="neutral">×</button>
