@@ -44,6 +44,7 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
     return Response.json({ok:false,erro:"Este cliente está inativo e não pode receber mensagens."},{status:409});
   }
 
+  let envioConfirmado=false;
   try{
     await assumirParaEnvio(id,session.userId);
     const leituraAte=await ultimaEntradaParaLeitura(id);
@@ -60,7 +61,8 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
         {automatico:false,origem:"VENDEDOR",replyTo:resposta?.meta_message_id}
       );
       const metaId=enviado?.messages?.[0]?.id??null;
-      if(!metaId)throw new Error("Meta não confirmou o envio da mensagem.");
+      if(!metaId)throw Object.assign(new Error("Não foi possível confirmar o envio com o WhatsApp. Confira a conversa antes de tentar novamente."),{status:503,envio_incerto:true});
+      envioConfirmado=true;
 
       m=await db.query(`
         INSERT INTO whatsapp_thread_mensagens
@@ -99,7 +101,8 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
       }
 
       const tipoMidia=comandoPronto.arquivo_tipo==="IMAGE"?"IMAGE":"DOCUMENT";
-      if(!midiaEnviada?.messages?.[0]?.id)throw new Error("Meta não confirmou o envio do arquivo.");
+      if(!midiaEnviada?.messages?.[0]?.id)throw Object.assign(new Error("Não foi possível confirmar o envio do arquivo com o WhatsApp. Confira a conversa antes de tentar novamente."),{status:503,envio_incerto:true});
+      envioConfirmado=true;
       await db.query(`
         INSERT INTO whatsapp_thread_mensagens
           (thread_id,meta_message_id,direcao,tipo,texto,media_id,mime_type,nome_arquivo,status,enviado_por,enviado_por_nome,raw_json)
@@ -129,12 +132,16 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
 
     return Response.json({ok:true,mensagem:m.rows[0]??null});
   }catch(error:any){
+    if(envioConfirmado){
+      console.warn("[whatsapp-envio-confirmado-atualizacao-falhou]",JSON.stringify({threadId:id}));
+      return Response.json({ok:false,envio_confirmado:true,erro:"O WhatsApp confirmou o envio, mas a operação não foi concluída no sistema. Atualize a conversa antes de tentar novamente."},{status:503});
+    }
     if(Number(error?.codigo)===131047){
       const falha=await db.query(`INSERT INTO whatsapp_thread_mensagens
         (thread_id,direcao,tipo,texto,status,enviado_por,enviado_por_nome,raw_json)
         VALUES($1,'SAIDA','TEXT',$2,'FALHA',$3,$4,$5) RETURNING id`,[id,"*"+session.nome+" - Vendedor*\n"+texto,session.userId,session.nome,{erro_envio:{codigo:131047}}]);
       return Response.json({ok:false,erro:error.message,codigo:131047,mensagem_id:falha.rows[0]?.id},{status:409});
     }
-    return Response.json({ok:false,erro:error?.message??"Não foi possível enviar."},{status:error?.status||400});
+    return Response.json({ok:false,erro:error?.message??"Não foi possível enviar.",envio_incerto:error?.envio_incerto===true},{status:error?.status||400});
   }
 }
