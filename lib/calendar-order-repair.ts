@@ -1,3 +1,4 @@
+import {consolidarEventoReposicao} from "@/lib/replacement-payment-calendar";
 import {sincronizarEventoDigitacao} from "@/lib/calendar-typing-event";
 import { prazoLayout } from "@/lib/order-stage-sync";
 import { horarioEntregaCalendario } from "@/lib/calendar-delivery-date";
@@ -6,7 +7,7 @@ import { horarioEntregaCalendario } from "@/lib/calendar-delivery-date";
 // Historical/deleted/completed events count as existing; never resurrect them here.
 export async function repararEventosPedidos(client:any,usuarioId:string){
   const pedidos=await client.query(`SELECT p.id,p.numero,p.status,p.cliente_id,p.equipe_empresa,
-      p.data_fechamento,p.data_prevista_entrega,c.nome AS cliente_nome,
+      p.data_fechamento,p.data_prevista_entrega,p.reposicao,c.nome AS cliente_nome,
       (SELECT h.criado_em FROM processo_historico h WHERE h.processo_id=p.id
         AND h.tipo_evento='STATUS' AND h.dados_novos->>'status'='LAYOUT_APROVACAO'
         ORDER BY h.criado_em DESC LIMIT 1) AS inicio_layout
@@ -14,7 +15,27 @@ export async function repararEventosPedidos(client:any,usuarioId:string){
     WHERE p.ativo=true AND p.fase='VENDA' AND p.status IN ('DIGITACAO','LAYOUT_APROVACAO','PRENSA','COSTURA')
     ORDER BY p.id FOR UPDATE OF p`);
   const criados:number[]=[];
+  const consolidados:number[]=[];
   for(const p of pedidos.rows){
+    if(p.reposicao){
+      // Uma entrega de reposição existente já representa o pedido, mesmo durante o layout.
+      // A sincronização explícita não recria eventos removidos nem recalcula o prazo.
+      const atual=(await client.query(`SELECT id FROM eventos_calendario WHERE processo_id=$1
+        AND ativo=true AND concluido=false
+        AND origem IN ('DIGITACAO_PEDIDO','ENTREGA_AUTOMATICA','ENTREGA_AJUSTADA')
+        ORDER BY CASE origem WHEN 'ENTREGA_AJUSTADA' THEN 0 WHEN 'ENTREGA_AUTOMATICA' THEN 1 ELSE 2 END,
+          criado_em DESC,id DESC LIMIT 1`,[p.id])).rows[0];
+      if(atual){
+        const desativados=await consolidarEventoReposicao(client,p.id,atual.id);
+        if(desativados.length){
+          consolidados.push(p.numero);
+          await client.query(`INSERT INTO processo_historico(processo_id,tipo_evento,descricao,usuario_id,dados_novos)
+            VALUES($1,'CALENDARIO_CONSOLIDADO','Eventos automáticos extras da reposição desativados; entrega prevista preservada.',$2,$3)`,
+            [p.id,usuarioId,{evento_mantido:atual.id,eventos_desativados:desativados}]);
+        }
+        continue;
+      }
+    }
     if(p.status==='DIGITACAO'){
       // Recover the missing stage introduced before its calendar integration.
       // Keep deliberately removed typing events removed on later repairs.
@@ -50,6 +71,6 @@ export async function repararEventosPedidos(client:any,usuarioId:string){
       AND e.data_inicio=(p.data_prevista_entrega::date::timestamp AT TIME ZONE 'UTC')
       AND (e.data_inicio AT TIME ZONE 'UTC')::time=time '00:00' AND e.atualizado_em=e.criado_em
     RETURNING p.numero`);
-  return {criados,horarios_ajustados:ajustados.rows.map((r:any)=>r.numero)};
+  return {criados,consolidados,horarios_ajustados:ajustados.rows.map((r:any)=>r.numero)};
 }
 

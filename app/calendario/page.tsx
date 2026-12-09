@@ -115,7 +115,10 @@ export default function CalendarioPage(){
       const r=await fetch("/api/calendario/sincronizar",{method:"POST"});
       const d=await r.json();
       if(!r.ok)throw new Error(d.erro||"Não foi possível sincronizar.");
-      setAviso(d.criados.length?"Eventos recuperados dos pedidos: "+d.criados.map((n:number)=>"#"+n).join(", ")+". Os prazos originais foram mantidos.":"Eventos dos pedidos conferidos. Nenhum evento ausente.");
+      setAviso([
+        d.criados.length?"Eventos recuperados dos pedidos: "+d.criados.map((n:number)=>"#"+n).join(", ")+". Os prazos originais foram mantidos.":"",
+        d.consolidados?.length?"Eventos extras desativados dos pedidos: "+d.consolidados.map((n:number)=>"#"+n).join(", ")+". A entrega prevista e o histórico foram preservados.":""
+      ].filter(Boolean).join(" ")||"Eventos dos pedidos conferidos. Nenhum evento ausente ou extra.");
       await carregar();
     }catch(e:any){setErro(e.message||"Não foi possível sincronizar.");}
     finally{setSincronizando(false);}

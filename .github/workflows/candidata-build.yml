@@ -53,6 +53,8 @@ jobs:
         run: node scripts/testar-economia-worker.cjs
       - name: Verificar falha de rede no envio WhatsApp sem mensagens reais
         run: node scripts/testar-falha-envio-whatsapp.cjs
+      - name: Verificar evento único da reposição sem banco real
+        run: node scripts/testar-evento-unico-reposicao.cjs
       - name: Verificar tipos
         run: npx tsc --noEmit
       - name: Validar todos os menus e transicoes do fluxograma
