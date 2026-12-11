@@ -5,7 +5,7 @@ import {ensureQuoteDiscountSchema} from "@/lib/ensure-quote-discount-schema";
 import { vendedorComercialSql } from "@/lib/vendedor-comercial";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
-import { nomeOuNull } from "@/lib/commercial-name";
+import { nomeOuNull, normalizarNomeCadastro } from "@/lib/commercial-name";
 import { ensureCommercialNamesNormalized } from "@/lib/ensure-commercial-names";
 import {sincronizarEtiquetaOrcamento} from "@/lib/quote-status-sync";
 
@@ -64,10 +64,16 @@ export async function POST(request: Request) {
   await ensureQuoteDiscountSchema();
   if(body.whatsapp_thread_id)await ensureWhatsappOrderLinksSchema();
   const novo=body.novo_orcamento===true;
+  // O nome editado em Novo pertence ao cliente já vinculado à conversa.
+  // Aplicar somente ao criar o orçamento; abrir/cancelar o modal não renomeia.
+  const temNomeEditado=Boolean(body.whatsapp_thread_id&&novo&&Object.prototype.hasOwnProperty.call(body,'cliente_nome'));
+  const nomeCliente=temNomeEditado?normalizarNomeCadastro(body.cliente_nome):null;
+  if(temNomeEditado&&(typeof body.cliente_nome!=="string"||body.cliente_nome.length>100||!nomeCliente||nomeCliente.length>100))
+    return Response.json({ok:false,erro:"Informe um nome de cliente válido, com até 100 caracteres."},{status:400});
   const solicitacaoId=String(body.solicitacao_id||'');
   if(body.whatsapp_thread_id&&novo&&(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(solicitacaoId)||!Object.prototype.hasOwnProperty.call(body,'processo_anterior_id')))
     return Response.json({erro:'Atualize o formulário para iniciar um novo orçamento.'},{status:400});
-  const hash=createHash('sha256').update(JSON.stringify({cliente:body.cliente_id,vendedor:body.vendedor_id,equipe:body.equipe_empresa,prazo:body.prazo_dias_uteis,observacoes:body.observacoes,itens,desconto_tipo:body.desconto_tipo,desconto_valor:body.desconto_valor})).digest('hex');
+  const hash=createHash('sha256').update(JSON.stringify({cliente:body.cliente_id,...(temNomeEditado?{cliente_nome:nomeCliente}:{}),vendedor:body.vendedor_id,equipe:body.equipe_empresa,prazo:body.prazo_dias_uteis,observacoes:body.observacoes,itens,desconto_tipo:body.desconto_tipo,desconto_valor:body.desconto_valor})).digest('hex');
   const prazoInformado=body.prazo_dias_uteis;
   const prazoDias=prazoInformado==null||prazoInformado===""?10:Number(prazoInformado);
   if(!Number.isInteger(prazoDias)||prazoDias<1||prazoDias>365)return Response.json({ok:false,erro:"Informe um prazo de 1 a 365 dias úteis."},{status:400});
@@ -143,6 +149,16 @@ export async function POST(request: Request) {
           item.subtotal,
         ]
       );
+    }
+
+    if(nomeCliente){
+      const clienteAtualizado=await client.query("UPDATE clientes SET nome=$1,atualizado_em=now() WHERE id=$2 AND ativo=true RETURNING id",[nomeCliente,body.cliente_id]);
+      if(!clienteAtualizado.rowCount)throw Error("Cliente da conversa indisponível. Confira o cadastro.");
+      // selecionarPedidoConversa restaura o contexto do pedido; gravar o nome depois disso.
+      await client.query(`UPDATE whatsapp_threads SET nome=$1,
+        dados_coletados=(CASE WHEN jsonb_typeof(dados_coletados)='object' THEN dados_coletados ELSE '{}'::jsonb END)
+          || jsonb_build_object('nome_cliente',$1::text),atualizado_em=now()
+        WHERE id=$2 AND cliente_id=$3`,[nomeCliente,body.whatsapp_thread_id,body.cliente_id]);
     }
 
     await client.query(

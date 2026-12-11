@@ -60,6 +60,7 @@ export default function NovoOrcamentoModal({conversaId,nome,onClose,onCreated}:{
   }
   async function salvar(e:FormEvent){
     e.preventDefault();if(!form||enviando.current)return;
+    if(!form.cliente_nome.trim()){setErro("Informe o nome do cliente.");return;}
     if(!form.itens.length){setErro("Adicione pelo menos um produto.");return;}
     if(form.itens.some(i=>!i.produto_id)){setErro("Selecione um produto do cadastro em cada item.");return;}
     if(calculo.erro){setErro(calculo.erro);return;}
@@ -87,7 +88,7 @@ export default function NovoOrcamentoModal({conversaId,nome,onClose,onCreated}:{
       {form?<form onSubmit={salvar}>
         <fieldset disabled={salvando} className="wa-quote-fields">
           <div className="form-grid">
-            <label className="span2">Nome do cliente<input value={form.cliente_nome} readOnly/></label>
+            <label className="span2">Nome do cliente *<input required maxLength={100} value={form.cliente_nome} onChange={e=>alterar("cliente_nome",e.target.value)}/><small className="muted">Ao criar o orçamento, este nome também será usado no contato do WhatsApp.</small></label>
             <label>Vendedor *<select required value={form.vendedor_id} onChange={e=>alterar("vendedor_id",e.target.value)}><option value="">Selecione</option>{vendedores.map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}</select></label>
             <label className="span2">Equipe / Empresa<input value={form.equipe_empresa} onChange={e=>alterar("equipe_empresa",e.target.value)}/></label>
             <label>Prazo em dias úteis<input required type="number" min="1" max="365" step="1" value={form.prazo_dias_uteis} onChange={e=>alterar("prazo_dias_uteis",e.target.value)}/></label>
