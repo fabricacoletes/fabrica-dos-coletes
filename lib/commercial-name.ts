@@ -1,6 +1,7 @@
 export function normalizarNomeCadastro(valor:any){
   const limpo=String(valor??"")
-    .normalize("NFC")
+    // Converte letras de largura cheia, matemáticas e outras variantes decorativas.
+    .normalize("NFKC")
     .replace(/[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\uFE0E\uFE0F\u200D]/gu,"")
     .replace(/[^\p{L}\p{M}\s]/gu," ")
     .replace(/\s+/g," ")
