@@ -51,7 +51,7 @@ export async function notificarMaterialEmLoja(processoId:string,usuarioId?:strin
   if(!numero)return {ok:false,skipped:true,reason:"cliente-sem-whatsapp"};
 
   const w=config.rows[0]??{};
-  const texto="Olá! 😊 Seu material está pronto. Entre em contato conosco para combinarmos a entrega ou retirada.";
+  const texto=`Olá! 😊 Seu material do pedido nº ${p.numero} está pronto. Entre em contato conosco para combinarmos a entrega ou retirada.`;
 
   const threadEncontrada=thread.rows[0]??null;
   // Enviar sempre ao WhatsApp cadastrado; só vincular ao atendimento do mesmo número.
