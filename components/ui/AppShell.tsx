@@ -55,7 +55,11 @@ export default function AppShell({children,title}:{children:ReactNode;title?:str
     try { setExpanded(localStorage.getItem("fdc-sidebar-expanded")==="true"); } catch {}
   },[]);
 
-  function toggleDesktopMenu(){
+  function toggleSidebar(){
+    if(!window.matchMedia("(min-width: 1401px), (min-width: 1101px) and (hover: hover)").matches){
+      setOpen(value=>!value);
+      return;
+    }
     const next=!expanded;
     setExpanded(next);
     try { localStorage.setItem("fdc-sidebar-expanded",String(next)); } catch {}
@@ -103,12 +107,7 @@ export default function AppShell({children,title}:{children:ReactNode;title?:str
     <div className="app-main">
       <header className="app-topbar">
         <div className="topbar-left">
-          <button type="button" className="mobile-menu" aria-controls="app-navigation" aria-expanded={open} aria-label={open?"Recolher menu":"Expandir menu"} title={open?"Recolher menu lateral":"Expandir menu lateral"} onClick={()=>setOpen(v=>!v)} data-ui-icon="true" data-ui-action="neutral">☰</button>
-          <button type="button" className="desktop-sidebar-toggle" aria-controls="app-navigation" aria-expanded={expanded} aria-label={expanded?"Recolher menu lateral":"Expandir menu lateral"} onClick={toggleDesktopMenu} data-ui-icon="true" data-ui-action="neutral">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-              <rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>
-            </svg>
-          </button>
+          <button type="button" className="sidebar-toggle" aria-controls="app-navigation" aria-expanded={open||expanded} aria-label="Alternar menu lateral" title="Alternar menu lateral" onClick={toggleSidebar} data-ui-icon="true" data-ui-action="neutral">☰</button>
           <span className="topbar-title">{title||"Painel de Controle"}</span>
         </div>
 
