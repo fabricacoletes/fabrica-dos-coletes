@@ -123,13 +123,14 @@ html body .whatsapp-page .wa-assignment-transfer select{width:160px!important;fo
 
 .app-sidebar .sidebar-brand {
   flex: 0 0 auto;
-  height: 64px !important;
-  min-height: 64px !important;
+  height: var(--sidebar-brand-height, 64px) !important;
+  min-height: var(--sidebar-brand-height, 64px) !important;
+  justify-content: center !important;
 }
 
 .app-sidebar .sidebar-brand-logo {
-  width: 64px !important;
-  height: 40px !important;
+  width: var(--sidebar-logo-width, 64px) !important;
+  height: var(--sidebar-logo-height, 40px) !important;
   max-width: 100% !important;
   object-fit: contain !important;
 }
@@ -147,6 +148,11 @@ html body .whatsapp-page .wa-assignment-transfer select{width:160px!important;fo
   }
   html body .app-frame.sidebar-expanded {
     grid-template-columns: 228px minmax(0, 1fr) !important;
+  }
+  .sidebar-expanded .app-sidebar {
+    --sidebar-brand-height: 106px;
+    --sidebar-logo-width: 152px;
+    --sidebar-logo-height: 92px;
   }
   html body .app-sidebar {
     position: sticky !important;
@@ -193,4 +199,13 @@ html body .whatsapp-page .wa-assignment-transfer select{width:160px!important;fo
     display: inline-grid !important;
     place-items: center;
   }
+}
+
+@media (max-width: 1100px), (min-width: 1101px) and (max-width: 1400px) and (hover: none) {
+  .app-sidebar.is-open {
+    --sidebar-brand-height: 106px;
+    --sidebar-logo-width: 152px;
+    --sidebar-logo-height: 92px;
+  }
+  .app-sidebar.is-open .sidebar-brand { padding: 0 12px !important; }
 }
