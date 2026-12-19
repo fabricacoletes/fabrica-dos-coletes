@@ -49,6 +49,17 @@ export default function AppShell({children,title}:{children:ReactNode;title?:str
   const pathname=usePathname();
   const router=useRouter();
   const [open,setOpen]=useState(false);
+  const [expanded,setExpanded]=useState(false);
+
+  useEffect(()=>{
+    try { setExpanded(localStorage.getItem("fdc-sidebar-expanded")==="true"); } catch {}
+  },[]);
+
+  function toggleDesktopMenu(){
+    const next=!expanded;
+    setExpanded(next);
+    try { localStorage.setItem("fdc-sidebar-expanded",String(next)); } catch {}
+  }
   const [nomeUsuario,setNomeUsuario]=useState("");
 
   useEffect(()=>{
@@ -67,7 +78,7 @@ export default function AppShell({children,title}:{children:ReactNode;title?:str
     return ()=>window.removeEventListener("keydown",close);
   },[open]);
 
-  return <div className="app-frame">
+  return <div className={expanded?"app-frame sidebar-expanded":"app-frame"}>
     <aside id="app-navigation" className={"app-sidebar "+(open?"is-open":"")}>
       <div className="sidebar-close-row">
         <button type="button" className="sidebar-close" onClick={()=>setOpen(false)} aria-label="Fechar menu" data-ui-icon="true" data-ui-action="neutral">×</button>
@@ -77,10 +88,10 @@ export default function AppShell({children,title}:{children:ReactNode;title?:str
         <img className="sidebar-brand-logo" src="/sidebar-logo.svg" alt="Fábrica dos Coletes"/>
       </div>
 
-      <nav className="sidebar-nav">
+      <nav className="sidebar-nav" aria-label="Navegação principal">
         {menu.map(item=>{
           const active=item.href!=="#" && (pathname===item.href || (item.href!=="/" && pathname.startsWith(item.href+"/")));
-          return <a key={item.label} href={item.href} className={active?"active":""} onClick={()=>setOpen(false)}>
+          return <a key={item.label} href={item.href} className={active?"active":""} aria-current={active?"page":undefined} aria-label={item.label} title={item.label} onClick={()=>setOpen(false)}>
             <Icon name={item.icon}/><span>{item.label}</span>
           </a>
         })}
@@ -93,6 +104,11 @@ export default function AppShell({children,title}:{children:ReactNode;title?:str
       <header className="app-topbar">
         <div className="topbar-left">
           <button type="button" className="mobile-menu" aria-controls="app-navigation" aria-expanded={open} aria-label={open?"Recolher menu":"Expandir menu"} title={open?"Recolher menu lateral":"Expandir menu lateral"} onClick={()=>setOpen(v=>!v)} data-ui-icon="true" data-ui-action="neutral">☰</button>
+          <button type="button" className="desktop-sidebar-toggle" aria-controls="app-navigation" aria-expanded={expanded} aria-label={expanded?"Recolher menu lateral":"Expandir menu lateral"} onClick={toggleDesktopMenu} data-ui-icon="true" data-ui-action="neutral">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>
+            </svg>
+          </button>
           <span className="topbar-title">{title||"Painel de Controle"}</span>
         </div>
 
